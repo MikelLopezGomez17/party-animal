@@ -1,6 +1,6 @@
 // Reglas de Party Animal. Lógica pura: sin DOM ni Three.js.
 // La tablet (anfitriona) es la única que ejecuta estas funciones; los móviles solo reciben el estado.
-import { TILES, BRANCHES, MAIN_N } from './board.js';
+import { TILES, BRANCHES, MAIN_N, TIDE, flooded } from './board.js';
 
 export const BOARD = TILES;
 export const START_COINS = 5;
@@ -147,7 +147,8 @@ export const SQ = {
   W: { nm: 'Ola', col: '#22c2e0', txt: 'Una ola te arrastra 2 casillas hacia delante, o hacia atrás llevándose 2 monedas.' },
   K: { nm: 'Ardilla ladrona', col: '#b8652a', txt: 'Le roba una carta a quien va primero y te la da.' },
   Y: { nm: 'Géiser', col: '#8fe6ff', txt: 'Te lanza 4 casillas hacia delante.' },
-  V: { nm: 'Lava', col: '#ff5a1f', txt: 'Pierdes 6 monedas.' },
+  V: { nm: 'Charco de lava', col: '#ff5a1f', txt: 'Te hundes, pierdes 6 monedas y sales de un salto a la casilla de delante, sin hacer lo que diga.' },
+  U: { nm: 'Remolino', col: '#1c6fd0', txt: 'Solo con la marea alta: se traga 4 monedas y te escupe 2 casillas más atrás.' },
   M: { nm: 'Marea', col: '#2f8fe0', txt: 'Ha subido la marea y la tapa el agua: pierdes 3 monedas.' },
   D: { nm: 'Tobogán', col: '#8a7dff', txt: 'Bajas 5 casillas de golpe.' },
   X: { nm: 'Cruce', col: '#ffffff', txt: 'Al salir eliges entre dos caminos.' },
@@ -216,7 +217,13 @@ function steal(st, q, to, hit, mx) {
   return got;
 }
 // Casilla a la que llegas avanzando n pasos por el camino principal.
-function ahead(pos, n) { for (let k = 0; k < n; k++) pos = BOARD[pos].nx[0]; return pos; }
+function ahead(st, pos, n) { for (let k = 0; k < n; k++) pos = nxOf(st, pos)[0]; return pos; }
+// Marea alta: de la salida se pasa al camino de tablas que flota sobre la playa y el muelle, y las casillas de abajo quedan bajo el agua.
+const high = (st) => !!(st && st.ev && st.ev.k === 'marea' && st.ev.f);
+const nxOf = (st, i) => (i === 0 && high(st) ? [TIDE.first] : BOARD[i].nx);
+// Casillas por las que se puede pasar ahora mismo
+const usable = (st, i) => (BOARD[i].tide !== undefined ? high(st) : !(high(st) && flooded(i)));
+const closest = (i, ok) => { let b = -1, d = 1e9; BOARD.forEach((q, k) => { if (!ok(q, k)) return; const e = (q.x - BOARD[i].x) ** 2 + (q.z - BOARD[i].z) ** 2; if (e < d) { d = e; b = k; } }); return b; };
 
 // ---------- Creación ----------
 export function newGame(players, goal, opts) {
@@ -248,9 +255,9 @@ function spawnChest(st, avoid = -1) {
   for (const p of st.pl) {
     let f = [p.pos];
     near.add(p.pos);
-    for (let k = 0; k < 14; k++) { f = f.flatMap((i) => BOARD[i].nx); f.forEach((i) => near.add(i)); }
+    for (let k = 0; k < 14; k++) { f = f.flatMap((i) => nxOf(st, i)); f.forEach((i) => near.add(i)); }
   }
-  const good = BOARD.filter((s) => 'LNG'.includes(s.t));
+  const good = BOARD.filter((s) => 'LNG'.includes(s.t) && usable(st, s.id));
   const ok = good.filter((s) => !near.has(s.id) && s.id !== avoid);
   st.chest = { n: (st.chest?.n || 0) + 1, pos: pick(ok.length ? ok : good).id, v: 8 };
 }
@@ -335,6 +342,7 @@ function over(st) {
 // Cada turno empieza con una cinemática corta: la cámara se acerca girando y el animal salta. Después ya se puede tirar.
 function startTurn(st) {
   st.ctx = {};
+  delete st.xtra;
   const d = quick(st) ? T.turnBot : T.turn;
   st.tn = { n: (st.tn?.n || 0) + 1, p: curPlayer(st).id, d };
   st.ph = 'tcin';
@@ -344,8 +352,8 @@ function startTurn(st) {
 }
 
 function turnPrompt(st, p) {
-  // Tirada extra por sacar dobles: un solo dado, que se suma a lo que ya había salido
-  if (st.ctx.dbl) return ask(st, p.id, 'turn', [{ v: 'roll', l: 'Tirar el dado extra' }], { x: st.ctx.dbl });
+  // Tirada extra por sacar dobles: un solo dado, después de haber andado y caído en la primera casilla
+  if (st.ctx.dbl) return ask(st, p.id, 'turn', [{ v: 'roll', l: 'Tirar el dado extra' }], { x: 1 });
   const o = [{ v: 'roll', l: 'Tirar los dados' }];
   const has = (c) => p.cd.includes(c);
   if (has('dado2')) o.push({ v: 'dado2', l: 'Usar Dado extra', s: CARDS.dado2.txt });
@@ -380,6 +388,7 @@ function isleTick(st) {
   const ev = st.ev;
   if (!ev || !ev.t) { if (ev) st.ev = null; return; }
   if (--ev.t > 0) return;
+  if (high(st)) tideMove(st, false);
   st.ev = null;
   toast(st, ISLE[ev.k].off);
 }
@@ -389,7 +398,18 @@ function isleDue(st) {
   return st.rd >= st.evAt && !st.ev;
 }
 // Casillas normales que un evento puede tapar o llenar de monedas (nunca tiendas, cruces, Botín ni cofre).
-const plain = (st, types, f = () => true) => BOARD.map((s) => s.id).filter((i) => types.includes(BOARD[i].t) && tileT(st, i) !== 'O' && st.chest?.pos !== i && f(BOARD[i]));
+const plain = (st, types, f = () => true) => BOARD.map((s) => s.id).filter((i) => BOARD[i].tide === undefined && types.includes(BOARD[i].t) && tileT(st, i) !== 'O' && st.chest?.pos !== i && f(BOARD[i]));
+// Al subir la marea (up) todo lo que hay en la playa y el muelle pasa a la tabla más cercana; al bajar, vuelve a la arena.
+function tideMove(st, up) {
+  const out = (i) => (up ? flooded(i) : BOARD[i].tide !== undefined);
+  const to = (i, ok = () => true) => closest(i, (q, k) => (up ? q.tide !== undefined : k > 0 && k < TIDE.to) && ok(q, k));
+  for (const p of st.pl) {
+    if (out(p.pos)) { p.pos = to(p.pos); p.tr = []; } else p.tr = (p.tr || []).filter((i) => !out(i));
+  }
+  if (st.chest && out(st.chest.pos)) st.chest.pos = to(st.chest.pos, (q, k) => 'LNG'.includes(q.t) && k !== st.pot?.pos);
+  if (!up) st.traps = st.traps.filter((t) => !out(t.pos));
+  if (Array.isArray(st.cn)) st.cn = st.cn.filter((c) => !out(c[0]));
+}
 function isleEvent(st) {
   let bag = Array.isArray(st.evb) ? st.evb : [];
   if (!bag.length) bag = shuffle(Object.keys(ISLE));
@@ -401,14 +421,20 @@ function isleEvent(st) {
   st.ev = { n, k, t: R };
   if (k === 'volcan') {
     // Bolas de lava: caen por el volcán y por toda la isla, y dejan esas casillas ardiendo
-    const near = shuffle(plain(st, 'LNGRCA', (q) => q.b === 2)).slice(0, 4), far = shuffle(plain(st, 'LNGRCA', (q) => q.b !== 2 && q.b !== 5)).slice(0, 8);
-    const a = [...near, ...far], hit = st.pl.filter((p) => a.includes(p.pos));
+    // Nunca dos charcos seguidos: del charco se sale de un salto a la casilla de delante
+    const a = [], lava = new Set(BOARD.filter((q) => q.t === 'V').map((q) => q.id));
+    const drop = (list, n) => { for (const i of list) { if (!n) break; const nx = BOARD[i].nx; if (nx.some((j) => lava.has(j)) || BOARD.some((q) => lava.has(q.id) && q.nx.includes(i))) continue; lava.add(i); a.push(i); n--; } };
+    drop(shuffle(plain(st, 'LNGRCAPB', (q) => q.b === 2)), 7);
+    drop(shuffle(plain(st, 'LNGRCAPB', (q) => q.b !== 2 && q.b !== 5)), 17);
+    const hit = st.pl.filter((p) => a.includes(p.pos));
     st.ev.a = a;
     const said = hit.map((p) => { const got = loseToPot(st, p, 5); return got < 0 ? `el escudo salva a ${p.nm}` : `${p.nm} pierde ${mon(got)}`; });
-    b = `Llueven bolas de lava: ${a.length} casillas arden durante ${R} rondas.${said.length ? ` ¡Le ha caído encima! ${said.join(' y ')}.` : ''}`;
+    for (const p of hit) { p.tr = [...(p.tr || []), p.pos].slice(-12); p.pos = BOARD[p.pos].nx[0]; }   // salta para salir del charco
+    b = `Llueven bolas de lava: hay ${a.length} charcos por toda la isla durante ${R} rondas.${said.length ? ` ¡Le ha caído encima! ${said.join(' y ')}.` : ''}`;
   } else if (k === 'marea') {
-    st.ev.a = plain(st, 'LNGRCAWP', (q) => q.b === 0);
-    b = `El agua tapa la playa y el muelle durante ${R} rondas: quien caiga ahí pierde 3 monedas.`;
+    st.ev.f = 1;
+    tideMove(st, true);
+    b = `El agua tapa la playa y el muelle durante ${R} rondas. Se cruza por un camino de tablas flotantes, ¡con tiburones y remolinos!`;
   } else if (k === 'lluvia') {
     const busy = new Set(st.pl.map((p) => p.pos));
     st.cn = shuffle(plain(st, 'LNGRCAW').filter((i) => !busy.has(i))).slice(0, 18).map((i) => [i, 2 + rnd(3)]);
@@ -473,6 +499,16 @@ function mis(st, id, k, add = 1) {
 
 function endTurn(st) {
   const me = curPlayer(st);
+  // Sacó dobles: ya ha andado y ha caído en su casilla; ahora tira un dado más y vuelve a andar
+  if (st.xtra) {
+    const w = winner(st);
+    if (w) return finish(st, w);
+    delete st.xtra;
+    st.ctx = { dbl: 1 };
+    say(st, '¡Dado extra!', `${me.nm} sacó dobles: tira un dado más.`, 'turn2', T.short, me.id, 1);
+    st.msg.k = 'dbl';
+    return;
+  }
   mis(st, me.id, 'intacto');
   if (me.pos !== 0 && others(st, me.id).some((q) => q.pos === me.pos)) mis(st, me.id, 'junto');
   const w = winner(st);
@@ -506,20 +542,19 @@ function fiesta(st) {
 
 function rollDice(st, n, fixed) {
   const v = fixed ? [fixed] : Array.from({ length: n }, () => 1 + rnd(6));
-  const plus = st.ctx.dbl || 0;   // lo que ya había salido, si esta es la tirada extra de unos dobles
+  const plus = st.ctx.dbl;   // es la tirada extra de unos dobles
   delete st.ctx.dbl;
-  st.dice = { n: (st.dice?.n || 0) + 1, v, p: curPlayer(st).id, fixed: !!fixed, ...(plus ? { b: plus } : {}) };
+  st.dice = { n: (st.dice?.n || 0) + 1, v, p: curPlayer(st).id, fixed: !!fixed, ...(plus ? { x: 1 } : {}) };
   st.ph = 'dice';
   st.pr = null;
   st.until = Date.now() + (quick(st) ? 1900 : T.dice) + (v.length > 1 ? 300 : 0);
   if (!fixed) mis(st, curPlayer(st).id, 'seis', v.filter((x) => x === 6).length);
   st.after = 'move';
-  st.steps = plus + v.reduce((a, b) => a + b, 0);
-  // Dobles (dos dados iguales): antes de andar se tira un dado más
+  st.steps = v.reduce((a, b) => a + b, 0);
+  // Dobles (dos dados iguales): anda, cae en su casilla y después tira un dado más (ver endTurn)
   if (v.length > 1 && new Set(v).size < v.length) {
     st.dice.d = 1;
-    st.ctx.dbl = st.steps;
-    st.after = 'turn2';
+    st.xtra = 1;
     mis(st, curPlayer(st).id, 'dobles');
   }
   st.dir = 1;
@@ -554,9 +589,9 @@ function stepOnce(st) {
     return;
   }
   const sq = BOARD[p.pos];
-  let next = sq.nx[0];
+  let next = nxOf(st, p.pos)[0];
   if (sq.nx.length > 1 || sq.zip !== undefined) {
-    if (st.auto) next = sq.nx[0];
+    if (st.auto) next = nxOf(st, p.pos)[0];
     else if (st.ctx.br !== undefined) {
       next = st.ctx.br;
       delete st.ctx.br;
@@ -606,7 +641,16 @@ function chestAt(st, p, pos) {
 
 function autoMove(st, n, dir) { st.ctx.am = { n, dir }; return 'auto'; }
 
+// Al caer se apunta en el aviso de qué casilla es (sq), para que el tablero haga su animación; sh: le ha salvado el escudo.
 function land(st) {
+  const p = curPlayer(st), at = p.pos, n = st.mn, t = st.traps.some((x) => x.pos === at && x.by !== p.id) && !st.ctx.trapDone ? 'trampa' : tileT(st, at), auto = st.auto;
+  landOn(st);
+  if (st.ph === 'msg' && st.msg && st.mn > n && !st.msg.k && (!auto || t === 'trampa')) {
+    st.msg.sq = t; st.msg.at = at;
+    if (st.msg.t === '¡Escudo!') st.msg.sh = 1;
+  }
+}
+function landOn(st) {
   const p = curPlayer(st);
   const t = tileT(st, p.pos);
   // Trampa de otro jugador
@@ -660,8 +704,13 @@ function land(st) {
     case 'D': return say(st, '¡Tobogán!', `${p.nm} baja 5 casillas de golpe.`, autoMove(st, 5, 1), T.short, p.id, 1);
     case 'V': {
       const got = loseToPot(st, p, 6);
-      if (got < 0) return say(st, '¡Escudo!', `El escudo protege a ${p.nm} de la lava.`, 'end', T.msg, p.id, 1);
-      return say(st, 'Lava: −6 monedas', `${p.nm} se quema y suelta ${mon(got)}.`, 'end', T.msg, p.id, -1);
+      if (got < 0) return say(st, '¡Escudo!', `El escudo protege a ${p.nm} de la lava y sale de un salto.`, autoMove(st, 1, 1), T.msg, p.id, 1);
+      return say(st, '¡Charco de lava! −6', `${p.nm} se hunde, suelta ${mon(got)} y sale disparado a la casilla de delante.`, autoMove(st, 1, 1), T.msg, p.id, -1);
+    }
+    case 'U': {
+      const got = loseToPot(st, p, 4);
+      if (got < 0) return say(st, '¡Escudo!', `El remolino no puede con el escudo de ${p.nm}.`, 'end', T.msg, p.id, 1);
+      return say(st, '¡Remolino! −4', `El agua le da vueltas a ${p.nm}, se traga ${mon(got)} y le escupe 2 casillas más atrás.`, autoMove(st, 2, -1), T.msg, p.id, -1);
     }
     case 'K': return squirrel(st, p);
     case 'T': return shop(st, p);
@@ -1008,7 +1057,7 @@ export function act(st, pid, a) {
       else if (a.v === 'dado2') { use('dado2'); rollDice(st, DICE + 1); }
       else if (a.v === 'trucado') {
         use('trucado');
-        ask(st, p.id, 'truc', [1, 2, 3].map((n) => ({ v: n, l: `Avanzar ${n}`, s: `Caes en: ${SQ[tileT(st, ahead(p.pos, n))].nm}` })));
+        ask(st, p.id, 'truc', [1, 2, 3].map((n) => ({ v: n, l: `Avanzar ${n}`, s: `Caes en: ${SQ[tileT(st, ahead(st, p.pos, n))].nm}` })));
       } else if (a.v === 'robo') {
         use('robo'); st.ctx.used = true;
         ask(st, p.id, 'target', others(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})`, ok: q.mo > 0 })));
@@ -1040,7 +1089,7 @@ export function act(st, pid, a) {
     }
     case 'branch':
       st.ctx.br = a.v;
-      if (a.v !== 'zip' && a.v !== BOARD[p.pos].nx[0]) mis(st, p.id, 'atajo');
+      if (a.v !== 'zip' && a.v !== nxOf(st, p.pos)[0]) mis(st, p.id, 'atajo');
       st.ph = 'move';
       st.pr = null;
       st.until = Date.now();
@@ -1079,17 +1128,17 @@ export function botAct(st) {
       if (has('trampa') && Math.random() < 0.5 * K) return { v: 'trampa' };
       if (has('cambio') && Math.random() < 0.3) return { v: 'cambio' };
       if (has('trucado')) {
-        const near = [1, 2, 3].map((n) => ahead(p.pos, n));
+        const near = [1, 2, 3].map((n) => ahead(st, p.pos, n));
         if (near.some((i) => tileT(st, i) === 'G' || st.chest?.pos === i) || Math.random() < 0.2) return { v: 'trucado' };
       }
       if (has('dado2') && Math.random() < 0.5 * K) return { v: 'dado2' };
       return { v: 'roll' };
     }
     case 'truc': {
-      const score = (i) => (st.chest?.pos === i ? 9 : tileT(st, i) === 'O' ? st.pot.v : { G: 6, L: 3, Y: 3, D: 3, A: 2, T: 1, P: -4, V: -6, B: -3, J: -8, E: -10, Q: -5 }[tileT(st, i)] || 0);
+      const score = (i) => (st.chest?.pos === i ? 9 : tileT(st, i) === 'O' ? st.pot.v : { G: 6, L: 3, Y: 3, D: 3, A: 2, T: 1, P: -4, V: -6, U: -6, B: -3, J: -8, E: -10, Q: -5 }[tileT(st, i)] || 0);
       let best = 1, bs = -99, acc = 0;
       for (const n of [1, 2, 3]) {
-        const i = ahead(p.pos, n);
+        const i = ahead(st, p.pos, n);
         if (st.chest?.pos === i) acc += 9;
         const s = score(i) + acc;
         if (s > bs) { bs = s; best = n; }
@@ -1120,7 +1169,7 @@ export function botAct(st) {
 export function publicState(st) {
   const s = { ...st, pl: st.pl.map(({ tr, m0, ...q }) => q) };
   delete s.ctx; delete s.after; delete s.botAt; delete s.until; delete s.mn; delete s.pid; delete s.mp;
-  delete s.bag; delete s.seen; delete s.mgLast; delete s.mgh; delete s.fe; delete s.stats; delete s.fin; delete s.op; delete s.nv; delete s.vrForce; delete s.evb; delete s.evAt; delete s.evn; delete s.evForce;
+  delete s.bag; delete s.seen; delete s.mgLast; delete s.mgh; delete s.fe; delete s.stats; delete s.fin; delete s.op; delete s.nv; delete s.vrForce; delete s.evb; delete s.evAt; delete s.evn; delete s.evForce; delete s.xtra;
   const keep = (k, ...phases) => { if (!phases.includes(st.ph)) delete s[k]; };
   keep('msg', 'msg', 'over');
   keep('dice', 'dice', 'move');

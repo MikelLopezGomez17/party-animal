@@ -659,7 +659,7 @@ function startGameView() {
   viewAt = Date.now();
   Object.assign(seen, { tn: 0, md: st.md?.n || 0, msg: 0, dice: st.dice?.n || 0, toast: st.toast?.n || 0, roul: st.ph === 'roul' ? 0 : st.roul?.n || 0, pr: 0, mg: 0, rk: 0, aw: '', pos: -1, cur: '' });
   const b = ensureBoard();
-  if (b) { b.st = null; b.prev = null; b.onJump = () => sfx.boing(); }
+  if (b) { b.st = null; b.prev = null; b.onJump = () => sfx.boing(); b.onFx = (n) => (n === 'coin1' ? sfx.coin(1) : sfx[FX_SND[n] || n]?.()); }
   clearInterval(loopId);
   loopId = setInterval(hostLoop, 100);
   onState();
@@ -810,7 +810,7 @@ function renderHud() {
   const pos = (p) => 1 + rk.filter((q) => q.mo > p.mo).length;
   const rsH = `<table>${rk.map((p) => {
     const off = p.ty !== 'bot' && absent(p), rc = p.ty === 'remote' && !online.has(p.cid);
-    return `<tr data-id="${esc(p.id)}" class="${p === cur && st.ph !== 'over' ? 'cur' : ''}${rc || off ? ' off' : ''}"><td class="k">${pos(p)}º</td><td class="n"><i style="background:${esc(p.co)}"></i>${esc(p.nm)}${off ? '<small>bot</small>' : rc ? '<small>…</small>' : ''}</td><td class="m">${p.mo} ${COIN}</td></tr>`;
+    return `<tr data-id="${esc(p.id)}" class="${p === cur && st.ph !== 'over' ? 'cur' : ''}${rc || off ? ' off' : ''}"><td class="k">${pos(p)}º</td><td class="n"><i style="background:${esc(p.co)}">${face(p)}</i>${esc(p.nm)}${off ? '<small>bot</small>' : rc ? '<small>…</small>' : ''}</td><td class="m">${p.mo} ${COIN}</td></tr>`;
   }).join('')}</table>`;
   const rs = $('rside');
   if (rs.dataset.h !== rsH) { rs.dataset.h = rsH; rs.innerHTML = rsH; }
@@ -858,6 +858,14 @@ function flyCoins(n, to) {
 const face = (p) => { const pic = portrait(p); return pic ? `<img src="${pic}" alt="">` : ''; };
 const vcardOf = (p) => (p ? `<span class="vcard" style="--c:${esc(p.co)}">${face(p)}<b>${esc(p.nm)}</b></span>` : '');
 const MEDAL = '<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M20 4h11l5 22-11 4zM44 4H33l-5 22 11 4z" fill="#ff3d7f" stroke="#1d1b3a" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="46" r="20" fill="#ffd23f" stroke="#1d1b3a" stroke-width="4"/><path d="M32 34l3.6 7.4 8.1 1.1-5.9 5.7 1.4 8.1L32 52.5l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.1z" fill="#fff" stroke="#1d1b3a" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+const CROWN = '<svg class="wcrown" viewBox="0 0 64 44" aria-hidden="true"><path d="M6 38L3 11l16 11L32 4l13 18 16-11-3 27z" fill="#ffd23f" stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.500" fill="#ff3d7f" stroke="#1d1b3a" stroke-width="2.500"/></svg>';
+// Número que sube contando hasta su valor
+function countUp(el, n, ms) {
+  if (calm()) { el.textContent = n; return; }
+  const t0 = performance.now() + 450;
+  const f = (t) => { const u = Math.max(0, Math.min(1, (t - t0) / ms)); el.textContent = Math.round(n * (1 - (1 - u) ** 3)); if (u < 1 && el.isConnected) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
 const awardUnit = (a, d) => `${Number(a.v) || 0} ${Number(a.v) === 1 ? d.u[0] : d.u[1]}`;
 let cineTs = [];
 function cineIntro(st) {
@@ -893,6 +901,7 @@ function turnBanner(p, ms = 1950) {
 }
 function flash(k) { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = k; }
 // Cada tipo de mensaje suena distinto: tienda, trampa, robo, cambio de sitio, botín, escudo…
+const FX_SND = { ksplash: 'splash', kgulp: 'swish', ksizzle: 'gust', kfire: 'whoosh', kturbo: 'kboost', kwhoosh: 'whoosh', ding: 'bell' };   // sonidos de las animaciones de las casillas
 function msgSound(m) {
   if (m.k === 'isle') return ({ volcan: sfx.rumble, marea: () => { sfx.splash(); sfx.gust(); }, lluvia: () => sfx.chest(), rebajas: () => { sfx.shop(); sfx.sparkle(); } }[m.e] || sfx.alert)();
   const t = String(m.t).toLowerCase(), all = t + ' ' + String(m.b).toLowerCase();
@@ -1029,6 +1038,7 @@ function effects(st) {
       m.querySelector('h2').textContent = st.msg.t;
       m.querySelector('p').textContent = st.msg.b;
       m.classList.toggle('isle', st.msg.k === 'isle');
+      m.classList.toggle('low', !!st.msg.sq || st.msg.k === 'dbl');   // abajo, para que se vea lo que pasa en la casilla
       m.classList.remove('on'); void m.offsetWidth; m.classList.add('on');
       msgSound(st.msg);
       if (st.msg.m < 0) flash('bad'); else if (st.msg.m > 0 && /\+\d|moneda|bolsa|gana/i.test(st.msg.t + st.msg.b)) flash('good');
@@ -1125,20 +1135,11 @@ function effects(st) {
     if (st.mg.n !== seen.mg) {
       seen.mg = st.mg.n;
       const mg = st.mg, g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
-      const nmOf = (id) => byId(st, id)?.nm || '?';
-      const pill = (id) => { const p = byId(st, id); return `<span style="color:${esc(p.co)}">${esc(p.nm)}</span>`; };
-      $('mgtitle').textContent = mg.mode === 'reto' ? '¡Reto!' : '¡Fiesta!';
       const vcard = (id) => vcardOf(byId(st, id));
-      const ffa = mg.mode === 'todos' && mg.tm.length > 2;
-      $('mgvs').className = 'vs' + (ffa ? ' ffa' : '');
-      $('mgvs').innerHTML = ffa ? `<span class="x" style="flex-basis:100%;font-size:26px">Todos contra todos</span>${mg.tm.map((ids) => vcard(ids[0])).join('')}`
-        : mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
-      const n = mg.tm.flat().length;
-      const prize = mg.mode === 'reto' ? `se juegan ${mg.bet} ${COIN}`
-        : mg.mode === 'todos' ? `premios ${(FFA_PRIZES[n] || FFA_PRIZES[4]).join(' / ')} ${COIN}`
-          : mg.mode === '2v2' ? `${TEAM_PRIZE} ${COIN} para cada ganador`
-            : `si gana ${nmOf(mg.tm[0][0])}: ${SOLO_PRIZE} ${COIN} · si gana el equipo: ${TRIO_PRIZE} ${COIN} cada uno`;
-      $('mgname').innerHTML = `${esc(g.nm)} · ${prize}`;
+      // Un bando a cada lado del VS (2 y 2, o 1 y 3); en «todos contra todos», los cuatro en fila con un VS entre cada uno
+      $('mgvs').className = 'vs n' + mg.tm.length;
+      $('mgvs').innerHTML = mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
+      $('mgname').textContent = g.nm;
       $('mgtxt').textContent = g.txt;
       const vr = mg.vr && g.vr;
       $('mgvr').hidden = !vr;
@@ -1146,7 +1147,6 @@ function effects(st) {
       const pads = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && (p.ty === 'local' || (p.ty === 'remote' && !online.has(p.cid))));
       const phones = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && p.ty === 'remote' && online.has(p.cid));
       const how = [
-        mg.mode !== 'reto' && mg.mode !== 'todos' ? modeLine(mg, nmOf) + '.' : '',
         phones.length ? `${g.ph} ${POSE_TXT[g.pose] || ''}` : '',
         mg.prac && phones.length ? 'Primero, 10 segundos de ensayo.' : '',
         pads.length ? `Sin móvil conectado (juega un bot): ${pads.map((p) => p.nm).join(', ')}.` : '',
@@ -1169,16 +1169,21 @@ function effects(st) {
         if (!s2 || s2.ph !== 'over') return;
         const w = byId(s2, s2.win);
         $('wtitle').textContent = `¡${w.nm} gana!`;
-        $('wrank').innerHTML = finalOrder(s2).map((p, i) => `
-          <div class="prow"><span class="disp" style="font-size:24px;width:28px">${i + 1}</span><span class="dot" style="background:${esc(p.co)}"></span>
-          <span class="nm">${esc(p.nm)}</span><span class="disp" style="font-size:22px">${p.mo} ${COIN}</span></div>`).join('');
-        $('wawd').innerHTML = (s2.aw?.list || []).map((a) => `<span><b>${esc((AWARDS[a.k] || AWARDS.trota).nm)}</b> ${a.ids.map((id) => esc(byId(s2, id)?.nm || '?')).join(' y ')}</span>`).join('');
+        $('wsub').textContent = s2.goal.k === 'tg' ? `Meta de ${s2.goal.v} monedas · ronda ${s2.rd}` : `Tras ${s2.goal.v} rondas`;
+        const mos = s2.pl.map((p) => p.mo), best = Math.max(1, ...mos);
+        $('wrank').innerHTML = finalOrder(s2).map((p, i) => {
+          const aw = (s2.aw?.list || []).filter((a) => a.ids.includes(p.id)).map((a) => `<span class="wmed" title="${esc((AWARDS[a.k] || AWARDS.trota).nm)}">${MEDAL}${esc((AWARDS[a.k] || AWARDS.trota).nm)}</span>`).join('');
+          return `<div class="wrow w${i + 1}" style="--c:${esc(p.co)};--i:${i};--w:${Math.round(p.mo / best * 100)}%"><span class="wpos">${i + 1}</span><span class="wface">${face(p)}${i ? '' : CROWN}</span>
+          <span class="wmid"><b>${esc(p.nm)}</b><span class="wbar"><i></i></span>${aw ? `<span class="waws">${aw}</span>` : ''}</span><span class="wmo"><span class="num" data-n="${p.mo}">0</span> ${COIN}</span></div>`;
+        }).join('');
+        $('wrank').querySelectorAll('.num').forEach((el) => countUp(el, Number(el.dataset.n) || 0, 1100));
         ov.classList.add('on');
+        document.body.classList.add('fin');
       }, 2800);
       setTimeout(() => { sfx.win(); flash('win'); }, 900);
       store.del('pa.save'); live.del('h');
     }
-  } else { clearTimeout(overT); overT = 0; ov.classList.remove('on'); }
+  } else { clearTimeout(overT); overT = 0; ov.classList.remove('on'); document.body.classList.remove('fin'); }
 }
 
 let overT = 0;
@@ -1302,7 +1307,7 @@ const HT = { tab: 'go', cache: {} };
 const HTABS = [['go', 'Empezar'], ['reg', 'Reglas'], ['cas', 'Casillas'], ['obj', 'Objetos'], ['min', 'Minijuegos']];
 const HQ = [
   ['fx', 'Entra con tu móvil', 'La pantalla grande es el tablero y cada móvil, un mando. Entra en la sala y pulsa «¡Listo!».'],
-  ['home', 'Tira los dados', 'Cuando te toque, toca los dos dados en tu móvil. Si sacas dobles, tiras un dado más. En los cruces eliges camino: el corto tiene más peligros.'],
+  ['home', 'Tira los dados', 'Cuando te toque, toca los dos dados en tu móvil. Si sacas dobles, andas, caes en tu casilla y luego tiras un dado más. En los cruces eliges camino: el corto tiene más peligros.'],
   ['obj', 'Junta monedas', 'Azules y doradas dan, rojas quitan. Al pasar por la Salida cobras, y en las tiendas compras objetos para fastidiar.'],
   ['baile', 'Gana los minijuegos', `Cada ${PARTY_EVERY} rondas hay Fiesta para todos y reparte muchas monedas. Tu móvil te dice qué botones usar.`],
   ['eye', 'Cumple tu misión', 'Tu móvil te da una misión que solo ves tú. Si la cumples, cobras. ¡No la enseñes!'],
@@ -1315,7 +1320,7 @@ function helpPart(t) {
       <h3>La partida</h3>
       <ul class="rules">
         <li>Gana quien llegue antes a la meta de Monedas Doradas ${COIN}, o quien tenga más al acabar las rondas (se elige al crear la partida).</li>
-        <li>En cada turno se tiran ${DICE} dados. Si salen iguales (dobles), tiras un dado más antes de andar y se suma todo.</li>
+        <li>En cada turno se tiran ${DICE} dados. Si salen iguales (dobles), andas y caes en tu casilla como siempre, y después tiras un dado más para moverte otra vez.</li>
         <li>Cada vez que pasas por la Salida cobras ${PASS_BONUS} ${COIN}. En la cima del volcán puedes bajar en tirolina por ${ZIP_COST} ${COIN} y llegas directo a la Salida.</li>
         <li>Al final de la vuelta el camino se mete bajo el mar por el túnel de cristal: tiene su propia tienda, el submarino, y tiburones sueltos.</li>
         <li>Los atajos ahorran de 5 a 10 casillas, pero tienen tiburones, arenas movedizas y desprendimientos.</li>
@@ -1345,7 +1350,7 @@ function helpPart(t) {
       <ul class="rules"><li>Un bot juega por él hasta que vuelva. Al abrir otra vez el juego en ese móvil, sale «Volver a la sala»: un toque y sigue con su animal. En mitad de un minijuego hay una cuenta atrás de 3 segundos antes de devolverle el mando.</li></ul>`;
   else if (t === 'cas') {
     const icon = (k) => { const c = document.createElement('canvas'); c.width = c.height = 256; drawIcon(c.getContext('2d'), k); return c.toDataURL(); };
-    const order = ['S', 'L', 'G', 'N', 'R', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'M', 'D', 'J', 'Q', 'E', 'X', 'Z'];
+    const order = ['S', 'L', 'G', 'N', 'R', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'D', 'J', 'U', 'Q', 'E', 'X', 'Z'];
     h = `<div class="hgrid">${order.filter((k) => SQ[k]).map((k) => `<div class="hitem"><img src="${icon(k)}" alt=""><div><b>${esc(SQ[k].nm)}</b><span>${esc(SQ[k].txt)}</span></div></div>`).join('')}</div>`;
   } else if (t === 'obj') h = `<p class="muted" style="margin:0">Se compran al caer o al pasar por una tienda (como mucho llevas ${MAX_CARDS}) y se usan en tu turno, antes de tirar.</p>
       <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)} · ${c.price} ${COIN}</b><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
@@ -1476,11 +1481,10 @@ $('edno').onclick = () => { closeEditor(); ED.no?.(); };
 // ======================================================================
 // Mando del móvil
 // ======================================================================
-// Lo que ha salido: «4 + 4 · ¡dobles!», «8 + 3 = 11» (la tirada extra se suma a los dobles) o «¡5!»
+// Lo que ha salido: «4 + 4 = 8 · ¡dobles!», «3 + 5 = 8» o «¡5!» (el dado extra de los dobles va aparte)
 function diceTxt(d) {
   const v = d.v.map(Number), sum = v.reduce((a, b) => a + b, 0);
-  if (d.b) return `${d.b} + ${sum} = ${d.b + sum}`;
-  if (d.d) return `${v.join(' + ')} · ¡dobles!`;
+  if (d.d) return `${v.join(' + ')} = ${sum} · ¡dobles!`;
   return v.length > 1 ? `${v.join(' + ')} = ${sum}` : `¡${sum}!`;
 }
 // Dado 3D (un cubo de CSS): flota mientras espera, y al tirar gira y cae en su número.
@@ -1515,7 +1519,7 @@ function ctrlDice(s, mine) {
       wrap.innerHTML = dieHtml(true).repeat(n);
       res.textContent = '';
     }
-    lab.textContent = C.host?.pz ? 'Partida en pausa' : waiting ? '¡Allá va!' : s.pr.x ? `¡Dobles! Llevas ${s.pr.x}: tira un dado más` : n > 1 ? '¡Te toca! Toca los dados' : '¡Te toca! Toca el dado';
+    lab.textContent = C.host?.pz ? 'Partida en pausa' : waiting ? '¡Allá va!' : s.pr.x ? '¡Dado extra por los dobles! Tócalo' : n > 1 ? '¡Te toca! Toca los dados' : '¡Te toca! Toca el dado';
     wrap.querySelectorAll('.d3').forEach((d) => { d.disabled = waiting || !C.live; });
     return;
   }

@@ -5,6 +5,7 @@ import {
   smooth, RX, RZ, VOL, LAKES, RIVERS, islandD, volcanoBase, lakeE, riverD, groundBase, ground, pathD,
   TILES, EDGES, MAIN_N, BRANCHES, SUMMIT, blocksView, biomeW, subD, SUB_BOX,
 } from './board.js';
+import { buildTiles, buildTide, LavaPools } from './casillas.js';
 import { buildDeep, plankway, seaMap, subAt } from './fondo.js';
 
 const C = VOL, VR = VOL.R, CR = VOL.CR;
@@ -18,14 +19,23 @@ export const TYPE = {
   P: { c: '#ff4d5e', g: '!' }, C: { c: '#9b5cff', g: '?' }, R: { c: '#ff8a1f', g: 'VS' }, A: { c: '#2fcf76', g: '»' }, B: { c: '#d6457a', g: '«' },
   T: { c: '#ffd84a', g: 'shop' }, W: { c: '#22c2e0', g: 'wave' }, K: { c: '#b8652a', g: 'acorn' }, Y: { c: '#8fe6ff', g: 'geyser' },
   V: { c: '#ff5a1f', g: 'flame' }, D: { c: '#8a7dff', g: 'slide' }, X: { c: '#ffffff', g: 'fork' }, Z: { c: '#ffffff', g: 'zip' },
-  F: { c: '#ff5fd2', g: 'party' }, O: { c: '#ffe14d', g: 'pile' }, J: { c: '#3d5a80', g: 'fin' }, Q: { c: '#c99a4b', g: 'swirl' }, E: { c: '#8d6e63', g: 'rocks' }, M: { c: '#2f8fe0', g: 'wave' },
+  F: { c: '#ff5fd2', g: 'party' }, O: { c: '#ffe14d', g: 'pile' }, J: { c: '#3d5a80', g: 'fin' }, Q: { c: '#c99a4b', g: 'swirl' }, E: { c: '#8d6e63', g: 'rocks' }, M: { c: '#2f8fe0', g: 'wave' }, U: { c: '#1c6fd0', g: 'whirl' },
 };
 
-// Dibujo del icono de un tipo de casilla en un lienzo de 256 px.
-export function drawIcon(x, t) {
+// Dibujo del icono de un tipo de casilla en un lienzo de 256 px. bare: solo el dibujo, sin el hexágono de fondo.
+export function drawIcon(x, t, bare = false) {
   x.clearRect(0, 0, 256, 256);
-  x.fillStyle = TYPE[t].c; x.beginPath(); x.arc(128, 128, 124, 0, 7); x.fill();
-  x.lineWidth = 10; x.strokeStyle = 'rgba(29,27,58,.3)'; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.stroke();
+  if (!bare) {
+    // Hexágono de color con un filo por dentro, como la casilla del tablero
+    const hex = (r) => { x.beginPath(); for (let k = 0; k < 6; k++) { const a = (k + 0.5) * Math.PI / 3; x[k ? 'lineTo' : 'moveTo'](128 + Math.sin(a) * r, 128 + Math.cos(a) * r); } x.closePath(); };
+    x.lineJoin = 'round'; hex(118); x.fillStyle = TYPE[t].c; x.lineWidth = 14; x.strokeStyle = '#1d1b3a'; x.stroke(); x.fill();
+    hex(102); x.lineWidth = 7; x.strokeStyle = 'rgba(29,27,58,.28)'; x.stroke();
+    x.save(); x.translate(128, 128); x.scale(0.84, 0.84); x.translate(-128, -128);
+  }
+  glyph(x, t);
+  if (!bare) x.restore();
+}
+function glyph(x, t) {
   x.lineJoin = 'round'; x.lineCap = 'round';
   const ink = '#1d1b3a', white = '#ffffff';
   const fillStroke = (w = 12, f = white) => { x.lineWidth = w; x.strokeStyle = ink; x.stroke(); x.fillStyle = f; x.fill(); };
@@ -93,6 +103,10 @@ export function drawIcon(x, t) {
     x.beginPath();
     for (let i = 0; i <= 80; i++) { const a = i * 0.24, r = 8 + i * 1.08; const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r * 0.8; if (i) x.lineTo(px, py); else x.moveTo(px, py); }
     x.lineWidth = 30; x.strokeStyle = ink; x.stroke(); x.lineWidth = 16; x.strokeStyle = '#f3d9a4'; x.stroke();
+  } else if (g === 'whirl') {
+    // Remolino de agua
+    for (const s of [0, 2.09, 4.19]) { x.beginPath(); for (let i = 0; i <= 26; i++) { const a = s + i * 0.13, r = 14 + i * 2.9; const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; if (i) x.lineTo(px, py); else x.moveTo(px, py); } x.lineWidth = 30; x.strokeStyle = ink; x.stroke(); }
+    for (const s of [0, 2.09, 4.19]) { x.beginPath(); for (let i = 0; i <= 26; i++) { const a = s + i * 0.13, r = 14 + i * 2.9; const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; if (i) x.lineTo(px, py); else x.moveTo(px, py); } x.lineWidth = 15; x.strokeStyle = white; x.stroke(); }
   } else if (g === 'rocks') {
     // Piedras cayendo
     for (const [cx, cy, r, c] of [[92, 170, 40, '#b0a49c'], [166, 176, 34, '#9b8f87'], [130, 84, 32, '#c8bdb5']]) {
@@ -175,8 +189,11 @@ function groundMat(grad, time) {
 
 // Fusiona todas las mallas de root por tipo de material y zona. Las piezas que solo cambian de color comparten
 // material (vcOf da el material común y el color pasa a los vértices): cada zona se dibuja con muy pocas llamadas.
-function bake(root, scene, vcOf) {
+// rec (opcional): apunta qué trozo de cada pieza fusionada es de cada adorno, para poder esconderlo (ver out.props).
+function bake(root, scene, vcOf, rec) {
   root.updateMatrixWorld(true);
+  const topOf = new Map();
+  if (rec) for (const ch of root.children) ch.traverse((o) => topOf.set(o, ch));
   const B = new Map(), v = V3(0, 0, 0), nm = new THREE.Matrix3();
   let verts = 0;
   root.traverse((o) => {
@@ -196,7 +213,9 @@ function bake(root, scene, vcOf) {
     const pos = new Float32Array(b.nv * 3), nor = new Float32Array(b.nv * 3), col = b.vc ? new Float32Array(b.nv * 3) : null;
     const idx = b.nv > 65535 ? new Uint32Array(b.ni) : new Uint16Array(b.ni);
     let vo = 0, io = 0;
+    const seg = [];
     for (const o of b.list) {
+      const i0 = io;
       const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, m = o.matrixWorld, c = o.material.color;
       nm.getNormalMatrix(m);
       for (let i = 0; i < P.count; i++) {
@@ -208,6 +227,7 @@ function bake(root, scene, vcOf) {
       }
       if (g.index) { const I = g.index; for (let i = 0; i < I.count; i++) idx[io++] = I.getX(i) + vo; } else for (let i = 0; i < P.count; i++) idx[io++] = vo + i;
       vo += P.count;
+      if (rec) seg.push([topOf.get(o), i0, io - i0]);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -218,6 +238,7 @@ function bake(root, scene, vcOf) {
     mesh.castShadow = !b.mat.transparent; mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     scene.add(mesh);
+    for (const [ch, s, n] of seg) { if (!rec.has(ch)) rec.set(ch, []); const l = rec.get(ch), q = l[l.length - 1]; if (q && q.m === mesh && q.s + q.n === s) q.n += n; else l.push({ m: mesh, s, n }); }
     out.push(mesh);
     verts += b.nv;
   }
@@ -458,54 +479,26 @@ export function buildIsland(scene) {
 
   // ---------- casillas ----------
   const R = TILE_R;
-  const STYLE = [
-    { side: '#e8c487', geo: G.cylT, h: 0.32, cap: '#f6e2b0' },
-    { side: '#7b4b2a', geo: G.cylT, h: 0.5, cap: '#e3b77c' },
-    { side: '#3f3546', geo: G.cyl6, h: 0.55, cap: '#574a5c' },
-    { side: '#8d939e', geo: G.cyl8, h: 0.4, cap: '#7cc95a' },
-    { side: '#c9a46e', geo: G.cylT, h: 0.36, cap: '#a6e07a' },
-    { side: '#3fa9c4', geo: G.cylT, h: 0.4, cap: '#d5f4f2' },
-  ];
   const iconCanvas = {}, iconMat = {};
   function iconMaterial(t) {
     if (iconMat[t]) return iconMat[t];
     const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    drawIcon(cv.getContext('2d'), t);
+    drawIcon(cv.getContext('2d'), t, true);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     iconCanvas[t] = { cv, tex };
-    const m = new THREE.MeshToonMaterial({ map: tex, gradientMap: grad });
+    const m = new THREE.MeshToonMaterial({ map: tex, gradientMap: grad, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     m.userData.outlineParameters = { visible: false };
     return (iconMat[t] = m);
   }
-  const ring1 = new THREE.RingGeometry(0.865, 0.88, 24), ring2 = new THREE.RingGeometry(0.945, 0.96, 24), ring3 = new THREE.RingGeometry(1.025, 1.04, 24);
-  const torusV = new THREE.TorusGeometry(R * 0.98, 0.09, 6, 6), torusX = new THREE.TorusGeometry(R * 1.02, 0.08, 6, 28);
-  TILES.forEach((t) => {
-    const s = STYLE[t.b], g = new THREE.Group();
-    g.position.set(t.x, 0, t.z);
-    const y = t.y + 0.2;
-    g.add(mesh(s.geo, toon(s.side), [0, y, 0], [R, s.h, R]));
-    if (!t.pier && t.sub === undefined) { const drop = y - (ground(t.x, t.z) - 1.2); if (drop > 1.7) g.add(mesh(s.geo, toon(s.side), [0, y - drop / 2 - s.h / 2, 0], [R * 0.72, drop, R * 0.72])); }
-    const top = y + s.h / 2;
-    g.add(mesh(G.disc, toon(s.cap, { outline: false }), [0, top + 0.005, 0], [R * 0.95, R * 0.95, 1], [-Math.PI / 2, 0, 0]));
-    if (t.b === 1) for (const rg of [ring1, ring2, ring3]) g.add(mesh(rg, toon('#b98552', { outline: false }), [0, top + 0.008, 0], 1, [-Math.PI / 2, 0, 0]));
-    if (t.b === 0) for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; g.add(mesh(G.bead, toon(['#ffffff', '#ffd0dc', '#ffe7a8'][k % 3]), [Math.cos(a) * R * 0.95, top - 0.02, Math.sin(a) * R * 0.95], 0.11)); }
-    if (t.b === 5) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.add(mesh(G.ico, toon(k % 2 ? '#ffffff' : '#ffb3c7'), [Math.cos(a) * R * 0.96, top, Math.sin(a) * R * 0.96], k % 2 ? 0.13 : 0.16)); }
-    if (t.b === 4) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2; g.add(mesh(G.bead, toon(['#ff6fa3', '#ffd23f', '#ffffff', '#9b5cff'][k % 4]), [Math.cos(a) * R * 0.98, top + 0.05, Math.sin(a) * R * 0.98], 0.1)); }
-    if (t.b === 3) for (let k = 0; k < 4; k++) { const a = k * 1.6 + 0.3; g.add(mesh(G.half, toon('#5fb84a'), [Math.cos(a) * R * 0.9, top - 0.03, Math.sin(a) * R * 0.9], [0.28, 0.16, 0.22])); }
-    if (t.t === 'V') g.add(mesh(torusV, glow('#ff6a1f'), [0, top - 0.06, 0], 1, [-Math.PI / 2, 0, Math.PI / 6]));
-    if (t.t === 'X' || t.t === 'Z') g.add(mesh(torusX, toon('#2fcf76'), [0, top, 0], 1, [-Math.PI / 2, 0, 0]));
-    add(g);
-    iconPos.push([t.x, top + 0.02, t.z]);
-    iconType.push(t.t);
-    out.tops.push(top);
-  });
+  const plates = buildTiles({ scene, add, mesh, toon, G, R, grad, out });
+  TILES.forEach((t, i) => { iconPos.push([t.x, out.tops[i] + 0.066, t.z, t.tide !== undefined]); iconType.push(t.t); plates.color(i, TYPE[t.t].c); });
   // Iconos de las casillas: una sola pieza por tipo de dibujo (antes eran 177 piezas sueltas, cada una con su llamada de dibujo).
   const iconSets = new Map();
-  const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _ie = new THREE.Euler(0, 0, 0, 'YXZ'), _ip = V3(0, 0, 0), _is = V3(R * 0.74, R * 0.74, R * 0.74);
+  const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _ie = new THREE.Euler(0, 0, 0, 'YXZ'), _ip = V3(0, 0, 0), _is = V3(R * 0.64, R * 0.64, R * 0.64), _i0 = V3(0, 0, 0);
   let iconAz = 0;
   function iconLayout(set) {
     _iq.setFromEuler(_ie.set(-Math.PI / 2, iconAz, 0, 'YXZ'));
-    set.ids.forEach((i, k) => { const q = iconPos[i]; set.im.setMatrixAt(k, _im.compose(_ip.set(q[0], q[1], q[2]), _iq, _is)); });
+    set.ids.forEach((i, k) => { const q = iconPos[i], w = q[3] && !(out.tide && out.tide.on); set.im.setMatrixAt(k, _im.compose(_ip.set(q[0], q[1] + (q[3] && out.tide ? out.tide.dy || 0 : 0), q[2]), _iq, w ? _i0 : _is)); });
     set.im.count = set.ids.length;
     set.im.instanceMatrix.needsUpdate = true;
   }
@@ -514,7 +507,7 @@ export function buildIsland(scene) {
     if (set && set.ids.length + room <= set.cap) return set;
     const cap = (set ? set.ids.length : 0) + room + 6;
     const im = new THREE.InstancedMesh(G.disc, iconMaterial(t), cap);
-    im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
+    im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.renderOrder = 1;
     scene.add(im);
     if (set) { scene.remove(set.im); set.im.dispose(); set.im = im; set.cap = cap; } else iconSets.set(t, (set = { im, cap, ids: [] }));
     return set;
@@ -537,7 +530,14 @@ export function buildIsland(scene) {
     b.ids.push(i);
     iconType[i] = t;
     iconLayout(b);
+    plates.color(i, TYPE[t].c);
   };
+  // Camino flotante de la marea alta y charcos de lava que hay siempre en el volcán
+  out.tide = buildTide({ scene, mesh, toon, glow, G, R, out, time, bakeOne: (r) => { const ms = []; bake(r, { add: (m) => ms.push(m) }, (m) => vcOf(m)); return ms; }, plates });
+  out.setTide = (k) => { if (k === out.tide.k) return; out.tide.set(k); for (const set of iconSets.values()) if (set.ids.some((i) => TILES[i].tide !== undefined)) iconLayout(set); };
+  const fixedLava = new LavaPools(scene, TILES.filter((t) => t.t === 'V').map((t) => ({ x: t.x, y: out.tops[t.id], z: t.z })), time, grad);
+  fixedLava.list.forEach((_, i) => fixedLava.show(i, 1));
+  out.lavaPools = (ids) => new LavaPools(scene, ids.map((i) => ({ x: TILES[i].x, y: out.tops[i], z: TILES[i].z })), time, grad);
   // Puntos entre casillas (o tablones en el muelle)
   const chevGeo = (() => {
     const sh = new THREE.Shape();
@@ -554,7 +554,7 @@ export function buildIsland(scene) {
       const deck = a.sub !== undefined || b.sub !== undefined;
       const gh = deck ? (u) => { const q = f + u * 0.3 / d; return a.y + (b.y - a.y) * Math.max(0, Math.min(1, (q - 0.36) / 0.28)) + 0.04; } : (u) => Math.max(ground(px + ux * u, pz + uz * u), 0.3);
       const y0 = gh(-1), y1 = gh(1), y = gh(0);
-      const g = new THREE.Group(); g.position.set(px, Math.max(y, (y0 + y1) / 2) + (deck && Math.abs(b.y - a.y) > 0.2 ? 0.3 : 0.07), pz); g.rotation.order = 'YXZ'; g.rotation.y = ry; g.rotation.x = -Math.atan2(y1 - y0, 0.6);
+      const g = new THREE.Group(); g.position.set(px, Math.max(y, (y0 + y1) / 2) + (deck ? (Math.abs(b.y - a.y) > 0.2 ? 0.3 : 0.07) : 0.11), pz); g.rotation.order = 'YXZ'; g.rotation.y = ry; g.rotation.x = -Math.atan2(y1 - y0, 0.6);
       g.add(mesh(chevGeo, toon('#1d1b3a', { outline: false }), [0, 0, 0], 1.28, [-Math.PI / 2, 0, 0]));
       g.add(mesh(chevGeo, toon('#ffffff', { outline: false }), [0, 0.02, 0], 1, [-Math.PI / 2, 0, 0]));
       add(g);
@@ -681,7 +681,7 @@ export function buildIsland(scene) {
     };
     draw();
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
     sp.scale.set(w, w / 4, 1); sp.position.set(x, y, z);
     out.labels.add(sp);
     signs.push({ draw, tex });
@@ -968,13 +968,31 @@ export function buildIsland(scene) {
     if (m.side !== THREE.FrontSide) o.side = m.side;
     return toon('#ffffff', o);
   }
-  const baked = bake(root, scene, vcOf);
+  const rec = new Map();
+  const baked = bake(root, scene, vcOf, rec);
+  // Adornos altos (árboles, tiendas, postes…): se esconden si la cámara de los turnos tiene que pasar por ahí
+  out.props = [];
+  for (const [ch, parts] of rec) {
+    const box = new THREE.Box3().setFromObject(ch), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+    if (box.max.x - box.min.x > 9 || box.max.z - box.min.z > 9 || box.max.y - Math.max(ground(cx, cz), -9) < 1.05) continue;
+    out.props.push({ box, parts, off: false });
+  }
+  if (out.arcs) out.props.push(...out.arcs);
+  out.hideProp = (p, off) => {
+    if (p.off === off) return;
+    p.off = off;
+    for (const q of p.parts) {
+      const ix = q.m.geometry.index;
+      if (off) { q.keep = q.keep || ix.array.slice(q.s, q.s + q.n); ix.array.fill(ix.array[q.s], q.s, q.s + q.n); } else ix.array.set(q.keep, q.s);
+      ix.addUpdateRange(q.s, q.n); ix.needsUpdate = true;
+    }
+  };
   out.verts = baked.verts;
   out.draws = baked.meshes.length;
 
   // Cuando carga la tipografía se vuelven a dibujar iconos y carteles.
   document.fonts?.load?.('40px "Lilita One"').then(() => {
-    for (const [t, { cv, tex }] of Object.entries(iconCanvas)) { drawIcon(cv.getContext('2d'), t); tex.needsUpdate = true; }
+    for (const [t, { cv, tex }] of Object.entries(iconCanvas)) { drawIcon(cv.getContext('2d'), t, true); tex.needsUpdate = true; }
     for (const s of signs) { s.draw(); s.tex.needsUpdate = true; }
   }).catch(() => {});
 
@@ -984,6 +1002,8 @@ export function buildIsland(scene) {
   out.update = (t, az, cam) => {
     time.value = t;
     const under = out.deep(t, cam);
+    out.tide.update(t);
+    fixedLava.update(t);
     for (const f of out.moving) f(t);
     if (Math.abs(az - iconAz) > 1e-4) { iconAz = az; for (const set of iconSets.values()) iconLayout(set); }
     for (const s of out.smoke) {

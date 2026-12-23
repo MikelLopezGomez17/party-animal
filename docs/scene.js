@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
 import { buildIsland } from './island.js';
+import { TileFx } from './efectos.js';
 
 // ---------- Catálogo de personajes ----------
 export const ANIMALS = [
@@ -577,8 +578,39 @@ const ZIP_HANG = 2.45;
 export const ROUTE_COL = ['#36c9ff', '#ffb020', '#ff5fa2'];
 // Orden final: el ganador primero y luego por monedas.
 export function finalOrder(st) { return [...st.pl].sort((a, b) => (b.id === st.win) - (a.id === st.win) || b.mo - a.mo); }
-const PODIUM = [[0, 1.5, 0], [-1.75, 1.0, 0.15], [1.75, 0.6, 0.15], [3.4, 0, 0.9]];
+const PODIUM = [[0, 2.2, 0], [-2.05, 1.55, 0.3], [2.05, 1.1, 0.3], [3.75, 0.22, 1.35]];
 const emojiCache = new Map();
+// Podio final: tres columnas hexagonales con filo dorado sobre una tarima, arco de globos, focos y corona
+function buildPodium() {
+  const g = new THREE.Group(), hex = new THREE.CylinderGeometry(1, 1, 1, 6), hexC = new THREE.CylinderGeometry(0.9, 1, 1, 6), gold = toon('#ffd23f'), u = g.userData;
+  const cols = [['#ffd23f', '#ffe98a', '#f0a818'], ['#d5dbe8', '#f2f5fb', '#9aa3b8'], ['#e39a5a', '#f5bf8a', '#b56c32']];
+  g.add(mesh(hex, toon('#ff3d7f'), [0.3, -0.12, 0.35], [5.4, 0.5, 3.1], [0, Math.PI / 6, 0]), mesh(hex, toon('#ffe9f1'), [0.3, 0.14, 0.35], [5.1, 0.08, 2.85], [0, Math.PI / 6, 0]), mesh(hex, gold, [0.3, 0.06, 0.35], [5.48, 0.1, 3.16], [0, Math.PI / 6, 0]));
+  PODIUM.slice(0, 3).forEach(([x, h, z], i) => {
+    const [c, hi, lo] = cols[i], r = i ? 1.12 : 1.24;
+    g.add(mesh(hexC, toon(lo), [x, 0.32, z], [r * 1.16, 0.3, r * 1.16], [0, Math.PI / 6, 0]), mesh(hex, toon('#ffffff'), [x, h / 2, z], [r, h, r], [0, Math.PI / 6, 0]), mesh(hex, toon(c), [x, h - 0.1, z], [r * 1.09, 0.22, r * 1.09], [0, Math.PI / 6, 0]), mesh(hex, toon(hi), [x, h + 0.01, z], [r * 0.93, 0.03, r * 0.93], [0, Math.PI / 6, 0]));
+    for (const s of [-1, 1]) g.add(mesh(G.box, toon(c), [x + s * r * 0.5, h / 2, z + r * 0.86], [0.12, h - 0.35, 0.08]));
+    // Escudo con el puesto
+    const n = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(192, 192, (q, w) => { q.lineJoin = 'round'; q.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; q[k ? 'lineTo' : 'moveTo'](96 + Math.sin(a) * 82, 96 - Math.cos(a) * 82); } q.closePath(); q.fillStyle = c; q.fill(); q.lineWidth = 12; q.strokeStyle = '#1d1b3a'; q.stroke(); q.font = `112px ${FONT}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 16; q.strokeText(String(i + 1), 96, 104); q.fillStyle = '#ffffff'; q.fillText(String(i + 1), 96, 104); }) }));
+    n.material.userData.outlineParameters = { visible: false };
+    n.position.set(x, i === 2 ? 0.6 : h * 0.47, z + r * 1.01 + 0.08); n.scale.setScalar([1.05, 0.9, 0.72][i]);
+    g.add(n);
+  });
+  g.add(mesh(hex, toon('#8fb3ff'), [PODIUM[3][0], 0.16, PODIUM[3][2]], [0.86, 0.12, 0.86], [0, Math.PI / 6, 0]));
+  // Arco de globos con estrellas
+  const bc = ['#ff3d7f', '#ffd23f', '#36c9ff', '#2fcf76', '#b06bff', '#ffffff'];
+  for (let k = 0; k <= 26; k++) { const a = Math.PI * (k / 26), x = Math.cos(a) * 4.7, y = Math.sin(a) * 5.7; for (const e of [0, 1]) g.add(mesh(G.sphere, toon(bc[(k + e * 3) % 6]), [x + (e ? 0.22 : -0.1) * Math.cos(a * 3), y + (e ? 0.16 : -0.1), -2 + (e ? 0.36 : 0) + 0.1 * Math.sin(k * 5)], 0.4 - e * 0.1 + 0.05 * Math.sin(k * 7))); }
+  const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = i % 2 ? 0.45 : 1; st[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } st.closePath();
+  const sg = new THREE.ExtrudeGeometry(st, { depth: 0.3, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 1 }); sg.translate(0, 0, -0.15);
+  u.stars = [[0, 6.05, 0.75], [-3.6, 4.5, 0.42], [3.6, 4.5, 0.42]].map(([x, y, s]) => { const q = mesh(sg, gold, [x, y, -1.5], s); g.add(q); return q; });
+  // Focos que barren y bombillas en la tarima
+  u.beams = [-1, 1].map((s) => { const b = new THREE.Group(), c = new THREE.CylinderGeometry(1.5, 0.12, 9, 18, 1, true); c.translate(0, 4.5, 0); const bm = new THREE.Mesh(c, flat('#fff3b0', { transparent: true, opacity: 0.42, depthWrite: false })); bm.material.alphaMap = canvasTex(4, 128, (q, w, hh) => { const gr = q.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#000'); gr.addColorStop(0.35, '#444'); gr.addColorStop(1, '#fff'); q.fillStyle = gr; q.fillRect(0, 0, w, hh); }); bm.material.side = THREE.DoubleSide; b.add(bm); b.position.set(s * 4.3, 0.5, -1.2); g.add(b); g.add(mesh(G.cyl, toon('#3d3a5c'), [s * 4.3, 0.36, -1.2], [0.3, 0.42, 0.3])); return b; });
+  u.bulbs = Array.from({ length: 13 }, (_, k) => { const x = -3.9 + k * 0.7, q = mesh(G.sphere, flat(k % 2 ? '#fff3b0' : '#ffd23f'), [x, 0.02, 3.02 - Math.max(0, Math.abs(x - 0.3) - 2.5) * 1.0], 0.13); q.castShadow = false; g.add(q); return q; });
+  // Montones de monedas y corona
+  for (const [x, z, n] of [[-3.7, 1.3, 7], [-3.1, 1.95, 5], [0.05, 2.1, 6], [-3.95, 0.4, 4]]) for (let k = 0; k < n; k++) { const c = coinMesh(0.27); c.position.set(x + (k % 2) * 0.05, 0.24 + k * 0.115, z + (k % 3) * 0.03); c.rotation.set(Math.PI / 2, 0, k); g.add(c); }
+  const cr = new THREE.Group(); cr.add(mesh(G.cyl, gold, [0, 0, 0], [0.42, 0.24, 0.42])); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; cr.add(mesh(G.cone, gold, [Math.sin(a) * 0.34, 0.28, Math.cos(a) * 0.34], [0.14, 0.42, 0.14]), mesh(G.sphere, toon(k % 2 ? '#ff3d7f' : '#36c9ff'), [Math.sin(a) * 0.34, 0.52, Math.cos(a) * 0.34], 0.075)); }
+  g.add(cr); u.crown = cr; u.next = 1.2;
+  return g;
+}
 function emojiTex(e) {
   if (!emojiCache.has(e)) {
     emojiCache.set(e, canvasTex(160, 160, (ctx, w, h) => {
@@ -693,7 +725,7 @@ function buildTrap(color) {
 }
 
 const wrapAng = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const RING_COL = { S: '#ffffff', L: '#3fa9ff', G: '#ffc531', N: '#c3c8d6', P: '#ff4d5e', J: '#3d5a80', Q: '#c99a4b', E: '#8d6e63', C: '#9b5cff', R: '#ff8a1f', F: '#ff5fd2', O: '#ffe14d', A: '#2fcf76', B: '#d6457a', T: '#ffd84a', W: '#22c2e0', K: '#b8652a', Y: '#8fe6ff', V: '#ff5a1f', D: '#8a7dff', X: '#ffffff', Z: '#ffffff', M: '#2f8fe0' };
+const RING_COL = { U: '#1c6fd0', S: '#ffffff', L: '#3fa9ff', G: '#ffc531', N: '#c3c8d6', P: '#ff4d5e', J: '#3d5a80', Q: '#c99a4b', E: '#8d6e63', C: '#9b5cff', R: '#ff8a1f', F: '#ff5fd2', O: '#ffe14d', A: '#2fcf76', B: '#d6457a', T: '#ffd84a', W: '#22c2e0', K: '#b8652a', Y: '#8fe6ff', V: '#ff5a1f', D: '#8a7dff', X: '#ffffff', Z: '#ffffff', M: '#2f8fe0' };
 const rad = THREE.MathUtils.degToRad;
 
 // ---------- Vista del tablero ----------
@@ -750,6 +782,9 @@ export class BoardView {
     this.poke = 0; this.tapDie = false; this.tapRoutes = false;   // vista del tablero en el móvil: dado y flechas que se tocan
     this.traps = new Map();
     this.evKey = ''; this.evTiles = []; this.evBox = null; this.rain = []; this.piles = new Map(); this.tide = 0;
+    this.fx = new TileFx(this, { mesh, G, toon, flat, coinMesh });
+    this.fx.sound = (n) => this.onFx?.(n);
+    this.tideK = 0; this.lava = null; this.oldLava = [];
     this.st = null;
     this.lobbyClose = false;
     this.chest = buildChest();
@@ -946,19 +981,7 @@ export class BoardView {
       return;
     }
     if (!this.podium) {
-      const g = new THREE.Group(), { m } = this.podiumFrame();
-      const cols = ['#ffd23f', '#d9dde8', '#e39a5a'];
-      PODIUM.slice(0, 3).forEach(([x, h, z], i) => {
-        g.add(mesh(G.box, toon('#ffffff'), [x, h / 2, z], [1.7, h, 1.7]));
-        g.add(mesh(G.box, toon(cols[i]), [x, h + 0.04, z], [1.75, 0.1, 1.75]));
-        const n = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, w) => {
-          c.font = `100px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-          c.lineWidth = 14; c.strokeStyle = '#1d1b3a'; c.strokeText(String(i + 1), w / 2, w / 2 + 6); c.fillStyle = cols[i]; c.fillText(String(i + 1), w / 2, w / 2 + 6);
-        }), transparent: true }));
-        n.position.set(x, h / 2, z + 0.86);
-        g.add(n);
-      });
-      g.add(mesh(G.cyl, toon('#ff3d7f'), [0, 0.05, 0.2], [4.6, 0.1, 2.4]));
+      const { m } = this.podiumFrame(), g = buildPodium();
       g.applyMatrix4(m);
       this.scene.add(g);
       this.podium = g;
@@ -980,6 +1003,18 @@ export class BoardView {
   }
   updateConfetti(dt) {
     if (!this.confetti?.visible) return;
+    const u = this.podium.userData, w = this.st?.win && this.tokens.get(this.st.win), t = this.t;
+    u.beams.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (0.42 + 0.3 * Math.sin(t * 0.9 + i)); b.rotation.x = 0.12 * Math.sin(t * 0.7 + i * 2); });
+    u.bulbs.forEach((b, i) => { b.scale.setScalar(0.13 * (0.8 + 0.45 * Math.max(0, Math.sin(t * 6 - i * 0.7)))); });
+    u.stars.forEach((q, i) => { q.rotation.y = t * 1.4 + i; });
+    if (w) {
+      // La corona flota sobre el ganador, que no para de bailar; el resto aplaude
+      u.crown.position.set(0, PODIUM[0][1] + 2.45 + w.a.userData.rig.position.y * 0.8 + Math.sin(t * 2.6) * 0.09, 0); u.crown.rotation.y = t * 1.3;
+      if (!w.emo && w.hop === 0 && !w.queue.length) w.emo = { k: ['baile', 'salto', 'baile', 'giro'][Math.floor(t / 2.4) % 4], t: 0 };
+      for (const [id, tk] of this.tokens) if (id !== this.st.win && tk.hop === 0) { tk.mood = 1; tk.moodT = 0.3; }
+      // Fuegos artificiales detrás
+      if ((u.next -= dt) < 0) { u.next = 0.7 + Math.random() * 0.8; const p = new THREE.Vector3((Math.random() - 0.5) * 9, 6 + Math.random() * 2.6, -3.5 - Math.random() * 2).applyMatrix4(this.podiumFrame().m), c = ['#ff3d7f', '#ffd23f', '#36c9ff', '#2fcf76', '#b06bff'][Math.floor(Math.random() * 5)]; for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, e = (Math.random() - 0.3) * 1.6, q = mesh(G.sphere, flat(i % 3 ? c : '#ffffff'), [p.x, p.y, p.z], 0.12); q.castShadow = false; this.scene.add(q); this.rings.push({ m: q, t: 0, v: new THREE.Vector3(Math.cos(a) * 4.6 * Math.cos(e), 3 + Math.sin(e) * 4.6, Math.sin(a) * 4.6 * Math.cos(e)) }); } }
+    }
     for (const q of this.confetti.children) {
       const u = q.userData;
       q.position.y -= u.v * dt;
@@ -1040,8 +1075,8 @@ export class BoardView {
     const here = st.pl.filter((q) => q.pos === p.pos);
     const v = this.tilePos(p.pos);
     if (here.length === 1) return v;
-    const a = (here.indexOf(p) / here.length) * Math.PI * 2 + Math.PI / 4;
-    v.x += Math.cos(a) * 0.55; v.z += Math.sin(a) * 0.55;
+    const a = (here.indexOf(p) / here.length) * Math.PI * 2 + (here.length === 2 ? 0 : Math.PI / 4), r = here.length === 2 ? 0.72 : 0.82;
+    v.x += Math.cos(a) * r; v.z += Math.sin(a) * r;
     return v;
   }
 
@@ -1082,13 +1117,17 @@ export class BoardView {
       } else if (tk.ride) {
         tk.ride.to.copy(target);
       } else if (old.pos !== p.pos || tk.base.distanceToSquared(target) > 0.0004 && !tk.queue.length && tk.hop === 0) {
-        tk.queue.push({ to: target, big: !adjacent(old.pos, p.pos) });
+        const from = prev.ph === 'msg' && prev.msg && old.pos !== p.pos && prev.ord[prev.cur] === p.id ? prev.msg.sq : '';
+        if (from) this.fx.release(tk);
+        if (from === 'V') { tk.air = { t: 0, d: 0.3, y0: prev.msg.sh ? 0 : -1.9 }; tk.smoke = 1.1; }   // sale del charco de un salto alto
+        if (from === 'Y') tk.air = { t: 0, d: 1.25, y0: 3.3 };                                      // va por los aires
+        tk.queue.push({ to: target, big: !adjacent(old.pos, p.pos), ...(from === 'V' ? { arc: 2.5, dur: 0.52 } : {}) });
       }
       tk.sq = p.pos;
       if (old && old.mo !== p.mo) {
         const d = p.mo - old.mo;
         this.floatText(p.id, `${d > 0 ? '+' : '−'}${Math.abs(d)}`, d > 0 ? '#ffe14d' : '#ff8f9c');
-        if (d > 0) this.coinBurst(p.id, Math.min(7, d));
+        if (d > 0 && !(st.ph === 'msg' && st.msg && 'LGO'.includes(st.msg.sq || '-'))) this.coinBurst(p.id, Math.min(7, d));   // en las casillas de monedas ya caen del cielo
         tk.mood = d > 0 ? 1 : -1;
         tk.moodT = 1.6;
       }
@@ -1109,9 +1148,22 @@ export class BoardView {
       const c = st.pl.find((q) => q.id === st.ord[st.cur]), tk = c && this.tokens.get(c.id);
       if (tk) {
         const ty = st.pot && st.pot.pos === c.pos ? 'O' : st.ev && st.ev.a && st.ev.a.includes(c.pos) ? (st.ev.k === 'volcan' ? 'V' : 'M') : TILES[c.pos]?.t === 'O' ? 'N' : TILES[c.pos]?.t;
-        this.ringFx(this.slot(st, c), RING_COL[ty] || '#ffffff', 'VJEPQBM'.includes(ty) ? 2 : 'GOLFRT'.includes(ty) ? 1 : 0);
+        const go = st.ph === 'ask' && st.pr ? (st.pr.k === 'rival' ? 'R' : st.pr.k === 'shop' && !st.pr.pass ? 'T' : '') : '';
+        if (go) this.fx.play(go, tk, this.slot(st, c), { co: c.co });
+        this.ringFx(this.slot(st, c), RING_COL[ty] || '#ffffff', 'VJEPQBMU'.includes(ty) ? 2 : 'GOLFRT'.includes(ty) ? 1 : 0);
       }
     }
+    // Animación de la casilla en la que ha caído
+    if (st.ph === 'msg' && st.msg && st.msg.sq && (!prev || !prev.msg || prev.msg.n !== st.msg.n) && prev && prev.gid === st.gid) {
+      const c = st.pl.find((q) => q.id === st.ord[st.cur]), tk = c && this.tokens.get(c.id);
+      if (tk) {
+        const at = this.tilePos(st.msg.at ?? c.pos), here = this.slot(st, c), short = 'NXZSLAYDW'.includes(st.msg.sq) && !/atrás/.test(st.msg.b || '');
+        const pos = c.pos === st.msg.at ? here : at;
+        let pot; if (st.msg.sq === 'O') { pot = this.pot.position.clone().sub(pos); }
+        this.fx.play(st.msg.sq, tk, pos, { sh: st.msg.sh, msg: `${st.msg.t}`, body: st.msg.b, co: c.co, pot, D: short ? 1.4 : 2.3, sp: st.tn && st.tn.d < 1600 ? 1.47 : 1 });
+      }
+    }
+    if (st.ph !== 'msg' && st.ph !== 'ask' && this.fx.list.length) for (const f of this.fx.list) this.fx.release(f.tk);
     if (prev && prev.gid === st.gid && st.pl.some((p) => { const o = prev.pl.find((q) => q.id === p.id); return o && p.mo < o.mo - 2; })) this.shake(0.55);
     if (st.dice && (!prev || !prev.dice || prev.dice.n !== st.dice.n) && st.ph === 'dice') this.startRoll(st);
     if (prev && st.win && !prev.win) { const tk = this.tokens.get(st.win); if (tk) { tk.mood = 1; tk.moodT = 999; } }
@@ -1226,43 +1278,26 @@ export class BoardView {
   // ---------- Eventos de la isla ----------
   // Lo que se ve de cada uno: casillas de lava ardiendo, playa bajo el agua, montones de monedas o carteles de rebajas.
   syncEvent(st, same) {
-    const ev = st.ev || null, key = ev ? ev.k + ev.n + '|' + st.gid : '';
+    const ev = st.ph === 'over' ? null : st.ev || null, key = ev ? ev.k + ev.n + '|' + st.gid : '';
     if (key !== this.evKey) {
       this.evKey = key;
       for (const i of this.evTiles) if (i !== this.potTile) this.island.setIcon(i, TILES[i].t === 'O' ? 'N' : TILES[i].t);
       this.evTiles = [];
+      if (this.lava) { this.lava.want = null; this.oldLava.push(this.lava); this.lava = null; this.rain = []; }   // se enfría y desaparece
       if (this.evBox) { this.scene.remove(this.evBox); this.evBox.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } }); this.evBox = null; }
       if (ev) {
         const box = this.evBox = new THREE.Group();
         this.scene.add(box);
         const fresh = same && st.ph === 'msg' && st.msg && st.msg.k === 'isle';
         if (ev.k === 'volcan') {
-          this.evTiles = [...ev.a];
-          for (const [k, i] of ev.a.entries()) {
-            const v = this.tilePos(i), g = new THREE.Group();
-            g.position.copy(v);
-            g.add(mesh(G.cyl, flat('#ff6a1f'), [0, 0.05, 0], [1.02, 0.06, 1.02]), mesh(G.cyl, flat('#ffd23f'), [0.1, 0.09, -0.05], [0.55, 0.05, 0.5]));
-            for (let f = 0; f < 3; f++) { const a = f * 2.1 + k, fl = mesh(G.cone, flat(f % 2 ? '#ffb020' : '#ff4d2a'), [Math.cos(a) * 0.62, 0.42, Math.sin(a) * 0.62], [0.17, 0.62, 0.17]); fl.castShadow = false; g.add(fl); }
-            g.userData.k = k;
-            box.add(g);
-            if (fresh) { g.visible = false; this.rain.push({ g, t: -1.1 - k * 0.19, from: this.crater(), to: v.clone(), m: null }); } else this.island.setIcon(i, 'V');
-          }
+          // Charcos de lava: salen donde cae cada bola
+          this.lava = this.island.lavaPools(ev.a);
+          this.lava.want = ev.a.map(() => !fresh);
+          if (fresh) ev.a.forEach((i, k) => this.rain.push({ k, t: -1.0 - k * 0.13, from: this.crater(), to: this.tilePos(i), m: null }));
+          else ev.a.forEach((_, k) => this.lava.show(k, 1));
           if (fresh) this.shake(1.4);
         } else if (ev.k === 'marea') {
-          this.evTiles = [...ev.a];
-          for (const i of ev.a) this.island.setIcon(i, 'M');
-          // El camino de la playa queda bajo una lámina de agua con espuma en los bordes
-          const im = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: '#2fb4e6', transparent: true, opacity: 0.66, depthFunc: THREE.LessDepth }), ev.a.length);
-          im.userData.own = true;
-          im.material.userData.outlineParameters = { visible: false };
-          const foam = new THREE.InstancedMesh(new THREE.RingGeometry(0.93, 1, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false }), ev.a.length);
-          foam.material.userData.outlineParameters = { visible: false }; foam.userData.own = true;
-          const M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-          ev.a.forEach((i, k) => { const v = this.tilePos(i); M.compose(new THREE.Vector3(v.x, v.y + 0.1, v.z), Q, new THREE.Vector3(2.15, 2.15, 1)); im.setMatrixAt(k, M); M.compose(new THREE.Vector3(v.x, v.y + 0.11, v.z), Q, new THREE.Vector3(2.15, 2.15, 1)); foam.setMatrixAt(k, M); });
-          im.renderOrder = 3; foam.renderOrder = 4;
-          im.castShadow = foam.castShadow = false;
-          box.add(im, foam);
-          box.userData.tide = fresh ? 0 : 1;
+          if (!fresh) this.tideK = 1;   // sube poco a poco si acaba de empezar (ver updateEvent)
         } else if (ev.k === 'rebajas') {
           for (const v of this.island.shops) {
             const s = textSprite('−50 %', '#5dff9b', 1.7);
@@ -1302,10 +1337,8 @@ export class BoardView {
       q.m.position.y += 4 * u * (1 - u) * 17;
       if (u < 1) return true;
       this.scene.remove(q.m);
-      q.g.visible = true;
+      if (this.lava?.want) this.lava.want[q.k] = true;
       this.ringFx(q.to, '#ff5a1f', 2); this.shake(0.6);
-      const i = this.evTiles[q.g.userData.k];
-      if (i !== undefined) this.island.setIcon(i, 'V');
       return false;
     });
     for (const g of this.piles.values()) {
@@ -1315,17 +1348,36 @@ export class BoardView {
       const y = u.y + (u.t < 0.55 ? 40 * (1 - (u.t / 0.55) ** 2) : Math.abs(Math.sin((u.t - 0.55) * 9)) * 0.7 * Math.exp(-(u.t - 0.55) * 4));
       g.position.y = y; g.rotation.y = t * 1.2 + u.y;
     }
-    const b = this.evBox, k = this.st?.ev?.k;
-    const tide = k === 'marea' ? 1 : 0;
-    this.tide += (tide - this.tide) * Math.min(1, dt * 0.9);
+    if (this.lava) { this.lava.want.forEach((w, i) => { if (w && this.lava.k[i] < 1) this.lava.show(i, Math.min(1, this.lava.k[i] + dt * 2.6)); }); this.lava.update(t); }
+    this.oldLava = this.oldLava.filter((l) => { let on = false; l.k.forEach((k, i) => { if (k > 0) { on = true; l.show(i, Math.max(0, k - dt * 1.3)); } }); l.update(t); if (!on) l.dispose(); return on; });
+    const b = this.evBox, ph = this.st?.ph, k = ph === 'over' ? null : this.st?.ev?.k;
+    const tide = k === 'marea' && this.st.ev.f ? 1 : 0;
+    this.tideK += Math.max(-dt * 0.5, Math.min(dt * 0.42, tide - this.tideK));
+    if (Math.abs(this.tideK - tide) < 0.002) this.tideK = tide;
+    this.island.setTide(this.tideK * this.tideK * (3 - 2 * this.tideK));
+    this.tide = this.tideK;
     if (this.island.sea) this.island.sea.position.y = this.tide * 0.3;
     if (!b) return;
-    if (k === 'volcan') for (const g of b.children) for (let f = 2; f < 5; f++) g.children[f].scale.y = 0.62 * (0.75 + 0.4 * Math.abs(Math.sin(t * 7 + f * 2 + g.userData.k)));
-    else if (k === 'marea') {
-      b.userData.tide = Math.min(1, b.userData.tide + dt * 0.7);
-      b.position.y = -1.1 * (1 - b.userData.tide) + Math.sin(t * 1.6) * 0.045;
-      b.children[1].material.opacity = 0.5 + 0.3 * Math.sin(t * 2.4);
-    } else if (k === 'rebajas') for (const o of b.children) { if (o.userData.tag) o.position.y = o.userData.y + Math.sin(t * 3) * 0.18; else { o.position.y = o.userData.y + Math.sin(t * 2 + o.userData.k) * 0.16; o.rotation.z = Math.sin(t * 1.4 + o.userData.k) * 0.12; } }
+    if (k === 'rebajas') for (const o of b.children) { if (o.userData.tag) o.position.y = o.userData.y + Math.sin(t * 3) * 0.18; else { o.position.y = o.userData.y + Math.sin(t * 2 + o.userData.k) * 0.16; o.rotation.z = Math.sin(t * 1.4 + o.userData.k) * 0.12; } }
+  }
+
+  // Lo que le hace la casilla al animal (hundirse, volar, aplastarse…), el vaivén de las tablas y el vuelo del géiser
+  poseStep(tk, dt) {
+    const p = tk.pose, a = tk.a;
+    let y = tk.sq >= 0 && TILES[tk.sq]?.tide !== undefined && this.island.tide.on && tk.hop === 0 ? this.island.tide.bob(tk.sq, this.t) : 0;
+    if (tk.air) { const q = tk.air; q.t += dt; const u = q.t / q.d; if (u >= 1) tk.air = null; else y += q.y0 * (q.y0 > 0 ? 1 - u * u : 1 - u); }
+    if (tk.smoke > 0) {   // echa humo al salir de la lava
+      tk.smoke -= dt; tk.puff = (tk.puff || 0) + dt;
+      if (tk.puff > 0.07) { tk.puff = 0; const m = mesh(G.sphere, flat('#5b5566'), [tk.obj.position.x, tk.obj.position.y + 0.9 + a.userData.rig.position.y, tk.obj.position.z], 0.14); m.castShadow = false; this.scene.add(m); this.rings.push({ m, t: 0, v: new THREE.Vector3((Math.random() - 0.5) * 0.8, 3.2, (Math.random() - 0.5) * 0.8) }); }
+    }
+    if (p) {
+      a.position.set(p.off ? p.off.x : 0, y + p.y, p.off ? p.off.z : 0); a.rotation.x = p.rx; a.rotation.z = p.rz; if (p.ry) a.rotation.y = tk.face + p.ry;
+      a.scale.set(0.8 * p.sx, 0.8 * p.sy, 0.8 * p.sx); a.visible = !p.hide; tk.posed = true;
+      if (p.mood && !tk.emo) { tk.mood = p.mood; tk.moodT = 0.2; }
+    } else {
+      if (tk.posed) { tk.posed = false; a.rotation.x = a.rotation.z = 0; a.scale.setScalar(0.8); a.visible = true; }
+      a.position.set(0, y, 0);
+    }
   }
 
   // Animaciones que manda cada jugador desde su móvil: bailar, saludar, saltar, girar
@@ -1493,14 +1545,15 @@ export class BoardView {
     const t = this.t;
     const st = this.st;
     const cur = st && st.ph !== 'over' ? st.pl.find((q) => q.id === st.ord[st.cur]) : null;
+    this.fx.update(dt);
     for (const tk of this.tokens.values()) {
       if (tk.hop === 0 && tk.queue.length) {
         const q = tk.queue.shift();
         tk.from.copy(tk.obj.position); tk.to.copy(q.to); tk.hop = 0.0001; tk.big = q.big;
         const dx = tk.to.x - tk.from.x, dz = tk.to.z - tk.from.z, dist = Math.hypot(dx, dz);
         if (dist > 0.05) tk.face = Math.atan2(dx, dz);
-        tk.arc = q.big ? Math.min(9, 2 + dist * 0.12) : 0.45;
-        tk.dur = (q.big ? Math.min(2.4, 0.6 + dist * 0.03) : 0.32) / (tk.queue.length > 2 ? 1.8 : 1);
+        tk.arc = q.big ? Math.min(9, 2 + dist * 0.12) : q.arc || 0.45;
+        tk.dur = (q.big ? Math.min(2.4, 0.6 + dist * 0.03) : q.dur || 0.32) / (tk.queue.length > 2 ? 1.8 : 1);
       }
       let hop = 0, lift = 0.9, mood = tk.mood;
       if (tk.ride) {
@@ -1532,6 +1585,7 @@ export class BoardView {
       if (this.cine && this.cine.t > 3.6 && !tk.ride && tk.hop === 0 && !hop) mood = 1;   // saludan cuando llega la cámara
       animateAnimal(tk.a, t, hop, mood, lift);
       if (tk.emo && !tk.ride && tk.hop === 0) this.emoteStep(tk, dt);
+      this.poseStep(tk, dt);
     }
     this.updateDice(dt, cur);
     this.updateEvent(dt, t);
@@ -1618,6 +1672,8 @@ export class BoardView {
       this.scene.remove(q.m); if (q.ring) q.m.geometry.dispose(); q.m.material.dispose(); return false;
     });
     this.updateCamera(dt, cur);
+    this.fadeSigns(dt, cur);
+    this.clearGates(dt, cur);
     // Plano cercano según la distancia: vista de lejos, las piezas casi pegadas (tapas, aros e iconos de las casillas)
     // se pisaban entre sí y parpadeaban; así la profundidad tiene precisión de sobra.
     const near = Math.max(0.5, Math.min(10, this.camera.position.distanceTo(this.camTarget) * 0.06));
@@ -1699,6 +1755,92 @@ export class BoardView {
   zoomBy(m) { const f = this.free; if (f) f.dist = Math.max(7, Math.min(110, f.dist * m)); }
   rotateBy(da) { const f = this.free; if (f) f.az += da; }
 
+  // Por dónde va la cámara en la cinemática de turno: u de 0 a 1. Devuelve posición, objetivo, distancia y ángulos.
+  turnCam(c, base, portrait, u) {
+    const S = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const az1 = this.azFor(base), P = portrait ? 1.3 : 1, near = c.D < 1600 ? 9 : 7.2, inn = S(u / 0.42), out = S((u - 0.66) / 0.34);
+    const close = new THREE.Vector3(base.x, base.y + 1.35, base.z), wide = new THREE.Vector3(base.x, base.y + 3.2, base.z);
+    const t = new THREE.Vector3().lerpVectors(c.from.p, close, inn).lerp(wide, out);
+    // Si viene de lejos, sube por el camino para no atravesar la montaña ni los árboles
+    const far = Math.min(1, c.from.p.distanceTo(close) / 60), arc = Math.sin(Math.min(1, u / 0.42) * Math.PI), wet = this.dive(base.y);
+    const d = c.from.d + (near * P - c.from.d) * inn + (14.5 * P - near * P) * out + arc * far * 16;
+    const elOut = rad(31) + (rad(9) - rad(31)) * wet, elIn = rad(c.el ?? 15);
+    const e = c.from.e + (elIn - c.from.e) * inn + (elOut - elIn) * out + arc * far * 0.35;
+    const a = az1 + c.dir * (c.sweep ?? 2.5) * (1 - S(u / 0.94)), h = Math.cos(e) * d;
+    const x = t.x + Math.sin(a) * h, z = t.z + Math.cos(a) * h;
+    return { t, d, e, a, p: new THREE.Vector3(x, Math.max(t.y + Math.sin(e) * d, ground(x, z) + 1.1), z) };
+  }
+  // Antes de empezar se recorre el camino de la cámara de mentira, se elige la vuelta con menos estorbos y se apunta
+  // qué árboles, tiendas o postes hay que quitar de en medio (y cuándo) para que nunca se vea la cámara atravesándolos.
+  planTurn(c, base, portrait) {
+    const N = 28, props = this.island.props, ray = new THREE.Ray(), hit = new THREE.Vector3(), box = new THREE.Box3(), wet = this.dive(base.y) > 0.3;
+    if (this.hidden) for (const h of this.hidden) this.island.hideProp(h.p, false);
+    const quickT = c.D < 1600, full = quickT ? 1.5 : 2.5;
+    const trial = (dir, sweep, el) => {
+      const q = { D: c.D, from: c.from, dir, sweep, el }, seen = new Map(), lift = [];
+      const pts = Array.from({ length: N + 1 }, (_, i) => this.turnCam(q, base, portrait, i / N));
+      const near = props.filter((p) => pts.some((o) => Math.abs((p.box.min.x + p.box.max.x) / 2 - o.p.x) < 13 && Math.abs((p.box.min.z + p.box.max.z) / 2 - o.p.z) < 13));
+      pts.forEach((o, i) => {
+        // El terreno tampoco puede quedar delante
+        let up = 0;
+        if (!wet) for (const k of [0.35, 0.55, 0.75, 0.92]) { const x = o.t.x + (o.p.x - o.t.x) * k, z = o.t.z + (o.p.z - o.t.z) * k, need = ground(x, z) + 0.7 - (o.t.y + (o.p.y - o.t.y) * k); if (need > 0) up = Math.max(up, need / k); }
+        lift.push(Math.min(up, 14));
+        const from = o.p.clone(); from.y += Math.min(up, 14);
+        const see = o.t.clone().sub(from), len = see.length(); ray.set(from, see.normalize());
+        const segD = (q) => { const dx = q.x - from.x, dy = q.y - from.y, dz = q.z - from.z, k = dx * ray.direction.x + dy * ray.direction.y + dz * ray.direction.z; return k < -0.6 || k > len - 1.2 ? 9 : Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - k * k)); };
+        for (const p of near) {
+          if (p.pts) { if (p.pts.some((q) => segD(q) < p.rad || q.distanceToSquared(from) < 1.4)) { const r = seen.get(p) || [i, i]; r[1] = i; seen.set(p, r); } continue; }
+          box.copy(p.box).expandByScalar(0.55);
+          if (!box.containsPoint(from) && !(ray.intersectBox(box, hit) && hit.distanceTo(from) < len - 1.3)) continue;
+          const r = seen.get(p) || [i, i]; r[1] = i; seen.set(p, r);
+        }
+      });
+      return { q, seen, lift, cost: seen.size + lift.reduce((m, x) => Math.max(m, x), 0) * 0.8 + (full - sweep) * 0.9 + (el - 15) * 0.05 };
+    };
+    let best = null;
+    for (const [sw, el] of wet ? [[0.8, 13]] : [[full, 15], [full * 0.62, 20], [full * 0.36, 26]]) {
+      for (const dir of [c.dir, -c.dir]) { const r = trial(dir, sw, el); if (!best || r.cost < best.cost - 0.01) best = r; }
+      if (best.cost < 1.2) break;
+    }
+    Object.assign(c, { plan: true, dir: best.q.dir, sweep: best.q.sweep, el: best.q.el });
+    // Subidas suaves: se ensancha y se difumina
+    let l = best.lift.map((_, i, a) => Math.max(...a.slice(Math.max(0, i - 2), i + 3)));
+    for (let k = 0; k < 3; k++) l = l.map((v, i, a) => (i === 0 || i === a.length - 1 ? v : (a[i - 1] + v * 2 + a[i + 1]) / 4));
+    c.lift = l;
+    c.hide = [...best.seen].map(([p, [a, b]]) => ({ p, a: (a - 2.5) / N, b: b >= N || (p.pts && b > N * 0.35) ? 9 : (b + 2) / N }));
+    this.hidden = c.hide; this.hidFor = this.st?.ord?.[this.st.cur];
+  }
+
+  // Los dos arcos de entrada al túnel se quitan mientras tapen al animal que juega
+  clearGates(dt, cur) {
+    const tk = cur && this.tokens.get(cur.id);
+    if (this.tcin || this.hidden || !tk) return;
+    const a = this.camera.position, b = this._gv ||= new THREE.Vector3(); b.copy(tk.obj.position); b.y += 1.1;
+    const d = this._gd ||= new THREE.Vector3(); d.copy(b).sub(a); const L = d.length(); d.divideScalar(L);
+    for (const p of this.island.props) {
+      if (!p.pts || p.rad < 0.8) continue;
+      const hit = this.st?.ph !== 'over' && p.pts.some((q) => { const x = q.x - a.x, y = q.y - a.y, z = q.z - a.z, k = x * d.x + y * d.y + z * d.z; return k > 0 && k < L - 0.9 && x * x + y * y + z * z - k * k < 1.45; });
+      p.hold = hit ? 0.5 : Math.max(0, (p.hold || 0) - dt);
+      this.island.hideProp(p, p.hold > 0);
+    }
+  }
+
+  // Los carteles se apagan si la cámara los tiene encima o tapan al animal que juega
+  fadeSigns(dt, cur) {
+    const tk = cur && this.tokens.get(cur.id), cam = this.camera, tanV = Math.tan(rad(cam.fov) / 2), v = this._sv ||= new THREE.Vector3(), w = this._sw ||= new THREE.Vector3();
+    cam.updateMatrixWorld();
+    if (tk) { w.copy(tk.obj.position); w.y += 1.3; }
+    const dT = tk ? cam.position.distanceTo(w) : 0;
+    if (tk) w.project(cam);
+    for (const s of this.island.labels.children) {
+      const d = cam.position.distanceTo(s.position), part = s.scale.x / Math.max(0.1, 2 * tanV * cam.aspect * d);   // parte del ancho de la pantalla que ocupa
+      let op = this.st?.ph === 'over' ? 0 : 1 - smooth(0.24, 0.36, part);
+      if (tk && d < dT + 1 && op > 0) { v.copy(s.position).project(cam); if (v.z < 1 && Math.abs(v.x - w.x) < part + 0.1 && Math.abs(v.y - w.y) < part * cam.aspect * 0.25 + 0.34) op = 0; }
+      const m = s.material; m.opacity += (op - m.opacity) * Math.min(1, dt * 9);
+      s.visible = m.opacity > 0.02;
+    }
+  }
+
   updateCamera(dt, cur) {
     if (this.free) {
       const f = this.free, k = Math.min(1, dt * 10);
@@ -1733,36 +1875,40 @@ export class BoardView {
     // Cinemática de cada turno: la cámara llega hasta el animal, le da una vuelta de cerca mientras salta y se abre para el dado
     const tkT = this.tcin && cur && this.tokens.get(cur.id);
     if (tkT && !tkT.ride) {
-      const c = this.tcin, u = Math.min(1, (performance.now() - c.t0) / c.D), S = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-      const base = tkT.base, az1 = this.azFor(base), P = portrait ? 1.3 : 1, near = c.D < 1600 ? 9 : 7.2;
-      const inn = S(u / 0.42), out = S((u - 0.66) / 0.34);
-      const close = new THREE.Vector3(base.x, base.y + 1.35, base.z), wide = new THREE.Vector3(base.x, base.y + 3.2, base.z);
-      this.camTarget.lerpVectors(c.from.p, close, inn).lerp(wide, out);
-      // Si viene de lejos, sube un poco por el camino para no atravesar la montaña
-      const far = Math.min(1, c.from.p.distanceTo(close) / 60);
-      this.camDist = c.from.d + (near * P - c.from.d) * inn + (14.5 * P - near * P) * out + Math.sin(Math.min(1, u / 0.42) * Math.PI) * far * 16;
-      const elOut = rad(31) + (rad(9) - rad(31)) * this.dive(base.y);
-      this.camEl = c.from.e + (rad(15) - c.from.e) * inn + (elOut - rad(15)) * out + Math.sin(Math.min(1, u / 0.42) * Math.PI) * far * 0.35;
-      this.camAz = az1 + c.dir * (c.D < 1600 ? 1.5 : 2.5) * (1 - S(u / 0.94));
-      const h = Math.cos(this.camEl) * this.camDist, y = this.camTarget.y + Math.sin(this.camEl) * this.camDist;
-      const cx = this.camTarget.x + Math.sin(this.camAz) * h, cz = this.camTarget.z + Math.cos(this.camAz) * h;
-      this.camera.position.set(cx, Math.max(y, ground(cx, cz) + 1.1), cz);
+      const c = this.tcin, u = Math.min(1, (performance.now() - c.t0) / c.D);
+      if (!c.plan) this.planTurn(c, tkT.base, portrait);
+      const q = this.turnCam(c, tkT.base, portrait, u);
+      const i = u * (c.lift.length - 1), k = Math.floor(i), up = c.lift[k] + ((c.lift[k + 1] ?? c.lift[k]) - c.lift[k]) * (i - k);
+      this.camTarget.copy(q.t); this.camDist = q.d; this.camEl = q.e; this.camAz = q.a;
+      this.camera.position.copy(q.p); this.camera.position.y += up;
       this.camera.lookAt(this.camTarget);
+      for (const h of c.hide) this.island.hideProp(h.p, u >= h.a && u <= h.b);
       this.lastCur = cur.id; this.pull = 0;
       return;
     }
+    // Lo que se ha quitado de en medio vuelve cuando el animal echa a andar
+    if (this.hidden && !(cur && this.hidFor === cur.id && st && (st.ph === 'ask' || st.ph === 'dice'))) { for (const h of this.hidden) this.island.hideProp(h.p, false); this.hidden = null; }
     let target = new THREE.Vector3(2, 3, -2), dist = Math.max(52 / tanV, 84 / (tanV * asp)), az = t * 0.05, el = rad(40), speed = 2.2;
     if (!st) {
       if (this.lobbyClose) { target = this.tilePos(0).add(new THREE.Vector3(0, 1, 1)); dist = 15; az = Math.sin(t * 0.25) * 0.3; el = rad(32); }
     } else if (st.ph === 'over' && st.win && this.island.podium) {
-      const P = this.island.podium;
-      target = new THREE.Vector3(P.x + 0.6 * Math.cos(P.ry), ground(P.x, P.z) + (portrait ? 1.9 : 0.7), P.z - 0.6 * Math.sin(P.ry)); dist = portrait ? 13.5 : 15;   // en apaisado el podio sube para no quedar tras el panel az = P.ry + Math.sin(t * 0.25) * 0.3; el = rad(17); speed = 4;
+      // Apaisado: el podio a la izquierda y sitio para la clasificación a la derecha. En vertical, el podio arriba y la clasificación debajo.
+      const P = this.island.podium, half = tanV * asp;
+      az = P.ry + Math.sin(t * 0.25) * (portrait ? 0.3 : 0.16); el = rad(13); speed = 1.6;
+      dist = portrait ? Math.max(15, 5.6 / half) / 1.3 : Math.max(15.5, 10.2 / half);
+      const side = portrait ? 0 : dist * half * 0.47;
+      target = new THREE.Vector3(P.x + Math.cos(az) * side, ground(P.x, P.z) + (portrait ? 2.3 - dist * 1.3 * tanV * 0.42 : 2.5), P.z - Math.sin(az) * side);
     } else if (st.ph === 'msg' && st.msg && st.msg.k === 'isle') {
       // Evento de la isla: la cámara enseña lo que está pasando
       const e = st.msg.e;
       if (this.isleN !== st.msg.n) { this.isleN = st.msg.n; this.isleT = t; }
       const q = t - this.isleT;
-      if (e === 'volcan') { target = this.crater().multiplyScalar(0.6); target.y = 6; dist = q < 1.3 ? 46 : 92; az = this.azFor(this.crater()) + q * 0.09; el = rad(q < 1.3 ? 26 : 44); speed = q < 1.3 ? 3.5 : 1.6; }
+      if (e === 'volcan') {
+        // Primero el cráter y luego la zona donde caen las bolas, para ver cómo salen los charcos
+        const near = st.ev?.a?.length && cur ? st.ev.a.map((i) => this.tilePos(i)).sort((a, b) => a.distanceToSquared(this.tilePos(cur.pos)) - b.distanceToSquared(this.tilePos(cur.pos)))[0] : null;
+        if (q < 1.3 || !near) { target = this.crater().multiplyScalar(0.6); target.y = 6; dist = q < 1.3 ? 46 : 92; az = this.azFor(this.crater()) + q * 0.09; el = rad(q < 1.3 ? 26 : 44); speed = q < 1.3 ? 3.5 : 1.6; }
+        else { target = near; dist = 40; az = this.azFor(near) - 0.25 + q * 0.07; el = rad(46); speed = 3; }
+      }
       else if (e === 'marea') { target = this.tilePos(9); target.y = 0.5; dist = 44 + q * 2; az = this.azFor(target) - 0.35 + q * 0.12; el = rad(33); speed = 3; }
       else if (e === 'rebajas') { const v = this.island.shops[0]; target = new THREE.Vector3(v.x, v.y, v.z); dist = q < 2.6 ? 21 : 78; az = this.azFor(target) - 0.3 + q * 0.12; el = rad(q < 2.6 ? 26 : 48); speed = 3; }
       else { target = this.tilePos(6); target.y = 3; dist = 62 + q * 4; az = this.azFor(target) + q * 0.1; el = rad(38); speed = 2.6; }
@@ -1783,6 +1929,7 @@ export class BoardView {
       else if (st.ph === 'ask' && k === 'branch') { target.y += 0.5; dist = 27; el = rad(58); }
       else if (st.ph === 'move') { target.y += 1; dist = 18; el = rad(47); speed = 3; }
       else if (st.ph === 'round') { target.y += 1; dist = 30; el = rad(50); }
+      else if (st.ph === 'msg' && st.msg?.sq) { target.copy(tk.base); target.y += st.msg.sq === 'Y' ? 2.6 : 1.1; dist = st.msg.sq === 'Y' ? 15 : 12.2; el = rad(33); speed = 3; }   // de cerca para ver lo que hace la casilla
       else { target.y += 1.2; dist = 15; el = rad(42); }
       if (this.follow === 'follow') dist *= 1.1;
       // En el túnel la cámara baja con el animal y se queda bajo el agua, casi a su altura

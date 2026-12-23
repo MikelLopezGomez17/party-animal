@@ -175,6 +175,20 @@ for (const br of BRANCHES) {
   br.first = start; br.last = start + br.n - 1;
   br.saves = ((z - a + MAIN_N) % MAIN_N) - (br.n + 1);
 }
+// Camino flotante de la marea alta: tablas que cruzan por encima de la playa y el muelle inundados. Solo se usa mientras
+// dura ese evento (ver nxOf en rules.js), por eso no está en EDGES ni marca sendero en el suelo.
+export const TIDE = { n: 23, first: TILES.length, to: MAIN[0].n, pts: [[14, 40], [14.5, 45], [9.5, 49.5], [2, 49], [-4, 45], [-11, 41.5], [-17, 45], [-23, 47.5], [-33, 48], [-40, 45], [-46, 39], [-52, 33], [-46, 27]], tpl: 'LJLWGURLJUWGLUCWJGULBGL' };
+spaced([[TILES[0].x, TILES[0].z], ...TIDE.pts.slice(1, -1), [TILES[TIDE.to].x, TILES[TIDE.to].z]], TIDE.n + 1).slice(1, TIDE.n + 1).forEach((p, k) => TILES.push({ x: p.x, z: p.z, b: 0, t: TIDE.tpl[k], route: 'marea', tide: k, nx: [k < TIDE.n - 1 ? TIDE.first + k + 1 : TIDE.to] }));
+// Casillas que quedan bajo el agua con la marea alta: toda la playa y el muelle, menos la salida
+export const flooded = (i) => i > 0 && TILES[i] && TILES[i].b === 0 && TILES[i].tide === undefined;
+// Altura del agua de la marea en un punto (coordenadas de diseño): alta sobre la playa y el muelle, y baja con suavidad hacia fuera
+export const TIDE_L = 1.42;
+const tideLd = (x, z) => {
+  let a = 1e9, b = 1e9, c = 1e9;
+  for (let i = 0; i < TILES.length; i++) { const t = TILES[i], d = (t.x - x) ** 2 + (t.z - z) ** 2; if (i === 0 || i === TIDE.to) c = Math.min(c, d); else if (t.b === 0) { if (d < a) a = d; } else if (d < b) b = d; }
+  return TIDE_L * smooth(19, 6, Math.sqrt(a)) * smooth(1.6, 7.5, Math.sqrt(b)) * smooth(1.5, 4.4, Math.sqrt(c));
+};
+export const tideL = (x, z) => tideLd(x, z);   // las casillas ya están en coordenadas del mundo cuando se usa desde fuera
 export const SUMMIT = MAIN[0].n + MAIN[1].n + MAIN[2].n;
 TILES[0].t = 'S';
 TILES[SUMMIT].t = 'Z';
@@ -192,7 +206,8 @@ export function subD(x, z) {
   for (let k = 0; k < SUB.length; k += 2) { const q = (SUB[k].x - x) ** 2 + (SUB[k].z - z) ** 2; if (q < d) { d = q; i = k; } }
   return [Math.sqrt(d), SUB[i].y, SUB[i].k];
 }
-TILES.forEach((t, i) => { t.id = i; t.y = t.pier ? 0.75 : t.sub !== undefined ? SUB[t.sub * SUB_DIV].y : Math.max(gBase(t.x, t.z), 0.35); t.x = -t.x; });
+TILES.forEach((t) => { if (t.tide !== undefined) t.y = Math.max(tideLd(t.x, t.z), gBase(t.x, t.z)) + 0.12; });
+TILES.forEach((t, i) => { t.id = i; t.y = t.tide !== undefined ? t.y : t.pier ? 0.75 : t.sub !== undefined ? SUB[t.sub * SUB_DIV].y : Math.max(gBase(t.x, t.z), 0.35); t.x = -t.x; });
 for (const br of BRANCHES) { br.from = [-br.from[0], br.from[1]]; br.to = [-br.to[0], br.to[1]]; br.mid = br.mid.map(([x, z]) => [-x, z]); }
 
 // Distancia al camino: [distancia, bioma del tramo, altura del camino en ese punto].
@@ -220,7 +235,18 @@ export function biomeW(x, z) {
   return w.map((v) => v / s);
 }
 
-// Altura final del terreno: relieve del volcán, camino tallado en la ladera, ríos y lagos.
+// Explanada de cada casilla: el terreno sube o baja con suavidad hasta su base, para que quede bien asentada.
+const FLAT = new Map(), fk = (x, z) => Math.floor(x / 4) * 1000 + Math.floor(z / 4);
+function flatten(x, z, g) {
+  if (!FLAT.size) TILES.forEach((t, i) => {
+    if (t.pier || t.tide !== undefined || t.y < 0.3 || riverD(t.x, t.z) < 3.2 || LAKES.some((l) => lakeE(l, t.x, t.z) < 1.9)) return;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = fk(t.x + a * 4, t.z + b * 4); if (!FLAT.has(k)) FLAT.set(k, []); FLAT.get(k).push(i); }
+  });
+  for (const i of FLAT.get(fk(x, z)) || []) { const t = TILES[i], d = Math.hypot(t.x - x, t.z - z); if (d < 3.1) g += (t.y + 0.1 - g) * smooth(3.1, 1.5, d); }
+  return g;
+}
+
+// Altura final del terreno: relieve del volcán, camino tallado en la ladera, explanadas de las casillas, ríos y lagos.
 export function ground(x, z) {
   let g = groundBase(x, z);
   const vb = volcanoBase(x, z);
@@ -229,6 +255,7 @@ export function ground(x, z) {
     const [pd, , py] = pathD(x, z);
     if (pd < 4.2) g += (py - g) * smooth(4.2, 2.0, pd) * smooth(0.2, 1.5, vb);
   }
+  g = flatten(x, z, g);
   const [rd, rl, rf] = riverN(x, z);
   if (rd < 2.6) g -= 0.95 * smooth(2.6, 1.0, rd);
   if (rd < 3.2 && vb > 0.03) g += (Math.min(g, Math.max(rl - 0.5, 0.03)) - g) * smooth(3.2, 1.9, rd) * (rf && rl > 4.5 ? 0 : 1);
@@ -261,7 +288,7 @@ export function viewAz(x, z) {
   return Math.hypot(ax, az) < 0.05 ? 0 : Math.atan2(ax, az);
 }
 // ¿Taparía un objeto alto en (x, z) la vista de alguna casilla? (queda entre la casilla y la cámara)
-const VIEW = TILES.map((t) => { const a = viewAz(t.x, t.z); return [t.x, t.z, Math.sin(a), Math.cos(a)]; });
+const VIEW = TILES.filter((t) => t.tide === undefined).map((t) => { const a = viewAz(t.x, t.z); return [t.x, t.z, Math.sin(a), Math.cos(a)]; });
 export function blocksView(x, z, reach = 8, half = 2.6) {
   for (const [tx, tz, sx, sz] of VIEW) {
     const dx = x - tx, dz = z - tz;

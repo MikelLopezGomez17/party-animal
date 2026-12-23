@@ -206,20 +206,27 @@ body.cine #rside,body.cine #ginfo,body.cine #gcorner,body.cine #msg{opacity:0!im
 /* Intro de minijuego: tarjetas con retrato y sello de VS */
 #mgi{overflow:hidden;background:rgba(29,27,58,.62)}
 #mgi .rays{position:absolute;left:50%;top:50%;width:240vmax;height:240vmax;margin:-120vmax;background:repeating-conic-gradient(rgba(255,255,255,.1) 0 10deg,transparent 10deg 20deg);animation:spin 50s linear infinite}
-#mgi .wrap{position:relative;width:min(680px,100%);max-height:100%;overflow:auto}
-#mgi.on #mgtitle{animation:dropin .6s cubic-bezier(.3,1.3,.5,1) .1s both}
+#mgi .wrap{position:relative;display:grid;text-align:center;width:min(820px,100%);max-height:100%;overflow:auto;justify-items:center;padding:26px 30px;gap:14px}
+#mgi #mgname{margin:0;font-size:clamp(30px,6.4vmin,54px);line-height:1.05;color:var(--pink);text-align:center;text-wrap:balance}
+#mgi #mgtxt{text-align:center;text-wrap:pretty;max-width:66ch;font-size:clamp(15px,2.3vmin,19px)}
+#mgi .vs{flex-wrap:nowrap;width:100%;gap:clamp(5px,1.6vw,18px)}
+#mgi .vs .x{font-size:clamp(20px,5vw,46px);flex:none}
+#mgi .vteam{min-width:0;gap:clamp(4px,1vw,8px)}
+#mgi .vcard{width:clamp(48px,14vw,122px);min-width:0}
+#mgi .vs.n4 .vcard{width:clamp(46px,14vw,122px)}
 .vs{align-items:stretch}
 .vcard{display:grid;justify-items:center;gap:2px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:6px 8px 4px;width:clamp(74px,17vw,118px);font-size:clamp(14px,2.4vw,19px)}
 .vcard img{width:100%;aspect-ratio:1;border-radius:11px;border:3px solid var(--ink);background:var(--c);object-fit:cover}
 .vcard b{font-weight:400;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vteam{display:flex;gap:6px;align-items:stretch}
-#mgi.on .vteam:first-of-type .vcard,#mgi.on .vs.ffa .vcard:nth-of-type(odd){animation:fromL .5s cubic-bezier(.2,1.2,.4,1) .3s both}
-#mgi.on .vteam:last-of-type .vcard,#mgi.on .vs.ffa .vcard:nth-of-type(even){animation:fromR .5s cubic-bezier(.2,1.2,.4,1) .3s both}
+#mgi.on .vteam:first-of-type .vcard,#mgi.on .vs .vteam:nth-child(3):not(:last-child) .vcard{animation:fromL .5s cubic-bezier(.2,1.2,.4,1) .3s both}
+#mgi.on .vteam:last-of-type .vcard,#mgi.on .vs .vteam:nth-child(5) .vcard{animation:fromR .5s cubic-bezier(.2,1.2,.4,1) .3s both}
 .vs .x{align-self:center}
 #mgi.on .vs .x{animation:stamp .5s cubic-bezier(.3,1.3,.5,1) .72s both}
 #mgi.on #mgname,#mgi.on #mgtxt,#mgi.on #mghow{animation:risein .45s ease-out both}
 #mgi.on #mgname{animation-delay:1.05s}#mgi.on #mgtxt{animation-delay:1.2s}#mgi.on #mghow{animation-delay:1.35s}
-#mghow{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left}
+#mghow{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;text-wrap:balance}
+#mghow:not(:has(svg)):has(span:empty){display:none}
 #mghow svg{width:74px;height:58px;flex:none}
 #roulv.res{animation:rpop .55s}
 /* Aviso grande en el móvil (¡Te toca!, ¡Minijuego!) */
@@ -324,14 +331,15 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 .rside td.k{color:#56577a;width:1.6em}
 .rside tr.cur td{color:var(--pink)}
 .rside tr.off td.n{opacity:.55}
-.rside i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);margin-right:5px;vertical-align:-1px}
+.rside i{display:inline-block;width:20px;height:20px;border-radius:6px;border:2px solid var(--ink);margin-right:5px;vertical-align:-5px;overflow:hidden}
+.rside i img{display:block;width:100%;height:100%;object-fit:cover}
 .rside small{font:800 11px Nunito;color:#56577a;margin-left:4px}
 /* En tablet, portátil o monitor la clasificación crece con la pantalla; en un móvil se queda pequeña */
 @media(min-width:900px) and (min-height:560px){
   .rside{--f:clamp(19px,min(1.8vw,2.8vh),34px);opacity:.82;border-width:4px;border-radius:calc(var(--f)*.8);padding:calc(var(--f)*.35) calc(var(--f)*.55);min-width:calc(var(--f)*12)}
   .rside td{font-size:var(--f);padding:calc(var(--f)*.16) calc(var(--f)*.22)}
   .rside td.n{max-width:calc(var(--f)*9.5)}
-  .rside i{width:.72em;height:.72em;margin-right:.32em}
+  .rside i{width:1.45em;height:1.45em;margin-right:.32em;vertical-align:-.36em;border-radius:.4em}
   .rside small{font-size:.62em}
   #rnd .wrap{zoom:1.18}
 }
@@ -394,6 +402,7 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 #msg{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) scale(.6);opacity:0;padding:18px 26px;min-width:min(420px,90vw);max-width:92vw;text-align:center;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s;pointer-events:none;z-index:5;border-top:14px solid var(--c,var(--pink))}
 #msg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #msg h2{font-size:36px}#msg p{margin:6px 0 0;font-size:18px}
+#msg.low{top:auto;bottom:4%;transform:translate(-50%,0) scale(.6);padding:12px 24px 14px}#msg.low.on{transform:translate(-50%,0) scale(1)}
 #toast{max-width:min(760px,94vw);width:max-content;text-align:center;border-radius:16px;position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:8px 16px;font:900 16px Nunito;opacity:0;transition:opacity .25s;z-index:6;pointer-events:none;background:var(--yellow)}
 #toast.on{opacity:1}
 /* En la pantalla grande va a la izquierda para no tapar la clasificación */
@@ -407,7 +416,7 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 #roul .wrap{display:grid;justify-items:center;gap:14px;padding:22px}
 #wheel{width:min(300px,62vw);height:min(300px,62vw);transition:transform 2.6s cubic-bezier(.15,.8,.2,1);will-change:transform}
 .pin{width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:30px solid var(--ink);margin-bottom:-26px;position:relative;z-index:2}
-#mgi .wrap,#overs .wrap,#rnd .wrap{padding:24px;text-align:center;display:grid;gap:12px;width:min(560px,100%)}
+#overs .wrap,#rnd .wrap{padding:24px;text-align:center;display:grid;gap:12px;width:min(560px,100%)}
 #help{z-index:30}
 #help .helpbox{width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:18px 20px;display:grid;gap:8px;text-align:left}
 #help .hhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-18px;background:var(--paper);padding:6px 0;z-index:1}
@@ -429,10 +438,39 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 .hqc b{font:400 20px "Lilita One",sans-serif}.hqc p{margin:0;font:800 14px/1.3 Nunito,sans-serif;color:#4a4870}
 .hitem .cic{flex:none}#help .wide .hitem{align-items:start}
 #help .hgrid.wide,.helpin .hgrid.wide{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
-#overs{align-items:flex-end;background:linear-gradient(to top,rgba(29,27,58,.6),rgba(29,27,58,0) 55%)}
-#overs .wrap{padding:16px 20px;gap:8px;width:min(620px,100%);animation:upin .5s cubic-bezier(.2,.8,.3,1.2)}
-#overs .rank{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
-#overs .prow{padding:2px 0}
+/* Final: el podio se ve a la izquierda y la clasificación, en grande, a la derecha (en vertical, debajo) */
+#overs{align-items:stretch;justify-content:flex-end;background:linear-gradient(to left,rgba(29,27,58,.5),rgba(29,27,58,0) 62%);--f:clamp(17px,min(1.75vw,3.3vh),34px);padding:clamp(10px,2.4vh,30px) clamp(10px,2vw,34px)}
+#overs .wrap{align-self:center;padding:calc(var(--f)*.8) calc(var(--f)*.85);gap:calc(var(--f)*.55);width:min(47vw,calc(var(--f)*26));animation:sidein .6s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes sidein{from{transform:translateX(70%);opacity:0}}
+#overs .whead h2{font-size:calc(var(--f)*2);line-height:1;color:var(--pink);margin:0;text-wrap:balance}
+#overs .whead p{margin:calc(var(--f)*.2) 0 0;font:800 calc(var(--f)*.68)/1.2 Nunito,sans-serif;color:#56577a}
+.wrank{display:grid;gap:calc(var(--f)*.4)}
+.wrow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:calc(var(--f)*.5);text-align:left;background:#fff;border:3px solid var(--ink);border-radius:calc(var(--f)*.8);padding:calc(var(--f)*.28) calc(var(--f)*.6) calc(var(--f)*.28) calc(var(--f)*.4);box-shadow:0 4px 0 var(--ink);animation:wrowin .5s cubic-bezier(.2,1,.3,1.15) calc(.25s + var(--i)*.14s) both}
+@keyframes wrowin{from{transform:translateX(60px);opacity:0}}
+.wrow.w1{background:linear-gradient(100deg,#ffe98a,#fff6cf 60%)}
+.wpos{display:grid;place-items:center;width:calc(var(--f)*1.5);height:calc(var(--f)*1.5);border-radius:50%;border:3px solid var(--ink);background:#eceef8;font:400 calc(var(--f)*.95)/1 "Lilita One",sans-serif}
+.w1 .wpos{background:#ffd23f}.w2 .wpos{background:#d9dde8}.w3 .wpos{background:#e39a5a}
+.wface{position:relative;width:calc(var(--f)*2.5);height:calc(var(--f)*2.5);display:block}
+.wrow.w1 .wface{width:calc(var(--f)*3.1);height:calc(var(--f)*3.1)}
+.wface img{width:100%;height:100%;object-fit:cover;border-radius:calc(var(--f)*.6);border:3px solid var(--ink);background:var(--c);display:block}
+.wcrown{position:absolute;left:50%;top:0;width:62%;transform:translate(-50%,-62%) rotate(-6deg);animation:wcr 1.6s ease-in-out infinite alternate}
+@keyframes wcr{to{transform:translate(-50%,-74%) rotate(6deg)}}
+.wmid{display:grid;gap:calc(var(--f)*.18);min-width:0}
+.wmid b{font:400 calc(var(--f)*1.12)/1.1 "Lilita One",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbar{height:calc(var(--f)*.42);border-radius:99px;border:2.5px solid var(--ink);background:#eceef8;overflow:hidden}
+.wbar i{display:block;height:100%;width:var(--w);background:var(--c);animation:wbar 1.2s cubic-bezier(.2,.8,.3,1) .5s both}
+@keyframes wbar{from{width:0}}
+.waws{display:flex;flex-wrap:wrap;gap:2px calc(var(--f)*.5)}
+.wmed{display:inline-flex;align-items:center;gap:4px;font:800 calc(var(--f)*.6)/1.2 Nunito,sans-serif;color:#4a4870}
+.wmed svg{width:calc(var(--f)*.75);height:auto;flex:none}
+.wmo{font:400 calc(var(--f)*1.35)/1 "Lilita One",sans-serif;white-space:nowrap;text-align:right}
+.wbtn{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+body.fin #rside,body.fin #ginfo,body.fin #bPause,body.fin #gcorner{opacity:0!important;visibility:hidden}
+@media (max-aspect-ratio:1/1){
+  #overs{justify-content:center;align-items:flex-end;background:linear-gradient(to top,rgba(29,27,58,.55),rgba(29,27,58,0) 62%);--f:clamp(14px,min(3.7vw,1.9vh),28px)}
+  #overs .wrap{align-self:flex-end;width:min(100%,calc(var(--f)*30));animation:upin .5s cubic-bezier(.2,.8,.3,1.2)}
+}
+@media (max-height:480px){#overs{--f:clamp(12px,3.35vh,17px);padding:6px 10px}#overs .wrap{padding:8px 12px;gap:5px;width:min(50vw,440px)}#overs .wbtn .btn{padding:4px 10px;font-size:15px;min-height:36px}.wrow{padding-top:1px;padding-bottom:1px}}
 @keyframes upin{from{transform:translateY(60px);opacity:0}}
 .btn.route{border-left:14px solid var(--rc)}
 .btn.route:not(:disabled){box-shadow:0 4px 0 var(--ink),inset 0 0 0 3px var(--rc)}
@@ -451,9 +489,6 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 #awd.rev .vcard{animation:popin .42s cubic-bezier(.3,1.45,.5,1) both}
 #awd .awv{font:400 clamp(19px,3vw,27px) "Lilita One";min-height:1.3em}
 #awd.rev .awic svg{animation:popin .5s cubic-bezier(.3,1.45,.5,1) both}
-#overs .wawd{display:flex;gap:4px 12px;flex-wrap:wrap;justify-content:center;font-size:13px;color:#4a4870}
-#overs .wawd:empty{display:none}
-#overs .wawd b{font:400 14px "Lilita One";color:var(--ink);margin-right:4px}
 .rk{position:relative;text-align:left}
 .rk .rrow{position:absolute;left:0;right:0;height:50px;transition:top .7s cubic-bezier(.3,1.25,.5,1);background:#fff}
 .rk .rrow.me{background:#fff3b8}
@@ -643,15 +678,10 @@ body.view #board{touch-action:none}
 .orow.vibrow .seg{order:3;flex:1 0 100%;flex-wrap:nowrap;gap:8px}
 .orow.vibrow .seg .chip{flex:1;padding:6px 4px}
 #ctrl:not(.cgame) .inner{margin:auto;width:min(480px,100%)}
-@media (min-aspect-ratio:5/4){
-  #overs .wrap{width:min(960px,100%);padding:10px 18px 14px;gap:8px}
-  #overs #wtitle{font-size:clamp(28px,5vh,40px)!important}
-  #overs .rank{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
-}
 @media (max-height:480px){
   #msg{padding:10px 18px}#msg h2{font-size:26px}#msg p{font-size:15px}
   #mgi .wrap,#rnd .wrap{padding:12px 16px;gap:6px}
-  #mgi #mgtitle{font-size:28px!important}#mgi #mgname{font-size:20px!important}#mgi #mgtxt{font-size:13px}
+  #mgi #mgname{font-size:26px}#mgi #mgtxt{font-size:13px}#mgi .vcard,#mgi .vs.n4 .vcard{width:74px;padding:4px 5px 2px;font-size:13px}
   .vcard{width:74px}
   #roul .wrap{padding:10px 16px;gap:6px}#wheel{width:min(190px,46vh);height:min(190px,46vh)}
   .optbox{padding:12px 16px;gap:8px;max-height:100%;overflow:auto}
@@ -797,8 +827,8 @@ body.view #board{touch-action:none}
 <div class="over" id="roul"><div class="wrap panel"><h2 id="roultitle">Ruleta de la apuesta</h2><div class="pin"></div><svg id="wheel" viewBox="-110 -110 220 220"></svg><div class="disp" id="roulv" style="font-size:26px">&nbsp;</div></div></div>
 <div class="over" id="awd"><div class="wrap panel"><div class="awk" id="awk"></div><div class="awic" id="awic"></div><h2 id="awnm"></h2><p class="muted" id="awtx" style="margin:0"></p><div class="vs" id="awwho"></div><div class="awv" id="awv"></div></div></div>
 <div class="over" id="rnd"><div class="wrap panel"><h2 id="rtitle" style="font-size:34px"></h2><div id="rrank"></div><p class="muted" id="rnote" style="margin:0"></p></div></div>
-<div class="over" id="mgi"><div class="rays"></div><div class="wrap panel"><h2 id="mgtitle" style="font-size:40px;color:var(--pink)">¡Reto!</h2><div class="vs" id="mgvs"></div><h3 id="mgname" style="font-size:30px"></h3><div class="vrb" id="mgvr" hidden></div><p id="mgtxt" style="margin:0"></p><p class="muted" id="mghow" style="margin:0"></p></div></div>
-<div class="over" id="overs"><div class="wrap panel"><h2 id="wtitle" style="font-size:44px"></h2><div class="rank" id="wrank"></div><div class="wawd" id="wawd"></div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn pink" id="bAgain">Revancha</button><button class="btn blue" id="bLobby">Volver a la sala</button><button class="btn" id="bHome">Menú</button></div></div></div>
+<div class="over" id="mgi"><div class="rays"></div><div class="wrap panel"><div class="vs" id="mgvs"></div><h2 id="mgname"></h2><div class="vrb" id="mgvr" hidden></div><p id="mgtxt" style="margin:0"></p><p class="muted" id="mghow" style="margin:0"></p></div></div>
+<div class="over" id="overs"><div class="wrap panel"><div class="whead"><h2 id="wtitle"></h2><p id="wsub"></p></div><div class="wrank" id="wrank"></div><div class="wbtn"><button class="btn pink" id="bAgain">Revancha</button><button class="btn blue" id="bLobby">Volver a la sala</button><button class="btn" id="bHome">Menú</button></div></div></div>
 <div class="over" id="quit"><div class="wrap panel" style="padding:22px;display:grid;gap:12px;text-align:center"><h2>¿Salir al menú?</h2><p class="muted" style="margin:0">La partida queda guardada en este dispositivo.</p><div style="display:flex;gap:10px;justify-content:center"><button class="btn pink" id="bQuitYes">Salir</button><button class="btn" id="bQuitNo">Seguir jugando</button></div></div></div>
 
 <div class="over" id="pausa"><div class="wrap panel pbox"><span class="ic" data-ic="pausa"></span><h2>Partida en pausa</h2><p class="muted">Nadie pierde el turno. Cuando volváis, seguís donde estabais.</p><button class="btn pink" id="bResume">Seguir jugando</button></div></div>

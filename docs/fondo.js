@@ -175,17 +175,22 @@ void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); f=f*f;
   {
     const P = new Piece();
     const tube = (pts, r, n, col, seg = 5) => P.geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, seg), col);
+    // Cada arco apunta qué trozo de la pieza es el suyo, para poder quitarlo de en medio si tapa a la cámara
+    const arcs = [], arcOf = (k, rad, f) => { const s = P.p.length / 3; f(); arcs.push({ s, n: P.p.length / 3 - s, rad, pts: Array.from({ length: 17 }, (_, i) => sect(k, i / 16 * Math.PI, 0.1)) }); };
     const rib = (k, r, col, g = 0) => tube(Array.from({ length: 13 }, (_, i) => sect(k, i / 12 * Math.PI, g)), r, 18, col);
-    for (let k = 1.5; k < 22; k += 1) rib(k, 0.1, '#f4f8f6');
+    for (let k = 1.5; k < 22; k += 1) arcOf(k, 0.45, () => rib(k, 0.1, '#f4f8f6'));
     for (const a of [0.16, 0.84]) tube(Array.from({ length: 64 }, (_, i) => sect(K0 + (K1 - K0) * i / 63, a * Math.PI)), 0.07, 128, '#f2c14e', 4);
-    for (const [k, d] of [[K0, 1], [K1, -1]]) {
+    for (const [k, d] of [[K0, 1], [K1, -1]]) arcOf(k, 0.85, () => {
       rib(k, 0.34, '#f2c14e', 0.18); rib(k + d * 0.12, 0.26, '#ff7f6e', 0.2);
       for (const a of [0, 1]) { const v = sect(k, a * Math.PI, 0.2); P.geo(CYL, '#9fb0b8', M4(v.x, v.y - 0.3, v.z, 0, 0.62, 2.2, 0.62)); P.geo(CYL, '#d8e3df', M4(v.x, v.y + 0.85, v.z, 0, 0.72, 0.22, 0.72)); }
       // Concha encima de la entrada
       const t = sect(k, Math.PI / 2, 0.35), q = subAt(k), ry = Math.atan2(q.tx, q.tz);
       for (let i = -3; i <= 3; i++) P.geo(new THREE.ConeGeometry(0.2, 1.15, 6), i % 2 ? '#ffd0dc' : '#ff9fb5', M4(t.x, t.y, t.z, ry, 1, 1, 0.6).multiply(new THREE.Matrix4().makeRotationZ(-i * 0.36)).multiply(new THREE.Matrix4().makeTranslation(0, 0.55, 0)).multiply(new THREE.Matrix4().makeRotationX(Math.PI)));
-    }
-    still(P.build(), vc);
+    });
+    const gp = P.build(), ix = new Uint32Array(P.p.length / 3); for (let i = 0; i < ix.length; i++) ix[i] = i;
+    gp.setIndex(new THREE.BufferAttribute(ix, 1));
+    const mp = still(gp, vc);
+    out.arcs = arcs.map((a) => ({ pts: a.pts, rad: a.rad, box: new THREE.Box3().setFromPoints(a.pts), parts: [{ m: mp, s: a.s, n: a.n }], off: false }));
     const q = subAt(K0), t = sect(K0, Math.PI / 2);
     sign('TÚNEL MARINO', '#8fe6ff', 4.4, q.x, t.y + 2, q.z);
     // Farolillos a los lados
