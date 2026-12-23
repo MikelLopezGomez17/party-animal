@@ -1,12 +1,12 @@
 {
- "v": 6,
- "nombre": "1.4",
+ "v": 7,
+ "nombre": "1.5",
  "fecha": "2026-12-23",
  "app": 3,
  "notas": [
-  "Minijuego nuevo, uno contra todos: La cinta del chef",
-  "Minijuego nuevo, 2 contra 2: Remo a dúo",
-  "La ruleta de Fiesta ya puede sacar «uno contra todos»"
+  "Al abrir el juego de cero se entra siempre en el menú de inicio",
+  "Opciones: el panel ya no se sale de la pantalla y las canciones van de 5 en 5",
+  "Unirme a una partida: Volver en la esquina y botón para editar tu animal"
  ],
  "archivos": {
   "app.js": "6e084bf3b4e7d007211e3821ff6a3efce0e8d5821ebf82d62ee3d691874a9321",
@@ -45,10 +45,10 @@
   "img/mini/saco.png": "02c74222c334f90927e3eccd431922a1d208912e7989e11489bf46387505bb11",
   "img/mini/ya.png": "2a6a8f767815655aa3ed5c1b07474bab5445b59d3e675b57db71e2e0e418d9fe",
   "img/moneda.png": "b7a124648973e149279436ad21eeda4e9adbf10ef55ceb2704e4444f2dcecc8e",
-  "index.html": "473b6c72c5c43a1eb741f76d552c4fd8c88ce53a82175506267138ba1ae18597",
+  "index.html": "c0b4e524ed402ec954ee942b378aa270b1991b7e375cd15c2918d07fd1f28307",
   "island.js": "55745c264bdcb60109afb7269a6579426168efb108c9ed3a2f50e641384c9d53",
   "kartsim.js": "67dd680b6c4c3f97f69217a669a3790edbbdbb8ece7a6caa0b4e83d1f901ccd2",
-  "main.js": "cb5ae8b56dd466b5b4f2dbf61a556de14955fc4f66bae23ecfd74155cab7dd25",
+  "main.js": "c11ef445ffa8a909039c042b436fba947f9180f025a0e2c89b226c35adf0bf38",
   "manifest.json": "ba3f62a32e4c69231df3d99494b5a1e8e83fc2362551c58db0c2cf9ed4f56116",
   "mg-baile.js": "d1b2049b1c5b592f6e88955dab64d001d5486767050e41fe2d52d2c571c1f170",
   "mg-canoas.js": "eaa7f91e5ba0ee06a72ad3bcb1a5cb2d88ff689a55edae968fb056d2e07e3123",

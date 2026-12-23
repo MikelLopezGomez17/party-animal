@@ -27,23 +27,22 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { /* nada */ } },
 };
 // Qué estaba haciendo este dispositivo (tablet 'h' o mando 'c'), para volver solo tras una recarga.
-// Primero manda la pestaña (sessionStorage) y, si no hay nada, el dispositivo (localStorage).
+// Solo vale para la misma pestaña y si el juego estaba en marcha: al abrirlo de cero se va siempre al menú de inicio
+// (la partida no se pierde: en «Jugar» están «Volver a la sala» y «Continuar la partida guardada»).
 const live = {
-  set(m) {
-    const v = JSON.stringify({ m, t: Date.now() });
-    try { sessionStorage.setItem('pa.live', v); } catch { /* nada */ }
-    try { localStorage.setItem('pa.live', v); } catch { /* nada */ }
-  },
-  del(m) {
-    try { sessionStorage.removeItem('pa.live'); } catch { /* nada */ }
-    const l = store.get('pa.live');
-    if (l && l.m === m) store.del('pa.live');
-  },
+  set(m) { try { sessionStorage.setItem('pa.live', JSON.stringify({ m, t: Date.now() })); } catch { /* nada */ } live.beat(); },
+  del() { try { sessionStorage.removeItem('pa.live'); } catch { /* nada */ } },
+  beat() { try { sessionStorage.setItem('pa.on', String(Date.now())); } catch { /* nada */ } },
   get() {
-    try { const v = JSON.parse(sessionStorage.getItem('pa.live')); if (v && v.m) return v; } catch { /* nada */ }
-    return store.get('pa.live');
+    try {
+      const v = JSON.parse(sessionStorage.getItem('pa.live')), gap = Date.now() - (Number(sessionStorage.getItem('pa.on')) || 0);
+      // Recarga de la página, o el móvil la había descargado de la memoria estando en segundo plano
+      const seguia = document.wasDiscarded === true || (performance.getEntriesByType?.('navigation')[0]?.type === 'reload' && gap < 45e3);
+      return v && v.m && seguia ? v : null;
+    } catch { return null; }
   },
 };
+store.del('pa.live');   // (las versiones anteriores lo guardaban también en el dispositivo)
 const validSave = (sv) => !!(sv && sv.v === 2 && sv.st && sv.st.v === 3 && Array.isArray(sv.st.pl) && sv.st.ph !== 'over');
 
 // ---------- Sala: la de la página dentro de Claude, la propia (net.js) en la web, el iPhone y la app de Android ----------
@@ -1361,9 +1360,9 @@ function sizeSync() {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-bsz]'); if (b) { store.set('pa.bsz', b.dataset.bsz); sizeSync(); sfx.tap(); haptic(20); } });
 sizeSync();
 $('ogfx').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; store.set('pa.gfx', b.dataset.q); for (let i = 1; i <= 4; i++) store.del('pa.ktq' + i); for (const g of MINIGAMES) store.del('pa.mgq.' + g.id); board?.setQuality?.(b.dataset.q, true); sfx.tap(); optSync(); };
-function openOpts() { sfx.open(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de 30 MB como máximo cada una'); musSync(); $('opts').classList.add('on'); }
+function openOpts() { sfx.open(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de 30 MB como máximo cada una'); MU.pg = 0; musSync(); $('opts').classList.add('on'); $('optbody').scrollTop = 0; }
 // ---------- Música del juego: original o personalizada (canciones guardadas en este aparato) ----------
-const MU = { work: null, ask: '', askT: 0, l: [] };
+const MU = { work: null, ask: '', askT: 0, l: [], pg: 0 }, MU_PG = 5;   // pg: página de la lista (5 canciones en cada una)
 const fmtMin = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function musDraw() {
   const own = ownMusic(), n = MU.l.length;
@@ -1371,10 +1370,15 @@ function musDraw() {
   $('mown').hidden = !own;
   $('gmumsg').textContent = !own ? 'La música de siempre en todos los minijuegos'
     : n ? `${n === 1 ? 'Tu canción suena' : `Tus ${n} canciones suenan`} en «Bailarín profesional». Se añaden en Opciones, desde el menú principal` : 'Aún no hay canciones: sonará la original. Añádelas en Opciones, desde el menú principal';
-  $('mulist').innerHTML = MU.l.map((f) => `<li><span><b>${esc(f.nm)}</b><small>${fmtMin(f.dur)} · ${Math.round(f.bpm)} pulsos por minuto</small></span><button class="btn small${MU.ask === f.id ? ' pink' : ''}" data-mdel="${f.id}">${MU.ask === f.id ? '¿Seguro?' : 'Quitar'}</button></li>`).join('')
-    + (MU.work ? `<li><span><b>${esc(MU.work.nm)}</b><small>${MU.work.of > 1 ? `${MU.work.i} de ${MU.work.of} · ` : ''}Buscando el ritmo…</small><div class="barra"><i></i></div></span></li>` : '');
+  const np = Math.max(1, Math.ceil(n / MU_PG)); MU.pg = Math.max(0, Math.min(np - 1, MU.pg));
+  $('mupg').hidden = np < 2; $('mupn').textContent = `Página ${MU.pg + 1} de ${np}`; $('muprev').disabled = MU.pg < 1; $('munext').disabled = MU.pg >= np - 1;
+  const wk = MU.work ? `<li><span><b>${esc(MU.work.nm)}</b><small>${MU.work.of > 1 ? `${MU.work.i} de ${MU.work.of} · ` : ''}Buscando el ritmo…</small><div class="barra"><i></i></div></span></li>` : '';
+  $('mulist').innerHTML = wk + MU.l.slice(MU.pg * MU_PG, (MU.pg + 1) * MU_PG).map((f) => `<li><span><b>${esc(f.nm)}</b><small>${fmtMin(f.dur)} · ${Math.round(f.bpm)} pulsos por minuto</small></span><button class="btn small${MU.ask === f.id ? ' pink' : ''}" data-mdel="${f.id}">${MU.ask === f.id ? '¿Seguro?' : 'Quitar'}</button></li>`).join('');
   $('muadd').disabled = !!MU.work;
 }
+const muPage = (d) => { MU.pg += d; MU.ask = ''; sfx.tap(); musDraw(); $('mulist').scrollTop = 0; };
+$('muprev').onclick = () => muPage(-1);
+$('munext').onclick = () => muPage(1);
 async function musSync() { try { MU.l = await canciones(); } catch { MU.l = []; } musDraw(); }
 const musSay = (t, mal = false) => { $('mumsg').textContent = t; $('mumsg').classList.toggle('mal', mal); };
 document.addEventListener('click', (e) => {
@@ -1393,12 +1397,12 @@ $('mufile').onchange = async () => {
   let ok = 0;
   for (const [i, f] of fs.entries()) {
     MU.work = { nm: songName(f.name), i: i + 1, of: fs.length };
-    musSay(''); musDraw();
+    musSay(''); musDraw(); $('mulist').scrollTop = 0;
     try { await addSong(f, (k) => { const q = $('mulist').querySelector('.barra i'); if (q) q.style.width = `${Math.round(k * 100)}%`; }); ok++; } catch (e) { mal.push(`${songName(f.name)}: ${e.message}`); }
     try { MU.l = await canciones(); } catch { /* */ }
   }
-  MU.work = null; musDraw();
-  if (ok) sfx.good();
+  MU.work = null; if (ok) MU.pg = 1e3;   // la nueva va al final: se enseña su página
+  musDraw(); if (ok) { $('mulist').scrollTop = 1e4; sfx.good(); }
   musSay(mal.length ? mal.join('. ') : (ok === 1 ? '¡Canción añadida!' : `¡${ok} canciones añadidas!`) + (soloMemoria() ? ' Aquí no se pueden guardar: habrá que elegirlas otra vez al volver a abrir el juego' : ''), !!mal.length);
 };
 $('mulist').onclick = async (e) => {
@@ -1709,6 +1713,8 @@ function missionCard(s, mine, show) {
 }
 $('cmis').onclick = () => { C.misHid = !C.misHid; sfx.tap(); haptic(10); renderCtrl(); };
 
+$('cbk').onclick = () => { if (C.joined) leaveCtrl(); else sfx.tap(); C.err = ''; renderHome(true); };
+
 function setMain(html) {
   const main = $('cmain');
   if (main.dataset.h === html) return false;
@@ -1720,6 +1726,8 @@ function setMain(html) {
 function renderCtrl() {
   drawPing();
   if (S.mode !== 'ctrl') return;
+  // «Volver» de la esquina: mientras aún no se está en ninguna sala (al escribir el código o buscando la tablet)
+  const bk = !C.joined || !C.host; $('cbk').hidden = !bk; $('ctrl').classList.toggle('conbk', bk);
   const jb = $('joinbox'), me = $('cme'), main = $('cmain'), conn = $('cconn');
   if (!C.joined) {
     jb.hidden = false; me.hidden = true; main.hidden = true; conn.hidden = true;
@@ -1734,8 +1742,7 @@ function renderCtrl() {
         <input type="text" id="ccode" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <div class="prow asme" id="cprof"></div>
         <button class="btn pink" id="cgo">Entrar</button>
-        <div class="muted" id="cerr" style="font-size:14px"></div>
-        <button class="btn small" id="cback">Volver</button>`;
+        <div class="muted" id="cerr" style="font-size:14px"></div>`;
       $('ccode').oninput = () => { $('ccode').value = $('ccode').value.toUpperCase().replace(/[^A-Z]/g, ''); };
       $('cgo').onclick = () => {
         unlockAudio();
@@ -1744,14 +1751,14 @@ function renderCtrl() {
         sfx.go();
         enterCtrl(code);
       };
-      $('cback').onclick = () => { sfx.tap(); renderHome(true); };
+      $('cprof').onclick = (e) => { if (e.target.closest('#cedit')) { sfx.tap(); openEditor(myProf, 'Mi perfil', (p) => { saveProf(p); renderCtrl(); }); } };
       $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
     }
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
     const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : withQr() ? '<div class="muted" style="font-size:14px">Lo más rápido: apunta con la cámara del móvil al código QR que sale en la pantalla grande.</div>' : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
     if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
-    $('cprof').innerHTML = `<span class="dot" style="background:${esc(myProf.co)}"></span><span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span>
-      <span class="tag">${esc(ANIMALS.find((a) => a.id === myProf.an).nm)}</span>`;
+    const pic = portrait(myProf), ph = `${pic ? `<img class="pic" src="${pic}" alt="${esc(ANIMALS.find((a) => a.id === myProf.an).nm)}" style="background:${esc(myProf.co)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
+    if ($('cprof').dataset.h !== ph) { $('cprof').dataset.h = ph; $('cprof').innerHTML = ph; }
     $('cerr').textContent = C.err;
     return;
   }
@@ -2486,6 +2493,8 @@ function start(d) {
   if (was && was.m === 'c' && age < 3 * 3600e3 && ctrl && /^[A-Z]{4}$/.test(ctrl.code || '')) return enterCtrl(ctrl.code);
   renderHome();
 }
+setInterval(live.beat, 5000);
+addEventListener('pagehide', live.beat);
 window.claude?.hot?.snapshot?.(() => ({
   S: { mode: S.mode, lob: S.lob, goal: S.goal, code: S.code, st: S.st },
   C: { code: C.code, joined: C.joined, view: C.view },

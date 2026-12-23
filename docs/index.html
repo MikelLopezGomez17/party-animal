@@ -738,6 +738,22 @@ body.view #board{touch-action:none}
   .rside{top:58px;min-width:150px;padding:3px 6px}.rside td{font-size:13px;padding:1px 3px}
 }
 .over{overflow:auto}
+/* Los paneles de opciones nunca son más altos que la pantalla: si no caben, se desplazan por dentro y «Cerrar» no se va */
+.over>.optbox{margin:auto;max-height:100%;overflow:auto}
+#opts>.optbox{display:flex;flex-direction:column;overflow:hidden;padding-right:0;padding-bottom:0;gap:0}
+#opts .hhead{flex:none;padding:0 26px 12px 0;margin:0}
+.optbody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:grid;align-content:start;gap:16px;padding:2px 26px 26px 0;scrollbar-width:thin;scrollbar-color:#9a9bc0 transparent}
+.optbody>*{min-width:0}
+/* Desde el inicio ocupa siempre lo mismo, de arriba abajo, se elija la música que se elija */
+#opts[data-w=home]>.optbox{height:100%;max-height:820px}
+#mulist{max-height:236px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#9a9bc0 transparent}
+.mupg:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px}.mupg span{font:800 15px Nunito,sans-serif;min-width:108px;text-align:center}.mupg .btn{min-width:52px;font-size:22px;line-height:1;padding:6px 10px 9px}.mupg .btn:disabled{opacity:.35}
+@media (max-width:420px){#opts .hhead{padding-right:14px}.optbody{padding-right:14px;gap:12px}}
+@media (max-height:480px){#opts .hhead{padding:0 16px 6px 0}.optbody{padding:0 16px 14px 0;gap:8px}#mulist{max-height:150px}}
+/* Volver, en la esquina, en «Unirme a una partida» y mientras se busca la tablet */
+#cbk{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));z-index:3}#cbk[hidden]{display:none}
+@media (max-width:760px){#ctrl.conbk .inner{padding-top:calc(max(14px,env(safe-area-inset-top)) + 58px)}}
+#cprof .pic{width:46px;height:46px;border-radius:13px;border:3px solid var(--ink);object-fit:cover;flex:none}#cprof .btn{flex:none;min-width:0}
 @media (max-height:420px) and (min-aspect-ratio:1/1){
   .lobL{gap:7px;padding:8px 10px}
   .lobhead h2{font-size:18px}
@@ -890,6 +906,7 @@ body.view #board{touch-action:none}
 <div class="over" id="cnet"><div class="wrap panel optbox"><div class="hhead"><h2>Conexión</h2><button class="btn small" id="cnetX">Cerrar</button></div><div id="cnetb"></div></div></div>
 <div class="over" id="opts"><div class="wrap panel optbox">
   <div class="hhead"><h2>Opciones</h2><button class="btn small" id="optX">Cerrar</button></div>
+  <div class="optbody" id="optbody">
   <div class="ocode"><span>Código de la partida</span><b id="ocode">····</b><div class="qrbox" id="oqr" hidden></div><small>Si un móvil se desconecta, entra otra vez con este código y sigue con su animal.</small></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="vol"></span>Sonidos</span><input type="range" min="0" max="100" step="5" data-vol="sfxVol" aria-label="Volumen de los sonidos"><button class="swt" role="switch" data-tog="sfxOn" aria-label="Sonidos"></button></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="mus"></span>Música</span><input type="range" min="0" max="100" step="5" data-vol="musVol" aria-label="Volumen de la música"><button class="swt" role="switch" data-tog="musOn" aria-label="Música"></button></div>
@@ -898,6 +915,7 @@ body.view #board{touch-action:none}
     <div class="mown" id="mown" hidden>
       <p class="muted" id="mutx">Tus canciones suenan en «Bailarín profesional», con las flechas a su ritmo, cuando la partida se aloja en este aparato. Solo se guardan aquí.</p>
       <ul id="mulist"></ul>
+      <div class="mupg" id="mupg" hidden><button class="btn small" id="muprev" aria-label="Página anterior">‹</button><span id="mupn" role="status"></span><button class="btn small" id="munext" aria-label="Página siguiente">›</button></div>
       <button class="btn green" id="muadd">＋ Añadir canciones</button>
       <small id="mumsg" role="status">MP3 de 30 MB como máximo cada una</small>
       <input type="file" id="mufile" accept="audio/mpeg,audio/mp3,.mp3" multiple hidden>
@@ -908,6 +926,7 @@ body.view #board{touch-action:none}
   <p class="muted" id="odiag" style="margin:-4px 0 0;font-size:12px;text-align:center"></p>
   <div class="only-home appbox"><button class="btn" id="bApp" hidden></button></div>
   <button class="btn" id="bHelp">Ayuda: reglas, casillas y objetos</button>
+  </div>
 </div></div>
 <div class="over" id="cset"><div class="wrap panel optbox">
   <div class="hhead"><h2>Opciones</h2><button class="btn small" id="csetX">Cerrar</button></div>
@@ -932,6 +951,7 @@ body.view #board{touch-action:none}
 <div class="modal" id="edmodal"><div class="editor panel" id="edbox"></div></div>
 
 <section id="ctrl" class="screen">
+  <button class="btn small" id="cbk" hidden>← Volver</button>
   <div class="inner">
     <div id="joinbox" class="panel"></div>
     <div class="me panel" id="cme" hidden></div>
