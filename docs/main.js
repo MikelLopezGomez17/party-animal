@@ -433,6 +433,7 @@ $('botm').onclick = () => {
 };
 // Minijuegos: una ficha por cada uno, con su imagen y de qué va. Las fichas se crean una vez y luego solo cambian de estado.
 const MD_NM = { todos: 'Todos', '2v2': '2 contra 2', '1vN': '1 contra 3' };
+const MD_TX = (md) => md.map((m, i) => { const x = { todos: 'Todos contra todos', '2v2': '2 contra 2', '1vN': 'Uno contra todos' }[m]; return i ? x.toLowerCase() : x; }).join(' y ');
 function mgsSync() {
   const l = MINIGAMES.filter((g) => !g.wip), on = l.length - S.op.off.length, box = $('goptmg');
   if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><span class="mgmd">${g.md.map((m) => `<em class="m${m}">${MD_NM[m]}</em>`).join('')}</span><i></i></button>`).join('');
@@ -1469,7 +1470,7 @@ function helpPart(t) {
   } else if (t === 'obj') h = `<p class="muted" style="margin:0">Se compran al caer o al pasar por una tienda (como mucho llevas ${MAX_CARDS}) y se usan en tu turno, antes de tirar.</p>
       <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)} · ${c.price} ${COIN}</b><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
   else h = `<p class="muted" style="margin:0">La primera vez que sale cada uno hay 10 segundos de ensayo. De vez en cuando toca la versión sorpresa.</p>
-      <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${g.md.includes('2v2') ? 'Todos contra todos y 2 contra 2. ' : 'Todos contra todos. '}${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
+      <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
 }
 const helpHtml = () => `<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}</div>`;

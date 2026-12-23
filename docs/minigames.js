@@ -14,10 +14,12 @@ import * as Karts from './mg-karts.js';
 import * as Parkour from './mg-parkour.js';
 import * as Baile from './mg-baile.js';
 import * as Flechas from './mg-flechas.js';
+import * as Chef from './mg-chef.js';
+import * as Remo from './mg-remo.js';
 import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG } from './mgkit.js';
 export { fmtS, MGDBG, teamName, modeLine } from './mgkit.js';
 
-const MODS = { ya: Ya, mates: Mates, lava: Lava, comba: Comba, saco: Saco, equilibrio: Equilibrio, canoas: Canoas, karts: Karts, parkour: Parkour, baile: Baile, flechas: Flechas };
+const MODS = { ya: Ya, mates: Mates, lava: Lava, comba: Comba, saco: Saco, equilibrio: Equilibrio, canoas: Canoas, karts: Karts, parkour: Parkour, baile: Baile, flechas: Flechas, chef: Chef, remo: Remo };
 // Un minijuego en obras (wip: true en rules.js) se cargaría aquí aparte, solo con ?wip en la dirección, para que un fallo suyo no rompa el resto:
 //   if (/[?&]wip\b/.test(location.search)) import('./mg-nuevo.js').then((m) => { MODS.nuevo = m; }).catch(() => {});
 
@@ -170,7 +172,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip) {
   const ti = mg.tm.findIndex((t) => t.includes(mine.id));
   const mates = mg.tm[ti].filter((id) => id !== mine.id).map(nmOf);
   const teamTxt = mg.mode === 'reto' ? `Reto contra ${nmOf(mg.tm[1 - ti][0])} · os jugáis ${Number(mg.bet) || 0} monedas`
-    : mates.length ? `Vas en equipo con ${mates.join(' y ')}` : mg.mode === '1vN' ? 'Juegas tú solo contra todos' : modeLine(mg, nmOf);
+    : mates.length ? `Vas en equipo con ${mates.join(' y ')}` : mg.mode === '1vN' ? '¡Eres el malo!' : modeLine(mg, nmOf);
   const lv = s.ph === 'mg' && live && live.n === mg.n ? live : null;
   // Aviso de ensayo con el botón Saltar
   CM.paint = () => {

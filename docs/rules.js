@@ -133,6 +133,20 @@ export const MINIGAMES = [
     txt: 'Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.',
     ph: 'Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.',
   },
+  {
+    id: 'chef', nm: 'La cinta del chef', pose: 'h', md: ['1vN'],
+    br: 'Uno tira comida; los demás, a no caer en la olla.',
+    vr: { nm: 'Cinta loca', txt: 'Cada poco la cinta pega un acelerón o va marcha atrás. Se avisa un segundo antes.' },
+    txt: 'Uno es el chef y los demás corren por una cinta que los arrastra hacia una olla gigante. El chef les tira tomates, sandías, tartas y un rodillo enorme: cada cosa gasta energía, y las peores se van desbloqueando. Si te dan, te empujan hacia atrás y te quedas aturdido un momento. Ganan los corredores si queda alguno en la cinta a los 45 segundos; si caen todos, gana el chef.',
+    ph: 'Si corres: joystick hacia arriba para no caer, y SALTA para pasar por encima de sandías y rodillos. Si eres el chef: elige una comida y toca en la cinta dónde la tiras.',
+  },
+  {
+    id: 'remo', nm: 'Remo a dúo', pose: 'any', md: ['2v2'],
+    br: 'Remad los dos a la vez para ganar la carrera.',
+    vr: { nm: 'Cocodrilos', txt: 'Hay cocodrilos que cruzan el lago de lado a lado. ¡No os los llevéis por delante!' },
+    txt: 'Carrera de barcas por parejas. Uno lleva el remo izquierdo y el otro, el derecho. Si remáis a la vez, la barca sale disparada, y cuantas más veces seguidas lo hagáis, más corre. Si rema solo uno, la barca gira: el remo izquierdo la lleva a la derecha y el derecho, a la izquierda. Así se esquivan las rocas. Pasad por las flechas amarillas del agua para coger la corriente. Gana la primera barca que cruce la meta.',
+    ph: 'Pulsa REMA a la vez que tu pareja: el aro se cierra con cada golpe de tambor. Para girar, que reme solo uno.',
+  },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };
@@ -839,7 +853,9 @@ const gamesFor = (st, mode) => MINIGAMES.filter((m) => !m.wip && !st.op.off.incl
 // Fiesta: la ruleta decide el modo entre los que tienen algún minijuego (la mitad de las veces, todos contra todos).
 function startModeRoulette(st) {
   const n = st.pl.length;
-  const av = (n >= 4 ? ['todos', '2v2', '1vN'] : n === 3 ? ['todos', '1vN'] : ['todos']).filter((m) => gamesFor(st, m).length);
+  // Un modo con pocos juegos (el 1 contra todos, por ahora) descansa si lo que tiene acaba de salir en los últimos tres minijuegos
+  const rec = Array.isArray(st.mgRec) ? st.mgRec : [], has = (m) => gamesFor(st, m), all = (n >= 4 ? ['todos', '2v2', '1vN'] : n === 3 ? ['todos', '1vN'] : ['todos']).filter((m) => has(m).length);
+  const fresh = all.filter((m) => has(m).some((g) => !rec.includes(g.id))), av = fresh.length ? fresh : all;
   if (av.length < 2) { st.ctx.mode = av[0] || 'todos'; return startMinigameIntro(st); }
   const [a, b, c = b] = av, keys = [a, b, a, c];
   const lab = { todos: 'Todos', '2v2': '2 vs 2', '1vN': `1 vs ${n - 1}` };
@@ -857,7 +873,8 @@ function nextGame(st, mode) {
   let can = gamesFor(st, mode).map((m) => m.id);
   if (!can.length) can = all;
   let bag = Array.isArray(st.bag) ? st.bag.filter((x) => all.includes(x)) : [];
-  if (!bag.length) {
+  // Bolsa nueva si está vacía o si solo le quedan juegos de equipos que ahora no se pueden jugar (p. ej., con dos jugadores)
+  if (!bag.length || (mode === 'todos' && !bag.some((x) => can.includes(x)))) {
     bag = [...all];
     for (let i = bag.length - 1; i > 0; i--) { const j = rnd(i + 1); [bag[i], bag[j]] = [bag[j], bag[i]]; }
     // Se saca por el final: que el primero de la tanda nueva no sea el último que se jugó.
@@ -867,7 +884,7 @@ function nextGame(st, mode) {
   while (k >= 0 && !can.includes(bag[k])) k--;
   const oth = can.filter((x) => x !== st.mgLast);
   const id = k >= 0 ? bag.splice(k, 1)[0] : pick(oth.length ? oth : can);
-  st.bag = bag; st.mgLast = id;
+  st.bag = bag; st.mgLast = id; st.mgRec = [id, ...(Array.isArray(st.mgRec) ? st.mgRec : [])].slice(0, 3);
   return MINIGAMES.find((m) => m.id === id);
 }
 
