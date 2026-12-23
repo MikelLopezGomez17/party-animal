@@ -8,7 +8,7 @@ import { NET, ownNet } from './net.js';
 
 export const CUENTAS = {
   // Clave web de Firebase. No es un secreto (solo dice de qué proyecto se trata). Vacía = todavía no hay cuentas.
-  key: '',
+  key: 'AIzaSyD-o4eC2pL2-cS54Vkp1ozFBaLZgHfUKLQ',
   auth: 'https://identitytoolkit.googleapis.com/v1/',
   token: 'https://securetoken.googleapis.com/v1/token',
   db: NET.db,
