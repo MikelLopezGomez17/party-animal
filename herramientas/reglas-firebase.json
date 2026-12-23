@@ -14,6 +14,31 @@
           }
         }
       }
+    },
+    "nombres": {
+      "$clave": {
+        ".read": true,
+        ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)",
+        ".validate": "$clave.length >= 3 && $clave.length <= 14 && $clave.matches(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/) && newData.parent().parent().child('usuarios').child(auth.uid).child('usuario').val().toLowerCase() === $clave"
+      }
+    },
+    "usuarios": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['correo', 'usuario', 'nacimiento', 'alta', 'perfil'])",
+        "correo": { ".validate": "newData.isString() && newData.val() === auth.token.email" },
+        "usuario": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]+$/) && newData.parent().parent().parent().child('nombres').child(newData.val().toLowerCase()).val() === $uid && (!data.exists() || data.val() === newData.val())" },
+        "nacimiento": { ".validate": "newData.isString() && newData.val().matches(/^(19|20)[0-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/) && !newData.val().matches(/-02-3[01]$/) && !newData.val().matches(/-(04|06|09|11)-31$/) && (!data.exists() || data.val() === newData.val())" },
+        "alta": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)" },
+        "perfil": {
+          ".validate": "newData.hasChildren(['nm', 'an', 'co', 'h', 'e', 'n'])",
+          "nm": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
+          "co": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)" },
+          "$prenda": { ".validate": "$prenda.matches(/^(an|h|e|n)$/) && newData.isString() && newData.val().matches(/^[a-z0-9]+$/) && newData.val().length <= 20" }
+        },
+        "$otro": { ".validate": false }
+      }
     }
   }
 }

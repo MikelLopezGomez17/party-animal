@@ -21,16 +21,23 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `docs/`: el juego. Es lo que enseña la web y lo que lleva dentro la app de Android.
 - `docs/version.json`: la versión actual y la huella de cada archivo.
 - `docs/net.js`: la sala que une la pantalla grande con los móviles.
+- `docs/cuenta.js` y `docs/cuentaui.js`: las cuentas de los jugadores y su ventana.
 - `docs/app.js` y `docs/sw.js`: instalar, avisar y actualizar.
 - `android/`: la app de Android, que abre el juego a pantalla completa.
 - `herramientas/version.mjs`: prepara una versión nueva.
-- `herramientas/reglas-firebase.json`: las reglas de seguridad de la base de datos de las salas.
+- `herramientas/reglas-firebase.json`: las reglas de seguridad de la base de datos (salas y cuentas).
 
 ### Cómo van las salas
 
 Los aparatos se encuentran en una base de datos de Firebase (Realtime Database, plan gratuito) y, si están en la misma wifi, abren además una conexión directa entre ellos, que es la rápida. Por la base de datos solo pasan mensajes cifrados con una clave que sale del código de la sala, y se borran al salir.
 
 La dirección de la base de datos está en `docs/net.js` (`NET.db`). No es un secreto: lo que protege los datos son las reglas de `herramientas/reglas-firebase.json`, que se pegan en la consola de Firebase, en Realtime Database, pestaña «Reglas».
+
+### Cómo van las cuentas
+
+Se crean con correo, usuario, contraseña y fecha de nacimiento. La contraseña solo la guarda Firebase Authentication, cifrada: no pasa por la base de datos ni la puede ver nadie. En la base de datos cada cuenta tiene su ficha en `usuarios/` (correo, usuario, fecha `AAAA-MM-DD`, alta y perfil del animal) y su nombre reservado en `nombres/`, para que no se repita. Las reglas solo dejan que cada uno lea y cambie su ficha.
+
+La clave web está en `docs/cuenta.js` (`CUENTAS.key`). Tampoco es un secreto: solo dice de qué proyecto se trata. Si está vacía, el botón de la cuenta no sale. Se puede jugar sin cuenta.
 
 ### Sacar una versión nueva
 

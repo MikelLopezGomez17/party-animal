@@ -198,7 +198,11 @@ function resumeHost() {
 $('bCont').onclick = () => { unlockAudio(); sfx.tap(); keepAwake(); if (!resumeHost()) renderHome(); };
 // Perfil (nombre y animal): se prepara desde el inicio y queda guardado en el dispositivo.
 const hasProf = () => !!(store.get('pa.prof') || store.get('fm.prof'));
-function saveProf(p) { myProf = p; store.set('pa.prof', p); renderHomeProf(); }
+function keepProf(p) { myProf = p; store.set('pa.prof', p); renderHomeProf(); }
+function saveProf(p) { keepProf(p); CTA?.perfil(p); }
+// Cuentas (solo fuera de Claude): el botón de arriba a la derecha y su ventana. Sin cuenta se juega igual.
+let CTA = null;
+if (ownNet()) import('./cuentaui.js').then((m) => { CTA = m.monta({ esc, sfx, toast, retrato: (p) => portrait(p), perfil: () => myProf, hayPerfil: hasProf, adopta: (p) => keepProf(cleanProfile(p)) }); }).catch((e) => console.warn(e));
 function renderHomeProf() {
   const an = ANIMALS.find((a) => a.id === myProf.an);
   $('proftx').innerHTML = hasProf()
