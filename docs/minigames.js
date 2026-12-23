@@ -66,7 +66,9 @@ const CM = { el: null, key: '', g: null, cleanup: null, rot: false, pose: 'any',
 const ROT_KEY = 'pa.rot';
 function rotPref() { try { return JSON.parse(localStorage.getItem(ROT_KEY)) || {}; } catch { return {}; } }
 function saveRot(pose, on) { if (pose === 'any') return; try { localStorage.setItem(ROT_KEY, JSON.stringify({ ...rotPref(), [pose]: on })); } catch { /* */ } }
-const natural = () => (innerWidth > innerHeight ? 'h' : 'v');
+// En el entrenamiento con un solo aparato, el mando ocupa un trozo de la pantalla: su postura es la de ese trozo y no se gira
+export function ponAqui(v) { CM.aqui = !!v; }
+const natural = () => (CM.aqui && CM.el ? (CM.el.clientWidth > CM.el.clientHeight ? 'h' : 'v') : innerWidth > innerHeight ? 'h' : 'v');
 // Cómo queda el mando ahora mismo: 'h' apaisado o 'v' de pie (contando el giro a mano)
 const layoutNow = () => ((natural() === 'h') !== CM.rot ? 'h' : 'v');
 // Cuenta atrás de la vuelta: tapa el mando, cuenta 3, 2, 1 y lo devuelve
@@ -165,7 +167,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip) {
     });
     // Postura recomendada del juego: si la última vez hizo falta girar el mando a mano, se vuelve a girar solo
     CM.pose = g.pose || 'any';
-    CM.rot = CM.pose !== 'any' && !!rotPref()[CM.pose] && natural() !== CM.pose;
+    CM.rot = !CM.aqui && CM.pose !== 'any' && !!rotPref()[CM.pose] && natural() !== CM.pose;
     applyRot();
   }
   CM.mgN = mg.n; CM.sendSkip = sendSkip;

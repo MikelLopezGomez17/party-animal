@@ -21,6 +21,7 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `docs/`: el juego. Es lo que enseña la web y lo que lleva dentro la app de Android.
 - `docs/version.json`: la versión actual y la huella de cada archivo.
 - `docs/net.js`: la sala que une la pantalla grande con los móviles.
+- `docs/entreno.js`: el modo entrenamiento, para probar un minijuego suelto con bots.
 - `docs/cuenta.js` y `docs/cuentaui.js`: las cuentas de los jugadores y su ventana.
 - `docs/google.html`: la página a la que vuelve Google al entrar con él.
 - `docs/app.js` y `docs/sw.js`: instalar, avisar y actualizar.

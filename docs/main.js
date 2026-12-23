@@ -6,6 +6,7 @@ import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
 import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowMs } from './mgkit.js';
 import { sfx, unlockAudio, setMusic, getAudio, setAudio, haptic, canVibrate } from './sfx.js';
 import { TILES } from './board.js';
+import { monta as montaEntreno } from './entreno.js';
 import { drawIcon } from './island.js';
 import { roomNs, ownNet, hasNet } from './net.js';
 import { hayCuentas, sesion, alCambiar } from './cuenta.js';
@@ -136,20 +137,20 @@ function ensureBoard() {
 
 function show(mode) {
   S.mode = mode;
-  for (const id of ['home', 'setup', 'game', 'ctrl']) $(id).classList.toggle('on', id === mode);
+  for (const id of ['home', 'setup', 'game', 'ctrl', 'train']) $(id).classList.toggle('on', id === mode);
   const inGame = mode === 'game';
   $('ginfo').hidden = !inGame;
   $('gcorner').hidden = !inGame;
   $('rside').hidden = !inGame;
   if (!inGame) for (const id of ['roul', 'mgi', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
   if (!inGame && MG) { MG.stop(); MG = null; }
-  if (!inGame) board?.sleep(false);
+  if (!inGame) board?.sleep(mode === 'train');
   if ($('escan').classList.contains('on')) closeScan();
   if (mode !== 'setup') dropLobStage();
-  if (!inGame) { $('msg').classList.remove('on'); $('dicepop').classList.remove('on'); $('turnfx').classList.remove('on'); cineEnd(); if (mode !== 'setup') setMusic(null); }
+  if (!inGame) { $('msg').classList.remove('on'); $('dicepop').classList.remove('on'); $('turnfx').classList.remove('on'); cineEnd(); if (mode !== 'setup' && mode !== 'train') setMusic(null); }
   document.body.classList.toggle('ctrlmode', mode === 'ctrl');
   if (mode !== 'ctrl') { C.view = false; document.body.classList.remove('view'); $('cvbar').hidden = true; $('cvhint').hidden = true; }
-  $('board').style.display = (mode === 'ctrl' && !C.view) || mode === 'setup' ? 'none' : '';
+  $('board').style.display = (mode === 'ctrl' && !C.view) || mode === 'setup' || mode === 'train' ? 'none' : '';
   if (!inGame && S.pause) { S.pause = 0; $('pausa').classList.remove('on'); }
   dirSync();
 }
@@ -513,12 +514,10 @@ $('bStart').onclick = () => {
 };
 
 // ---------- Sala de la tablet ----------
-const hostWanted = () => (S.mode === 'setup' || S.mode === 'game') && !!S.code;
+const hostWanted = () => (S.mode === 'setup' || S.mode === 'game' || S.mode === 'train') && !!S.code;
 let hostJoin = 0, hostRetryT = 0, hostTries = 0, hostBusy = 0;   // hostBusy: hay una entrada a la sala en marcha
 function setHostStatus(kind, txt) {
-  const el = $('hstatus');
-  el.className = 'status ' + kind;
-  el.querySelector('span').textContent = txt;
+  for (const el of [$('hstatus'), $('trst')]) { el.className = 'status ' + kind; el.querySelector('span').textContent = txt; }
 }
 async function openHostRoom() {
   if (hostRoom && hostRoom.name === roomName(S.code)) return;
@@ -648,7 +647,7 @@ function onHostPeers(peers) {
   for (const id of pgSeen.keys()) if (!pe[id]) pgSeen.delete(id);
   const peT = JSON.stringify(pe);
   if (peT !== S.peT) { S.peT = peT; S.pe = pe; pushPresence(); }
-  if (S.mode === 'setup') {
+  if (S.mode === 'setup' || S.mode === 'train') {
     let ch = false;
     // Un móvil que pulsa «Salir» se despide antes de irse; uno que solo pierde la conexión se queda en la lista.
     for (const c of all) if (c.presence.bye) {
@@ -685,7 +684,7 @@ function onHostPeers(peers) {
         ch = true;
       }
     }
-    if (ch || was.size !== online.size || [...online].some((x) => !was.has(x))) renderSetup();
+    if (ch || was.size !== online.size || [...online].some((x) => !was.has(x))) { if (S.mode === 'train') { TR.pinta(); pushPresence(); } else renderSetup(); }
     return;
   }
   if (S.mode === 'game' && S.st) {
@@ -737,15 +736,16 @@ function pushLive(l) {
   // La copia segura: al momento si el aviso no ha podido salir o cambia la fase, y si no, unas 3 veces por segundo
   if (!sent || l.ph !== HF.ph || now - HF.at >= 330) { HF.ph = l.ph; HF.at = now; pushPresence(); }
   else HF.t = setTimeout(() => { HF.at = performance.now(); pushPresence(); }, 330 - (now - HF.at));
+  TR.live();
 }
 
 function pushPresence() {
   dirSay();
   if (!hostRoom) return;
   const pres = S.mode === 'game' && S.st
-    ? { r: 'h', code: S.code, s: publicState(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0 }
+    ? { r: 'h', code: S.code, s: publicState(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, tr: S.st.tr ? 1 : 0 }
     : { r: 'h', code: S.code, s: null, lob: S.lob.map((p) => ({ nm: p.nm, co: p.co, cl: p.cl, an: p.an, h: p.h, e: p.e, n: p.n, cid: p.cid || null, b: p.ty === 'bot' ? 1 : 0, rd: p.rdy ? 1 : 0 })), gl: S.goal,
-      no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null };
+      no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, tr: S.mode === 'train' ? 1 : 0 };
   // Se manda al momento (sin esperas) y solo lo que ha cambiado desde el último envío.
   const patch = {};
   let n = 0;
@@ -868,7 +868,7 @@ async function runMinigame() {
   };
   S.mgl = null;
   let rank = null, stats = null;
-  await new Promise((r) => wipe(r));
+  if (!st.tr) await new Promise((r) => wipe(r));   // (en el entrenamiento la cortina ya está echada)
   $('mgi').classList.remove('on');   // la presentación se queda hasta que la cortina lo tapa todo (sin destello del tablero en medio)
   if (S.st !== st || st.ph !== 'mg' || st.mg !== mg) return;
   // El tablero deja de dibujarse y suelta su lienzo mientras dura el minijuego; vuelve con la cortina de salida echada.
@@ -880,6 +880,7 @@ async function runMinigame() {
     rank = await MG.done;
   } catch (e) { console.error(e); }
   MG = null; S.mgl = null; mgPl = null;
+  if (st.tr) { TR.fin(st, rank); return; }
   board?.sleep(false);
   if (rank && S.st === st && st.ph === 'mg' && st.mg === mg) {
     act(st, '#host', { k: 'mgres', v: rank, p: rank.pos, s: stats });   // rank.pos: puestos compartidos, si el minijuego acaba con empates
@@ -1722,6 +1723,7 @@ function ctrlDice(s, mine) {
 
 // Sala de espera en el móvil: tu animal, quién más hay, a qué se va a jugar, «¡Listo!» y saludos para la pantalla grande
 function lobbyHtml(h, lob) {
+  const entr = !!h.tr;   // la pantalla grande está en «Entrenamiento»: aquí solo se espera a que elija minijuego
   const me = lob.find((p) => p && p.cid === cid) || {}, g = cleanGoal(h.gl), tg = g.k === 'tg', pic = portrait(cleanLook(me), true);
   const cards = [0, 1, 2, 3].map((i) => {
     const p = lob[i];
@@ -1729,6 +1731,10 @@ function lobbyHtml(h, lob) {
     const f = portrait(cleanLook(p)), on = p.rd || p.b;
     return `<div class="lbp${p.cid === cid ? ' mio' : ''}"><span class="lbf" style="background:${esc(p.co)}">${f ? `<img src="${f}" alt="">` : ''}</span><b>${esc(p.nm)}</b><small class="${on ? 'ok' : ''}">${p.b ? 'Bot' : p.rd ? '¡Listo!' : 'Aún no'}</small></div>`;
   }).join('');
+  if (entr) return `<h2>Entrenamiento</h2>
+    <div class="lbtop">${pic ? `<img class="lbpic" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS.mando}</span><b>Tu móvil es el mando</b><small>Elige el minijuego en la pantalla grande</small></div></div>
+    <div class="lbpl">${cards.replace(/>Aún no</g, '>Listo<')}</div>
+    <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
   return `<h2>¡Estás dentro!</h2>
     <div class="lbtop">${pic ? `<img class="lbpic${C.rdy ? ' go' : ''}" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS[tg ? 'meta' : 'rondas']}</span><b>${tg ? 'Carrera de monedas' : 'Por rondas'}</b><small>${tg ? `Gana quien llegue antes a <span class="nw">${g.v} ${COIN}</span>` : `Gana quien tenga más ${COIN} tras ${g.v} rondas`}<br>${esc(GOAL_SUB[g.k + g.v] || '')}</small></div></div>
     <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!<span class="sub">${!C.rdy ? 'Sin ti no se puede empezar' : lob.every((p) => !p || p.b || p.rd) ? 'Ya podéis empezar en la pantalla grande' : 'Esperando al resto · toca para quitarlo'}</span></button>
@@ -2560,6 +2566,7 @@ window.paSala = (code) => {
   if (S.mode === 'game') { toast('Este aparato tiene una partida abierta. Sal de ella para entrar en otra'); return true; }
   if (S.mode === 'ctrl' && C.joined) leaveCtrl();
   if (S.mode === 'setup') $('bBack').click();
+  if (S.mode === 'train') TR.cierra();
   $('edmodal').classList.remove('on'); $('cta')?.classList.remove('on');
   quickJoin(code);
   return true;
@@ -2605,8 +2612,18 @@ function start(d) {
 setInterval(live.beat, 5000);
 addEventListener('pagehide', live.beat);
 window.claude?.hot?.snapshot?.(() => ({
-  S: { mode: S.mode, lob: S.lob, goal: S.goal, code: S.code, st: S.st },
+  S: { mode: S.st?.tr || S.mode === 'train' ? 'home' : S.mode, lob: S.lob, goal: S.goal, code: S.code, st: S.st },
   C: { code: C.code, joined: C.joined, view: C.view },
 }));
+// ======================================================================
+// Entrenamiento (entreno.js): probar un minijuego suelto con bots
+// ======================================================================
+const TR = montaEntreno({
+  $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS, MD_NM,
+  yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, corre: runMinigame, sitios: mgSeats,
+  abreSala: () => { S.code = makeCode(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr,
+  limpia: () => { S.st = null; clearInterval(loopId); }, bucle: () => { clearInterval(loopId); loopId = setInterval(mgSeats, 100); },
+});
+$('bTrain').onclick = () => { unlockAudio(); sfx.open(); TR.abre(); };
 if (new URLSearchParams(location.search).has('dbg')) window.__pa = { S, C, onState, renderCtrl, board: () => board, seats: () => mgPl || [], mg: () => MG };   // solo para pruebas
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});

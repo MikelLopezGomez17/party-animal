@@ -92,6 +92,7 @@ function css() {
 @container cmg (min-aspect-ratio:1/1){
   #cmg .cnsgn{grid-template-rows:minmax(0,1fr);grid-template-columns:repeat(3,minmax(0,1fr));gap:2.6cqw;padding:0 1cqw 2cqh}
   #cmg .cnbd.l,#cmg .cnbd.r,#cmg .cnbd.m{margin:0}
+  #cmg .cnbd{font-size:clamp(13px,min(7cqmin,4.3cqw),36px)}
   #cmg .cnbd>span{flex-direction:column}
   #cmg .cnbd.r>span{flex-direction:column-reverse}
   #cmg .cnbd.l>span{padding-left:13%}#cmg .cnbd.r>span{padding-right:13%}#cmg .cnbd.m>span{padding-top:16%}

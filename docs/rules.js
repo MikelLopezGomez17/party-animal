@@ -134,7 +134,7 @@ export const MINIGAMES = [
     ph: 'Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.',
   },
   {
-    id: 'chef', nm: 'La cinta del chef', pose: 'h', md: ['1vN'],
+    id: 'chef', nm: 'La cinta del chef', ro: ['el chef', 'corredor'], pose: 'h', md: ['1vN'],
     br: 'Uno tira comida; los demás, a no caer en la olla.',
     vr: { nm: 'Cinta loca', txt: 'Cada poco la cinta pega un acelerón o va marcha atrás. Se avisa un segundo antes.' },
     txt: 'Uno es el chef y los demás corren por una cinta que los arrastra hacia una olla gigante. El chef les tira tomates, sandías, tartas y un rodillo enorme: cada cosa gasta energía, y las peores se van desbloqueando. Si te dan, te empujan hacia atrás y te quedas aturdido un momento. Ganan los corredores si queda alguno en la cinta a los 45 segundos; si caen todos, gana el chef.',
@@ -148,14 +148,14 @@ export const MINIGAMES = [
     ph: 'Pulsa REMA a la vez que tu pareja: el aro se cierra con cada golpe de tambor. Para girar, que reme solo uno.',
   },
   {
-    id: 'museo', nm: 'Robo en el museo', pose: 'h', md: ['1vN'],
+    id: 'museo', nm: 'Robo en el museo', ro: ['el vigilante', 'ladrón'], pose: 'h', md: ['1vN'],
     br: 'Uno vigila con la linterna; los demás roban joyas.',
     vr: { nm: 'Dos linternas', txt: 'Hay un segundo foco que recorre la sala él solo.' },
     txt: 'Es de noche y los ladrones cogen joyas y las sacan por las alfombras verdes, donde no llega la luz. El vigilante mueve la linterna: si te ilumina casi un segundo, te pilla y vuelves a la entrada sin la joya. Con ESTATUA la luz no cuenta, pero aguantas poco. Ojo: cada 15 segundos puede encender todas las luces. Ganan los ladrones si sacan 10 joyas (5 si son dos) en un minuto.',
     ph: 'Si eres ladrón: joystick para moverte y mantén ESTATUA cuando te dé la luz. Si eres el vigilante: arrastra el dedo por el plano para mover la linterna y pulsa ¡LUCES! cuando esté lista.',
   },
   {
-    id: 'pulpo', nm: 'El pulpo del muelle', pose: 'h', md: ['1vN'],
+    id: 'pulpo', nm: 'El pulpo del muelle', ro: ['el pulpo', 'náufrago'], pose: 'h', md: ['1vN'],
     br: 'Uno maneja el pulpo; los demás aguantan en la balsa.',
     vr: { nm: 'Mala mar', txt: 'La balsa no para de balancearse de lado a lado.' },
     txt: 'Uno maneja un pulpo gigante y los demás aguantan en una balsa. El golpe rompe las tablas (a la segunda queda un agujero): mira la sombra y apártate. El barrido cruza la balsa y hay que saltarlo, la tinta resbala y la ola inclina la balsa. Si te caes, al agua. Ganan los náufragos si queda alguno a bordo a los 45 segundos; si caen todos, gana el pulpo.',
@@ -951,6 +951,23 @@ function startMinigameIntro(st) {
   st.pr = null;
   st.until = Date.now() + T.mgintro + (st.mg.vr ? 2200 : 0);
   st.after = 'mg';
+}
+
+// Entrenamiento: un minijuego suelto, sin tablero ni monedas. rol: 'todos', 'par' (los que juegan, juntos), 'riv' (uno en cada pareja),
+// 'bueno' (el malo es un bot) o el identificador de quien hace de malo.
+export function trainGame(players, o) {
+  const st = newGame(players, GOALS[1], { bd: o.lv }), hum = players.filter((p) => p.ty !== 'bot').map((p) => p.id), bots = players.filter((p) => p.ty === 'bot').map((p) => p.id);
+  let mode = 'todos', tm = players.map((p) => [p.id]);
+  if (o.rol === 'par' || o.rol === 'riv') {
+    const l = o.rol === 'par' || hum.length !== 2 ? [...hum, ...bots] : [hum[0], bots[0], hum[1], bots[1]];
+    mode = '2v2'; tm = [l.slice(0, 2), l.slice(2, 4)];
+  } else if (o.rol !== 'todos') {
+    const solo = o.rol === 'bueno' ? bots[0] || hum[hum.length - 1] : o.rol;
+    mode = '1vN'; tm = [[solo], players.map((p) => p.id).filter((id) => id !== solo)];
+  }
+  st.ph = 'mg'; st.msg = null; st.tr = 1;
+  st.mg = { n: o.n, id: o.id, mode, tm, bet: 0, src: 'fiesta', res: null, prac: false, vr: o.vr ? 1 : 0, lv: st.op.bd };
+  return st;
 }
 
 function startMinigame(st) {
