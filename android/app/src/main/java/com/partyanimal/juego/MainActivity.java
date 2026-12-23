@@ -1,10 +1,12 @@
 package com.partyanimal.juego;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -18,6 +20,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -40,7 +43,8 @@ public class MainActivity extends Activity {
     private FrameLayout caja;
     private WebView web;
     private long atras;
-    private static final int PIDE_ARCHIVOS = 7;
+    private static final int PIDE_ARCHIVOS = 7, PIDE_CAMARA = 8;
+    private PermissionRequest camara;   // el escáner del QR, mientras se contesta si puede usar la cámara
     private String sala = "";   // la del QR con el que se ha abierto la app
     private ValueCallback<Uri[]> espera;   // la página que está esperando los archivos elegidos
 
@@ -108,6 +112,7 @@ public class MainActivity extends Activity {
 
     private void cierra() {
         entrega(null);
+        camara = null;
         if (web == null) return;
         caja.removeView(web);
         web.destroy();
@@ -179,6 +184,17 @@ public class MainActivity extends Activity {
 
     /** Elegir archivos: las canciones de «Música personalizada». Solo se leen los que toca quien juega. */
     private class Ventanas extends WebChromeClient {
+        // La cámara, solo para escanear el QR de la sala y solo si lo pide el propio juego
+        @Override public void onPermissionRequest(PermissionRequest r) {
+            if (!SITIO.equals(r.getOrigin().getHost()) || !java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) { r.deny(); return; }
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); return; }
+            if (camara != null) camara.deny();
+            camara = r;
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, PIDE_CAMARA);
+        }
+
+        @Override public void onPermissionRequestCanceled(PermissionRequest r) { if (r == camara) camara = null; }
+
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
             entrega(null);
             espera = cb;
@@ -187,6 +203,14 @@ public class MainActivity extends Activity {
             try { startActivityForResult(Intent.createChooser(i, "Elige tus canciones"), PIDE_ARCHIVOS); } catch (ActivityNotFoundException e) { entrega(null); }
             return true;
         }
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] res) {
+        super.onRequestPermissionsResult(req, p, res);
+        PermissionRequest r = camara;
+        if (req != PIDE_CAMARA || r == null) return;
+        camara = null;
+        if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else r.deny();
     }
 
     private void entrega(Uri[] u) {

@@ -2,7 +2,7 @@
 
 Juego de mesa de fiesta para 2 a 4 personas. Una pantalla (tablet, móvil u ordenador) hace de tablero y cada jugador usa su móvil como mando.
 
-En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunta con la cámara y ya está dentro. También se puede escribir el código de 5 números. En Android, al apuntar al QR se puede elegir entre abrir la app o seguir en el navegador.
+En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunta con la cámara y ya está dentro. También se puede escribir el código de 5 números. También se puede escanear desde el propio juego, con «Escanear QR». En Android, al apuntar al QR con la cámara del móvil se puede elegir entre abrir la app o seguir en el navegador.
 
 ## Jugar
 
@@ -61,4 +61,4 @@ node herramientas/version.mjs 1.2 "Hay una app nueva" --app 2
 
 ## Licencias de terceros
 
-Three.js (MIT, `docs/vendor/LICENCIA-three.txt`), Firebase (Apache 2.0, `docs/vendor/LICENCIA-firebase.txt`), QR Code Generator de Kazuhiko Arase (MIT, en su propio archivo), y las tipografías Lilita One y Nunito (SIL Open Font License, `docs/fuentes/`).
+Three.js (MIT, `docs/vendor/LICENCIA-three.txt`), Firebase (Apache 2.0, `docs/vendor/LICENCIA-firebase.txt`), QR Code Generator de Kazuhiko Arase (MIT, en su propio archivo), qr de Paul Miller (MIT, `docs/vendor/LICENCIA-lectorqr.txt`), y las tipografías Lilita One y Nunito (SIL Open Font License, `docs/fuentes/`).

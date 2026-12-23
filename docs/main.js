@@ -137,6 +137,7 @@ function show(mode) {
   if (!inGame) for (const id of ['roul', 'mgi', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
   if (!inGame && MG) { MG.stop(); MG = null; }
   if (!inGame) board?.sleep(false);
+  if ($('escan').classList.contains('on')) closeScan();
   if (mode !== 'setup') dropLobStage();
   if (!inGame) { $('msg').classList.remove('on'); $('dicepop').classList.remove('on'); $('turnfx').classList.remove('on'); cineEnd(); if (mode !== 'setup') setMusic(null); }
   document.body.classList.toggle('ctrlmode', mode === 'ctrl');
@@ -379,7 +380,7 @@ function renderSetup() {
   $('code').textContent = S.code;
   if (withQr() && !$('lobcode').classList.contains('qr')) {
     $('lobcode').classList.add('qr');
-    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirme a una partida</b> y escribe los 5 números.';
+    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirme a una partida</b> y escanéalo desde ahí o escribe los 5 números.';
   }
   drawQr($('lobqr'), S.code);
   ensureLobStage()?.set(S.lob);
@@ -1713,6 +1714,29 @@ function missionCard(s, mine, show) {
 }
 $('cmis').onclick = () => { C.misHid = !C.misHid; sfx.tap(); haptic(10); renderCtrl(); };
 
+// Escanear el QR de la pantalla grande con la cámara, sin salir del juego
+let escM = null;
+async function openScan() {
+  unlockAudio(); sfx.open(); $('cerr').textContent = C.err = '';
+  const el = $('escan'), say = (t, mal) => { $('escant').textContent = t; el.classList.toggle('mal', !!mal); };
+  el.classList.remove('lista'); el.classList.add('on');
+  // La primera app de Android no podía usar la cámara: hay que instalar la nueva encima
+  if (window.PAApp && window.PAApp.version() < 5) return say('Para escanear instala antes la app nueva: en el menú de inicio, entra en Opciones y toca «Buscar actualizaciones». Mientras, escribe el código.', true);
+  say('Abriendo la cámara…');
+  try { escM ||= await import('./escaner.js'); } catch { return say('No se ha podido abrir la cámara. Escribe el código.', true); }
+  if (!el.classList.contains('on')) return;
+  escM.abre($('escanv'), {
+    listo: () => { el.classList.add('lista'); say('Apunta al código QR de la pantalla grande'); },
+    otro: () => say('Ese QR no es de una sala de Party Animal'),
+    fallo: (t) => say(t, true),
+    sala: (c) => { haptic([40, 40, 90]); closeScan(); quickJoin(c); },
+  });
+}
+function closeScan() { escM?.cierra(); $('escan').classList.remove('on', 'lista'); }
+$('escanX').onclick = () => { sfx.close(); closeScan(); };
+// Al irse a otra aplicación se apaga la cámara (el aviso del permiso no cuenta: todavía no está en marcha)
+document.addEventListener('visibilitychange', () => { if (document.hidden && escM?.enMarcha()) closeScan(); });
+
 $('cbk').onclick = () => { if (C.joined) leaveCtrl(); else sfx.tap(); C.err = ''; renderHome(true); };
 
 function setMain(html) {
@@ -1738,10 +1762,11 @@ function renderCtrl() {
       jb.dataset.built = 1;
       jb.innerHTML = `<h2>Unirme a una partida</h2>
         <div id="copen"></div>
-        <label class="muted" for="ccode" style="font-size:13px">O escribe el código que sale en la tablet</label>
+        <label class="muted" for="ccode" style="font-size:13px">${withQr() ? 'Escribe el código que sale en la pantalla grande' : 'O escribe el código que sale en la tablet'}</label>
         <input type="text" id="ccode" class="codein" maxlength="5" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false">
         <div class="prow asme" id="cprof"></div>
         <button class="btn pink" id="cgo">Entrar</button>
+        ${withQr() ? `<button class="btn yellow" id="cscan"><span class="ic">${ICONS.qr}</span><span>Escanear QR</span></button>` : ''}
         <div class="muted" id="cerr" style="font-size:14px"></div>`;
       $('ccode').oninput = () => { $('ccode').value = $('ccode').value.replace(/\D/g, ''); };
       $('cgo').onclick = () => {
@@ -1751,11 +1776,12 @@ function renderCtrl() {
         sfx.go();
         enterCtrl(code);
       };
+      if ($('cscan')) $('cscan').onclick = openScan;
       $('cprof').onclick = (e) => { if (e.target.closest('#cedit')) { sfx.tap(); openEditor(myProf, 'Mi perfil', (p) => { saveProf(p); renderCtrl(); }); } };
       $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
     }
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
-    const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : withQr() ? '<div class="muted" style="font-size:14px">Lo más rápido: apunta con la cámara del móvil al código QR que sale en la pantalla grande.</div>' : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
+    const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
     if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
     const pic = portrait(myProf), ph = `${pic ? `<img class="pic" src="${pic}" alt="${esc(ANIMALS.find((a) => a.id === myProf.an).nm)}" style="background:${esc(myProf.co)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
     if ($('cprof').dataset.h !== ph) { $('cprof').dataset.h = ph; $('cprof').innerHTML = ph; }
@@ -1888,6 +1914,7 @@ const ICONS = {
   eye: SV('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
   play: SV('<path d="M7 4.500v15l12.500-7.500z"/>'),
   mando: SV('<path d="M7 7h10a5 5 0 0 1 4.900 6l-.700 3.400a2.500 2.500 0 0 1-4.400 1L15 15H9l-1.800 2.400a2.500 2.500 0 0 1-4.400-1L2.100 13A5 5 0 0 1 7 7z"/><path d="M8 9.500v3M6.500 11h3M15.500 10h.01M17.500 12h.01"/>'),
+  qr: SV('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.500v2.500M20 14v2M14 20h2.500M20 19.500v.500h-1"/>'),
   exit: SV('<path d="M10 4H5.5v16H10"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
 };
 document.querySelectorAll('[data-ic]').forEach((e) => { e.innerHTML = ICONS[e.dataset.ic] || ''; });
@@ -2470,7 +2497,7 @@ function preguntaDonde(sala, noApp, sigue) {
   // Si el juego no está instalado, el navegador vuelve aquí con «app=no»
   const falta = () => { $('dondet').textContent = 'No se ha abierto el juego: en este aparato no está instalado o es una versión antigua. Descárgalo e instálalo encima, o sigue en el navegador.'; $('dondeb').hidden = false; };
   $('dondea').hidden = esIphone; $('dondeb').hidden = true;
-  $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar» y «Unirme a una partida» y escribe este código. O sigue aquí mismo.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
+  $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar», «Unirme a una partida» y «Escanear QR», o escribe este código. También puedes seguir aquí.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
   if (noApp && !esIphone) falta();
   $('dondea').onclick = () => {
     sfx.go();
