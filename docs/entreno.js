@@ -1,6 +1,7 @@
 // Entrenamiento: probar cualquier minijuego con bots, sin tablero ni esperas. Se elige el papel (malo, bueno, en pareja…),
-// la dificultad de los bots y la versión. Se juega en este mismo aparato (el juego a un lado y el mando al otro) o con el
-// móvil de mando, igual que en una partida.
+// la dificultad de los bots y la versión. Lo primero es decir para qué se usa este dispositivo: juego y mando juntos, solo
+// mando, o solo juego con el mando en otro. En este último caso sale un QR y un código, y en cuanto hay un mando dentro se
+// pasa a elegir minijuego.
 import { MINIGAMES, trainGame } from './rules.js';
 import { ctrlMinigame, ponAqui } from './minigames.js';
 
@@ -8,9 +9,14 @@ const CSS = `
 #train{flex-direction:column;align-items:center;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px 24px;background:linear-gradient(#7fd0ff,#dff6ff 70%)}
 .trbox{width:min(1040px,100%);display:grid;gap:14px;padding:16px}
 .trh{display:flex;align-items:center;gap:12px}.trh h2{margin:0;flex:1;font-size:clamp(22px,5vw,30px)}
-.trm{display:grid;gap:8px}.trm .seg .chip.on,.trr .chip.on{background:var(--yellow);color:var(--ink)}.trm h3,.trr h3{margin:0;font:400 17px "Lilita One",sans-serif}
-.trsala{display:flex;align-items:center;gap:14px;padding:10px 12px;border:3px solid var(--ink);border-radius:16px;background:#fff}.trsala[hidden]{display:none}
-.trsala .qrbox{width:104px;flex:none}.trsala>div{display:grid;gap:3px;min-width:0}.trsala b{font:400 30px/1 "Lilita One",sans-serif;letter-spacing:3px}.trsala small{font:800 13px/1.3 Nunito,sans-serif;color:#4a4870}
+.trbox{margin:auto 0}.trbox.peq{width:min(540px,100%)}.trbox [hidden]{display:none!important}
+.trr .chip.on{background:var(--yellow);color:var(--ink)}.trbox h3,.trr h3{margin:0;font:400 17px "Lilita One",sans-serif}
+.trmo{display:grid;gap:14px}.trmo .btn{min-height:78px;padding:10px 16px;line-height:1.15;text-wrap:balance}.trmo .btn .sub{margin-top:4px;line-height:1.25}
+.trsa{display:grid;justify-items:center;gap:12px;text-align:center}.trsa .qrbox{width:min(270px,64vw,46vh)}.trsa>div{display:grid;justify-items:center;gap:10px;min-width:0}
+.trsa p{margin:0;font:700 15px/1.4 Nunito,sans-serif}.trsa p b{font-weight:900}.trsa #trcod{font:400 48px/1 "Lilita One",sans-serif;letter-spacing:.12em;margin-right:-.12em}
+.trti{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:3px solid var(--ink);border-radius:16px;background:#fff}.trti>div{flex:1;min-width:0;display:grid;gap:1px}
+.trti b{font:400 18px/1.15 "Lilita One",sans-serif;overflow:hidden;text-overflow:ellipsis}.trti small{font:800 13px/1.3 Nunito,sans-serif;color:#4a4870}
+.trl{display:grid;gap:14px}
 #train .mgc i{display:none}
 #trd .trdb{width:min(620px,100%);display:grid;gap:12px;align-content:start}
 .trt{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:12px;align-items:center}.trt img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border:3px solid var(--ink);border-radius:14px;display:block}
@@ -35,10 +41,19 @@ body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font
   body.aqui #cmg{top:0;left:auto;width:var(--mdo);border-top:0;border-left:4px solid #1d1b3a}
   body.aqui #trsal{top:7px;left:auto;right:calc(var(--mdo) - 98px)}
 }
-@media (max-width:760px),(max-height:520px){body.aqui .mgx .hud{zoom:.74}}
+@media (max-width:760px),(max-height:520px){body.entre .mgx .hud{zoom:.74}}
+/* Solo el juego en un móvil de pie: «Dejarlo» va abajo para no tapar el marcador */
+@media (max-width:760px) and (orientation:portrait){
+  body.entre:not(.aqui) #trsal{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+  body.entre:not(.aqui) .mgx .help{white-space:normal;width:max-content;max-width:94%;text-align:center;font-size:13px;line-height:1.2;bottom:56px}
+}
 body.aqui .mgx .cnsg .cnbd{font-size:clamp(11px,1.6vw,20px)}
 @media (max-width:370px){.trr .seg{gap:6px}.trr .seg .chip{padding-inline:3px;font-size:13px}}
-@media (max-width:560px){.trt{grid-template-columns:112px 1fr}.trt p{font-size:13px}.trsala .qrbox{width:84px}}
+@media (max-width:560px){.trt{grid-template-columns:112px 1fr}.trt p{font-size:13px}}
+@media (max-height:520px) and (orientation:landscape){
+  .trbox.peq{width:min(720px,100%);padding:12px 16px;gap:10px}.trmo{gap:9px}.trmo .btn{min-height:58px;padding:6px 14px}
+  .trsa.conqr{grid-template-columns:auto 1fr;align-items:center;gap:18px}.trsa .qrbox{width:min(230px,58vh)}
+}
 `;
 const LV = ['Fáciles', 'Normales', 'Difíciles'];
 
@@ -46,18 +61,22 @@ export function monta(g) {
   const { $, esc, S, sfx, store } = g;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const sec = document.createElement('section'); sec.id = 'train'; sec.className = 'screen';
-  sec.innerHTML = `<div class="trbox panel"><div class="trh"><button class="btn small" id="trx" aria-label="Volver">← Volver</button><h2>Entrenamiento</h2></div>
-    <div class="trm"><h3>¿Con qué juegas?</h3><div class="seg"><button class="chip" data-mv="0">Esta pantalla<br><small>Juego y mando juntos</small></button><button class="chip" data-mv="1">Mi móvil<br><small>Hace de mando</small></button></div>
-    <div class="trsala" id="trsala" hidden><button class="qrbox" id="trqr" aria-label="Código QR para unirse" hidden></button><div><small id="trcomo"></small><b id="trcod"></b><div class="status" id="trst"><i></i><span></span></div><small id="trquien"></small></div></div></div>
-    <h3 style="margin:0">Elige un minijuego</h3><div class="mgcards" id="trl"></div></div>`;
+  sec.innerHTML = `<div class="trbox panel" id="trbox"><div class="trh"><button class="btn small" id="trx" aria-label="Volver">← Volver</button><h2>Entrenamiento</h2></div>
+    <div class="trmo" id="trmo"><button class="btn pink" data-us="aqui">Utilizar este dispositivo como juego y mando juntos<span class="sub">Todo en la misma pantalla</span></button>
+      <button class="btn blue" data-us="mando">Utilizar este dispositivo como mando<span class="sub">Escanea el QR o escribe el código del otro dispositivo</span></button>
+      <button class="btn yellow" data-us="juego">Utilizar este dispositivo como juego<span class="sub">(Mando: otro dispositivo)</span></button></div>
+    <div class="trsa" id="trsa"><button class="qrbox" id="trqr" aria-label="Ver el código QR en grande" hidden></button>
+      <div><p>En el otro dispositivo entra en <b>Jugar → Entrenamiento</b> y toca <b>«Utilizar este dispositivo como mando»</b>. ${g.conQr() ? 'Allí escanea este QR o escribe el código:' : 'Allí escribe este código:'}</p><b id="trcod"></b><div class="status" id="trst"><i></i><span></span></div></div></div>
+    <div class="trl" id="trli"><div class="trti" id="trti"><div><b id="trquien"></b><small id="trcomo"></small></div><button class="btn small" id="trmas">Ver QR</button></div>
+      <h3>Elige un minijuego</h3><div class="mgcards" id="trl"></div></div></div>`;
   document.body.append(sec);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'trd';
   ov.innerHTML = '<div class="wrap panel optbox trdb" role="dialog" aria-modal="true" aria-labelledby="trnm"></div>';
   const sal = document.createElement('button'); sal.id = 'trsal'; sal.type = 'button'; sal.textContent = '← Dejarlo';
   document.body.append(ov, sal);
   const box = ov.firstElementChild, L = MINIGAMES.filter((m) => !m.wip);
-  const sv = store.get('pa.tr') || {}, T = { mv: sv.mv === 1 ? 1 : 0, lv: [0, 1, 2].includes(sv.lv) ? sv.lv : 1, vr: 0, id: '', rol: '', res: null, pub: null, yo: '', q: 0, n: 0, ya: false };
-  const guarda = () => store.set('pa.tr', { mv: T.mv, lv: T.lv });
+  const sv = store.get('pa.tr') || {}, T = { paso: 'modo', mv: 0, cod: '', ab: false, lv: [0, 1, 2].includes(sv.lv) ? sv.lv : 1, vr: 0, id: '', rol: '', res: null, pub: null, yo: '', q: 0, n: 0, ya: false };
+  const guarda = () => store.set('pa.tr', { lv: T.lv });
   $('trl').innerHTML = L.map((m) => `<button class="mgc on" data-tr="${m.id}"><img src="./img/mini/${m.id}.png" alt="" width="320" height="200" loading="lazy"><b>${esc(m.nm)}</b><small>${esc(m.br)}</small><span class="mgmd">${m.md.map((x) => `<em class="m${x}">${g.MD_NM[x]}</em>`).join('')}</span></button>`).join('');
 
   // Quién juega: tú en este aparato, o los móviles que estén conectados
@@ -79,16 +98,22 @@ export function monta(g) {
   }
   const M = () => L.find((m) => m.id === T.id);
 
+  // Tres pasos: para qué se usa este dispositivo ('modo'), esperar al mando ('sala') y elegir minijuego ('lista'). Si el juego
+  // va aquí y el mando en otro, se pasa de esperar a elegir según haya o no algún mando dentro.
   function pinta() {
-    sec.querySelectorAll('[data-mv]').forEach((b) => { const y = +b.dataset.mv === T.mv; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
-    $('trsala').hidden = !T.mv;
+    const q = quien();
+    if (T.mv && T.paso !== 'modo') T.paso = q.length ? 'lista' : 'sala';
+    const p = T.paso; $('trmo').hidden = p !== 'modo'; $('trsa').hidden = p !== 'sala'; $('trli').hidden = p !== 'lista'; $('trti').hidden = !T.mv;
+    $('trbox').classList.toggle('peq', p !== 'lista'); $('trsa').classList.toggle('conqr', g.conQr());
     if (T.mv) {
       $('trcod').textContent = S.code; g.qr();
-      $('trcomo').textContent = g.conQr() ? 'Escanea el QR con el móvil o escribe el código en «Unirme a una partida»' : 'En el móvil: «Jugar», «Unirme a una partida» y este código';
-      const q = quien(); $('trquien').textContent = q.length ? `Dentro: ${q.map((p) => p.nm).join(', ')}` : 'Esperando tu móvil…';
+      $('trquien').textContent = `${q.length > 1 ? 'Mandos' : 'Mando'}: ${q.map((x) => x.nm).join(', ')}`;
+      $('trcomo').textContent = q.length < 4 ? `Puede entrar otro con el código ${S.code}` : 'Sala llena'; $('trmas').hidden = !g.conQr() || q.length > 3;
     }
-    if (ov.classList.contains('on')) ficha();
+    if (T.ab && p === 'lista') ficha();
+    capa();
   }
+  const capa = () => ov.classList.toggle('on', T.ab && T.paso === 'lista');
   function ficha() {
     const m = M(), h = quien(), l = papeles(m, h), r = T.res;
     if (!l.some((x) => x[0] === T.rol)) T.rol = l[0][0];
@@ -101,15 +126,26 @@ export function monta(g) {
       <button class="btn pink" id="trgo"${h.length ? '' : ' disabled'}>${h.length ? (r ? 'Jugar otra vez' : '¡Empezar!') : 'Une tu móvil para empezar'}</button>
       ${r ? '<div class="trdos"><button class="btn" data-x>Elegir otro</button><button class="btn" data-sig>Siguiente</button></div>' : ''}`;
   }
-  const elige = (id) => { T.id = id; T.rol = ''; T.vr = 0; T.res = null; ficha(); ov.classList.add('on'); box.scrollTop = 0; };
+  const elige = (id) => { T.id = id; T.rol = ''; T.vr = 0; T.res = null; T.ab = true; ficha(); capa(); box.scrollTop = 0; };
 
   function abre() {
-    S.lob = []; S.st = null; T.res = null;
+    S.lob = []; S.st = null; Object.assign(T, { res: null, ab: false, paso: 'modo', mv: 0, cod: '' });
     g.show('train'); g.setMusic('sala'); g.keepAwake();
-    if (T.mv) g.abreSala();
     pinta(); sec.scrollTop = 0;
   }
-  function cierra() { ov.classList.remove('on'); g.cierraSala(); g.renderHome(true); }
+  function cierra() { T.ab = false; capa(); g.cierraSala(); g.renderHome(true); }
+  // Para qué se usa este dispositivo. Si se vuelve atrás y se elige otra vez «juego», se conserva el código: el mando entra solo.
+  function usa(us) {
+    if (us === 'mando') { sfx.tap(); g.mando(); return; }
+    sfx.open(); T.mv = us === 'juego' ? 1 : 0; T.paso = T.mv ? 'sala' : 'lista';
+    if (T.mv) { g.abreSala(T.cod); T.cod = S.code; }
+    pinta(); sec.scrollTop = 0;
+  }
+  function atras() {
+    sfx.close(); if (T.paso === 'modo') { cierra(); return; }
+    if (T.mv) g.cierraSala();
+    T.mv = 0; T.paso = 'modo'; T.ab = false; T.res = null; pinta(); sec.scrollTop = 0;
+  }
   function empieza() {
     const h = quien(); if (!h.length || T.ya) return;
     T.ya = true; sfx.start(); g.keepAwake();
@@ -136,7 +172,7 @@ export function monta(g) {
     ctrlMinigame(null); ponAqui(false); document.body.classList.remove('entre', 'aqui');
     g.limpia(); T.yo = ''; T.pub = null;
     T.res = rank ? resultado(s, rank) : null;
-    g.show('train'); g.setMusic('sala'); g.presencia(); pinta(); ficha(); ov.classList.add('on'); box.scrollTop = 0;
+    g.show('train'); g.setMusic('sala'); g.presencia(); T.ab = true; pinta(); box.scrollTop = 0;
     if (T.res) setTimeout(() => (T.res?.si ? sfx.win() : sfx.good()), 500);
   }
   function resultado(s, rank) {
@@ -149,13 +185,11 @@ export function monta(g) {
 
   sec.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'trx') { sfx.close(); cierra(); } else if (b.dataset.tr) { sfx.open(); elige(b.dataset.tr); } else if (b.dataset.mv && +b.dataset.mv !== T.mv) {
-      T.mv = +b.dataset.mv; sfx.toggle(!!T.mv); guarda(); if (T.mv) g.abreSala(); else g.cierraSala(); pinta();
-    }
+    if (b.id === 'trx') atras(); else if (b.dataset.us) usa(b.dataset.us); else if (b.dataset.tr) { sfx.open(); elige(b.dataset.tr); } else if (b.id === 'trqr' || b.id === 'trmas') g.qrGrande();
   };
   ov.onclick = (e) => {
     if (T.ya) return;
-    const b = e.target.closest('button'), quita = () => { sfx.close(); T.res = null; ov.classList.remove('on'); };
+    const b = e.target.closest('button'), quita = () => { sfx.close(); T.res = null; T.ab = false; capa(); };
     if (!b) { if (e.target === ov) quita(); return; }
     if ('x' in b.dataset) quita(); else if ('sig' in b.dataset) { sfx.tap(); elige(L[(L.indexOf(M()) + 1) % L.length].id); } else if (b.id === 'trgo') empieza();
     else if (b.dataset.rol) { T.rol = b.dataset.rol; sfx.toggle(true); ficha(); } else if (b.dataset.lv) { T.lv = +b.dataset.lv; guarda(); sfx.toggle(true); ficha(); } else if (b.dataset.vr) { T.vr = +b.dataset.vr; sfx.toggle(!!T.vr); ficha(); }

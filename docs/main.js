@@ -267,11 +267,12 @@ function quickJoin(code) {
   unlockAudio(); sfx.go();
   if (!hasProf()) quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala: code }, () => enterCtrl(code)); else enterCtrl(code);
 }
-$('bRejoin').onclick = () => quickJoin($('bRejoin').dataset.c);
+$('bRejoin').onclick = () => { C.tr = false; quickJoin($('bRejoin').dataset.c); };
 $('bHomeSet').onclick = () => { unlockAudio(); openOpts(); };
 $('bLobSet').onclick = () => openOpts();
 // Tocar el QR lo pone en grande, para apuntar desde lejos
-$('lobqr').onclick = () => { sfx.open(); $('qrzq').innerHTML = $('lobqr').innerHTML; $('qrzc').textContent = S.code; $('qrz').classList.add('on'); };
+const qrGrande = (id) => { sfx.open(); $('qrzq').innerHTML = $(id).innerHTML; $('qrzc').textContent = S.code; $('qrz').classList.add('on'); };
+$('lobqr').onclick = () => qrGrande('lobqr');
 $('qrz').onclick = (e) => { if (e.target === $('qrz') || e.target.closest('#qrzX, .qrbox')) { sfx.close(); $('qrz').classList.remove('on'); } };
 
 // Salas abiertas: la tablet apunta su código en una sala común y los móviles la encuentran sin tener que escribirlo.
@@ -314,7 +315,8 @@ function dirSay() {
   DIR.last = t;
   DIR.room.presence(d).catch(() => { DIR.last = ''; });
 }
-function goJoin() { C.code = (store.get('pa.ctrl') || {}).code || ''; C.joined = false; C.err = ''; show('ctrl'); renderCtrl(); }
+// tr = true: se viene de «Entrenamiento», y el código es el que da el otro dispositivo
+function goJoin(tr) { C.tr = tr === true; C.code = C.tr ? '' : (store.get('pa.ctrl') || {}).code || ''; C.joined = false; C.err = ''; show('ctrl'); renderCtrl(); }
 $('bJoin').onclick = () => {
   unlockAudio(); sfx.tap();
   // La primera vez se pide el perfil; después se entra directamente con el guardado.
@@ -679,7 +681,7 @@ function onHostPeers(peers) {
       } else if (S.lob.length < 4 && c.presence.j === S.code && lastA.get('kick:' + pc) !== (jn || 1)) {
         prof.co = ownColor(prof, null);
         S.lob.push({ ...prof, id: 'm' + pc, ty: 'remote', cid: pc, jn });
-        toast(`${prof.nm} se ha unido desde su móvil`);
+        if (S.mode !== 'train') toast(`${prof.nm} se ha unido desde su móvil`);   // (en el entrenamiento ya se ve su nombre)
         sfx.join();
         ch = true;
       }
@@ -1732,7 +1734,7 @@ function lobbyHtml(h, lob) {
     return `<div class="lbp${p.cid === cid ? ' mio' : ''}"><span class="lbf" style="background:${esc(p.co)}">${f ? `<img src="${f}" alt="">` : ''}</span><b>${esc(p.nm)}</b><small class="${on ? 'ok' : ''}">${p.b ? 'Bot' : p.rd ? '¡Listo!' : 'Aún no'}</small></div>`;
   }).join('');
   if (entr) return `<h2>Entrenamiento</h2>
-    <div class="lbtop">${pic ? `<img class="lbpic" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS.mando}</span><b>Tu móvil es el mando</b><small>Elige el minijuego en la pantalla grande</small></div></div>
+    <div class="lbtop">${pic ? `<img class="lbpic" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS.mando}</span><b>Este dispositivo es el mando</b><small>Elige el minijuego en el otro dispositivo</small></div></div>
     <div class="lbpl">${cards.replace(/>Aún no</g, '>Listo<')}</div>
     <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
   return `<h2>¡Estás dentro!</h2>
@@ -1791,7 +1793,7 @@ $('escanX').onclick = () => { sfx.close(); closeScan(); };
 // Al irse a otra aplicación se apaga la cámara (el aviso del permiso no cuenta: todavía no está en marcha)
 document.addEventListener('visibilitychange', () => { if (document.hidden && escM?.enMarcha()) closeScan(); });
 
-$('cbk').onclick = () => { if (C.joined) leaveCtrl(); else sfx.tap(); C.err = ''; renderHome(true); };
+$('cbk').onclick = () => { if (C.joined) leaveCtrl(); else sfx.tap(); C.err = ''; if (C.tr) TR.abre(); else renderHome(true); };
 
 function setMain(html) {
   const main = $('cmain');
@@ -1814,9 +1816,10 @@ function renderCtrl() {
     diceOff();
     if (!jb.dataset.built) {
       jb.dataset.built = 1;
-      jb.innerHTML = `<h2>Unirme a una partida</h2>
+      jb.innerHTML = `<h2 id="cjt"></h2>
+        <p class="muted" id="cjtr" style="margin:0;font-size:14px">En el otro dispositivo entra en Jugar → Entrenamiento y toca «Utilizar este dispositivo como juego». Te dará un código${withQr() ? ' y un QR' : ''}.</p>
         <div id="copen"></div>
-        <label class="muted" for="ccode" style="font-size:13px">${withQr() ? 'Escribe el código que sale en la pantalla grande' : 'O escribe el código que sale en la tablet'}</label>
+        <label class="muted" for="ccode" id="cjl" style="font-size:13px"></label>
         <input type="text" id="ccode" class="codein" maxlength="5" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false">
         <div class="prow asme" id="cprof"></div>
         <button class="btn pink" id="cgo">Entrar</button>
@@ -1834,6 +1837,8 @@ function renderCtrl() {
       $('cprof').onclick = (e) => { if (e.target.closest('#cedit')) { sfx.tap(); quienSoy({ t: 'Tu nombre' }, () => renderCtrl()); } };
       $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
     }
+    $('cjt').textContent = C.tr ? 'Conectar este mando' : 'Unirme a una partida'; $('cjtr').hidden = !C.tr;
+    $('cjl').textContent = C.tr ? 'Escribe el código que sale en el otro dispositivo' : withQr() ? 'Escribe el código que sale en la pantalla grande' : 'O escribe el código que sale en la tablet';
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
     const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
     if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
@@ -1874,7 +1879,7 @@ function renderCtrl() {
   $('cview').textContent = 'Ver tablero';
   let html = '';
   if (C.err) html = `<h2>No se puede conectar</h2><p class="muted" style="margin:0">${esc(C.err)}</p><button class="btn" id="cleave">Volver</button>`;
-  else if (!h) html = `<h2>Buscando la tablet…</h2><p class="muted" style="margin:0">Código ${esc(C.code)}. La tablet tiene que tener abierta la partida con este código.</p><button class="btn small" id="cleave">Cambiar código</button>`;
+  else if (!h) html = `<h2>Buscando ${C.tr ? 'el otro dispositivo' : 'la tablet'}…</h2><p class="muted" style="margin:0">Código ${esc(C.code)}. ${C.tr ? 'El otro dispositivo tiene que estar enseñando este código.' : 'La tablet tiene que tener abierta la partida con este código.'}</p><button class="btn small" id="cleave">Cambiar código</button>`;
   else if (!s) {
     const lob = Array.isArray(h.lob) ? h.lob : [];
     const inLob = lob.some((p) => p && p.cid === cid);
@@ -2567,7 +2572,7 @@ window.paSala = (code) => {
   if (S.mode === 'ctrl' && C.joined) leaveCtrl();
   if (S.mode === 'setup') $('bBack').click();
   if (S.mode === 'train') TR.cierra();
-  $('edmodal').classList.remove('on'); $('cta')?.classList.remove('on');
+  $('edmodal').classList.remove('on'); $('cta')?.classList.remove('on'); C.tr = false;
   quickJoin(code);
   return true;
 };
@@ -2621,7 +2626,8 @@ window.claude?.hot?.snapshot?.(() => ({
 const TR = montaEntreno({
   $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS, MD_NM,
   yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, corre: runMinigame, sitios: mgSeats,
-  abreSala: () => { S.code = makeCode(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr,
+  abreSala: (c) => { S.code = c || makeCode(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
+  mando: () => { unlockAudio(); if (hasProf()) goJoin(true); else quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado' }, () => goJoin(true)); },
   limpia: () => { S.st = null; clearInterval(loopId); }, bucle: () => { clearInterval(loopId); loopId = setInterval(mgSeats, 100); },
 });
 $('bTrain').onclick = () => { unlockAudio(); sfx.open(); TR.abre(); };

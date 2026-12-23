@@ -1,12 +1,11 @@
 {
- "v": 15,
- "nombre": "2.1",
+ "v": 16,
+ "nombre": "2.1.1",
  "fecha": "2026-12-23",
  "app": 1,
  "notas": [
-  "Entrenamiento: en «Jugar», prueba cualquier minijuego con bots sin esperar",
-  "Elige tu papel: el malo, de los buenos, en pareja o todos contra todos",
-  "Se juega en una sola pantalla o con tu móvil de mando"
+  "Entrenamiento: ahora eliges primero si este dispositivo es juego y mando, solo mando o solo juego",
+  "Con el mando en otro dispositivo, sale un QR y un código para conectarlo"
  ],
  "archivos": {
   "app.js": "9d2ef5725e0a5652169d0a424c5a0ec84502ef67ca5b5a1a75690fcef68cf636",
@@ -18,7 +17,7 @@
   "cuenta.js": "968dc161014eccc2984eba47d4db20752ecf24292c966e8c593877dcace54278",
   "cuentaui.js": "fe45fd49c4ced6313b7409c27e208486bbbc0ed6df687a8d4b3434677270971b",
   "efectos.js": "c6a5681a3c1667d40ff7580b3fbe052f2d8faea8c040794d33aefdf25aeb9241",
-  "entreno.js": "9c4336be8f10a79a464d7b676985ef518579b5bed7c5e82bd00e243392356f05",
+  "entreno.js": "7471387e760e86b56dac533956cd61cfc67914616cbb40babb768653b92ce4bd",
   "eqmundo.js": "0782ede1e28aa3d86bb9a091d1af8dc43450e88fa35b39115aa6454cb99a620c",
   "eqsim.js": "1df867a81b79746b0f99f328c4dfc5e7f7ccd0725f933e741cfc0491b1141aba",
   "escaner.js": "66b3c4cb71604f6ee534d5d668f3fe5d9519f0448fe1dcc5fb93c01d457ba8d6",
@@ -57,7 +56,7 @@
   "index.html": "20a2fb15abb9db90b68874df81532ef876cb4cf9cb6c56ec1952a98585105192",
   "island.js": "55745c264bdcb60109afb7269a6579426168efb108c9ed3a2f50e641384c9d53",
   "kartsim.js": "67dd680b6c4c3f97f69217a669a3790edbbdbb8ece7a6caa0b4e83d1f901ccd2",
-  "main.js": "2ae5bf9155329f15918a85189c9f6f54e56fbe01eaaef4cc0408f8cfcce4c3df",
+  "main.js": "ac079f374515f8a71272a9d0a52dec99ecace317af691662469c6f5932119352",
   "manifest.json": "ba3f62a32e4c69231df3d99494b5a1e8e83fc2362551c58db0c2cf9ed4f56116",
   "mg-baile.js": "d1b2049b1c5b592f6e88955dab64d001d5486767050e41fe2d52d2c571c1f170",
   "mg-canoas.js": "89effa9012e66e6c5e82f810b1164059e92caa8edc707f8846e0fa758874ce3f",
