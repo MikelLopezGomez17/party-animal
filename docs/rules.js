@@ -147,6 +147,34 @@ export const MINIGAMES = [
     txt: 'Carrera de barcas por parejas. Uno lleva el remo izquierdo y el otro, el derecho. Si remáis a la vez, la barca sale disparada, y cuantas más veces seguidas lo hagáis, más corre. Si rema solo uno, la barca gira: el remo izquierdo la lleva a la derecha y el derecho, a la izquierda. Así se esquivan las rocas. Pasad por las flechas amarillas del agua para coger la corriente. Gana la primera barca que cruce la meta.',
     ph: 'Pulsa REMA a la vez que tu pareja: el aro se cierra con cada golpe de tambor. Para girar, que reme solo uno.',
   },
+  {
+    id: 'museo', nm: 'Robo en el museo', pose: 'h', md: ['1vN'],
+    br: 'Uno vigila con la linterna; los demás roban joyas.',
+    vr: { nm: 'Dos linternas', txt: 'Hay un segundo foco que recorre la sala él solo.' },
+    txt: 'Es de noche y los ladrones cogen joyas y las sacan por las alfombras verdes, donde no llega la luz. El vigilante mueve la linterna: si te ilumina casi un segundo, te pilla y vuelves a la entrada sin la joya. Con ESTATUA la luz no cuenta, pero aguantas poco. Ojo: cada 15 segundos puede encender todas las luces. Ganan los ladrones si sacan 10 joyas (5 si son dos) en un minuto.',
+    ph: 'Si eres ladrón: joystick para moverte y mantén ESTATUA cuando te dé la luz. Si eres el vigilante: arrastra el dedo por el plano para mover la linterna y pulsa ¡LUCES! cuando esté lista.',
+  },
+  {
+    id: 'pulpo', nm: 'El pulpo del muelle', pose: 'h', md: ['1vN'],
+    br: 'Uno maneja el pulpo; los demás aguantan en la balsa.',
+    vr: { nm: 'Mala mar', txt: 'La balsa no para de balancearse de lado a lado.' },
+    txt: 'Uno maneja un pulpo gigante y los demás aguantan en una balsa. El golpe rompe las tablas (a la segunda queda un agujero): mira la sombra y apártate. El barrido cruza la balsa y hay que saltarlo, la tinta resbala y la ola inclina la balsa. Si te caes, al agua. Ganan los náufragos si queda alguno a bordo a los 45 segundos; si caen todos, gana el pulpo.',
+    ph: 'Si vas en la balsa: joystick para moverte y SALTA para pasar por encima del barrido y de los agujeros. Si eres el pulpo: elige un ataque y toca dónde.',
+  },
+  {
+    id: 'sierra', nm: 'Sierra de dos', pose: 'any', md: ['2v2'],
+    br: 'Tirad de la sierra uno detrás de otro, al ritmo.',
+    vr: { nm: 'Ritmo loco', txt: 'El tambor cambia de velocidad de golpe. Se avisa un momento antes.' },
+    txt: 'Cada pareja corta un tronco con una sierra larga: primero tira uno y luego el otro, siempre al ritmo del tambor, que se va acelerando. Cuanto más clavado, más corta. Si tiras cuando no te toca, la sierra se atasca un momento. Las rodajas gordas y con nudo cuestan más, y las doradas valen por dos. Gana la pareja que más rodajas corte en 45 segundos.',
+    ph: 'Pulsa TIRA solo cuando el botón se encienda y el aro se cierre. Luego le toca a tu pareja.',
+  },
+  {
+    id: 'tarta', nm: 'La tarta gigante', pose: 'h', md: ['2v2'],
+    br: 'Llevad una tarta enorme entre los dos sin que se caiga.',
+    vr: { nm: 'Tarta de gelatina', txt: 'La tarta es de gelatina y se tambalea mucho más.' },
+    txt: 'Cada pareja lleva una tarta de cinco pisos, uno a cada lado. Hay que ir al mismo paso: si uno corre más que el otro, la tarta se inclina y se cae un piso. Los charcos frenan solo a quien los pisa, los fardos y las pelotas se rodean, y los tablones se pasan despacio. Gana la pareja que llegue con más pisos; si hay empate, la que llegue antes.',
+    ph: 'Mueve el joystick: arriba para avanzar y a los lados para esquivar entre los dos. Mira la barra de nivel: si la bola se va del centro, uno va demasiado rápido.',
+  },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };
