@@ -7,6 +7,7 @@ import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowMs } from './mgkit.js';
 import { sfx, unlockAudio, setMusic, getAudio, setAudio, haptic, canVibrate } from './sfx.js';
 import { TILES } from './board.js';
 import { drawIcon } from './island.js';
+import { roomNs, ownNet, hasNet } from './net.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,18 +45,36 @@ const live = {
 };
 const validSave = (sv) => !!(sv && sv.v === 2 && sv.st && sv.st.v === 3 && Array.isArray(sv.st.pl) && sv.st.ph !== 'over');
 
-// ---------- Sala (capacidad room de la página) ----------
-let roomNsP = null;
-function roomNs() {
-  if (!roomNsP) {
-    const use = window.claude?.use;
-    roomNsP = use ? Promise.resolve(use.call(window.claude, 'room')).catch(() => null) : Promise.resolve(null);
-  }
-  return roomNsP;
-}
+// ---------- Sala: la de la página dentro de Claude, la propia (net.js) en la web, el iPhone y la app de Android ----------
 const roomName = (code) => 'pa-' + code.toLowerCase();
-const NO_ROOM_H = window.claude ? 'Los móviles no pueden conectarse ahora. Comprueba la conexión a internet y vuelve a abrir la sala.' : 'Las salas con móviles aún no están listas en esta versión: de momento, solo con bots.';
-const NO_ROOM_C = window.claude ? 'Este dispositivo no puede conectarse a la sala. Abre el enlace con la cuenta de Claude iniciada.' : 'Las salas aún no están listas en esta versión. Llegarán en una próxima actualización.';
+const NO_ROOM_H = hasNet() ? 'Los móviles no pueden conectarse ahora. Comprueba la conexión a internet y vuelve a abrir la sala.' : 'Las salas con móviles aún no están listas en esta versión: de momento, solo con bots.';
+const NO_ROOM_C = !ownNet() ? 'Este dispositivo no puede conectarse a la sala. Abre el enlace con la cuenta de Claude iniciada.' : hasNet() ? 'Este móvil no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.' : 'Las salas aún no están listas en esta versión. Llegarán en una próxima actualización.';
+
+// Fuera de Claude, para unirse sin escribir nada: un código QR con la dirección del juego y la sala
+const SITE = window.PAApp ? 'https://mikellopezgomez17.github.io/party-animal/' : location.origin + location.pathname.replace(/index\.html$/, '');
+const withQr = () => ownNet() && hasNet();
+let qrLib = null;
+const qrMade = new Map();
+async function qrSvg(text) {
+  if (qrMade.has(text)) return qrMade.get(text);
+  const q = (await (qrLib ||= import('./vendor/qrcode.js'))).default(0, 'M');
+  q.addData(text); q.make();
+  const n = q.getModuleCount();
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  const svg = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="Código QR para unirse a la partida"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#1d1b3a"/></svg>`;
+  qrMade.set(text, svg);
+  return svg;
+}
+async function drawQr(el, code) {
+  if (!withQr() || !/^[A-Z]{4}$/.test(code || '')) { el.hidden = true; return; }
+  if (el.dataset.c === code) { el.hidden = false; return; }
+  el.dataset.c = code;
+  try {
+    const svg = await qrSvg(SITE + '?sala=' + code);
+    if (el.dataset.c === code) { el.innerHTML = svg; el.hidden = false; }
+  } catch (e) { console.warn(e); qrLib = null; delete el.dataset.c; el.hidden = true; }
+}
 
 // ---------- Perfiles ----------
 function cleanProfile(p) {
@@ -190,10 +209,12 @@ function quickJoin(code) {
 $('bRejoin').onclick = () => quickJoin($('bRejoin').dataset.c);
 $('bHomeSet').onclick = () => { unlockAudio(); openOpts(); };
 $('bLobSet').onclick = () => openOpts();
+$('lobqr').onclick = () => { sfx.tap(); $('lobqr').classList.toggle('big'); };   // tocar el QR lo pone en grande
 
 // Salas abiertas: la tablet apunta su código en una sala común y los móviles la encuentran sin tener que escribirlo.
 const DIR = { room: null, role: '', n: 0, list: [], last: '', t: 0 };
-const dirWant = () => (hostWanted() ? 'h' : S.mode === 'home' || (S.mode === 'ctrl' && !C.joined) ? 'c' : '');
+// (fuera de Claude no hay lista: la web es pública y enseñaría vuestros nombres; ahí se entra con el código QR o las 4 letras)
+const dirWant = () => (ownNet() ? '' : hostWanted() ? 'h' : S.mode === 'home' || (S.mode === 'ctrl' && !C.joined) ? 'c' : '');
 async function dirSync() {
   const role = dirWant();
   if (role === DIR.role) { if (role === 'h') dirSay(); return; }
@@ -342,6 +363,11 @@ function renderSetup() {
   $('bStart').disabled = n < 2;
   $('bStart').textContent = n < 2 ? 'Faltan jugadores (mínimo 2)' : '¡A jugar!';
   $('code').textContent = S.code;
+  if (withQr() && !$('lobcode').classList.contains('qr')) {
+    $('lobcode').classList.add('qr');
+    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Unirme con mi móvil</b> y escribe las 4 letras.';
+  }
+  drawQr($('lobqr'), S.code);
   ensureLobStage()?.set(S.lob);
   renderLobTags();
   pushPresence();
@@ -405,7 +431,7 @@ $('bStart').onclick = () => {
 
 // ---------- Sala de la tablet ----------
 const hostWanted = () => (S.mode === 'setup' || S.mode === 'game') && !!S.code;
-let hostJoin = 0, hostRetryT = 0, hostTries = 0;
+let hostJoin = 0, hostRetryT = 0, hostTries = 0, hostBusy = 0;   // hostBusy: hay una entrada a la sala en marcha
 function setHostStatus(kind, txt) {
   const el = $('hstatus');
   el.className = 'status ' + kind;
@@ -417,15 +443,18 @@ async function openHostRoom() {
   const code = S.code, my = ++hostJoin;
   const stale = () => my !== hostJoin || S.code !== code || !hostWanted();
   setHostStatus('', 'Conectando la sala…');
-  const ns = await roomNs();
-  if (stale()) return;
-  if (!ns) { setHostStatus('bad', NO_ROOM_H); return; }
+  hostBusy = my;
   let r;
-  try { r = await ns.join(roomName(code)); } catch (e) { if (!stale()) retryHost(e); return; }
+  try {
+    const ns = await roomNs();
+    if (stale()) return;
+    if (!ns) { setHostStatus('bad', NO_ROOM_H); return; }
+    try { r = await ns.join(roomName(code), 'h'); } catch (e) { if (!stale()) retryHost(e); return; }
+  } finally { if (hostBusy === my) hostBusy = 0; }
   if (stale()) { r.leave().catch(() => {}); return; }
   hostRoom = r; hostTries = 0; presLast = {};
   const lost = (e) => { if (hostRoom !== r) return; hostRoom = null; online = new Set(); retryHost(e); renderHud(); };
-  r.onConnection((c) => setHostStatus(c ? 'ok' : '', c ? 'Sala abierta: los móviles ya pueden unirse' : 'Reconectando…'), lost);
+  r.onConnection((c) => setHostStatus(c ? 'ok' : '', c ? (withQr() ? 'Sala abierta' : 'Sala abierta: los móviles ya pueden unirse') : 'Reconectando…'), lost);
   r.onPeers((ch) => onHostPeers(ch.peers), lost);
   // Vía rápida: las pulsaciones y el ping llegan además como avisos sueltos, que no esperan al siguiente fotograma.
   if (typeof r.on === 'function') {
@@ -505,8 +534,9 @@ function hostSkip(pc, n) {
 function retryHost(e) {
   clearTimeout(hostRetryT);
   if (e && TERMINAL.includes(e.code)) { setHostStatus('bad', NO_ROOM_H); return; }
-  setHostStatus('', 'Reconectando la sala…');
-  hostRetryT = setTimeout(() => { if (hostWanted()) openHostRoom(); }, Math.min(10000, 2000 * ++hostTries));
+  hostTries++;
+  if (ownNet() && hostTries > 1) setHostStatus('bad', 'Sin conexión: comprueba el internet de esta pantalla'); else setHostStatus('', 'Reconectando la sala…');
+  hostRetryT = setTimeout(() => { if (hostWanted()) openHostRoom(); }, Math.min(10000, 2000 * hostTries));
 }
 function leaveHostRoom() {
   clearTimeout(hostRetryT);
@@ -1236,6 +1266,7 @@ const optSync = () => {
   const q = store.get('pa.gfx') || 'auto';
   $('ogfx').querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
   $('ocode').textContent = S.code || '····';
+  drawQr($('oqr'), S.code);
   audioSync();
   diagSync();
 };
@@ -1633,7 +1664,7 @@ function renderCtrl() {
       $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
     }
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
-    const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
+    const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : withQr() ? '<div class="muted" style="font-size:14px">Lo más rápido: apunta con la cámara del móvil al código QR que sale en la pantalla grande.</div>' : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
     if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
     $('cprof').innerHTML = `<span class="dot" style="background:${esc(myProf.co)}"></span><span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span>
       <span class="tag">${esc(ANIMALS.find((a) => a.id === myProf.an).nm)}</span>`;
@@ -1995,9 +2026,14 @@ const NET_TXT = {
   Regular: 'Se puede jugar bien, pero los botones tardan un poquito. Si notas retraso, prueba lo de abajo.',
   Mala: 'Los botones llegan tarde a la pantalla grande. Prueba esto, de más a menos útil:',
 };
+// Fuera de Claude: por dónde van los botones, directos por la wifi o dando la vuelta por internet
+function viaTxt() {
+  const i = ctrlRoom?.info?.(), h = i && i.peers.find((p) => p.dc) ;
+  return !i ? '' : h ? ' Vas <b>directo a la pantalla grande por la wifi</b>, que es lo más rápido.' : ' Ahora mismo vas <b>por internet</b>. Con todos en la misma wifi suele ir más rápido.';
+}
 function openNet() {
   const ms = PING.ms, nm = ms === null ? '' : PING_NM[ms <= PING_OK ? 3 : ms <= PING_BAD ? 2 : 1];
-  $('cnetb').innerHTML = `<div class="netb ${{ Buena: 'g', Regular: 'y', Mala: 'r' }[nm] || ''}"><b>${nm || 'Midiendo…'}</b><span>${ms === null ? '' : `${ms} ms en ir y volver`}</span></div><p>${NET_TXT[nm] || 'Espera un momento.'}</p>
+  $('cnetb').innerHTML = `<div class="netb ${{ Buena: 'g', Regular: 'y', Mala: 'r' }[nm] || ''}"><b>${nm || 'Midiendo…'}</b><span>${ms === null ? '' : `${ms} ms en ir y volver`}</span></div><p>${NET_TXT[nm] || 'Espera un momento.'}${viaTxt()}</p>
     <ol class="rules"><li>Conecta los móviles y la tablet a la <b>misma wifi</b> (mejor la de 5 GHz), no a los datos del móvil.</li><li>Acercaos al router: una pared de por medio ya se nota.</li><li>Quita el <b>ahorro de batería</b>: duerme la wifi del móvil entre toque y toque.</li><li>Para vídeos, descargas y otras aplicaciones mientras jugáis.</li></ol>`;
   sfx.open(); $('cnet').classList.add('on');
 }
@@ -2132,7 +2168,7 @@ setInterval(() => {
 clockReset(true);
 
 // ---------- Sala del móvil, con reconexión automática ----------
-let ctrlJoin = 0, ctrlRetryT = 0, ctrlTries = 0, badT = 0;
+let ctrlJoin = 0, ctrlRetryT = 0, ctrlTries = 0, badT = 0, ctrlBusy = 0;   // ctrlBusy: hay una entrada a la sala en marcha
 function enterCtrl(code) {
   C.code = code; C.joined = true; C.rdy = false; C.host = null; C.live = false; C.err = ''; C.bad = false; C.jn = Date.now();
   store.set('pa.ctrl', { code, t: Date.now() });
@@ -2150,11 +2186,14 @@ async function joinCtrlRoom() {
   const stale = () => my !== ctrlJoin || !C.joined || C.code !== code;
   clearTimeout(ctrlRetryT);
   if (ctrlRoom) { ctrlRoom.leave().catch(() => {}); ctrlRoom = null; }
-  const ns = await roomNs();
-  if (stale()) return;
-  if (!ns) { C.err = NO_ROOM_C; return renderCtrl(); }
+  ctrlBusy = my;
   let r;
-  try { r = await ns.join(roomName(code)); } catch (e) { if (!stale()) retryCtrl(e); return; }
+  try {
+    const ns = await roomNs();
+    if (stale()) return;
+    if (!ns) { C.err = NO_ROOM_C; return renderCtrl(); }
+    try { r = await ns.join(roomName(code), 'c'); } catch (e) { if (!stale()) retryCtrl(e); return; }
+  } finally { if (ctrlBusy === my) ctrlBusy = 0; }
   if (stale()) { r.leave().catch(() => {}); return; }
   ctrlRoom = r; ctrlTries = 0; C.err = '';
   const lost = (e) => { if (ctrlRoom !== r) return; ctrlRoom = null; C.live = false; retryCtrl(e); };
@@ -2314,8 +2353,9 @@ $('cvcen').onclick = () => {
 function wake() {
   if (document.hidden) return;
   if (S.mode === 'game' || (S.mode === 'ctrl' && C.joined)) keepAwake();
-  if (S.mode === 'ctrl' && C.joined && !C.err) { if (!ctrlRoom) joinCtrlRoom(); else renderCtrl(); }
-  if (hostWanted() && !hostRoom) openHostRoom();
+  // (si ya se está entrando no se pide otra vez: dos entradas a la vez a la misma sala podrían pisarse)
+  if (S.mode === 'ctrl' && C.joined && !C.err) { if (!ctrlRoom && !ctrlBusy) joinCtrlRoom(); else renderCtrl(); }
+  if (hostWanted() && !hostRoom && !hostBusy) openHostRoom();
 }
 addEventListener('visibilitychange', wake);
 addEventListener('online', wake);
@@ -2342,6 +2382,16 @@ function start(d) {
     if (hc.joined && /^[A-Z]{4}$/.test(hc.code || '')) { enterCtrl(hc.code); if (hc.view) toggleView(); return; }
     C.code = hc.code || ''; show('ctrl');
     return renderCtrl();
+  }
+  // Código QR (…?sala=ABCD): entra directo a esa partida como mando
+  const qs = new URLSearchParams(location.search), sala = (qs.get('sala') || '').toUpperCase();
+  if (qs.has('sala')) { qs.delete('sala'); history.replaceState(null, '', location.pathname + (String(qs) ? '?' + qs : '') + location.hash); }
+  if (/^[A-Z]{4}$/.test(sala)) {
+    if (hasProf()) return enterCtrl(sala);
+    store.set('pa.ctrl', { code: sala, t: Date.now() });   // si cancela el perfil, en el inicio le queda el botón de esa sala
+    renderHome();
+    openEditor(myProf, 'Crea tu perfil', (p) => { saveProf(p); enterCtrl(sala); });
+    return;
   }
   // Recarga normal: se vuelve solo a donde se estaba (la tablet a su partida, el móvil a su sala).
   const was = live.get(), age = was && typeof was.t === 'number' ? Date.now() - was.t : Infinity;

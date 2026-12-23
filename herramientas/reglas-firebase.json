@@ -1,0 +1,19 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "pa1": {
+      "$sala": {
+        "$lado": {
+          ".read": "$sala.matches(/^[0-9a-f]{20}$/) && $lado.matches(/^[hc]$/)",
+          "$quien": {
+            ".write": "$sala.matches(/^[0-9a-f]{20}$/) && $lado.matches(/^[hc]$/) && $quien.matches(/^[a-z0-9]{12}$/)",
+            "$hueco": {
+              ".validate": "$hueco.matches(/^[0-9]$/) && newData.isString() && newData.val().length < 40000"
+            }
+          }
+        }
+      }
+    }
+  }
+}

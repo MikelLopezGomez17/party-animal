@@ -61,6 +61,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lobcode>b{font:400 clamp(52px,9vmin,84px) "Lilita One",sans-serif;letter-spacing:.14em;line-height:1;margin-right:-.14em}
 .lobcode small{font:800 13px/1.35 Nunito,sans-serif;color:#4a4870;max-width:34em}
 .lobcode .status{margin-top:4px;background:#fff;border:2px solid var(--ink);border-radius:20px;padding:3px 12px;font-size:13px}
+/* Fuera de Claude: código QR al lado de las letras (tocarlo lo pone en grande) */
+.qrbox{display:block;padding:5px;background:#fff;border:3px solid var(--ink);border-radius:12px;line-height:0;aspect-ratio:1;box-shadow:none}
+.qrbox svg{display:block;width:100%;height:100%}
+.lobcode.qr{grid-template-columns:1fr auto;column-gap:12px;align-items:center}
+.lobcode.qr>span{grid-area:1/1}.lobcode.qr>b{grid-area:2/1;font-size:clamp(40px,7vmin,64px)}.lobcode.qr .status{grid-area:3/1}
+.lobcode.qr #lobqr{grid-area:1/2/4/3;width:clamp(96px,18vmin,140px);cursor:zoom-in}
+.lobcode.qr small{grid-area:4/1/5/3}
+#lobqr.big{position:fixed;inset:0;margin:auto;width:min(82vmin,560px)!important;height:min(82vmin,560px);z-index:60;padding:14px!important;border-radius:22px!important;box-shadow:0 0 0 100vmax rgba(29,27,58,.72);cursor:zoom-out}
+.ocode .qrbox{width:clamp(96px,22vmin,150px);justify-self:center;margin:0 auto}
 #goalBox{display:grid;gap:8px}
 #goalBox h3{font-size:18px;display:flex;align-items:center;gap:8px}
 #goalBox h3::after{content:"";flex:1;border-top:2px dashed #c9cbe6}
@@ -703,6 +712,9 @@ body.view #board{touch-action:none}
   .lobcode>span{display:none}
   .lobcode>b{font-size:34px}
   .lobcode .status{margin:0;font-size:12px;padding:2px 8px;justify-self:end}
+  .lobcode.qr{grid-template-columns:auto 1fr auto}
+  .lobcode.qr>b{grid-area:1/1;font-size:34px}.lobcode.qr .status{grid-area:1/2}
+  .lobcode.qr #lobqr{grid-area:1/3;width:52px;padding:2px;border-width:2px;border-radius:8px}
   #goalBox{gap:6px}
   #goalBox h3{display:none}
   .mode{padding:5px 8px;gap:0 8px;box-shadow:0 3px 0 var(--ink)}
@@ -793,10 +805,11 @@ body.view #board{touch-action:none}
 <section id="setup" class="screen">
   <div class="lobL panel">
     <div class="lobhead"><button class="btn small" id="bBack" aria-label="Volver al inicio">← Volver</button><h2>Sala de la partida</h2><button class="gearb" id="bLobSet" aria-label="Ajustes"><span class="ic" data-ic="gear"></span></button></div>
-    <div class="lobcode">
+    <div class="lobcode" id="lobcode">
       <span>Código para unirse</span>
       <b id="code">····</b>
-      <small>En cada móvil: abre este mismo enlace y toca <b>Entrar en la sala</b> (sale solo). Si no sale, escribe el código.</small>
+      <button class="qrbox" id="lobqr" aria-label="Código QR para unirse. Toca para verlo en grande." hidden></button>
+      <small id="lobhow">En cada móvil: abre este mismo enlace y toca <b>Entrar en la sala</b> (sale solo). Si no sale, escribe el código.</small>
       <div class="status" id="hstatus"><i></i><span>Conectando la sala…</span></div>
     </div>
     <div id="goalBox"></div>
@@ -844,7 +857,7 @@ body.view #board{touch-action:none}
 <div class="over" id="cnet"><div class="wrap panel optbox"><div class="hhead"><h2>Conexión</h2><button class="btn small" id="cnetX">Cerrar</button></div><div id="cnetb"></div></div></div>
 <div class="over" id="opts"><div class="wrap panel optbox">
   <div class="hhead"><h2>Ajustes</h2><button class="btn small" id="optX">Cerrar</button></div>
-  <div class="ocode"><span>Código de la partida</span><b id="ocode">····</b><small>Si un móvil se desconecta, entra otra vez con este código y sigue con su animal.</small></div>
+  <div class="ocode"><span>Código de la partida</span><b id="ocode">····</b><div class="qrbox" id="oqr" hidden></div><small>Si un móvil se desconecta, entra otra vez con este código y sigue con su animal.</small></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="vol"></span>Sonidos</span><input type="range" min="0" max="100" step="5" data-vol="sfxVol" aria-label="Volumen de los sonidos"><button class="swt" role="switch" data-tog="sfxOn" aria-label="Sonidos"></button></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="mus"></span>Música</span><input type="range" min="0" max="100" step="5" data-vol="musVol" aria-label="Volumen de la música"><button class="swt" role="switch" data-tog="musOn" aria-label="Música"></button></div>
   <div class="orow vibrow only-home"><span class="olab"><span class="ic" data-ic="vib"></span>Vibración</span><div class="seg"><button class="chip" data-vib="0">Suave</button><button class="chip" data-vib="1">Normal</button><button class="chip" data-vib="2">Fuerte</button></div><button class="swt" role="switch" data-tog="vibOn" aria-label="Vibración"></button></div>

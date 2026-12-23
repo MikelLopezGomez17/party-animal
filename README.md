@@ -2,7 +2,7 @@
 
 Juego de mesa de fiesta para 2 a 4 personas. Una pantalla (tablet, móvil u ordenador) hace de tablero y cada jugador usa su móvil como mando.
 
-> Las salas para unir los móviles todavía no están en esta versión: por ahora se puede abrir el juego y ver partidas de bots.
+En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunta con la cámara y ya está dentro. También se puede escribir el código de 4 letras.
 
 ## Jugar
 
@@ -20,9 +20,17 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 
 - `docs/`: el juego. Es lo que enseña la web y lo que lleva dentro la app de Android.
 - `docs/version.json`: la versión actual y la huella de cada archivo.
+- `docs/net.js`: la sala que une la pantalla grande con los móviles.
 - `docs/app.js` y `docs/sw.js`: instalar, avisar y actualizar.
 - `android/`: la app de Android, que abre el juego a pantalla completa.
 - `herramientas/version.mjs`: prepara una versión nueva.
+- `herramientas/reglas-firebase.json`: las reglas de seguridad de la base de datos de las salas.
+
+### Cómo van las salas
+
+Los aparatos se encuentran en una base de datos de Firebase (Realtime Database, plan gratuito) y, si están en la misma wifi, abren además una conexión directa entre ellos, que es la rápida. Por la base de datos solo pasan mensajes cifrados con una clave que sale del código de la sala, y se borran al salir.
+
+La dirección de la base de datos está en `docs/net.js` (`NET.db`). No es un secreto: lo que protege los datos son las reglas de `herramientas/reglas-firebase.json`, que se pegan en la consola de Firebase, en Realtime Database, pestaña «Reglas».
 
 ### Sacar una versión nueva
 
@@ -53,4 +61,4 @@ node herramientas/version.mjs 1.2 "Hay una app nueva" --app 2
 
 ## Licencias de terceros
 
-Three.js (MIT, `docs/vendor/LICENCIA-three.txt`), y las tipografías Lilita One y Nunito (SIL Open Font License, `docs/fuentes/`).
+Three.js (MIT, `docs/vendor/LICENCIA-three.txt`), Firebase (Apache 2.0, `docs/vendor/LICENCIA-firebase.txt`), QR Code Generator de Kazuhiko Arase (MIT, en su propio archivo), y las tipografías Lilita One y Nunito (SIL Open Font License, `docs/fuentes/`).
