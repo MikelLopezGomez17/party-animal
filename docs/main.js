@@ -431,9 +431,10 @@ $('botm').onclick = () => {
   S.lob.splice(i, 1); sfx.leave(); renderSetup(); goptSync();
 };
 // Minijuegos: una ficha por cada uno, con su imagen y de qué va. Las fichas se crean una vez y luego solo cambian de estado.
+const MD_NM = { todos: 'Todos', '2v2': '2 contra 2', '1vN': '1 contra 3' };
 function mgsSync() {
   const l = MINIGAMES.filter((g) => !g.wip), on = l.length - S.op.off.length, box = $('goptmg');
-  if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><i></i></button>`).join('');
+  if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><span class="mgmd">${g.md.map((m) => `<em class="m${m}">${MD_NM[m]}</em>`).join('')}</span><i></i></button>`).join('');
   box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
   $('goptn').textContent = `${on} de ${l.length} activados`;
   $('mgsAll').disabled = !S.op.off.length;
@@ -1376,6 +1377,7 @@ const HQ = [
   ['baile', 'Gana los minijuegos', `Cada ${PARTY_EVERY} rondas hay Fiesta para todos y reparte muchas monedas. Tu móvil te dice qué botones usar.`],
   ['eye', 'Cumple tu misión', 'Tu móvil te da una misión que solo ves tú. Si la cumples, cobras. ¡No la enseñes!'],
 ];
+const has1 = () => MINIGAMES.some((g) => !g.wip && g.md.includes('1vN'));
 function helpPart(t) {
   if (HT.cache[t]) return HT.cache[t];
   let h = '';
@@ -1405,8 +1407,8 @@ function helpPart(t) {
       </ul>
       <h3>Fiestas y retos</h3>
       <ul class="rules">
-        <li>Cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos. Una ruleta decide si es todos contra todos, 2 contra 2 o uno contra todos (va solo quien lleve más monedas).</li>
-        <li>Premios: ${FFA_PRIZES[4].join(' / ')} con 4 jugadores, ${FFA_PRIZES[3].join(' / ')} con 3 y ${FFA_PRIZES[2].join(' / ')} con 2. En 2 contra 2, ${TEAM_PRIZE} a cada ganador. En uno contra todos, ${SOLO_PRIZE} si gana el que va solo o ${TRIO_PRIZE} a cada uno del equipo. Si varios empatan, se reparten los premios de sus puestos.</li>
+        <li>Cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos. Con 4 jugadores, una ruleta decide si es todos contra todos${has1() ? ', 2 contra 2 o uno contra todos (va solo quien lleve más monedas)' : ' o 2 contra 2'}. Por parejas solo salen los minijuegos que se juegan bien en equipo.</li>
+        <li>Premios: ${FFA_PRIZES[4].join(' / ')} con 4 jugadores, ${FFA_PRIZES[3].join(' / ')} con 3 y ${FFA_PRIZES[2].join(' / ')} con 2. En 2 contra 2, ${TEAM_PRIZE} a cada ganador. ${has1() ? `En uno contra todos, ${SOLO_PRIZE} si gana el que va solo o ${TRIO_PRIZE} a cada uno del equipo.` : ''} Si varios empatan, se reparten los premios de sus puestos.</li>
         <li>En los Retos eliges rival para un 1 contra 1 y la ruleta decide cuántas monedas os jugáis.</li>
         <li>Al final hay tres premios: Rey del saco, Pisotón y Manos largas (si falta alguno, Trotamundos o Gafe). Jugando por rondas dan ${AWARD_COINS} ${COIN} cada uno.</li>
       </ul>
@@ -1419,7 +1421,7 @@ function helpPart(t) {
   } else if (t === 'obj') h = `<p class="muted" style="margin:0">Se compran al caer o al pasar por una tienda (como mucho llevas ${MAX_CARDS}) y se usan en tu turno, antes de tirar.</p>
       <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)} · ${c.price} ${COIN}</b><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
   else h = `<p class="muted" style="margin:0">La primera vez que sale cada uno hay 10 segundos de ensayo. De vez en cuando toca la versión sorpresa.</p>
-      <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
+      <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${g.md.includes('2v2') ? 'Todos contra todos y 2 contra 2. ' : 'Todos contra todos. '}${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
 }
 const helpHtml = () => `<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}</div>`;

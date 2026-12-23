@@ -388,6 +388,12 @@ function think(g, p, dt) {
       const m = mateFor(g, p);
       if (m && R() < 0.3 + L * 0.1 && rivals.every((o) => Math.hypot(o.x - m.x, o.z - m.z) > 1.8)) { pass(g, p, m); return; }
     }
+    // Un compañero suelto y mejor colocado: se la pasa aunque nadie le apriete, y más a menudo si es una persona
+    if (p.ht > 0.7 && !p.ps) {
+      p.ps = 1;
+      const m = mateFor(g, p);
+      if (m && R() < (m.bot ? 0.25 : 0.6) && hoopD(g, m) < d - 0.8 && rivals.every((o) => Math.hypot(o.x - m.x, o.z - m.z) > 1.6)) { pass(g, p, m); return; }
+    }
     if (p.ht > P.HOLD - 2.6 - R() * 0.4 && !canDunk(g, p)) { fire(); return; }
     if (canDunk(g, p) && p.plan !== 'three') { if (p.re < 0) p.re = 0.1 + R() * (0.5 - L * 0.1); p.re -= dt; go(hx, P.HZ + 0.6); if (p.re <= 0) { p.re = -1; press(g, p); } return; }
     if (p.plan === 'three') {
@@ -403,7 +409,7 @@ function think(g, p, dt) {
     }
     return;
   }
-  p.plan = '';
+  p.plan = ''; p.ps = 0;
   // La pelota suelta más cercana, si soy de los que mejor llegan
   let lb = null, ld = 99;
   for (const b of g.balls) if (b.on && (b.st === 1 || b.st === 3 && b.t > 0.35 && !b.ok)) { const x = b.st === 3 ? b.tx : b.x + b.vx * 0.35, z = b.st === 3 ? P.HZ + 2.2 : b.z + b.vz * 0.35, d = Math.hypot(x - p.x, z - p.z); if (d < ld) { ld = d; lb = { b, x, z }; } }

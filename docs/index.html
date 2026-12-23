@@ -83,9 +83,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mgsbox{width:min(1040px,100%)!important;max-height:calc(100dvh - 24px);overflow:auto;gap:12px}
 .mgn{flex:1;font:900 15px Nunito,sans-serif;color:#56577a}
 .mgcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:14px}
-.mgc{position:relative;display:grid;grid-template-rows:auto auto 1fr;gap:3px;text-align:left;padding:0 0 10px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);overflow:hidden;color:var(--ink);transition:transform .12s}
+.mgc{position:relative;display:grid;grid-template-rows:auto auto auto 1fr;gap:3px;text-align:left;padding:0 0 10px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);overflow:hidden;color:var(--ink);transition:transform .12s}
 .mgc img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border-bottom:3px solid var(--ink);background:#cfe9ff;margin-bottom:4px}
 .mgc b{font:400 20px/1.1 "Lilita One",sans-serif;padding:0 12px}.mgc small{font:800 13px/1.3 Nunito,sans-serif;color:#4a4870;padding:0 12px}
+.mgmd{display:flex;flex-wrap:wrap;gap:5px;padding:5px 12px 0;align-self:end}.mgmd em{font:900 11px/1 Nunito,sans-serif;padding:4px 8px;border:2px solid var(--ink);border-radius:20px;background:#fff3b8}.mgmd .m2v2{background:#cfe3ff}.mgmd .m1vN{background:#ffd0de}.mgc:not(.on) .mgmd{opacity:.5}
 .mgc i{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:11px;border:3px solid var(--ink);background:#fff}
 .mgc.on i{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.500l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .mgc:not(.on){background:#e4e6f2;box-shadow:none}.mgc:not(.on) img{filter:grayscale(1) opacity(.5)}.mgc:not(.on) b,.mgc:not(.on) small{opacity:.55}
@@ -93,7 +94,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:480px){
   #mgs .mgsbox .hhead{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px}.mgsbox .hhead h2{font-size:24px}#mgs .mgsbox .mgn{grid-row:2;grid-column:1/4}
   .mgsbox .hhead .btn{white-space:nowrap;padding-inline:10px}
-  .mgcards{grid-template-columns:1fr 1fr;gap:10px}.mgc b{font-size:17px;padding:0 8px}.mgc small{font-size:12px;padding:0 8px}
+  .mgcards{grid-template-columns:1fr 1fr;gap:10px}.mgc b{font-size:17px;padding:0 8px}.mgc small{font-size:12px;padding:0 8px}.mgmd{padding:4px 8px 0;gap:4px}.mgmd em{font-size:10px;padding:3px 6px}
   .gopt .orow:has(.seg){flex-wrap:wrap}.gopt .orow:has(.seg) .olab2{flex:1 1 100%}.gopt .orow .seg{width:100%}.gopt .orow .seg .chip{flex:1}
   .stepr{gap:6px;flex:none}.stepr .btn.small{min-width:44px!important}.stepr b{min-width:22px}
   .gopt .len span{font-size:16px}
