@@ -132,7 +132,7 @@ function show(mode) {
   $('ginfo').hidden = !inGame;
   $('gcorner').hidden = !inGame;
   $('rside').hidden = !inGame;
-  if (!inGame) for (const id of ['roul', 'mgi', 'overs', 'quit', 'rnd', 'opts', 'awd']) $(id).classList.remove('on');
+  if (!inGame) for (const id of ['roul', 'mgi', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
   if (!inGame && MG) { MG.stop(); MG = null; }
   if (!inGame) board?.sleep(false);
   if (mode !== 'setup') dropLobStage();
@@ -147,7 +147,9 @@ function show(mode) {
 // ======================================================================
 // Inicio
 // ======================================================================
-function renderHome() {
+function homePage(play) { $('hmain').hidden = !!play; $('hplay').hidden = !play; }
+function renderHome(play) {
+  homePage(play === true);
   $('bCont').hidden = !validSave(store.get('pa.save'));
   renderHomeProf();
   show('home');
@@ -160,6 +162,18 @@ function renderHome() {
   ]);
 }
 
+$('bPlay').onclick = () => { unlockAudio(); sfx.open(); homePage(true); };
+$('bPlayX').onclick = () => { sfx.close(); homePage(false); };
+// Salir: la app de Android se cierra sola; una página web no puede cerrarse a sí misma casi nunca, así que se despide y dice cómo
+$('bExit').onclick = () => {
+  unlockAudio(); sfx.leave();
+  if (typeof window.PAApp?.salir === 'function') { window.PAApp.salir(); return; }
+  try { window.close(); } catch { /* */ }
+  const inst = !!window.PAApp || navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  $('byetx').textContent = inst ? 'Ya puedes cerrar la app: desliza desde abajo hacia arriba.' : 'Ya puedes cerrar esta pestaña.';
+  $('bye').classList.add('on');
+};
+$('byeX').onclick = () => { sfx.open(); $('bye').classList.remove('on'); };
 $('bHost').onclick = () => {
   unlockAudio(); sfx.tap(); keepAwake();
   S.lob = []; S.st = null; S.goal = lastGoal();
@@ -183,9 +197,9 @@ $('bCont').onclick = () => { unlockAudio(); sfx.tap(); keepAwake(); if (!resumeH
 const hasProf = () => !!(store.get('pa.prof') || store.get('fm.prof'));
 function saveProf(p) { myProf = p; store.set('pa.prof', p); renderHomeProf(); }
 function renderHomeProf() {
-  const b = $('bProf'), an = ANIMALS.find((a) => a.id === myProf.an);
-  b.innerHTML = hasProf()
-    ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${esc(myProf.nm)} · ${esc(an ? an.nm : '')} · toca para cambiarlo</span>`
+  const an = ANIMALS.find((a) => a.id === myProf.an);
+  $('proftx').innerHTML = hasProf()
+    ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${esc(myProf.nm)} · ${esc(an ? an.nm : '')}</span>`
     : 'Perfil<span class="sub">Pon tu nombre y elige tu animal</span>';
 }
 $('bProf').onclick = () => { unlockAudio(); sfx.tap(); openEditor(myProf, hasProf() ? 'Mi perfil' : 'Crea tu perfil', saveProf); };
@@ -197,6 +211,7 @@ function lastRoom() {
 function renderRejoin() {
   const b = $('bRejoin'), last = lastRoom(), d = DIR.list.find((x) => x.code === last) || DIR.list[0], code = d ? d.code : last;
   b.hidden = !code;
+  const ps = $('playsub'); ps.hidden = !d; ps.textContent = d ? `Sala ${d.code} abierta ahora` : '';
   if (!code) return;
   b.dataset.c = code;
   const h = `${code === last ? 'Volver a la sala' : 'Entrar en la sala'} ${esc(code)}<span class="sub">${d ? `Abierta ahora${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}` : 'La última en la que jugaste'}</span>`;
@@ -209,7 +224,9 @@ function quickJoin(code) {
 $('bRejoin').onclick = () => quickJoin($('bRejoin').dataset.c);
 $('bHomeSet').onclick = () => { unlockAudio(); openOpts(); };
 $('bLobSet').onclick = () => openOpts();
-$('lobqr').onclick = () => { sfx.tap(); $('lobqr').classList.toggle('big'); };   // tocar el QR lo pone en grande
+// Tocar el QR lo pone en grande, para apuntar desde lejos
+$('lobqr').onclick = () => { sfx.open(); $('qrzq').innerHTML = $('lobqr').innerHTML; $('qrzc').textContent = S.code; $('qrz').classList.add('on'); };
+$('qrz').onclick = (e) => { if (e.target === $('qrz') || e.target.closest('#qrzX, .qrbox')) { sfx.close(); $('qrz').classList.remove('on'); } };
 
 // Salas abiertas: la tablet apunta su código en una sala común y los móviles la encuentran sin tener que escribirlo.
 const DIR = { room: null, role: '', n: 0, list: [], last: '', t: 0 };
@@ -329,7 +346,7 @@ function renderLobTags() {
   const lay = lobLay || [0, 1, 2, 3].map((i) => ({ x: W * (i * 2 + 1) / 8, top: H * 0.5, mid: H * 0.6, w: W / 5 }));
   box.innerHTML = lay.map((l, i) => {
     const p = S.lob[i];
-    if (!p) return `<div class="ptag free" style="left:${l.x.toFixed(1)}px;top:${l.mid.toFixed(1)}px"><span class="pn">Libre</span></div>`;
+    if (!p) return `<button class="ptag free" data-free style="left:${l.x.toFixed(1)}px;top:${l.mid.toFixed(1)}px" aria-label="Sitio libre: toca para poner un bot"><span class="pn">Libre</span></button>`;
     const off = p.ty === 'remote' && !online.has(p.cid), fresh = !lobSeen.has(p.id);
     return `<div class="ptag${fresh ? ' in' : ''}${l.w < 128 ? ' sm' : ''}" style="left:${l.x.toFixed(1)}px;top:${Math.max(62, l.top).toFixed(1)}px;--c:${esc(p.co)};--w:${Math.round(Math.max(72, l.w))}px">
       <span class="pn"><i></i><b>${esc(p.nm)}</b></span>
@@ -346,14 +363,12 @@ function renderSetup() {
   setMusic('sala');
   const n = S.lob.length, tg = S.goal.k === 'tg';
   const hum = S.lob.filter((p) => p.ty === 'remote'), rdy = hum.filter((p) => p.rdy).length, all = n >= 2 && hum.length > 0 && rdy === hum.length;
-  $('lobcount').textContent = n === 0 ? 'Esperando jugadores…' : `${n} de 4 jugadores${rdy ? ` · ${rdy} ${rdy === 1 ? 'listo' : 'listos'}` : ''}`;
-  $('lobbd').querySelectorAll('[data-bd]').forEach((b) => { const on = +b.dataset.bd === S.op.bd; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  const offN = S.op.off.length;
-  $('goptsub').textContent = [S.op.bf ? 'bots rápidos' : 'bots a ritmo normal', S.op.pr ? 'con ensayos' : 'sin ensayos', S.op.sp ? 'con sorpresas' : 'sin sorpresas', offN ? `${MINIGAMES.filter((g) => !g.wip).length - offN} minijuegos` : 'todos los minijuegos'].join(' · ');
+  const mgT = MINIGAMES.filter((g) => !g.wip).length, mgOn = mgT - S.op.off.length;
+  $('goptsub').innerHTML = `${tg ? `Carrera a ${S.goal.v} monedas` : `${S.goal.v} rondas`}<span class="xb"> · bots ${['fáciles', 'normales', 'difíciles'][S.op.bd]}</span>`;
+  $('mgsub').textContent = mgOn === mgT ? `Entran los ${mgT}` : `Entran ${mgOn} de ${mgT}`;
   $('bStart').classList.toggle('allr', all);
   if (all && !S.allR) { sfx.good(); toast('¡Estáis todos listos! Toca «¡A jugar!»'); }
   S.allR = all;
-  $('bAddBot').disabled = n >= 4;
   const gh = `<h3>Modalidad</h3><div class="modes">
       <button class="mode${tg ? ' on' : ''}" data-m="tg" aria-pressed="${tg}"><span class="ic">${ICONS.meta}</span><b>Carrera de monedas</b><small>Gana quien llegue antes a la meta</small></button>
       <button class="mode${tg ? '' : ' on'}" data-m="rd" aria-pressed="${!tg}"><span class="ic">${ICONS.rondas}</span><b>Por rondas</b><small>Gana quien tenga más al acabar</small></button>
@@ -361,11 +376,11 @@ function renderSetup() {
   const gb = $('goalBox');
   if (gb.dataset.h !== gh) { gb.dataset.h = gh; gb.innerHTML = gh; }
   $('bStart').disabled = n < 2;
-  $('bStart').textContent = n < 2 ? 'Faltan jugadores (mínimo 2)' : '¡A jugar!';
+  $('bStart').innerHTML = n < 2 ? 'Faltan jugadores (mínimo 2)' : `¡A jugar!<span class="sub">${n} de 4 jugadores${rdy ? ` · ${rdy} ${rdy === 1 ? 'listo' : 'listos'}` : ''}</span>`;
   $('code').textContent = S.code;
   if (withQr() && !$('lobcode').classList.contains('qr')) {
     $('lobcode').classList.add('qr');
-    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Unirme con mi móvil</b> y escribe las 4 letras.';
+    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirme a una partida</b> y escribe las 4 letras.';
   }
   drawQr($('lobqr'), S.code);
   ensureLobStage()?.set(S.lob);
@@ -373,6 +388,7 @@ function renderSetup() {
   pushPresence();
 }
 $('lobtags').onclick = (e) => {
+  if (e.target.closest('[data-free]')) { addBot(); return; }
   const ed = e.target.closest('[data-ed]'), rm = e.target.closest('[data-rm]');
   if (ed) {
     const p = S.lob[+ed.dataset.ed];
@@ -394,29 +410,46 @@ $('goalBox').onclick = (e) => {
 };
 // Opciones de la partida: dificultad y ritmo de los bots, ensayos, sorpresas y qué minijuegos entran. Se recuerdan para la próxima.
 function setOp(o) { S.op = cleanOpts({ ...S.op, ...o }); store.set('pa.op', S.op); renderSetup(); goptSync(); }
-$('lobbd').onclick = (e) => { const b = e.target.closest('[data-bd]'); if (b) { sfx.toggle(true); setOp({ bd: +b.dataset.bd }); } };
 function goptSync() {
+  const n = S.lob.length, bots = S.lob.filter((p) => p.ty === 'bot').length;
   $('gopt').querySelectorAll('[data-op]').forEach((b) => b.setAttribute('aria-checked', String(!!S.op[b.dataset.op])));
   $('gopt').querySelectorAll('[data-bd]').forEach((b) => b.classList.toggle('on', +b.dataset.bd === S.op.bd));
-  const l = MINIGAMES.filter((g) => !g.wip), on = l.length - S.op.off.length;
-  $('goptmg').innerHTML = l.map((g) => { const y = !S.op.off.includes(g.id); return `<button class="mgtog${y ? ' on' : ''}" data-mgid="${g.id}" aria-pressed="${y}"><i></i>${esc(g.nm)}</button>`; }).join('');
-  $('goptn').textContent = `${on} de ${l.length} · como mínimo, 3`;
+  $('botn').textContent = bots; $('botm').disabled = !bots; $('botp').disabled = n >= 4;
 }
 $('bGopt').onclick = () => { sfx.open(); goptSync(); $('gopt').classList.add('on'); };
 $('goptX').onclick = () => { sfx.close(); $('gopt').classList.remove('on'); };
 $('gopt').onclick = (e) => {
-  if (e.target === $('gopt')) { $('gopt').classList.remove('on'); return; }
-  const o = e.target.closest('[data-op]'), d = e.target.closest('[data-bd]'), g = e.target.closest('[data-mgid]');
+  if (e.target === $('gopt')) { sfx.close(); $('gopt').classList.remove('on'); return; }
+  const o = e.target.closest('[data-op]'), d = e.target.closest('[data-bd]');
   if (o) { const v = S.op[o.dataset.op] ? 0 : 1; sfx.toggle(!!v); setOp({ [o.dataset.op]: v }); }
   else if (d) { sfx.toggle(true); setOp({ bd: +d.dataset.bd }); }
-  else if (g) {
-    const id = g.dataset.mgid, off = S.op.off.includes(id) ? S.op.off.filter((x) => x !== id) : [...S.op.off, id];
-    if (MINIGAMES.filter((x) => !x.wip).length - off.length < 3) { sfx.error(); toast('Tienen que quedar al menos 3 minijuegos'); return; }
-    sfx.toggle(off.length < S.op.off.length); setOp({ off });
-  }
 };
-$('bAddBot').onclick = addBot;
-$('bBack').onclick = () => { sfx.close(); leaveHostRoom(); S.code = ''; renderHome(); };
+$('botp').onclick = () => { addBot(); goptSync(); };
+$('botm').onclick = () => {
+  const i = S.lob.map((p) => p.ty).lastIndexOf('bot');
+  if (i < 0) return;
+  S.lob.splice(i, 1); sfx.leave(); renderSetup(); goptSync();
+};
+// Minijuegos: una ficha por cada uno, con su imagen y de qué va. Las fichas se crean una vez y luego solo cambian de estado.
+function mgsSync() {
+  const l = MINIGAMES.filter((g) => !g.wip), on = l.length - S.op.off.length, box = $('goptmg');
+  if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><i></i></button>`).join('');
+  box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+  $('goptn').textContent = `${on} de ${l.length} activados`;
+  $('mgsAll').disabled = !S.op.off.length;
+}
+$('bMgs').onclick = () => { sfx.open(); mgsSync(); $('mgs').classList.add('on'); };
+$('mgsX').onclick = () => { sfx.close(); $('mgs').classList.remove('on'); };
+$('mgsAll').onclick = () => { sfx.good(); setOp({ off: [] }); mgsSync(); };
+$('mgs').onclick = (e) => {
+  if (e.target === $('mgs')) { sfx.close(); $('mgs').classList.remove('on'); return; }
+  const g = e.target.closest('[data-mgid]');
+  if (!g) return;
+  const id = g.dataset.mgid, off = S.op.off.includes(id) ? S.op.off.filter((x) => x !== id) : [...S.op.off, id];
+  if (MINIGAMES.filter((x) => !x.wip).length - off.length < 3) { sfx.error(); toast('Tienen que quedar al menos 3 minijuegos'); return; }
+  sfx.toggle(off.length < S.op.off.length); setOp({ off }); mgsSync();
+};
+$('bBack').onclick = () => { sfx.close(); leaveHostRoom(); S.code = ''; renderHome(true); };
 $('bStart').onclick = () => {
   if (S.lob.length < 2 || $('bStart').dataset.go) return;
   $('bStart').dataset.go = 1;
@@ -1660,7 +1693,7 @@ function renderCtrl() {
         sfx.go();
         enterCtrl(code);
       };
-      $('cback').onclick = () => { sfx.tap(); renderHome(); };
+      $('cback').onclick = () => { sfx.tap(); renderHome(true); };
       $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
     }
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
@@ -1795,6 +1828,8 @@ const ICONS = {
   mus: SV('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
   vib: SV('<rect x="8" y="3.5" width="8" height="17" rx="2"/><path d="M4.5 8.5v7M19.5 8.5v7M2 10.5v3M22 10.5v3"/>'),
   eye: SV('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+  play: SV('<path d="M7 4.500v15l12.500-7.500z"/>'),
+  mando: SV('<path d="M7 7h10a5 5 0 0 1 4.900 6l-.700 3.400a2.500 2.500 0 0 1-4.400 1L15 15H9l-1.800 2.400a2.500 2.500 0 0 1-4.400-1L2.100 13A5 5 0 0 1 7 7z"/><path d="M8 9.500v3M6.500 11h3M15.500 10h.01M17.500 12h.01"/>'),
   exit: SV('<path d="M10 4H5.5v16H10"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
 };
 document.querySelectorAll('[data-ic]').forEach((e) => { e.innerHTML = ICONS[e.dataset.ic] || ''; });

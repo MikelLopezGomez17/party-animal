@@ -56,19 +56,51 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lobL{flex:0 1 440px;min-width:300px;padding:clamp(12px,2.2vmin,20px);display:flex;flex-direction:column;gap:clamp(8px,1.6vmin,14px);overflow:auto;animation:slideL .5s cubic-bezier(.2,.9,.3,1.1) both}
 .lobhead{display:flex;align-items:center;gap:12px}
 .lobhead h2{flex:1;font-size:clamp(22px,3.2vmin,30px);text-align:center;padding-right:8px}
-.lobcode{display:grid;justify-items:center;gap:4px;background:#fff3b8;border:3px solid var(--ink);border-radius:18px;padding:10px 14px 12px;text-align:center}
-.lobcode>span{font:900 14px Nunito,sans-serif}
-.lobcode>b{font:400 clamp(52px,9vmin,84px) "Lilita One",sans-serif;letter-spacing:.14em;line-height:1;margin-right:-.14em}
-.lobcode small{font:800 13px/1.35 Nunito,sans-serif;color:#4a4870;max-width:34em}
-.lobcode .status{margin-top:4px;background:#fff;border:2px solid var(--ink);border-radius:20px;padding:3px 12px;font-size:13px}
-/* Fuera de Claude: código QR al lado de las letras (tocarlo lo pone en grande) */
+.lobcode{flex:1 1 0;min-height:0;display:grid;align-content:center;justify-items:center;gap:clamp(4px,1.2vmin,10px);background:#fff3b8;border:3px solid var(--ink);border-radius:18px;padding:10px 14px 12px;text-align:center;overflow:hidden}
+.lobcode>span{font:900 15px Nunito,sans-serif}
+.lobcode>b{font:400 clamp(60px,13vmin,120px) "Lilita One",sans-serif;letter-spacing:.14em;line-height:1;margin-right:-.14em}
+.lobcode small{font:800 14px/1.35 Nunito,sans-serif;color:#4a4870;max-width:30em}
+.lobcode .status{background:#fff;border:2px solid var(--ink);border-radius:20px;padding:3px 12px;font-size:13px}
+/* Fuera de Claude: además de las letras, un código QR (tocarlo lo pone en grande) */
 .qrbox{display:block;padding:5px;background:#fff;border:3px solid var(--ink);border-radius:12px;line-height:0;aspect-ratio:1;box-shadow:none}
 .qrbox svg{display:block;width:100%;height:100%}
-.lobcode.qr{grid-template-columns:1fr auto;column-gap:12px;align-items:center}
-.lobcode.qr>span{grid-area:1/1}.lobcode.qr>b{grid-area:2/1;font-size:clamp(40px,7vmin,64px)}.lobcode.qr .status{grid-area:3/1}
-.lobcode.qr #lobqr{grid-area:1/2/4/3;width:clamp(96px,18vmin,140px);cursor:zoom-in}
-.lobcode.qr small{grid-area:4/1/5/3}
-#lobqr.big{position:fixed;inset:0;margin:auto;width:min(82vmin,560px)!important;height:min(82vmin,560px);z-index:60;padding:14px!important;border-radius:22px!important;box-shadow:0 0 0 100vmax rgba(29,27,58,.72);cursor:zoom-out}
+.lobcode.qr>b{font-size:clamp(44px,8vmin,72px)}
+.lobcode.qr #lobqr{width:clamp(130px,calc(100vh - 575px),300px);cursor:zoom-in}
+.qrzb{padding:20px;display:grid;justify-items:center;gap:10px;text-align:center}.qrzb .qrbox{width:min(62vh,78vw,520px)}.qrzb b{font:400 44px/1 "Lilita One",sans-serif;letter-spacing:.14em}
+.lobset{display:grid;gap:clamp(8px,1.6vmin,12px);flex:none}
+.lobset .gob{min-height:58px;padding:7px 14px}
+/* Botones del menú con su icono a la izquierda */
+.btn.hb{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;justify-items:center;gap:8px;flex-direction:initial}
+.btn.hb>.ic{width:28px;height:28px}.btn.hb .ic svg{display:block;width:100%;height:100%}
+.btn.hb>span:nth-child(2){min-width:0;max-width:100%}
+.btn.pink.hb .ic{color:#fff}.btn.hbig{min-height:70px;font-size:32px}.btn.hbig>.ic{width:32px;height:32px}
+.hphead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}.hphead::after{content:"";width:92px}.hphead h2{font-size:30px}
+#home .card[hidden]{display:none}
+.stk{position:sticky;top:-24px;z-index:2;background:var(--paper);padding:8px 0}
+.gsec{margin:6px 0 -2px;font-size:18px;display:flex;align-items:center;gap:8px}.gsec::after{content:"";flex:1;border-top:2px dashed #c9cbe6}
+.gsec+.orow{border-top:0!important}
+.stepr{display:flex;align-items:center;gap:10px}.stepr .btn.small{min-width:50px!important;padding:4px 0;font-size:26px;line-height:1}.stepr b{min-width:26px;text-align:center;font:400 28px "Lilita One",sans-serif}
+.mgsbox{width:min(1040px,100%)!important;max-height:calc(100dvh - 24px);overflow:auto;gap:12px}
+.mgn{flex:1;font:900 15px Nunito,sans-serif;color:#56577a}
+.mgcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:14px}
+.mgc{position:relative;display:grid;grid-template-rows:auto auto 1fr;gap:3px;text-align:left;padding:0 0 10px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);overflow:hidden;color:var(--ink);transition:transform .12s}
+.mgc img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border-bottom:3px solid var(--ink);background:#cfe9ff;margin-bottom:4px}
+.mgc b{font:400 20px/1.1 "Lilita One",sans-serif;padding:0 12px}.mgc small{font:800 13px/1.3 Nunito,sans-serif;color:#4a4870;padding:0 12px}
+.mgc i{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:11px;border:3px solid var(--ink);background:#fff}
+.mgc.on i{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.500l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.mgc:not(.on){background:#e4e6f2;box-shadow:none}.mgc:not(.on) img{filter:grayscale(1) opacity(.5)}.mgc:not(.on) b,.mgc:not(.on) small{opacity:.55}
+.mgc:active{transform:translateY(3px)}
+@media(max-width:480px){
+  #mgs .mgsbox .hhead{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px}.mgsbox .hhead h2{font-size:24px}#mgs .mgsbox .mgn{grid-row:2;grid-column:1/4}
+  .mgsbox .hhead .btn{white-space:nowrap;padding-inline:10px}
+  .mgcards{grid-template-columns:1fr 1fr;gap:10px}.mgc b{font-size:17px;padding:0 8px}.mgc small{font-size:12px;padding:0 8px}
+  .gopt .orow:has(.seg){flex-wrap:wrap}.gopt .orow:has(.seg) .olab2{flex:1 1 100%}.gopt .orow .seg{width:100%}.gopt .orow .seg .chip{flex:1}
+  .stepr{gap:6px;flex:none}.stepr .btn.small{min-width:44px!important}.stepr b{min-width:22px}
+  .gopt .len span{font-size:16px}
+}
+.byeb{padding:24px;display:grid;justify-items:center;gap:12px;text-align:center;width:min(420px,100%)}.byeb img{width:150px;height:auto}
+#bye{z-index:60;background:linear-gradient(#7fd0ff,#dff6ff 70%)}
+.appbox .btn{width:100%}.appbox:not(:has(.btn:not([hidden]))){display:none!important}
 .ocode .qrbox{width:clamp(96px,22vmin,150px);justify-self:center;margin:0 auto}
 #goalBox{display:grid;gap:8px}
 #goalBox h3{font-size:18px;display:flex;align-items:center;gap:8px}
@@ -109,9 +141,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ptag.sm .pn{font-size:13px;padding:1px 7px 1px 5px;gap:4px;border-width:2px}
 .ptag.sm .pn i{width:10px;height:10px}
 .ptag.in{animation:tagin .45s cubic-bezier(.3,1.5,.5,1) both .35s}
-.ptag.free{transform:translate(-50%,-50%);opacity:.75}
+.ptag.free{transform:translate(-50%,-50%);opacity:.8;background:none;border:0;padding:8px;color:inherit;cursor:pointer}
 .ptag.free .pn{background:rgba(255,255,255,.7);border-style:dashed;box-shadow:none;font-size:clamp(13px,2vmin,17px);padding:3px 10px;color:#4a4870}
-.lobfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 16px;font:400 20px "Lilita One",sans-serif}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{transform:scale(1.035)}}
 @keyframes slideL{from{transform:translateX(-40px);opacity:0}}
@@ -121,16 +152,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-aspect-ratio:1/1),(max-width:760px){
   #setup{flex-direction:column;justify-content:flex-start;overflow:auto}
   .lobL{flex:0 0 auto;min-width:0;overflow:visible}
-  .lobR{order:-1;flex:0 0 auto;height:min(46vh,430px);min-height:250px}
-  #bStart{margin-top:4px}
+  .lobR{order:-1;flex:1 1 0;min-height:170px}
+  .lobcode{flex:none;padding:8px 14px}
+  .lobcode>b{font-size:clamp(48px,11vmin,84px)}
+  .lobcode.qr{grid-template-columns:1fr auto;column-gap:12px}
+  .lobcode.qr>span{grid-area:1/1}.lobcode.qr>b{grid-area:2/1}.lobcode.qr .status{grid-area:3/1}.lobcode.qr small{grid-area:4/1/5/3}
+  .lobcode.qr #lobqr{grid-area:1/2/4/3;width:clamp(104px,17vh,170px)}
 }
-@media (max-height:560px) and (min-aspect-ratio:1/1) and (min-width:761px){
+@media (max-height:719px) and (min-aspect-ratio:1/1){
+  .lobcode>b{font-size:clamp(44px,15vh,84px)}
+  .lobcode.qr{grid-template-columns:1fr auto;column-gap:12px;padding:8px 10px}
+  .lobcode.qr>span{grid-area:1/1;align-self:end}.lobcode.qr>b{grid-area:2/1;font-size:clamp(38px,12vh,64px)}.lobcode.qr .status{grid-area:3/1;align-self:start}.lobcode.qr small{grid-area:4/1/5/3}
+  .lobcode.qr #lobqr{grid-area:1/2/4/3;width:min(26vh,160px)}
+}
+@media (max-height:560px) and (min-aspect-ratio:1/1){
   .lobL{flex-basis:46%}
-
-  .lobcode small{display:none}
-  .lobcode>b{font-size:44px}
-  .mode small{display:none}
-  .len small{display:none}
+  .lobcode.qr small{display:none}
+  .lobset{grid-template-columns:1fr 1fr}.lobset .gob{padding:5px 8px;font-size:17px;grid-template-columns:24px 1fr;gap:6px}.lobset .gob .ic{width:22px;height:22px}
   #bStart{min-height:48px;font-size:22px}
 }
 .prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:3px solid var(--ink);border-radius:14px;background:#f6f7ff}
@@ -272,22 +310,15 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 input[type=range]:disabled{opacity:.4}
 .gearb{flex:none;width:42px;height:42px;border-radius:12px;border:3px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);padding:6px;display:grid;place-items:center}
 .gearb .ic{width:100%;height:100%}
-#bHomeSet{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;width:50px;height:50px}
 .olab2{display:grid;gap:1px;min-width:0}.olab2 b{font:400 19px "Lilita One",sans-serif}.olab2 small{font:800 12.5px/1.25 Nunito,sans-serif;color:#56577a}
 #opts:not([data-w=home]) .only-home{display:none}
 #opts[data-w=home] .ocode,#opts[data-w=home] #bHelp{display:none}
-.lobbd{display:flex;align-items:center;gap:8px;font-size:17px}.lobbd .chip{flex:none;padding:4px 10px;min-height:44px;font-size:14px}.lobbd .chip.on{background:var(--yellow);color:var(--ink)}
 .gob{line-height:1.1}.gob .sub{font-size:12px}
 #bStart.allr{background:var(--green);animation:allr 1s ease-in-out infinite}
 @keyframes allr{50%{transform:scale(1.03);filter:brightness(1.12)}}
 .ptag small.rdy{background:var(--green);color:#fff}
 .gopt{width:min(640px,100%);max-height:calc(100dvh - 24px);overflow:auto;gap:8px}
 .gopt .orow{padding:8px 4px}
-.mggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-.mgtog{display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 10px;border:3px solid var(--ink);border-radius:13px;background:#eceef8;color:#63658a;font:400 16px/1.05 "Lilita One",sans-serif;text-align:left}
-.mgtog i{flex:none;width:22px;height:22px;border-radius:7px;border:3px solid var(--ink);background:#fff}
-.mgtog.on{background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
-.mgtog.on i{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.500l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 #pausa{z-index:12}.pbox{padding:26px 30px;display:grid;justify-items:center;gap:12px;text-align:center;width:min(440px,100%)}.pbox>.ic{width:84px;height:84px;padding:16px;border-radius:50%;border:4px solid var(--ink);background:var(--yellow)}.pbox p{margin:0}.pbox h2{font-size:34px}
 .vrb{display:grid;gap:2px;justify-items:center;background:linear-gradient(100deg,#ffd23f,#ff9f1c);border:3px solid var(--ink);border-radius:16px;padding:8px 14px;box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:center;animation:rpop .7s .5s both}
 .vrb[hidden]{display:none}.vrb b{font:400 clamp(20px,3.4vmin,28px)/1.1 "Lilita One",sans-serif}.vrb span{font:800 14px/1.3 Nunito,sans-serif}
@@ -699,31 +730,15 @@ body.view #board{touch-action:none}
   .rside{top:58px;min-width:150px;padding:3px 6px}.rside td{font-size:13px;padding:1px 3px}
 }
 .over{overflow:auto}
-/* Sala en pantallas apaisadas y bajas: lo de en medio se desplaza y «¡A jugar!» queda siempre a la vista */
-@media (max-height:560px) and (min-aspect-ratio:1/1) and (min-width:761px){
-  .lobL{overflow:hidden}
-  #goalBox{flex:1 1 0;min-height:0;overflow:auto;align-content:start;padding:2px 2px 6px}
-  #bStart{margin-top:0;flex:none}
-}
-@media (max-height:420px) and (min-aspect-ratio:1/1) and (min-width:761px){
-  .lobL{gap:6px;padding:8px 10px}
-  .lobhead h2{font-size:20px}
-  .lobcode{grid-template-columns:auto 1fr;align-items:center;justify-items:start;gap:2px 12px;padding:4px 12px;text-align:left}
-  .lobcode>span{display:none}
-  .lobcode>b{font-size:34px}
-  .lobcode .status{margin:0;font-size:12px;padding:2px 8px;justify-self:end}
-  .lobcode.qr{grid-template-columns:auto 1fr auto}
-  .lobcode.qr>b{grid-area:1/1;font-size:34px}.lobcode.qr .status{grid-area:1/2}
-  .lobcode.qr #lobqr{grid-area:1/3;width:52px;padding:2px;border-width:2px;border-radius:8px}
-  #goalBox{gap:6px}
-  #goalBox h3{display:none}
-  .mode{padding:5px 8px;gap:0 8px;box-shadow:0 3px 0 var(--ink)}
-  .mode .ic{width:30px;height:30px;padding:4px}
-  .mode b{font-size:16px}
-  .len{padding:3px 4px 4px;box-shadow:0 3px 0 var(--ink)}
-  .len b{font-size:15px}.len span{font-size:17px}
+@media (max-height:420px) and (min-aspect-ratio:1/1){
+  .lobL{gap:7px;padding:8px 10px}
+  .lobhead h2{font-size:18px}
+  .lobcode small,.lobcode>span,.gob .xb{display:none}
+  .lobcode,.lobcode.qr{padding:4px 10px;gap:3px 12px}
+  .lobcode.qr #lobqr{width:min(25vh,120px);padding:3px}
+  .lobcode>b{font-size:clamp(34px,13vh,52px)}
+  .lobset .gob{min-height:50px}.lobset .gob .sub{font-size:11px}
   #bStart{min-height:42px;font-size:20px}
-  .lobfoot{padding:4px 8px 4px 12px;font-size:17px}
 }
 /* Portada en pantallas apaisadas y bajas: logo a un lado y botones al otro */
 @media (max-height:520px) and (orientation:landscape){
@@ -734,6 +749,7 @@ body.view #board{touch-action:none}
   #home .card{padding:12px 16px;gap:8px;width:min(440px,58%);max-height:100%;overflow:auto}
   #home .card p{font-size:14px}
   #home .card p:last-child{display:none}
+  #home .btn.hbig{min-height:54px;font-size:26px}
   #home .card .btn{min-height:46px;padding-top:6px;padding-bottom:6px}
 }
 /* Móvil en horizontal: datos y opciones a la izquierda, el dado a la derecha y las pestañas más bajas */
@@ -773,12 +789,6 @@ body.view #board{touch-action:none}
   #cset .optbox #ctest{grid-column:1}#cset .optbox #cquit{grid-column:2}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-/* Cuando aloja un móvil: el pie de la sala en dos filas y la ronda por debajo de los botones */
-@media(max-width:1200px) and (orientation:landscape),(max-width:640px){
-  .lobfoot{flex-wrap:wrap;gap:6px 10px;justify-content:space-between}
-  .lobfoot #lobcount{order:1;white-space:nowrap}.lobfoot #bAddBot{order:2;white-space:nowrap}
-  .lobfoot .lobbd{order:3;flex:1 1 100%;justify-content:center}.lobfoot .lobbd .chip{min-height:38px}
-}
 @media(max-width:620px) and (orientation:portrait){.info{top:72px;left:12px;transform:none}}
 </style>
 </head>
@@ -786,17 +796,20 @@ body.view #board{touch-action:none}
 <canvas id="board" aria-label="Tablero 3D de la isla"></canvas>
 
 <section id="home" class="screen on">
-  <button class="gearb" id="bHomeSet" aria-label="Ajustes"><span class="ic" data-ic="gear"></span></button>
   <div class="brand"><img src="./img/cabra.png" alt="" width="520" height="520"><h1 class="logo">Party <b>Animal</b></h1></div>
-  <div class="card panel">
-    <p class="muted">Recorre la isla, tira el dado y llévate más <b>Monedas Doradas</b> <span class="coin"></span> que nadie.</p>
+  <div class="card panel" id="hmain">
+    <button class="btn pink hb hbig" id="bPlay"><span class="ic" data-ic="play"></span><span>Jugar<span class="sub" id="playsub" hidden></span></span></button>
+    <button class="btn hb" id="bProf"><span class="ic" data-ic="fx"></span><span id="proftx">Perfil</span></button>
+    <button class="btn hb" id="bHomeSet"><span class="ic" data-ic="gear"></span><span>Opciones</span></button>
+    <button class="btn hb" id="bHelpHome"><span class="ic" data-ic="help"></span><span>Cómo se juega</span></button>
+    <button class="btn hb" id="bExit"><span class="ic" data-ic="exit"></span><span>Salir del juego</span></button>
+  </div>
+  <div class="card panel" id="hplay" hidden>
+    <div class="hphead"><button class="btn small" id="bPlayX" aria-label="Volver al menú">← Volver</button><h2>Jugar</h2></div>
     <button class="btn green" id="bRejoin" hidden></button>
-    <button class="btn pink" id="bHost">Alojar partida en este dispositivo<span class="sub">Esta pantalla será el tablero</span></button>
-    <button class="btn blue" id="bJoin">Unirme con mi móvil<span class="sub">Usa este dispositivo como mando</span></button>
-    <button class="btn" id="bProf">Perfil<span class="sub">Tu nombre y tu animal</span></button>
     <button class="btn yellow" id="bCont" hidden>Continuar la partida guardada</button>
-    <button class="btn" id="bHelpHome">Cómo se juega</button>
-    <button class="btn" id="bApp" hidden></button>
+    <button class="btn pink" id="bHost">Alojar partida en este dispositivo<span class="sub">Esta pantalla será el tablero</span></button>
+    <button class="btn blue" id="bJoin">Unirme a una partida con mi dispositivo<span class="sub">Lo usarás como mando</span></button>
     <p class="muted" style="font-size:13px">La pantalla grande hace de tablero y cada jugador usa su móvil como mando.</p>
   </div>
   <p id="pver" hidden></p>
@@ -804,21 +817,22 @@ body.view #board{touch-action:none}
 
 <section id="setup" class="screen">
   <div class="lobL panel">
-    <div class="lobhead"><button class="btn small" id="bBack" aria-label="Volver al inicio">← Volver</button><h2>Sala de la partida</h2><button class="gearb" id="bLobSet" aria-label="Ajustes"><span class="ic" data-ic="gear"></span></button></div>
+    <div class="lobhead"><button class="btn small" id="bBack" aria-label="Volver al inicio">← Volver</button><h2>Sala de la partida</h2><button class="gearb" id="bLobSet" aria-label="Opciones"><span class="ic" data-ic="gear"></span></button></div>
     <div class="lobcode" id="lobcode">
       <span>Código para unirse</span>
       <b id="code">····</b>
       <button class="qrbox" id="lobqr" aria-label="Código QR para unirse. Toca para verlo en grande." hidden></button>
-      <small id="lobhow">En cada móvil: abre este mismo enlace y toca <b>Entrar en la sala</b> (sale solo). Si no sale, escribe el código.</small>
       <div class="status" id="hstatus"><i></i><span>Conectando la sala…</span></div>
+      <small id="lobhow">En cada móvil: abre este mismo enlace, toca <b>Jugar</b> y luego <b>Entrar en la sala</b> (sale solo). Si no sale, escribe el código.</small>
     </div>
-    <div id="goalBox"></div>
-    <button class="btn small gob" id="bGopt">Más opciones<span class="sub" id="goptsub"></span></button>
+    <div class="lobset">
+      <button class="btn hb gob" id="bGopt"><span class="ic" data-ic="gear"></span><span>Ajustes de la partida<span class="sub" id="goptsub"></span></span></button>
+      <button class="btn hb gob" id="bMgs"><span class="ic" data-ic="mando"></span><span>Minijuegos<span class="sub" id="mgsub"></span></span></button>
+    </div>
     <button class="btn pink" id="bStart">¡A jugar!</button>
   </div>
   <div class="lobR">
     <div class="lobstage" id="lobstage"><div class="rays"></div><canvas id="lobcv" aria-label="Animales de los jugadores sobre sus pedestales"></canvas><div id="lobtags"></div></div>
-    <div class="lobfoot panel"><span id="lobcount"></span><div class="lobbd"><span>Bots</span><div class="seg" id="lobbd"><button class="chip" data-bd="0">Fácil</button><button class="chip" data-bd="1">Normal</button><button class="chip" data-bd="2">Difícil</button></div></div><button class="btn small yellow" id="bAddBot">+ Añadir bot</button></div>
   </div>
 </section>
 
@@ -846,17 +860,26 @@ body.view #board{touch-action:none}
 
 <div class="over" id="pausa"><div class="wrap panel pbox"><span class="ic" data-ic="pausa"></span><h2>Partida en pausa</h2><p class="muted">Nadie pierde el turno. Cuando volváis, seguís donde estabais.</p><button class="btn pink" id="bResume">Seguir jugando</button></div></div>
 <div class="over" id="gopt"><div class="wrap panel optbox gopt">
-  <div class="hhead"><h2>Opciones de la partida</h2><button class="btn small" id="goptX">Hecho</button></div>
-  <div class="orow"><span class="olab2"><b>Dificultad de los bots</b><small>En el tablero y en los minijuegos</small></span><div class="seg"><button class="chip" data-bd="0">Fácil</button><button class="chip" data-bd="1">Normal</button><button class="chip" data-bd="2">Difícil</button></div></div>
+  <div class="hhead stk"><h2>Ajustes de la partida</h2><button class="btn small" id="goptX">Hecho</button></div>
+  <div id="goalBox"></div>
+  <h3 class="gsec">Bots</h3>
+  <div class="orow"><span class="olab2"><b>Cuántos bots</b><small>También puedes tocar un sitio «Libre» de la playa</small></span><div class="stepr"><button class="btn small" id="botm" aria-label="Quitar un bot">−</button><b id="botn">0</b><button class="btn small" id="botp" aria-label="Añadir un bot">+</button></div></div>
+  <div class="orow"><span class="olab2"><b>Dificultad</b><small>En el tablero y en los minijuegos</small></span><div class="seg"><button class="chip" data-bd="0">Fácil</button><button class="chip" data-bd="1">Normal</button><button class="chip" data-bd="2">Difícil</button></div></div>
   <div class="orow"><span class="olab2"><b>Bots rápidos</b><small>Sus turnos duran más o menos la mitad</small></span><button class="swt" role="switch" data-op="bf" aria-label="Bots rápidos"></button></div>
+  <h3 class="gsec">En los minijuegos</h3>
   <div class="orow"><span class="olab2"><b>Ensayos</b><small>10 segundos de prueba la primera vez que sale cada minijuego</small></span><button class="swt" role="switch" data-op="pr" aria-label="Ensayos"></button></div>
   <div class="orow"><span class="olab2"><b>Versiones sorpresa</b><small>De vez en cuando un minijuego cambia: dos cuerdas, de noche…</small></span><button class="swt" role="switch" data-op="sp" aria-label="Versiones sorpresa"></button></div>
-  <div class="orow mgh"><span class="olab2"><b>Minijuegos</b><small id="goptn"></small></span></div>
-  <div class="mggrid" id="goptmg"></div>
 </div></div>
+<div class="over" id="mgs"><div class="wrap panel optbox mgsbox">
+  <div class="hhead stk"><h2>Minijuegos</h2><span class="mgn" id="goptn"></span><button class="btn small" id="mgsAll">Activar todos</button><button class="btn small" id="mgsX">Hecho</button></div>
+  <p class="muted" style="margin:0">Toca un minijuego para quitarlo o ponerlo. Tienen que quedar al menos 3.</p>
+  <div class="mgcards" id="goptmg"></div>
+</div></div>
+<div class="over" id="qrz"><div class="wrap panel qrzb"><div class="qrbox" id="qrzq"></div><b id="qrzc"></b><p class="muted" style="margin:0">Apunta con la cámara del móvil</p><button class="btn small" id="qrzX">Cerrar</button></div></div>
+<div class="over" id="bye"><div class="wrap panel byeb"><img src="./img/cabra.png" alt="" width="520" height="520"><h2>¡Hasta la próxima!</h2><p id="byetx" style="margin:0"></p><button class="btn" id="byeX">Volver al juego</button></div></div>
 <div class="over" id="cnet"><div class="wrap panel optbox"><div class="hhead"><h2>Conexión</h2><button class="btn small" id="cnetX">Cerrar</button></div><div id="cnetb"></div></div></div>
 <div class="over" id="opts"><div class="wrap panel optbox">
-  <div class="hhead"><h2>Ajustes</h2><button class="btn small" id="optX">Cerrar</button></div>
+  <div class="hhead"><h2>Opciones</h2><button class="btn small" id="optX">Cerrar</button></div>
   <div class="ocode"><span>Código de la partida</span><b id="ocode">····</b><div class="qrbox" id="oqr" hidden></div><small>Si un móvil se desconecta, entra otra vez con este código y sigue con su animal.</small></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="vol"></span>Sonidos</span><input type="range" min="0" max="100" step="5" data-vol="sfxVol" aria-label="Volumen de los sonidos"><button class="swt" role="switch" data-tog="sfxOn" aria-label="Sonidos"></button></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="mus"></span>Música</span><input type="range" min="0" max="100" step="5" data-vol="musVol" aria-label="Volumen de la música"><button class="swt" role="switch" data-tog="musOn" aria-label="Música"></button></div>
@@ -864,10 +887,11 @@ body.view #board{touch-action:none}
   <div class="orow szrow only-home"><span class="olab2"><b>Tamaño de los botones</b><small>De este móvil cuando hace de mando</small></span><div class="seg"><button class="chip" data-bsz="n">Normal</button><button class="chip" data-bsz="g">Grande</button></div></div>
   <div class="orow"><span>Gráficos</span><div class="seg" id="ogfx"><button class="chip" data-q="auto">Automático</button><button class="chip" data-q="alta">Alta</button><button class="chip" data-q="baja">Ahorro</button></div></div>
   <p class="muted" id="odiag" style="margin:-4px 0 0;font-size:12px;text-align:center"></p>
+  <div class="only-home appbox"><button class="btn" id="bApp" hidden></button></div>
   <button class="btn" id="bHelp">Ayuda: reglas, casillas y objetos</button>
 </div></div>
 <div class="over" id="cset"><div class="wrap panel optbox">
-  <div class="hhead"><h2>Ajustes</h2><button class="btn small" id="csetX">Cerrar</button></div>
+  <div class="hhead"><h2>Opciones</h2><button class="btn small" id="csetX">Cerrar</button></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="vol"></span>Sonidos</span><input type="range" min="0" max="100" step="5" data-vol="sfxVol" aria-label="Volumen de los sonidos"><button class="swt" role="switch" data-tog="sfxOn" aria-label="Sonidos"></button></div>
   <div class="orow vibrow"><span class="olab"><span class="ic" data-ic="vib"></span>Vibración</span><div class="seg"><button class="chip" data-vib="0">Suave</button><button class="chip" data-vib="1">Normal</button><button class="chip" data-vib="2">Fuerte</button></div><button class="swt" role="switch" data-tog="vibOn" aria-label="Vibración"></button></div>
   <p class="muted vibno" style="margin:0;font-size:13px" hidden>Este móvil no deja vibrar desde el navegador (pasa en los iPhone). Los avisos te llegarán con sonido.</p>

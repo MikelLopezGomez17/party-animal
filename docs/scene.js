@@ -2161,8 +2161,10 @@ export class LobbyStage {
     const tan = Math.tan(rad(this.camera.fov) / 2);
     const D = Math.max(H / 2 / tan, W / 2 / (tan * asp)) * 1.04 + (row ? 0.6 : 1.4);
     this.camera.aspect = asp;
-    this.camera.position.set(0, cy + D * 0.09, D);
-    this.camera.lookAt(0, cy, 0);
+    // Si sobra alto, los pedestales bajan hacia el pie de la pantalla en vez de quedarse flotando en medio
+    const up = row ? Math.max(0, 2 * tan * D - H * 1.15) * 0.3 : 0;
+    this.camera.position.set(0, cy + up + D * 0.09, D);
+    this.camera.lookAt(0, cy + up, 0);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     const px = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(this.camera); return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height]; };

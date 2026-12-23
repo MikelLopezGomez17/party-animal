@@ -10,7 +10,7 @@
 export const NET = {
   // Dirección de la base de datos. No es un secreto: lo que se puede leer y escribir lo deciden sus reglas
   // (herramientas/reglas-firebase.json). Vacía = todavía no hay salas fuera de Claude.
-  db: '',
+  db: 'https://party-animal-23df5-default-rtdb.europe-west1.firebasedatabase.app',
   // Separa nuestras salas de cualquier otra cosa que se guarde en la misma base de datos.
   ns: 'party-animal',
   // Solo sirven para que dos aparatos averigüen cómo verse (no pasa por ellos ningún dato del juego).

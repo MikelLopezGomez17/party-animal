@@ -159,6 +159,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean pon(int v, String p, String b64) { try { return almacen.pon(v, p, Base64.decode(b64, Base64.DEFAULT)); } catch (IllegalArgumentException e) { return false; } }
         @JavascriptInterface public boolean activa(int v) { return almacen.activa(v); }
         @JavascriptInterface public void listo() { almacen.listo(); }
+        @JavascriptInterface public void salir() { runOnUiThread(MainActivity.this::finishAndRemoveTask); }
         @JavascriptInterface public void recarga() { runOnUiThread(() -> { cierra(); abre(); completa(); }); }
     }
 }
