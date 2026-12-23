@@ -1,0 +1,1134 @@
+// Reglas de Party Animal. Lógica pura: sin DOM ni Three.js.
+// La tablet (anfitriona) es la única que ejecuta estas funciones; los móviles solo reciben el estado.
+import { TILES, BRANCHES, MAIN_N } from './board.js';
+
+export const BOARD = TILES;
+export const START_COINS = 5;
+export const PASS_BONUS = 10;
+export const ZIP_COST = 3;
+export const TRAP_HIT = 10, TRAP_MINE = 6;   // lo que quita una trampa y lo que se lleva quien la puso (el resto, al Botín)
+export const ROB_HIT = 15, ROB_MINE = 10;
+export const BETS = [3, 5, 7, 10];
+export const MAX_CARDS = 3;
+export const DICE = 2;   // dados de cada tirada
+export const POT_MAX = 30;
+// Duración de la partida: por meta de monedas o por número de rondas.
+export const GOALS = [
+  { k: 'tg', v: 100, nm: 'Rápida' }, { k: 'tg', v: 150, nm: 'Normal' }, { k: 'tg', v: 200, nm: 'Larga' },
+  { k: 'rd', v: 20, nm: '20 rondas' }, { k: 'rd', v: 30, nm: '30 rondas' }, { k: 'rd', v: 40, nm: '40 rondas' },
+];
+// Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, ensayos, sorpresas y minijuegos apagados.
+export const cleanOpts = (o) => {
+  const ids = MINIGAMES.filter((m) => !m.wip).map((m) => m.id), off = Array.isArray(o?.off) ? ids.filter((id) => o.off.includes(id)) : [];
+  return { bd: [0, 1, 2].includes(o?.bd) ? o.bd : 1, bf: o?.bf === false || o?.bf === 0 ? 0 : 1, pr: o?.pr === false || o?.pr === 0 ? 0 : 1, sp: o?.sp === false || o?.sp === 0 ? 0 : 1, off: ids.length - off.length >= 3 ? off : [] };
+};
+// Por defecto, la normal.
+export const cleanGoal = (g) => GOALS.find((o) => g && o.k === g.k && o.v === g.v) || GOALS[1];
+
+export const T = {
+  turn: 2400, turnBot: 1150, isle: 5600,
+  intro: 7400, zip: 4300, dice: 2500, step: 300, msg: 2300, short: 1400, roul: 3300, mgintro: 7500, bot: 950, round: 3700, drum: 1500, award: 3700,
+};
+// Premios finales: se entregan al acabar la partida, antes del podio. En «Por rondas» dan monedas;
+// en «Carrera de monedas» son de honor (ya ha ganado quien llegó a la meta).
+export const AWARD_COINS = 5;
+// Cada cuántas rondas hay Fiesta (minijuego obligatorio para todos, cuando ya han tirado todos)
+export const PARTY_EVERY = 2;
+export const AWARDS = {
+  saco: { nm: 'Rey del saco', txt: 'Más puñetazos en «Dale al saco»', u: ['golpe', 'golpes'], st: 'pu' },
+  piso: { nm: 'Pisotón', txt: 'Más pisotones en «El suelo es lava»', u: ['pisotón', 'pisotones'], st: 'st' },
+  manos: { nm: 'Manos largas', txt: 'Más monedas quitadas con Robo y Trampa', u: ['moneda', 'monedas'], st: 'rb' },
+  trota: { nm: 'Trotamundos', txt: 'Más casillas recorridas', u: ['casilla', 'casillas'], st: 'tl' },
+  gafe: { nm: 'Gafe', txt: 'Más monedas perdidas en casillas malas', u: ['moneda', 'monedas'], st: 'bd' },
+};
+
+export const CARDS = {
+  dado2: { nm: 'Dado extra', price: 16, txt: 'Este turno tiras tres dados en vez de dos.' },
+  trucado: { nm: 'Dado trucado', price: 14, txt: 'Eliges avanzar 1, 2 o 3 casillas.' },
+  escudo: { nm: 'Escudo', price: 14, txt: 'Te protege de la próxima pérdida de monedas.' },
+  robo: { nm: 'Robo', price: 20, txt: `Le quitas ${ROB_HIT} monedas a un rival: ${ROB_MINE} para ti y ${ROB_HIT - ROB_MINE} al Botín.` },
+  trampa: { nm: 'Trampa', price: 12, txt: `La dejas en tu casilla: quien caiga pierde ${TRAP_HIT} monedas, ${TRAP_MINE} para ti y ${TRAP_HIT - TRAP_MINE} al Botín.` },
+  cambio: { nm: 'Cambiazo', price: 24, txt: 'Cambias tu sitio con otro jugador.' },
+};
+
+// vr: la versión sorpresa de cada juego, que sale de vez en cuando (st.mg.vr = 1).
+// pose: cómo conviene coger el móvil en cada juego ('h' tumbado, 'v' de pie, 'any' da igual).
+export const MINIGAMES = [
+  {
+    id: 'ya', nm: '¡YA!', pose: 'any',
+    vr: { nm: 'Apagón', txt: 'La tele enseña el tiempo que corre, pero a mitad de la cuenta se va la luz: sigue contando y páralo a oscuras.' },
+    txt: 'Sale un tiempo, por ejemplo 3,45 s. Cuando aparezca ¡YA! cuenta en tu cabeza y pulsa el botón rojo cuando creas que ha pasado ese tiempo. Gana la ronda quien más se acerque. Al mejor de 5: quien gane 3, gana.',
+    ph: 'Cuenta desde que veas ¡YA! en tu móvil y pulsa el botón rojo.',
+  },
+  {
+    id: 'mates', nm: 'Mates Salvajes', pose: 'h',
+    vr: { nm: 'Fiebre del oro', txt: 'Todo el partido con dos pelotas doradas: cada canasta vale el doble.' },
+    txt: 'Partido callejero en tiempo real con una sola canasta para todos, durante 75 segundos. Quita la pelota a los demás, tira o acércate al aro y machaca. Tiro cercano y mate: 2 puntos. Triple desde fuera del arco y mate volador desde un trampolín: 3. No puedes tener la pelota más de 8 segundos. A mitad del partido la canasta empieza a moverse y en los últimos 25 segundos sale una pelota dorada que vale el doble. Gana quien más puntos meta; en equipos cuenta la media.',
+    ph: 'Joystick para moverte (aparece donde toques) y un solo botón. Sin pelota, salta y roba. Con pelota, mantén pulsado y suelta en lo verde; cerca del aro o en el aire desde un trampolín, pulsa para hacer un mate. En equipo, un toque corto es un pase.',
+  },
+  {
+    id: 'lava', nm: 'El suelo es lava', pose: 'h',
+    vr: { nm: 'Rocas heladas', txt: 'Las rocas están heladas: patinas y cuesta frenar. ¡Cuidado con los bordes!' },
+    txt: 'Estáis en una plataforma de rocas sobre la lava del volcán. Mientras suena la música, bailad. Cuando pare, se encienden de 5 a 2 casillas: corre a subirte a una. Las demás se agrietan, tiemblan medio segundo y se rompen todas a la vez: los trozos caen a la lava. Si saltas mientras corres das un salto largo, y si caes encima de otro lo dejas aturdido 1 segundo. En cada casilla cabéis los 4.',
+    ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
+  },
+  {
+    id: 'comba', nm: 'Salto a la comba', pose: 'any',
+    vr: { nm: 'Dos cuerdas', txt: 'Las cabras dan a dos cuerdas a la vez: hay que saltar el doble de veces.' },
+    txt: 'Dos cabras doradas dan a la comba y tu animal salta cuando pulsas SALTA: tiene que estar en el aire cuando la cuerda pase por sus pies, así que pulsa un pelín antes. La cuerda va acelerando y desde la ronda 3 hay dobles saltos. Tienes 3 vidas: si te da, pierdes una y parpadeas 3 segundos sin que te pueda dar. Gana quien aguante más.',
+    ph: 'Pulsa SALTA un pelín antes de que la cuerda llegue a tus pies.',
+  },
+  {
+    id: 'saco', nm: 'Dale al saco', pose: 'h',
+    vr: { nm: 'Saco dorado', txt: 'A ratos el saco se vuelve de oro: mientras brilla, cada golpe vale doble.' },
+    txt: '30 segundos de boxeo: cada animal tiene delante un saco de su color. En el móvil hay dos botones, uno por guante, y cada pulsación es un puñetazo, da igual con cuántos dedos aprietes: hay que soltar el botón para volver a pegar. Alterna los dos para ir más rápido. Gana quien más golpes dé. Por equipos cuenta la media.',
+    ph: 'Pulsa lo más rápido que puedas los dos botones, izquierdo y derecho.',
+  },
+  {
+    id: 'equilibrio', nm: 'Equilibrio Mortal', pose: 'h',
+    vr: { nm: 'Ventisca', txt: 'Nieva y el viento sopla mucho más a menudo, por los dos lados. Al menos no hay pájaros.' },
+    txt: 'Cruzáis una cuerda finísima con una pesa en cada mano; se os ve de espaldas, así que tu izquierda es la izquierda de la pantalla. Mantén pulsado IZQ o DER para cargar peso hacia ese lado y enderezarte. Recto es el 100 % de equilibrio; si bajas del 50 % (casi 45°), te caes. De vez en cuando sopla una racha de viento que llega de golpe y te empuja: carga peso hacia el lado contrario mientras dure. Ojo, que a veces detrás viene otra del lado contrario. Y de vez en cuando un pájaro se posa en una de tus pesas y te vence hacia ese lado: se le ve venir, así que carga peso hacia el otro lado hasta que se vaya. Cada vez cuesta más. Gana quien más aguante; por equipos cuenta la media.',
+    ph: 'Mantén pulsado el botón del lado hacia el que quieres cargar peso.',
+  },
+  {
+    id: 'canoas', nm: 'Canoas Perdidas', pose: 'any',
+    vr: { nm: 'Río traicionero', txt: 'Esta vez solo se salva uno de los tres caminos.' },
+    txt: 'Bajáis el río en canoa y el río se parte en tres caminos. Un banco de niebla tapa lo que viene y, mientras tanto, cada uno elige en secreto: izquierda, medio o derecha. Cuando se acaba el tiempo la niebla se deshace… y a ver quién ha acertado: un tronco cruzado o una catarata te mandan al agua y quedas fuera. Las 4 primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote. Si caéis a la vez todos los que quedáis, esa ronda no cuenta.',
+    ph: 'Toca el cartel del camino que eliges antes de que se acabe el tiempo.',
+  },
+  {
+    id: 'karts', nm: 'Gran Premio Animal', pose: 'h',
+    vr: { nm: 'Carrera de noche', txt: 'Es de noche: solo se ve lo que alumbran los faros y las luces del circuito.' },
+    txt: 'Carrera de 3 vueltas a la isla: playa, lava, palmeral y puente. El kart acelera solo y tú giras con las flechas. En las curvas cerradas mantén DERRAPE mientras giras: el kart se desliza un poco y, si lo aguantas 3 segundos, al soltar sales con turbo. Pasa por las cajas doradas para llevarte un objeto y úsalo con OBJETO: plátanos, cocos, guindillas, escudo, cabrita dorada o botella de leche. Si te sales de la pista, reapareces parado; en el puente y en varias curvas hay quitamiedos y ahí solo rozas y pierdes velocidad. Sale delante quien menos monedas tiene y, cuando llega el primero, los demás tienen 20 segundos.',
+    ph: 'Gira con las flechas, mantén DERRAPE en las curvas y pulsa OBJETO para usar lo que lleves.',
+  },
+  // Con wip: true un minijuego queda «en obras»: no entra en el sorteo ni sale en la ayuda hasta que esté probado.
+  {
+    id: 'parkour', nm: 'Parkour extremo', pose: 'h',
+    vr: { nm: 'Gravedad lunar', txt: 'Casi no pesáis: los saltos son altísimos y larguísimos.' },
+    txt: 'Un recorrido de plataformas dentro del volcán, sobre la lava, que se va hundiendo por detrás: hay que avanzar sin parar. Hay plataformas fijas, otras que se mueven de lado o suben y bajan, trampolines que te lanzan más alto y ventiladores: los de aro rojo te empujan fuera y los de aro verde te ayudan a cruzar. Si caes encima de otro lo dejas aturdido 1 segundo. Quien cae a la lava queda fuera. Gana quien más aguante en 1 minuto.',
+    ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
+  },
+  {
+    id: 'flechas', nm: 'Flechas Temporales', pose: 'any',
+    vr: { nm: 'Al revés', txt: 'Hay que pulsar la flecha contraria: si señala arriba, pulsa abajo.' },
+    txt: 'Juego de memoria. En la pantalla una mano señala hacia arriba, abajo, izquierda o derecha. Cuando termine, pulsa en tu móvil esas flechas en el mismo orden. Son 6 rondas: empieza con 2 flechas y cada ronda repite las de antes, en el mismo orden, y añade 2 nuevas al final. Tienes 30 segundos por ronda como mucho (si acabáis todos antes, se sigue). Cada flecha acertada es un punto; si fallas una, te quedas con los puntos que lleves y esperas a la ronda siguiente. Gana quien acierte más flechas entre todas las rondas; si hay empate, quien haya tardado menos.',
+    ph: 'Memoriza las flechas y púlsalas en orden. Cada acierto es un punto; si fallas, esperas a la siguiente ronda.',
+  },
+  {
+    id: 'baile', nm: 'Bailarín profesional', pose: 'v',
+    vr: { nm: 'A toda pastilla', txt: 'La música va acelerada: las flechas bajan más rápido y más seguidas.' },
+    txt: 'Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.',
+    ph: 'Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.',
+  },
+];
+// Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
+export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };
+export const TEAM_PRIZE = 8, SOLO_PRIZE = 10, TRIO_PRIZE = 4;
+export const MODE_NM = { todos: 'Todos contra todos', '2v2': '2 contra 2', '1vN': 'Uno contra todos', reto: 'Reto' };
+// Lo que hay en cada atajo, para avisar al elegir camino.
+const RISK = { muelle: 'hay tiburones', lago: 'hay arenas movedizas', valle: 'hay desprendimientos' };
+
+export const SQ = {
+  S: { nm: 'Salida', col: '#ffffff', txt: `Cada vez que pasas por aquí ganas ${PASS_BONUS} monedas.` },
+  L: { nm: 'Monedas', col: '#3fa9ff', txt: 'Ganas 3 monedas.' },
+  G: { nm: 'Bolsa de monedas', col: '#ffc531', txt: 'Ganas 6 monedas.' },
+  N: { nm: 'Tranquila', col: '#c3c8d6', txt: 'No pasa nada.' },
+  P: { nm: 'Penalización', col: '#ff4d5e', txt: 'Pierdes 3 o 5 monedas, o una carta.' },
+  J: { nm: 'Tiburón', col: '#3d5a80', txt: 'Un tiburón te muerde: pierdes 8 monedas.' },
+  Q: { nm: 'Arenas movedizas', col: '#c99a4b', txt: 'Retrocedes 4 casillas y pierdes 3 monedas.' },
+  E: { nm: 'Desprendimiento', col: '#8d6e63', txt: 'Te caen piedras encima: pierdes 10 monedas.' },
+  C: { nm: 'Caos', col: '#9b5cff', txt: 'Un evento sorpresa para todos.' },
+  R: { nm: 'Reto', col: '#ff8a1f', txt: 'Retas a un rival a un minijuego 1 contra 1 apostando monedas.' },
+  O: { nm: 'Botín', col: '#ffe14d', txt: `Te llevas todas las monedas del Botín (como mucho ${POT_MAX}). Lo llenan las pérdidas y los robos.` },
+  A: { nm: 'Turbo', col: '#2fcf76', txt: 'Avanzas 3 casillas.' },
+  B: { nm: 'Resbalón', col: '#d6457a', txt: 'Retrocedes 3 casillas y se te caen 2 monedas.' },
+  T: { nm: 'Tienda', col: '#ffd84a', txt: 'Compras objetos con monedas.' },
+  W: { nm: 'Ola', col: '#22c2e0', txt: 'Una ola te arrastra 2 casillas hacia delante, o hacia atrás llevándose 2 monedas.' },
+  K: { nm: 'Ardilla ladrona', col: '#b8652a', txt: 'Le roba una carta a quien va primero y te la da.' },
+  Y: { nm: 'Géiser', col: '#8fe6ff', txt: 'Te lanza 4 casillas hacia delante.' },
+  V: { nm: 'Lava', col: '#ff5a1f', txt: 'Pierdes 6 monedas.' },
+  M: { nm: 'Marea', col: '#2f8fe0', txt: 'Ha subido la marea y la tapa el agua: pierdes 3 monedas.' },
+  D: { nm: 'Tobogán', col: '#8a7dff', txt: 'Bajas 5 casillas de golpe.' },
+  X: { nm: 'Cruce', col: '#ffffff', txt: 'Al salir eliges entre dos caminos.' },
+  Z: { nm: 'Cima del volcán', col: '#ffffff', txt: `Al salir puedes coger la tirolina hasta la salida por ${ZIP_COST} monedas.` },
+};
+
+// ---------- Utilidades ----------
+// Tipo de una casilla en esta partida: el Botín tiene su sitio y los eventos de la isla tapan casillas unas rondas.
+const BASE_O = TILES.findIndex((s) => s.t === 'O');
+export function tileT(st, i) {
+  const t = BOARD[i] ? BOARD[i].t : 'N';
+  if (st && st.pot && i === st.pot.pos) return 'O';
+  if (st && st.ev && st.ev.a && st.ev.a.includes(i)) return st.ev.k === 'volcan' ? 'V' : 'M';
+  return t === 'O' ? 'N' : t;
+}
+// El Botín va justo a mitad de camino de la vuelta: entre el final de la ruta del lago y el principio del camino del valle,
+// donde pasa todo el mundo vaya por donde vaya. Cambia un poco de sitio en cada partida.
+export function potSpot() {
+  const lago = BRANCHES.find((b) => b.id === 'lago'), valle = BRANCHES.find((b) => b.id === 'valle');
+  const ids = TILES.map((_, i) => i).filter((i) => i < MAIN_N && i > lago.iz && i < valle.ia && 'LNG'.includes(TILES[i].t));
+  return ids.length ? ids[Math.floor(Math.random() * ids.length)] : Math.max(0, BASE_O);
+}
+const rnd = (n) => Math.floor(Math.random() * n);
+const pick = (arr) => arr[rnd(arr.length)];
+export const byId = (st, id) => st.pl.find((p) => p.id === id);
+export const curPlayer = (st) => byId(st, st.ord[st.cur]);
+const others = (st, id) => st.pl.filter((p) => p.id !== id);
+const ranking = (st) => [...st.pl].sort((a, b) => b.mo - a.mo);
+const mon = (n) => (n === 1 ? '1 moneda' : `${n} monedas`);
+const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} y ${a[a.length - 1]}`);
+export const goalText = (g) => (g.k === 'tg' ? `Meta: ${g.v} monedas` : `${g.v} rondas`);
+
+function gain(p, n) { p.mo = Math.max(0, p.mo + n); }
+// Datos de cada jugador para los premios finales: pu puñetazos, st pisotones, rb monedas quitadas con Robo y Trampa,
+// tl casillas recorridas y bd monedas perdidas en casillas malas.
+function stat(st, id) {
+  if (!st.stats || typeof st.stats !== 'object') st.stats = {};
+  return st.stats[id] || (st.stats[id] = { pu: 0, st: 0, rb: 0, tl: 0, bd: 0 });
+}
+// Pérdida con escudo: devuelve cuánto perdió de verdad (-1 si le protegió el escudo).
+function lose(st, p, n) {
+  const i = p.cd.indexOf('escudo');
+  if (i >= 0 && n > 0) { p.cd.splice(i, 1); return -1; }
+  const real = Math.min(p.mo, n);
+  p.mo -= real;
+  lost(st, p, real);
+  return real;
+}
+// Alguien ha perdido monedas: cuenta para las misiones «que tal rival pierda…» y rompe la de no perder nada.
+function lost(st, p, n) {
+  if (!(n > 0) || !st.ms) return;
+  for (const q of st.pl) if (st.ms[q.id]?.t === p.id) mis(st, q.id, 'ruina', n);
+  const m = st.ms[p.id];
+  if (m && m.k === 'intacto' && !m.d) m.c = -1;   // este turno ya no cuenta
+}
+// Lo que se pierde va al Botín (que no pasa de POT_MAX; lo que sobra se pierde).
+function toPot(st, n) { if (n > 0) st.pot.v = Math.min(POT_MAX, st.pot.v + n); }
+function loseToPot(st, p, n) { const got = lose(st, p, n); if (got > 0) { toPot(st, got); stat(st, p.id).bd += got; } return got; }
+// Robo y trampa: una parte (mx) para quien roba y el resto al Botín.
+function steal(st, q, to, hit, mx) {
+  const got = lose(st, q, hit);
+  if (got < 0) return got;
+  const mine = Math.min(mx, got);
+  if (to) { gain(to, mine); stat(st, to.id).rb += got; } else toPot(st, mine);
+  toPot(st, got - mine);
+  return got;
+}
+// Casilla a la que llegas avanzando n pasos por el camino principal.
+function ahead(pos, n) { for (let k = 0; k < n; k++) pos = BOARD[pos].nx[0]; return pos; }
+
+// ---------- Creación ----------
+export function newGame(players, goal, opts) {
+  const pl = players.map((p, i) => ({
+    id: p.id || 'p' + i, nm: p.nm, an: p.an, co: p.co, h: p.h || 'no', e: p.e || 'no', n: p.n || 'no',
+    // cl: color de la ropa cuando no coincide con el color propio (lo eligió igual que otro jugador)
+    ...(p.cl && p.cl !== p.co ? { cl: p.cl } : {}),
+    ty: p.ty, cid: p.cid || null, pos: 0, mo: START_COINS, m0: START_COINS, cd: [], tr: [],
+  }));
+  const ord = pl.map((p) => p.id);
+  for (let i = ord.length - 1; i > 0; i--) { const j = rnd(i + 1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+  const st = {
+    v: 3, mp: MAP, gid: Math.random().toString(36).slice(2, 8), ph: 'intro', goal: cleanGoal(goal), op: cleanOpts(opts), pl, ord, cur: 0, rd: 1, pid: 0, mn: 0,
+    pot: { v: 0, n: 0, pos: potSpot() }, bag: [], seen: {},
+    pr: null, msg: null, dice: null, roul: null, mg: null, toast: null, chest: null, traps: [], rk: null, fx: null,
+    steps: 0, dir: 1, auto: false, ctx: {}, until: 0, after: null, botAt: 0, win: null,
+  };
+  spawnChest(st);
+  freshMissions(st);
+  const first = curPlayer(st);
+  const how = st.goal.k === 'tg' ? `Gana quien llegue antes a ${st.goal.v} Monedas Doradas.` : `Gana quien tenga más Monedas Doradas tras ${st.goal.v} rondas.`;
+  say(st, '¡Empieza la fiesta!', `${how} Empieza ${first.nm}.`, 'turn', T.intro);
+  st.msg.k = 'intro';   // cinemática de inicio: vuelo sobre la isla y orden de turnos
+  return st;
+}
+
+function spawnChest(st, avoid = -1) {
+  const near = new Set();
+  for (const p of st.pl) {
+    let f = [p.pos];
+    near.add(p.pos);
+    for (let k = 0; k < 14; k++) { f = f.flatMap((i) => BOARD[i].nx); f.forEach((i) => near.add(i)); }
+  }
+  const good = BOARD.filter((s) => 'LNG'.includes(s.t));
+  const ok = good.filter((s) => !near.has(s.id) && s.id !== avoid);
+  st.chest = { n: (st.chest?.n || 0) + 1, pos: pick(ok.length ? ok : good).id, v: 8 };
+}
+
+// ---------- Flujo ----------
+// Con «bots rápidos», lo que pasa en el turno de un bot va más deprisa.
+export const quick = (st) => !!(st.op && st.op.bf && !(st.ctx && st.ctx.fs) && curPlayer(st) && curPlayer(st).ty === 'bot');
+function say(st, t, b, after, dur = T.msg, who = null, mood = 0) {
+  if (dur <= T.msg && quick(st)) dur = Math.round(dur * 0.68);
+  st.msg = { n: ++st.mn, t, b, p: who, m: mood };
+  st.ph = 'msg';
+  st.pr = null;
+  st.until = Date.now() + dur;
+  st.after = after;
+}
+
+function ask(st, pid, k, o, extra = {}) {
+  st.pr = { id: ++st.pid, p: pid, k, o, ...extra };
+  st.ph = 'ask';
+  st.botAt = Date.now() + (quick(st) ? 380 : T.bot);
+}
+
+function toast(st, txt) { st.toast = { n: (st.toast?.n || 0) + 1, txt }; }
+
+function winner(st) {
+  if (st.goal.k !== 'tg') return null;
+  const top = ranking(st)[0];
+  return top.mo >= st.goal.v ? top : null;
+}
+
+// Premios finales con datos. Si falta alguno de los tres principales (no salió ese minijuego o nadie robó),
+// entra uno de reserva. En caso de empate se lo llevan todos los empatados.
+function awardList(st) {
+  const mk = (k) => {
+    const v = st.pl.map((p) => Math.max(0, Math.floor(Number(stat(st, p.id)[AWARDS[k].st]) || 0)));
+    const mx = Math.max(...v);
+    return mx > 0 ? { k, v: mx, ids: st.pl.filter((_, i) => v[i] === mx).map((p) => p.id) } : null;
+  };
+  const spare = ['trota', 'gafe'].map(mk).filter(Boolean);
+  return ['saco', 'piso', 'manos'].map((k) => mk(k) || spare.shift()).filter(Boolean);
+}
+
+// La partida termina: primero se reparten los premios finales y después llega el podio.
+function finish(st, w) {
+  if (st.fin) return;
+  st.fin = { w: w.id };
+  st.pr = null;
+  st.aw = { n: (st.aw?.n || 0) + 1, i: -1, r: 0, c: st.goal.k === 'rd' ? AWARD_COINS : 0, list: awardList(st) };
+  if (!st.aw.list.length) return over(st);
+  const b = st.goal.k === 'tg' ? `${w.nm} llega a ${mon(w.mo)}.` : `Se acabaron las ${st.goal.v} rondas.`;
+  const extra = st.aw.c ? `Antes del podio, los premios finales: ${st.aw.c} monedas cada uno.` : 'Antes del podio, los premios de honor.';
+  say(st, '¡Fin de la partida!', `${b} ${extra}`, 'award', T.msg + 500, st.goal.k === 'tg' ? w.id : null, 1);
+}
+
+// Cada premio va en dos pasos: primero se anuncia (redoble) y luego se descubre quién se lo lleva (aw.r = 1).
+function nextAward(st, now) {
+  const aw = st.aw;
+  st.after = 'award';
+  if (aw.i >= 0 && aw.i < aw.list.length && !aw.r) {
+    aw.r = 1;
+    if (aw.c) for (const id of aw.list[aw.i].ids) { const p = byId(st, id); if (p) gain(p, aw.c); }
+    st.until = now + T.award;
+    return;
+  }
+  aw.i++; aw.r = 0;
+  if (aw.i >= aw.list.length) return over(st);
+  st.ph = 'award';
+  st.pr = null;
+  st.until = now + T.drum;
+}
+
+// En «Por rondas» gana quien más monedas tiene después de los premios; en «Carrera de monedas», quien llegó a la meta.
+function over(st) {
+  const w = (st.goal.k === 'tg' && byId(st, st.fin?.w)) || ranking(st)[0];
+  st.ph = 'over';
+  st.win = w.id;
+  st.pr = null;
+  const b = st.goal.k === 'tg' ? `Llega a ${mon(w.mo)}.` : `Termina con ${mon(w.mo)} tras ${st.goal.v} rondas.`;
+  st.msg = { n: ++st.mn, t: `¡${w.nm} gana!`, b, p: w.id, m: 1 };
+}
+
+// Cada turno empieza con una cinemática corta: la cámara se acerca girando y el animal salta. Después ya se puede tirar.
+function startTurn(st) {
+  st.ctx = {};
+  const d = quick(st) ? T.turnBot : T.turn;
+  st.tn = { n: (st.tn?.n || 0) + 1, p: curPlayer(st).id, d };
+  st.ph = 'tcin';
+  st.pr = null;
+  st.until = Date.now() + d;
+  st.after = 'turn2';
+}
+
+function turnPrompt(st, p) {
+  // Tirada extra por sacar dobles: un solo dado, que se suma a lo que ya había salido
+  if (st.ctx.dbl) return ask(st, p.id, 'turn', [{ v: 'roll', l: 'Tirar el dado extra' }], { x: st.ctx.dbl });
+  const o = [{ v: 'roll', l: 'Tirar los dados' }];
+  const has = (c) => p.cd.includes(c);
+  if (has('dado2')) o.push({ v: 'dado2', l: 'Usar Dado extra', s: CARDS.dado2.txt });
+  if (has('trucado')) o.push({ v: 'trucado', l: 'Usar Dado trucado', s: CARDS.trucado.txt });
+  if (!st.ctx.used) {
+    if (has('robo') && others(st, p.id).some((q) => q.mo > 0)) o.push({ v: 'robo', l: 'Usar Robo', s: CARDS.robo.txt });
+    if (has('trampa') && tileT(st, p.pos) !== 'S' && tileT(st, p.pos) !== 'O' && !st.traps.some((t) => t.pos === p.pos)) o.push({ v: 'trampa', l: 'Poner Trampa aquí', s: CARDS.trampa.txt });
+    if (has('cambio') && others(st, p.id).some((q) => q.pos !== p.pos)) o.push({ v: 'cambio', l: 'Usar Cambiazo', s: CARDS.cambio.txt });
+  }
+  ask(st, p.id, 'turn', o);
+}
+
+function roundSummary(st) {
+  st.rk = { n: (st.rk?.n || 0) + 1, rd: st.rd - 1, rows: ranking(st).map((p) => ({ id: p.id, mo: p.mo, d: p.mo - p.m0 })) };
+  st.pl.forEach((p) => { p.m0 = p.mo; });
+  st.ph = 'round';
+  st.pr = null;
+  st.until = Date.now() + T.round;
+  st.after = isleDue(st) ? 'isle' : 'turn';
+}
+
+// ---------- Eventos de la isla ----------
+// Cada 3 o 4 rondas pasa algo en toda la isla. No se repite ninguno hasta que han salido todos.
+export const ISLE = {
+  volcan: { nm: '¡El volcán entra en erupción!', rounds: 3, off: 'La lava se ha enfriado.' },
+  marea: { nm: '¡Sube la marea!', rounds: 3, off: 'La marea ha bajado.' },
+  lluvia: { nm: '¡Llueven monedas!', rounds: 0 },
+  rebajas: { nm: '¡Mercadillo en la isla!', rounds: 3, off: 'Se acabó el mercadillo.' },
+};
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function isleTick(st) {
+  const ev = st.ev;
+  if (!ev || !ev.t) { if (ev) st.ev = null; return; }
+  if (--ev.t > 0) return;
+  st.ev = null;
+  toast(st, ISLE[ev.k].off);
+}
+function isleDue(st) {
+  if (st.goal.k === 'rd' && st.rd >= st.goal.v) return false;
+  if (st.evAt === undefined) st.evAt = st.rd + 1 + rnd(2);
+  return st.rd >= st.evAt && !st.ev;
+}
+// Casillas normales que un evento puede tapar o llenar de monedas (nunca tiendas, cruces, Botín ni cofre).
+const plain = (st, types, f = () => true) => BOARD.map((s) => s.id).filter((i) => types.includes(BOARD[i].t) && tileT(st, i) !== 'O' && st.chest?.pos !== i && f(BOARD[i]));
+function isleEvent(st) {
+  let bag = Array.isArray(st.evb) ? st.evb : [];
+  if (!bag.length) bag = shuffle(Object.keys(ISLE));
+  const k = st.evForce || bag.pop();
+  st.evb = bag;
+  st.evAt = st.rd + 3 + rnd(2);
+  const n = (st.evn = (st.evn || 0) + 1), R = ISLE[k].rounds;
+  let b = '';
+  st.ev = { n, k, t: R };
+  if (k === 'volcan') {
+    // Bolas de lava: caen por el volcán y por toda la isla, y dejan esas casillas ardiendo
+    const near = shuffle(plain(st, 'LNGRCA', (q) => q.b === 2)).slice(0, 4), far = shuffle(plain(st, 'LNGRCA', (q) => q.b !== 2 && q.b !== 5)).slice(0, 8);
+    const a = [...near, ...far], hit = st.pl.filter((p) => a.includes(p.pos));
+    st.ev.a = a;
+    const said = hit.map((p) => { const got = loseToPot(st, p, 5); return got < 0 ? `el escudo salva a ${p.nm}` : `${p.nm} pierde ${mon(got)}`; });
+    b = `Llueven bolas de lava: ${a.length} casillas arden durante ${R} rondas.${said.length ? ` ¡Le ha caído encima! ${said.join(' y ')}.` : ''}`;
+  } else if (k === 'marea') {
+    st.ev.a = plain(st, 'LNGRCAWP', (q) => q.b === 0);
+    b = `El agua tapa la playa y el muelle durante ${R} rondas: quien caiga ahí pierde 3 monedas.`;
+  } else if (k === 'lluvia') {
+    const busy = new Set(st.pl.map((p) => p.pos));
+    st.cn = shuffle(plain(st, 'LNGRCAW').filter((i) => !busy.has(i))).slice(0, 18).map((i) => [i, 2 + rnd(3)]);
+    b = 'Hay montones de monedas por toda la isla: se cogen al pasar por encima.';
+  } else b = `Durante ${R} rondas, las tiendas venden todo a mitad de precio.`;
+  say(st, ISLE[k].nm, b, 'turn', T.isle, null, k === 'volcan' || k === 'marea' ? -1 : 1);
+  st.msg.k = 'isle'; st.msg.e = k;
+}
+export const priceOf = (st, c) => (st && st.ev && st.ev.k === 'rebajas' ? Math.ceil(CARDS[c].price / 2) : CARDS[c].price);
+// Montoncitos de monedas de la lluvia
+function pickCoins(st, p, pos) {
+  const i = Array.isArray(st.cn) ? st.cn.findIndex((c) => c[0] === pos) : -1;
+  if (i < 0) return;
+  const v = st.cn[i][1];
+  st.cn.splice(i, 1);
+  gain(p, v);
+  st.fx = { n: (st.fx?.n || 0) + 1, k: 'coin', p: p.id, pos };
+}
+
+// ---------- Misiones secretas ----------
+// Cada jugador tiene una que solo ve en su móvil. Al cumplirla cobra, y al acabar la ronda recibe otra distinta.
+export const MISSIONS = {
+  tiendas: { n: 2, v: 5, txt: () => 'Cae en 2 tiendas o pasa por delante' },
+  compra: { n: 2, v: 8, txt: () => 'Compra 2 objetos en las tiendas' },
+  anda: { n: 45, v: 5, txt: () => 'Recorre 45 casillas' },
+  brilla: { n: 3, v: 6, txt: () => 'Cae en 3 casillas de monedas' },
+  ruina: { n: 10, v: 8, txt: (nm) => `Haz que ${nm} pierda 10 monedas (vale como sea que las pierda)` },
+  tesoro: { n: 1, v: 6, txt: () => 'Abre el cofre del tesoro o llévate el Botín' },
+  gana: { n: 1, v: 6, txt: () => 'Gana un minijuego' },
+  ultimo: { n: 1, v: 7, txt: () => 'Queda en último lugar en un minijuego. ¡Que no se note!' },
+  reto: { n: 1, v: 7, txt: () => 'Gana un Reto' },
+  atajo: { n: 1, v: 6, txt: () => 'Métete por un atajo' },
+  seis: { n: 3, v: 6, txt: () => 'Saca tres veces un 6 con los dados' },
+  dobles: { n: 1, v: 6, txt: () => 'Saca dobles: dos dados iguales' },
+  junto: { n: 1, v: 8, txt: () => 'Acaba tu turno en la misma casilla que otro animal' },
+  usa: { n: 2, v: 8, txt: () => 'Usa 2 objetos de la tienda' },
+  intacto: { n: 4, v: 7, txt: () => 'Aguanta 4 turnos tuyos seguidos sin perder monedas' },
+};
+export const missionText = (m, nmOf) => (m && MISSIONS[m.k] ? MISSIONS[m.k].txt(m.t ? nmOf(m.t) : '') : '');
+function newMission(st, p) {
+  const old = st.ms[p.id], used = new Set([old?.k, ...st.pl.map((q) => st.ms[q.id]?.k)]);
+  const pool = Object.keys(MISSIONS).filter((k) => !used.has(k));
+  const k = pick(pool.length ? pool : Object.keys(MISSIONS));
+  const m = { i: (old?.i || 0) + 1, k, n: MISSIONS[k].n, c: 0, v: MISSIONS[k].v };
+  if (k === 'ruina') m.t = pick(others(st, p.id)).id;
+  st.ms[p.id] = m;
+}
+function freshMissions(st) {
+  if (!st.ms) st.ms = {};
+  for (const p of st.pl) if (!st.ms[p.id] || st.ms[p.id].d) newMission(st, p);
+}
+function mis(st, id, k, add = 1) {
+  const m = st.ms && st.ms[id];
+  if (!m || m.k !== k || m.d || !(add > 0)) return;
+  m.c = Math.min(m.n, m.c + add);
+  if (m.c < m.n) return;
+  m.d = 1;
+  const p = byId(st, id);
+  gain(p, m.v);
+  st.md = { n: (st.md?.n || 0) + 1, p: id, k, v: m.v, ...(m.t ? { t: m.t } : {}) };
+}
+
+function endTurn(st) {
+  const me = curPlayer(st);
+  mis(st, me.id, 'intacto');
+  if (me.pos !== 0 && others(st, me.id).some((q) => q.pos === me.pos)) mis(st, me.id, 'junto');
+  const w = winner(st);
+  if (w) return finish(st, w);
+  st.cur = (st.cur + 1) % st.ord.length;
+  if (st.cur === 0) return endRound(st);
+  startTurn(st);
+}
+
+// Fin de la ronda (ya han tirado todos). Cada dos rondas hay Fiesta: un minijuego obligatorio para todos.
+function endRound(st) {
+  if (st.rd % PARTY_EVERY === 0 && st.pl.length > 1) return fiesta(st);
+  return closeRound(st);
+}
+function closeRound(st) {
+  st.rd++;
+  isleTick(st);
+  freshMissions(st);
+  if (st.chest) st.chest.v = Math.min(15, st.chest.v + 1);
+  if (st.goal.k === 'rd' && st.rd > st.goal.v) return finish(st, ranking(st)[0]);
+  return roundSummary(st);
+}
+
+// Fiesta de fin de ronda: juegan todos. Si la ruleta saca «uno contra todos», va solo quien lleva más monedas.
+function fiesta(st) {
+  const lead = ranking(st)[0];
+  st.ctx = { fs: { solo: lead.id, src: 'ronda' } };
+  const b = st.pl.length > 2 ? 'Toca minijuego para todos. ¡La ruleta decide cómo se juega!' : 'Toca minijuego para los dos.';
+  say(st, '¡Fiesta!', `Fin de la ronda ${st.rd}. ${b}`, 'fmode', T.msg, null, 1);
+}
+
+function rollDice(st, n, fixed) {
+  const v = fixed ? [fixed] : Array.from({ length: n }, () => 1 + rnd(6));
+  const plus = st.ctx.dbl || 0;   // lo que ya había salido, si esta es la tirada extra de unos dobles
+  delete st.ctx.dbl;
+  st.dice = { n: (st.dice?.n || 0) + 1, v, p: curPlayer(st).id, fixed: !!fixed, ...(plus ? { b: plus } : {}) };
+  st.ph = 'dice';
+  st.pr = null;
+  st.until = Date.now() + (quick(st) ? 1900 : T.dice) + (v.length > 1 ? 300 : 0);
+  if (!fixed) mis(st, curPlayer(st).id, 'seis', v.filter((x) => x === 6).length);
+  st.after = 'move';
+  st.steps = plus + v.reduce((a, b) => a + b, 0);
+  // Dobles (dos dados iguales): antes de andar se tira un dado más
+  if (v.length > 1 && new Set(v).size < v.length) {
+    st.dice.d = 1;
+    st.ctx.dbl = st.steps;
+    st.after = 'turn2';
+    mis(st, curPlayer(st).id, 'dobles');
+  }
+  st.dir = 1;
+  st.auto = false;
+}
+
+function branchPrompt(st, p, sq) {
+  if (sq.zip !== undefined) {
+    return ask(st, p.id, 'branch', [
+      { v: sq.nx[0], l: 'Bajar andando', s: 'Sigues por la bajada del volcán.' },
+      { v: 'zip', l: `Tirolina · ${ZIP_COST}`, s: `Vuelas a la salida y cobras ${PASS_BONUS} monedas. Ahí termina tu turno.`, ok: p.mo >= ZIP_COST },
+    ], { steps: st.steps });
+  }
+  const br = BRANCHES.find((b) => b.id === sq.br);
+  ask(st, p.id, 'branch', [
+    { v: sq.nx[0], l: 'Camino principal', s: `${(br.iz - br.ia + MAIN_N) % MAIN_N} casillas hasta donde se juntan.` },
+    { v: sq.nx[1], l: br.nm, s: `${br.n + 1} casillas: ahorras ${br.saves}. ¡Ojo, ${RISK[br.id] || 'es peligroso'}!` },
+  ], { steps: st.steps });
+}
+
+function stepOnce(st) {
+  const p = curPlayer(st);
+  if (st.dir < 0) {
+    const back = p.tr.pop();
+    if (back === undefined) { st.steps = 0; return; }
+    p.pos = back;
+    st.steps--;
+    stat(st, p.id).tl++;
+    mis(st, p.id, 'anda');
+    pickCoins(st, p, back);
+    chestAt(st, p, back);
+    return;
+  }
+  const sq = BOARD[p.pos];
+  let next = sq.nx[0];
+  if (sq.nx.length > 1 || sq.zip !== undefined) {
+    if (st.auto) next = sq.nx[0];
+    else if (st.ctx.br !== undefined) {
+      next = st.ctx.br;
+      delete st.ctx.br;
+      if (next === 'zip') {
+        // Baja colgado del cable; al llegar a la salida cobra y termina el turno.
+        const fee = Math.min(p.mo, ZIP_COST);
+        p.mo -= fee;
+        toPot(st, fee);
+        p.tr = [];
+        p.pos = sq.zip;
+        st.steps = 0;
+        st.zip = { n: (st.zip?.n || 0) + 1, p: p.id };
+        st.ph = 'zip';
+        st.until = Date.now() + T.zip;
+        st.after = 'zipend';
+        return 'done';
+      }
+    } else { branchPrompt(st, p, sq); return 'wait'; }
+  }
+  p.tr.push(p.pos);
+  if (p.tr.length > 12) p.tr.shift();
+  p.pos = next;
+  st.steps--;
+  stat(st, p.id).tl++;
+  mis(st, p.id, 'anda');
+  pickCoins(st, p, next);
+  if (next === 0) {
+    gain(p, PASS_BONUS);
+    toast(st, `${p.nm} pasa por la salida: +${PASS_BONUS} monedas`);
+  }
+  chestAt(st, p, next);
+  // Al pasar por una tienda puedes parar a comprar y luego seguir andando.
+  if (tileT(st, next) === 'T' && st.steps > 0 && !st.auto) mis(st, p.id, 'tiendas');
+  if (tileT(st, next) === 'T' && st.steps > 0 && !st.auto && Object.keys(CARDS).some((c) => p.mo >= priceOf(st, c)) && p.cd.length < MAX_CARDS) { shop(st, p, true); return 'wait'; }
+}
+
+// El cofre se abre al pasar por su casilla, hacia delante o hacia atrás.
+function chestAt(st, p, pos) {
+  if (!st.chest || st.chest.pos !== pos) return;
+  const v = st.chest.v;
+  gain(p, v);
+  mis(st, p.id, 'tesoro');
+  toast(st, `¡${p.nm} abre el cofre del tesoro: +${v} monedas!`);
+  st.fx = { n: (st.fx?.n || 0) + 1, k: 'chest', p: p.id, pos };
+  spawnChest(st, pos);
+}
+
+function autoMove(st, n, dir) { st.ctx.am = { n, dir }; return 'auto'; }
+
+function land(st) {
+  const p = curPlayer(st);
+  const t = tileT(st, p.pos);
+  // Trampa de otro jugador
+  const ti = st.traps.findIndex((x) => x.pos === p.pos && x.by !== p.id);
+  if (ti >= 0 && !st.ctx.trapDone) {
+    st.ctx.trapDone = true;
+    const tr = st.traps.splice(ti, 1)[0];
+    const owner = byId(st, tr.by);
+    const got = steal(st, p, owner, TRAP_HIT, TRAP_MINE);
+    if (got < 0) return say(st, '¡Escudo!', `${p.nm} cae en la trampa de ${owner ? owner.nm : 'alguien'}, pero el escudo le salva.`, 'land', T.msg, p.id, 1);
+    stat(st, p.id).bd += got;
+    const to = Math.min(TRAP_MINE, got);
+    return say(st, '¡Trampa!', `${p.nm} cae en la trampa${owner ? ` de ${owner.nm}` : ''} y pierde ${mon(got)}${owner && to ? `: ${to} para ${owner.nm}` : ''}${got > to ? ` y ${got - to} al Botín` : ''}.`, 'land', T.msg, p.id, -1);
+  }
+  if (st.auto) { st.auto = false; return endTurn(st); }
+  if (t === 'L' || t === 'G') mis(st, p.id, 'brilla');
+  if (t === 'T') mis(st, p.id, 'tiendas');
+  switch (t) {
+    case 'M': {
+      const got = loseToPot(st, p, 3);
+      if (got < 0) return say(st, '¡Escudo!', `El escudo salva las monedas de ${p.nm}.`, 'end', T.msg, p.id, 1);
+      return say(st, '¡Al agua!', `La casilla está bajo el agua: ${p.nm} pierde ${mon(got)}, que van al Botín.`, 'end', T.msg, p.id, -1);
+    }
+    case 'S': return say(st, 'Salida', 'Descansas en la salida.', 'end', T.short, p.id);
+    case 'N': return say(st, 'Casilla tranquila', 'Aquí no pasa nada. Respira.', 'end', T.short, p.id);
+    case 'X': return say(st, 'Cruce de caminos', 'Al salir de aquí eliges por dónde seguir.', 'end', T.short, p.id);
+    case 'Z': return say(st, 'Cima del volcán', 'Al salir de aquí puedes bajar andando o en tirolina.', 'end', T.short, p.id);
+    case 'L': gain(p, 3); return say(st, '+3 monedas', `${p.nm} encuentra 3 Monedas Doradas.`, 'end', T.short, p.id, 1);
+    case 'G': gain(p, 6); return say(st, 'Bolsa de monedas: +6', `¡${p.nm} se lleva la bolsa!`, 'end', T.msg, p.id, 1);
+    case 'P': return penalty(st, p);
+    case 'C': return chaos(st, p);
+    case 'A': return say(st, '¡Turbo!', `${p.nm} avanza 3 casillas.`, autoMove(st, 3, 1), T.short, p.id, 1);
+    case 'B': {
+      const got = loseToPot(st, p, 2);
+      return say(st, '¡Resbalón!', `${p.nm} retrocede 3 casillas${got > 0 ? ` y se le caen ${mon(got)} al Botín` : ''}.`, autoMove(st, 3, -1), T.msg, p.id, -1);
+    }
+    case 'W': {
+      const fw = Math.random() < 0.5 || !p.tr.length;
+      if (fw) return say(st, '¡Ola!', `Una ola arrastra a ${p.nm} 2 casillas hacia delante.`, autoMove(st, 2, 1), T.short, p.id, 1);
+      const got = loseToPot(st, p, 2);
+      return say(st, '¡Ola!', `Una ola arrastra a ${p.nm} 2 casillas hacia atrás${got > 0 ? ` y se lleva ${mon(got)} al Botín` : ''}.`, autoMove(st, 2, -1), T.msg, p.id, -1);
+    }
+    case 'J': return hazard(st, p, 8, '¡Tiburón!', 'Un tiburón salta del agua y muerde', 'Un tiburón intenta morder a');
+    case 'E': return hazard(st, p, 10, '¡Desprendimiento!', 'Le caen piedras encima a', 'Caen piedras sobre');
+    case 'Q': {
+      const got = loseToPot(st, p, 3);
+      return say(st, '¡Arenas movedizas!', `${p.nm} se hunde, retrocede 4 casillas${got > 0 ? ` y pierde ${mon(got)}` : got < 0 ? ' (el escudo salva sus monedas)' : ''}.`, autoMove(st, 4, -1), T.msg, p.id, -1);
+    }
+    case 'O': return botin(st, p);
+    case 'Y': return say(st, '¡Géiser!', `${p.nm} sale disparado 4 casillas hacia delante.`, autoMove(st, 4, 1), T.short, p.id, 1);
+    case 'D': return say(st, '¡Tobogán!', `${p.nm} baja 5 casillas de golpe.`, autoMove(st, 5, 1), T.short, p.id, 1);
+    case 'V': {
+      const got = loseToPot(st, p, 6);
+      if (got < 0) return say(st, '¡Escudo!', `El escudo protege a ${p.nm} de la lava.`, 'end', T.msg, p.id, 1);
+      return say(st, 'Lava: −6 monedas', `${p.nm} se quema y suelta ${mon(got)}.`, 'end', T.msg, p.id, -1);
+    }
+    case 'K': return squirrel(st, p);
+    case 'T': return shop(st, p);
+    case 'R': return challenge(st, p);
+  }
+  return endTurn(st);
+}
+
+function hazard(st, p, n, title, hit, miss) {
+  const got = loseToPot(st, p, n);
+  if (got < 0) return say(st, '¡Escudo!', `${miss} ${p.nm}, pero el escudo le protege.`, 'end', T.msg, p.id, 1);
+  return say(st, `${title} −${n}`, `${hit} ${p.nm}: pierde ${mon(got)}, que van al Botín.`, 'end', T.msg, p.id, -1);
+}
+
+function botin(st, p) {
+  const v = st.pot.v;
+  if (!v) return say(st, 'Botín vacío', 'Todavía no hay monedas en el Botín. ¡Vuelve cuando la gente pierda unas cuantas!', 'end', T.msg, p.id);
+  gain(p, v);
+  mis(st, p.id, 'tesoro');
+  st.pot.v = 0;
+  st.pot.n++;
+  st.fx = { n: (st.fx?.n || 0) + 1, k: 'chest', p: p.id, pos: p.pos };
+  return say(st, `¡Botín: +${v}!`, `${p.nm} se lleva todas las monedas del Botín.`, 'end', T.msg + 300, p.id, 1);
+}
+
+function squirrel(st, p) {
+  const lead = ranking(st)[0];
+  const cards = lead.cd.filter((c) => c !== 'escudo');
+  if (lead.id !== p.id && cards.length && p.cd.length < MAX_CARDS) {
+    const c = pick(cards);
+    lead.cd.splice(lead.cd.indexOf(c), 1);
+    p.cd.push(c);
+    return say(st, 'Ardilla ladrona', `La ardilla le quita ${CARDS[c].nm} a ${lead.nm} y se la da a ${p.nm}.`, 'end', T.msg, p.id, 1);
+  }
+  gain(p, 2);
+  return say(st, 'Ardilla ladrona', `No encuentra nada que robar y le deja 2 monedas a ${p.nm}.`, 'end', T.msg, p.id, 1);
+}
+
+function penalty(st, p) {
+  const r = Math.random();
+  if (r < 0.15 && p.cd.some((c) => c !== 'escudo')) {
+    const c = pick(p.cd.filter((x) => x !== 'escudo'));
+    p.cd.splice(p.cd.indexOf(c), 1);
+    return say(st, '¡Gaviota ladrona!', `Una gaviota le quita a ${p.nm} su carta ${CARDS[c].nm}.`, 'end', T.msg, p.id, -1);
+  }
+  const n = r < 0.75 ? 3 : 5;
+  const got = loseToPot(st, p, n);
+  if (got < 0) return say(st, '¡Escudo!', `El escudo de ${p.nm} para la penalización.`, 'end', T.msg, p.id, 1);
+  const why = n === 3 ? 'Pisa un cangrejo y se le caen las monedas.' : '¡Tropezón monumental!';
+  return say(st, `−${n} monedas`, `${why} ${p.nm} pierde ${got}.`, 'end', T.msg, p.id, -1);
+}
+
+function chaos(st, p) {
+  const ev = pick(['robin', 'todos', 'lluvia', 'swap']);
+  if (ev === 'robin') {
+    const s = ranking(st);
+    const rich = s[0], poor = s[s.length - 1];
+    if (rich.mo === poor.mo) return say(st, 'Caos: Robin Hood', 'Todos vais igual. Robin Hood se aburre y se va.', 'end', T.msg, p.id);
+    const got = lose(st, rich, 5);
+    if (got < 0) return say(st, 'Caos: Robin Hood', `Robin Hood intenta robar a ${rich.nm}, pero tiene escudo.`, 'end', T.msg, p.id);
+    gain(poor, got);
+    return say(st, 'Caos: Robin Hood', `${rich.nm} le da ${mon(got)} a ${poor.nm}.`, 'end', T.msg, p.id);
+  }
+  if (ev === 'todos') {
+    st.pl.forEach((q) => loseToPot(st, q, 2));
+    return say(st, 'Caos: tormenta tropical', 'Todos perdéis 2 monedas, que van al Botín (los escudos protegen).', 'end', T.msg, p.id, -1);
+  }
+  if (ev === 'lluvia') {
+    st.pl.forEach((q) => gain(q, 3));
+    return say(st, 'Caos: lluvia de monedas', '¡Todos ganáis 3 monedas!', 'end', T.msg, p.id, 1);
+  }
+  const q = pick(others(st, p.id));
+  swapPlaces(p, q);
+  return say(st, 'Caos: intercambio', `${p.nm} y ${q.nm} cambian de sitio.`, 'end', T.msg, p.id);
+}
+
+function swapPlaces(p, q) {
+  const tmp = p.pos; p.pos = q.pos; q.pos = tmp;
+  p.tr = []; q.tr = [];
+}
+
+function shop(st, p, pass = false) {
+  const o = Object.entries(CARDS).map(([v, c]) => ({
+    v, l: `${c.nm} · ${priceOf(st, v)}`, s: c.txt, ok: p.mo >= priceOf(st, v) && p.cd.length < MAX_CARDS,
+  }));
+  o.push({ v: 'salir', l: pass ? 'Seguir sin comprar' : 'Salir sin comprar', ok: true });
+  ask(st, p.id, 'shop', o, { pass, steps: st.steps });
+}
+
+function challenge(st, p) {
+  const o = others(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})` }));
+  if (!o.length) return endTurn(st);
+  ask(st, p.id, 'rival', o);
+}
+
+function spin(st, k, o, i) {
+  st.roul = { n: (st.roul?.n || 0) + 1, k, o, i };
+  st.ph = 'roul';
+  st.pr = null;
+  st.until = Date.now() + T.roul;
+  st.after = 'mgintro';
+}
+
+// Reto 1 contra 1: la ruleta decide la apuesta.
+function startRoulette(st) {
+  const i = rnd(BETS.length);
+  st.ctx.bet = BETS[i];
+  spin(st, 'bet', BETS.map(String), i);
+}
+
+// Fiesta: la ruleta decide el modo (con 4: todos 50 %, 2 contra 2 25 %, uno contra todos 25 %).
+function startModeRoulette(st) {
+  const n = st.pl.length;
+  if (n <= 2) { st.ctx.mode = 'todos'; return startMinigameIntro(st); }
+  const keys = n >= 4 ? ['todos', '2v2', 'todos', '1vN'] : ['todos', '1vN', 'todos', '1vN'];
+  const lab = { todos: 'Todos', '2v2': '2 vs 2', '1vN': `1 vs ${n - 1}` };
+  const i = rnd(4);
+  st.ctx.mode = keys[i];
+  spin(st, 'mode', keys.map((k) => lab[k]), i);
+}
+
+// Los minijuegos salen de una bolsa barajada: no se repite ninguno hasta que hayan salido todos.
+function nextGame(st) {
+  const forced = st.mgForce && MINIGAMES.find((m) => m.id === st.mgForce);
+  if (forced) return forced;
+  let bag = Array.isArray(st.bag) ? st.bag.filter((x) => MINIGAMES.some((m) => m.id === x && !m.wip && !st.op.off.includes(x))) : [];
+  if (!bag.length) {
+    bag = MINIGAMES.filter((m) => !m.wip && !st.op.off.includes(m.id)).map((m) => m.id);
+    for (let i = bag.length - 1; i > 0; i--) { const j = rnd(i + 1); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    // Se saca por el final: que el primero de la tanda nueva no sea el último que se jugó.
+    if (bag.length > 1 && bag[bag.length - 1] === st.mgLast) bag.unshift(bag.pop());
+  }
+  const id = bag.pop();
+  st.bag = bag; st.mgLast = id;
+  return MINIGAMES.find((m) => m.id === id);
+}
+
+// Versión sorpresa: de vez en cuando (y como muy tarde, al quinto minijuego sin ninguna)
+function surprise(st, g) {
+  if (st.vrForce !== undefined) return st.vrForce ? 1 : 0;
+  if (!g.vr || !st.op.sp) return 0;
+  st.nv = (st.nv || 0) + 1;
+  if (Math.random() > 0.12 + 0.18 * (st.nv - 1)) return 0;
+  st.nv = 0;
+  return 1;
+}
+
+function startMinigameIntro(st) {
+  const g = nextGame(st);
+  // Ensayo: la primera vez que sale cada minijuego en la partida hay 10 s de práctica.
+  st.seen = st.seen && typeof st.seen === 'object' ? st.seen : {};
+  const prac = !st.seen[g.id];
+  st.seen[g.id] = 1;
+  let mode, tm, bet = 0, src;
+  if (st.ctx.rival) {
+    mode = 'reto'; src = 'reto'; bet = st.ctx.bet;
+    tm = [[curPlayer(st).id], [st.ctx.rival]];
+  } else {
+    const fs = st.ctx.fs || { solo: curPlayer(st).id, src: 'fiesta' };
+    mode = st.ctx.mode || 'todos'; src = fs.src;
+    const ids = st.ord.filter((id) => byId(st, id));
+    if (mode === '2v2') {
+      const sh = [...ids].sort(() => Math.random() - 0.5);
+      tm = [sh.slice(0, 2), sh.slice(2, 4)];
+    } else if (mode === '1vN') tm = [[fs.solo], ids.filter((id) => id !== fs.solo)];
+    else { mode = 'todos'; tm = ids.map((id) => [id]); }
+  }
+  st.mg = { n: (st.mg?.n || 0) + 1, id: g.id, mode, tm, bet, src, res: null, prac: prac && !!st.op.pr, vr: surprise(st, g), lv: st.op.bd };
+  st.ph = 'mgintro';
+  st.pr = null;
+  st.until = Date.now() + T.mgintro + (st.mg.vr ? 2200 : 0);
+  st.after = 'mg';
+}
+
+function startMinigame(st) {
+  const all = st.mg.tm.flat().map((id) => byId(st, id));
+  // Si solo juegan bots no hace falta verlo: se decide al azar.
+  if (all.every((p) => !p || p.ty === 'bot')) return resolveMinigame(st, st.mg.tm.map((_, i) => i).sort(() => Math.random() - 0.5));
+  st.ph = 'mg';
+  st.pr = null;
+}
+
+// Monedas que gana cada jugador según la clasificación de equipos (rank: índices de st.mg.tm del mejor al peor).
+// pos (opcional) es el puesto de cada entrada de rank, por ejemplo [1, 2, 2, 4]: los empatados comparten puesto
+// y se reparten a partes iguales los premios de los puestos que ocupan, redondeando hacia arriba.
+export function validPos(rank, pos) {
+  return Array.isArray(rank) && Array.isArray(pos) && pos.length === rank.length && pos[0] === 1 && pos.every((p, i) => i === 0 || p === pos[i - 1] || p === i + 1);
+}
+export function mgPrizes(mg, rank, pos = null) {
+  const pz = {};
+  const tm = mg.tm;
+  const ps = validPos(rank, pos) ? pos : rank.map((_, i) => i + 1);
+  const tie = ps[1] === 1;   // empate en cabeza
+  if (mg.mode === 'reto') { pz[tm[rank[0]][0]] = tie ? 0 : mg.bet; pz[tm[rank[1]][0]] = tie ? 0 : -mg.bet; return pz; }
+  if (mg.mode === 'todos') {
+    const t = FFA_PRIZES[tm.length] || FFA_PRIZES[4];
+    rank.forEach((ti, i) => {
+      let a = i, b = i, sum = 0;
+      while (a > 0 && ps[a - 1] === ps[i]) a--;
+      while (b < rank.length - 1 && ps[b + 1] === ps[i]) b++;
+      for (let k = a; k <= b; k++) sum += t[k] || 0;
+      pz[tm[ti][0]] = Math.ceil(sum / (b - a + 1));
+    });
+    return pz;
+  }
+  if (mg.mode === '2v2') { tm.forEach((ids, ti) => ids.forEach((id) => { pz[id] = tie ? Math.ceil(TEAM_PRIZE / 2) : ti === rank[0] ? TEAM_PRIZE : 0; })); return pz; }
+  const soloWin = rank[0] === 0;
+  pz[tm[0][0]] = tie ? Math.ceil(SOLO_PRIZE / 2) : soloWin ? SOLO_PRIZE : 0;
+  tm[1].forEach((id) => { pz[id] = tie ? Math.ceil(TRIO_PRIZE / 2) : soloWin ? 0 : TRIO_PRIZE; });
+  return pz;
+}
+
+export function validRank(mg, v) {
+  const n = mg.tm.length;
+  return Array.isArray(v) && v.length === n && v.every((x) => Number.isInteger(x) && x >= 0 && x < n) && new Set(v).size === n;
+}
+
+function resolveMinigame(st, rank, pos = null) {
+  const mg = st.mg;
+  if (!validPos(rank, pos)) pos = null;
+  const pz = mgPrizes(mg, rank, pos);
+  const tie = !!pos && pos[1] === 1;
+  const res = pos ? { rank, pz, pos } : { rank, pz };
+  const after = mg.src === 'ronda' ? 'rclose' : 'end';   // la Fiesta de fin de ronda no pasa el turno: cierra la ronda
+  const names = (ids) => list(ids.map((id) => byId(st, id)?.nm || '?'));
+  if (!tie) { for (const id of mg.tm[rank[0]]) mis(st, id, mg.mode === 'reto' ? 'reto' : 'gana'); if (mg.mode !== 'reto') for (const id of mg.tm[rank[rank.length - 1]]) mis(st, id, 'ultimo'); }
+  const win = mg.tm[rank[0]];
+  if (mg.mode === 'reto') {
+    const w = byId(st, win[0]), l = byId(st, mg.tm[rank[1]][0]);
+    if (tie) { mg.res = res; return say(st, '¡Empate en el reto!', 'Nadie paga nada.', after, T.msg + 400, null, 0); }
+    const paid = Math.min(mg.bet, l.mo);
+    l.mo -= paid;
+    lost(st, l, paid);
+    gain(w, paid);
+    pz[w.id] = paid; pz[l.id] = -paid;
+    mg.res = res;
+    const extra = paid < mg.bet ? ` (no le llegaba para las ${mg.bet})` : '';
+    return say(st, `¡${w.nm} gana el reto!`, `${l.nm} le paga ${mon(paid)}${extra}.`, after, T.msg + 400, w.id, 1);
+  }
+  for (const [id, v] of Object.entries(pz)) { const p = byId(st, id); if (p && v > 0) gain(p, v); }
+  mg.res = res;
+  if (mg.mode === 'todos') {
+    const parts = rank.map((ti) => mg.tm[ti][0]).filter((id) => pz[id] > 0).map((id) => `${byId(st, id).nm} +${pz[id]}`);
+    if (tie) {
+      const firsts = rank.filter((_, i) => pos[i] === 1).map((ti) => mg.tm[ti][0]);
+      return say(st, '¡Empate!', `${names(firsts)} se reparten el premio. ${parts.join(' · ')} monedas.`, after, T.msg + 900, null, 1);
+    }
+    return say(st, `¡${byId(st, win[0]).nm} gana la fiesta!`, `${parts.join(' · ')} monedas.`, after, T.msg + 600, win[0], 1);
+  }
+  if (tie && mg.mode === '2v2') return say(st, '¡Empate!', `Os repartís el premio: +${pz[win[0]]} monedas para cada uno.`, after, T.msg + 600, null, 1);
+  if (tie) return say(st, '¡Empate!', `Os repartís el premio: ${byId(st, mg.tm[0][0]).nm} +${pz[mg.tm[0][0]]} y el equipo +${pz[mg.tm[1][0]]} cada uno.`, after, T.msg + 900, null, 1);
+  if (mg.mode === '2v2') return say(st, `¡Ganan ${names(win)}!`, `+${TEAM_PRIZE} monedas para cada uno.`, after, T.msg + 600, win[0], 1);
+  if (rank[0] === 0) return say(st, `¡${byId(st, win[0]).nm} puede con todos!`, `Gana en solitario y se lleva ${SOLO_PRIZE} monedas.`, after, T.msg + 600, win[0], 1);
+  return say(st, '¡Gana el equipo!', `${names(win)}: +${TRIO_PRIZE} monedas cada uno.`, after, T.msg + 600, win[0], 1);
+}
+
+// Partidas guardadas con el tablero anterior (130 casillas en el camino principal): los atajos han cambiado de número.
+const MAP = 2, OLD_N = 130;
+function newMap(st) {
+  const f = (i) => (typeof i === 'number' ? Math.max(0, Math.min(BOARD.length - 1, i >= OLD_N ? i + MAIN_N - OLD_N : i)) : i);
+  st.mp = MAP;
+  for (const p of st.pl || []) { p.pos = f(p.pos); if (p.tr) p.tr = p.tr.map(f); }
+  for (const t of st.traps || []) t.pos = f(t.pos);
+  if (st.chest) st.chest.pos = f(st.chest.pos);
+  if (st.pot) st.pot.pos = f(st.pot.pos);
+  if (Array.isArray(st.cn)) st.cn = st.cn.map(([i, v]) => [f(i), v]);
+  if (st.ev && st.ev.a) st.ev.a = st.ev.a.map(f);
+  if (st.ctx && st.ctx.br !== undefined) st.ctx.br = f(st.ctx.br);
+  if (st.pr && st.pr.k === 'branch') for (const o of st.pr.o) o.v = f(o.v);
+}
+
+// Avanza fases con tiempo. Devuelve true si cambió algo.
+export function tick(st, now = Date.now()) {
+  if (st && !st.op) st.op = cleanOpts();   // partidas guardadas de antes
+  if (st && st.mp !== MAP) newMap(st);
+  if (!st || st.ph === 'over' || st.ph === 'ask' || st.ph === 'mg' || st.ph === 'lobby') return false;
+  if (now < st.until) return false;
+  if (st.ph === 'move') {
+    if (st.steps > 0) {
+      const r = stepOnce(st);
+      if (r === 'wait' || r === 'done') return true;
+      const w = st.fin ? null : winner(st);
+      if (w) { finish(st, w); return true; }
+      st.until = now + (quick(st) ? 270 : T.step);
+      return true;
+    }
+    land(st);
+    return true;
+  }
+  const w = st.fin ? null : winner(st);
+  if (w && st.ph === 'msg' && st.after !== 'turn') { finish(st, w); return true; }
+  const after = st.after;
+  st.after = null;
+  switch (after) {
+    case 'turn': startTurn(st); break;
+    case 'turn2': turnPrompt(st, curPlayer(st)); break;
+    case 'end': endTurn(st); break;
+    case 'land': land(st); break;
+    case 'move': st.ph = 'move'; st.until = now; break;
+    case 'zipend': {
+      const p = curPlayer(st);
+      gain(p, PASS_BONUS);
+      say(st, '¡Tirolina!', `${p.nm} llega volando a la salida y cobra ${PASS_BONUS} monedas.`, 'end', T.msg, p.id, 1);
+      break;
+    }
+    case 'auto': st.ph = 'move'; st.steps = st.ctx.am.n; st.dir = st.ctx.am.dir; st.auto = true; st.until = now; break;
+    case 'rclose': closeRound(st); break;
+    case 'mgintro': startMinigameIntro(st); break;
+    case 'fmode': startModeRoulette(st); break;
+    case 'mg': startMinigame(st); break;
+    case 'isle': isleEvent(st); break;
+    case 'award': nextAward(st, now); break;
+    default: endTurn(st);
+  }
+  return true;
+}
+
+// Acción de un jugador (o de la tablet en nombre de alguien). Devuelve true si se aceptó.
+export function act(st, pid, a) {
+  if (!st || !a) return false;
+  if (a.k === 'mgres') {
+    if (st.ph !== 'mg' || pid !== '#host') return false;
+    if (!validRank(st.mg, a.v)) return false;
+    // Datos del minijuego para los premios finales (puñetazos y pisotones)
+    if (a.s && typeof a.s === 'object') for (const p of st.pl) {
+      const d = a.s[p.id];
+      if (!d || typeof d !== 'object') continue;
+      for (const k of ['pu', 'st']) { const v = Math.floor(Number(d[k])); if (v > 0 && v < 1e5) stat(st, p.id)[k] += v; }
+    }
+    resolveMinigame(st, a.v, a.p);
+    return true;
+  }
+  const pr = st.pr;
+  if (st.ph !== 'ask' || !pr) return false;
+  if (pid !== '#host' && pid !== pr.p) return false;
+  if (a.pid !== undefined && a.pid !== pr.id) return false;
+  const opt = pr.o.find((o) => o.v === a.v);
+  if (!opt || opt.ok === false) return false;
+  const p = byId(st, pr.p);
+  const use = (c) => { p.cd.splice(p.cd.indexOf(c), 1); mis(st, p.id, 'usa'); };
+  switch (pr.k) {
+    case 'turn':
+      if (a.v === 'roll') rollDice(st, st.ctx.dbl ? 1 : DICE);
+      else if (a.v === 'dado2') { use('dado2'); rollDice(st, DICE + 1); }
+      else if (a.v === 'trucado') {
+        use('trucado');
+        ask(st, p.id, 'truc', [1, 2, 3].map((n) => ({ v: n, l: `Avanzar ${n}`, s: `Caes en: ${SQ[tileT(st, ahead(p.pos, n))].nm}` })));
+      } else if (a.v === 'robo') {
+        use('robo'); st.ctx.used = true;
+        ask(st, p.id, 'target', others(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})`, ok: q.mo > 0 })));
+      } else if (a.v === 'trampa') {
+        use('trampa'); st.ctx.used = true;
+        st.traps.push({ pos: p.pos, by: p.id });
+        say(st, 'Trampa puesta', `${p.nm} deja una trampa en su casilla.`, 'turn2', T.short, p.id);
+      } else if (a.v === 'cambio') {
+        use('cambio'); st.ctx.used = true;
+        ask(st, p.id, 'swap', others(st, p.id).map((q) => ({ v: q.id, l: q.nm, s: `Está en: ${SQ[tileT(st, q.pos)].nm}`, ok: q.pos !== p.pos })));
+      }
+      return true;
+    case 'truc':
+      rollDice(st, 1, a.v);
+      return true;
+    case 'target': {
+      const q = byId(st, a.v);
+      const got = steal(st, q, p, ROB_HIT, ROB_MINE);
+      const mine = Math.min(ROB_MINE, got);
+      if (got < 0) say(st, '¡Escudo!', `${q.nm} tenía escudo. El robo falla.`, 'turn2', T.msg, p.id, -1);
+      else say(st, 'Robo', `${p.nm} le roba ${mon(got)} a ${q.nm}: ${mine} para su bolsillo${got > mine ? ` y ${got - mine} al Botín` : ''}.`, 'turn2', T.msg, p.id, 1);
+      return true;
+    }
+    case 'swap': {
+      const q = byId(st, a.v);
+      swapPlaces(p, q);
+      say(st, 'Cambiazo', `${p.nm} y ${q.nm} cambian de sitio.`, 'turn2', T.msg, p.id);
+      return true;
+    }
+    case 'branch':
+      st.ctx.br = a.v;
+      if (a.v !== 'zip' && a.v !== BOARD[p.pos].nx[0]) mis(st, p.id, 'atajo');
+      st.ph = 'move';
+      st.pr = null;
+      st.until = Date.now();
+      return true;
+    case 'shop':
+      if (a.v === 'salir') {
+        if (pr.pass) { st.ph = 'move'; st.pr = null; st.until = Date.now(); } else say(st, 'Tienda', `${p.nm} se va sin comprar.`, 'end', T.short, p.id);
+        return true;
+      }
+      p.mo -= priceOf(st, a.v);
+      p.cd.push(a.v);
+      mis(st, p.id, 'compra');
+      say(st, 'Tienda', `${p.nm} compra ${CARDS[a.v].nm}.`, pr.pass ? 'move' : 'end', T.short, p.id, 1);
+      return true;
+    case 'rival':
+      st.ctx.rival = a.v;
+      startRoulette(st);
+      return true;
+  }
+  return false;
+}
+
+// Decisión de un bot para la pregunta actual.
+export function botAct(st) {
+  const pr = st.pr;
+  if (!pr) return null;
+  const p = byId(st, pr.p);
+  const ok = pr.o.filter((o) => o.ok !== false);
+  const has = (v) => ok.some((o) => o.v === v);
+  const bd = st.op ? st.op.bd : 1, K = [0.45, 1, 1.35][bd] ?? 1;
+  if (bd === 0 && (pr.k === 'target' || pr.k === 'rival')) return { v: pick(ok).v };
+  const richest = () => ok.map((o) => byId(st, o.v)).sort((a, b) => b.mo - a.mo)[0];
+  switch (pr.k) {
+    case 'turn': {
+      if (has('robo') && Math.random() < 0.7 * K) return { v: 'robo' };
+      if (has('trampa') && Math.random() < 0.5 * K) return { v: 'trampa' };
+      if (has('cambio') && Math.random() < 0.3) return { v: 'cambio' };
+      if (has('trucado')) {
+        const near = [1, 2, 3].map((n) => ahead(p.pos, n));
+        if (near.some((i) => tileT(st, i) === 'G' || st.chest?.pos === i) || Math.random() < 0.2) return { v: 'trucado' };
+      }
+      if (has('dado2') && Math.random() < 0.5 * K) return { v: 'dado2' };
+      return { v: 'roll' };
+    }
+    case 'truc': {
+      const score = (i) => (st.chest?.pos === i ? 9 : tileT(st, i) === 'O' ? st.pot.v : { G: 6, L: 3, Y: 3, D: 3, A: 2, T: 1, P: -4, V: -6, B: -3, J: -8, E: -10, Q: -5 }[tileT(st, i)] || 0);
+      let best = 1, bs = -99, acc = 0;
+      for (const n of [1, 2, 3]) {
+        const i = ahead(p.pos, n);
+        if (st.chest?.pos === i) acc += 9;
+        const s = score(i) + acc;
+        if (s > bs) { bs = s; best = n; }
+      }
+      return { v: best };
+    }
+    case 'target': case 'rival': return { v: richest().id };
+    case 'swap': {
+      const lead = ok.map((o) => byId(st, o.v))[0];
+      return { v: lead.id };
+    }
+    case 'branch': {
+      if (pr.o.some((o) => o.v === 'zip')) return { v: has('zip') && p.mo >= 10 && Math.random() < 0.35 ? 'zip' : pr.o[0].v };
+      return { v: Math.random() < 0.6 ? pr.o[1].v : pr.o[0].v };
+    }
+    case 'shop': {
+      const wish = ['escudo', 'trampa', 'robo', 'dado2', 'trucado', 'cambio'].sort(() => Math.random() - 0.5)
+        .filter((c) => has(c) && p.mo >= priceOf(st, c) * 1.5 + 8);
+      if (wish.length && Math.random() < 0.45 * K) return { v: wish[0] };
+      return { v: 'salir' };
+    }
+  }
+  return { v: ok[0].v };
+}
+
+// Copia ligera del estado para enviarla a los móviles: sin rastros internos y solo con lo que hace falta
+// en la fase actual (la sala admite como mucho 4 KiB por dispositivo).
+export function publicState(st) {
+  const s = { ...st, pl: st.pl.map(({ tr, m0, ...q }) => q) };
+  delete s.ctx; delete s.after; delete s.botAt; delete s.until; delete s.mn; delete s.pid; delete s.mp;
+  delete s.bag; delete s.seen; delete s.mgLast; delete s.mgh; delete s.fe; delete s.stats; delete s.fin; delete s.op; delete s.nv; delete s.vrForce; delete s.evb; delete s.evAt; delete s.evn; delete s.evForce;
+  const keep = (k, ...phases) => { if (!phases.includes(st.ph)) delete s[k]; };
+  keep('msg', 'msg', 'over');
+  keep('dice', 'dice', 'move');
+  keep('roul', 'roul');
+  keep('mg', 'mgintro', 'mg');
+  keep('rk', 'round');
+  keep('aw', 'award', 'over');
+  // Los textos de ayuda de la tienda se reconstruyen en cada dispositivo a partir de CARDS.
+  if (s.pr && s.pr.k === 'shop') s.pr = { ...s.pr, o: s.pr.o.map(({ s: _txt, ...o }) => o) };
+  return s;
+}

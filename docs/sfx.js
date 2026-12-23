@@ -1,0 +1,319 @@
+// Efectos de sonido sintetizados (sin archivos), música y vibración. El audio solo arranca tras un toque.
+// Los ajustes (activar o quitar y volumen de efectos, música y vibración) se guardan en cada dispositivo.
+let ctx = null;
+let sfxOut = null, musOut = null, forced = false;
+const rd = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const cfg = { sfxOn: true, sfxVol: 0.8, musOn: true, musVol: 0.7, vibOn: true, vibLvl: 1 };
+{
+  const sv = rd('pa.audio');
+  if (sv && typeof sv === 'object') { for (const k of Object.keys(cfg)) if (typeof sv[k] === typeof cfg[k]) cfg[k] = sv[k]; }
+  else { if (rd('pa.mute') === true) cfg.sfxOn = false; if (rd('pa.mus') === false) cfg.musOn = false; }
+  cfg.sfxVol = Math.min(1, Math.max(0, cfg.sfxVol)); cfg.musVol = Math.min(1, Math.max(0, cfg.musVol)); cfg.vibLvl = [0, 1, 2].includes(cfg.vibLvl) ? cfg.vibLvl : 1;
+}
+const applyVol = () => {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  if (sfxOut) sfxOut.gain.setTargetAtTime(cfg.sfxOn ? cfg.sfxVol * 1.25 : 0, t, 0.03);
+  if (musOut) musOut.gain.setTargetAtTime(cfg.musOn || forced ? cfg.musVol * 1.45 : 0, t, 0.08);
+};
+export function unlockAudio() {
+  try {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      sfxOut = ctx.createGain(); sfxOut.connect(ctx.destination);
+      musOut = ctx.createGain(); musOut.connect(ctx.destination);
+      sfxOut.gain.value = cfg.sfxOn ? cfg.sfxVol * 1.25 : 0; musOut.gain.value = cfg.musOn ? cfg.musVol * 1.45 : 0;
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  } catch (e) { ctx = null; }
+}
+export const getAudio = () => ({ ...cfg });
+export function setAudio(patch) {
+  Object.assign(cfg, patch);
+  try { localStorage.setItem('pa.audio', JSON.stringify(cfg)); } catch { /* sin almacenamiento */ }
+  applyVol();
+  if (!cfg.musOn) setMusic(null);
+}
+export function setMuted(m) { setAudio({ sfxOn: !m }); }
+export function isMuted() { return !cfg.sfxOn; }
+
+// ---------- Vibración (los iPhone no dejan vibrar desde el navegador) ----------
+export const canVibrate = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+const VIB_K = [0.55, 1, 1.7];
+export function haptic(p, force = false) {
+  if (!cfg.vibOn && !force) return;
+  try {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    const k = VIB_K[cfg.vibLvl] ?? 1;
+    const sc = (x, i) => (i % 2 ? x : Math.max(8, Math.round(x * k)));
+    navigator.vibrate?.(Array.isArray(p) ? p.map(sc) : sc(p, 0));
+  } catch { /* no permitido */ }
+}
+
+function tone(freq, dur, type = 'sine', vol = 0.18, delay = 0, slide = 0) {
+  if (!ctx || !cfg.sfxOn) return;
+  const t0 = ctx.currentTime + delay;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(sfxOut);
+  o.start(t0);
+  o.stop(t0 + dur + 0.05);
+}
+// Ruido filtrado (golpes, soplidos y redobles); f1: frecuencia final para barridos
+function hiss(dur, vol = 0.12, type = 'bandpass', f0 = 1500, delay = 0, f1 = 0, q = 0.9) {
+  if (!ctx || !cfg.sfxOn) return;
+  const t0 = ctx.currentTime + delay;
+  const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  n.buffer = noiseBuf(); n.loop = true;
+  f.type = type; f.frequency.setValueAtTime(f0, t0); f.Q.value = q;
+  if (f1) f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.03, dur * 0.3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  n.connect(f).connect(g).connect(sfxOut);
+  n.start(t0); n.stop(t0 + dur + 0.05);
+}
+const seq = (notes, step, dur, type = 'triangle', vol = 0.14, d0 = 0) => notes.forEach((f, i) => f && tone(f, dur, type, vol, d0 + i * step));
+// Piezas sueltas para que cada minijuego pueda montar sus propios sonidos sin tocar este archivo.
+export { tone, hiss, seq };
+
+export const sfx = {
+  // Interfaz
+  tap: () => { tone(880, 0.045, 'sine', 0.09); tone(1320, 0.03, 'sine', 0.05, 0.012); },
+  open: () => { hiss(0.14, 0.05, 'highpass', 2500, 0, 6000); tone(520, 0.09, 'sine', 0.09, 0, 320); },
+  close: () => { hiss(0.1, 0.04, 'highpass', 5000, 0, 2200); tone(700, 0.08, 'sine', 0.08, 0, -280); },
+  toggle: (on = true) => (on ? seq([660, 990], 0.06, 0.08, 'sine', 0.11) : seq([660, 440], 0.06, 0.08, 'sine', 0.11)),
+  error: () => seq([220, 196], 0.11, 0.12, 'square', 0.06),
+  boing: () => { tone(260, 0.2, 'sine', 0.13, 0, 520); tone(130, 0.12, 'triangle', 0.1); hiss(0.12, 0.05, 'bandpass', 900, 0.62, 300); tone(120, 0.14, 'sine', 0.16, 0.62, -50); },
+  rumble: () => { hiss(3.4, 0.3, 'lowpass', 160, 0, 90, 0.6); for (let i = 0; i < 9; i++) { tone(62 + Math.random() * 34, 0.5, 'sine', 0.24, i * 0.33, -24); if (i > 2) hiss(0.3, 0.16, 'lowpass', 900, i * 0.33, 140); } tone(300, 1.2, 'sawtooth', 0.05, 0.2, -210); },
+  pop: () => tone(440, 0.12, 'sine', 0.14, 0, 300),
+  tick: () => tone(1200, 0.03, 'square', 0.05),
+  whoosh: () => hiss(0.42, 0.16, 'bandpass', 400, 0, 3600, 0.7),
+  gust: () => hiss(1.5, 0.09, 'bandpass', 420, 0, 1500, 0.6),
+  splash: () => { hiss(0.4, 0.16, 'lowpass', 1500, 0, 320, 0.7); tone(190, 0.2, 'sine', 0.08, 0, -100); },
+  crash: () => { tone(125, 0.16, 'square', 0.11, 0, -55); hiss(0.15, 0.14, 'lowpass', 900); tone(72, 0.24, 'sine', 0.14, 0.02, -22); },
+  fall: () => { tone(980, 0.85, 'sine', 0.1, 0, -760); tone(490, 0.85, 'triangle', 0.05, 0, -380); hiss(0.3, 0.07, 'lowpass', 700, 0.86); },
+  swish: () => hiss(0.2, 0.1, 'bandpass', 2600, 0, 700, 0.8),
+  // Sala
+  join: () => { seq([523, 659, 784, 1047], 0.07, 0.14, 'triangle', 0.14); hiss(0.18, 0.06, 'highpass', 4000, 0.02); },
+  leave: () => seq([523, 392, 330], 0.08, 0.14, 'triangle', 0.1),
+  start: () => { seq([523, 523, 659, 784, 1047, 784, 1047, 1319], 0.11, 0.2, 'triangle', 0.15); seq([262, 0, 330, 0, 392, 0, 523, 659], 0.11, 0.24, 'sine', 0.12); hiss(0.5, 0.07, 'highpass', 5000, 0.88); },
+  // Tablero
+  hop: () => tone(520, 0.09, 'triangle', 0.08, 0, 220),
+  dice: () => { for (let i = 0; i < 9; i++) { const d = i * 0.085 + Math.random() * 0.03; tone(260 + Math.random() * 520, 0.04, 'square', 0.045, d); hiss(0.035, 0.07, 'bandpass', 2200 + Math.random() * 1800, d); } tone(180, 0.1, 'sine', 0.12, 0.86, -60); },
+  good: () => { tone(660, 0.12, 'triangle', 0.15); tone(880, 0.12, 'triangle', 0.15, 0.1); tone(1320, 0.2, 'triangle', 0.13, 0.2); },
+  coin: (n = 1) => { for (let i = 0; i < Math.min(6, Math.max(1, n)); i++) { tone(1568, 0.05, 'square', 0.05, i * 0.075); tone(2093, 0.16, 'sine', 0.1, i * 0.075 + 0.04); } },
+  bad: () => { tone(300, 0.25, 'sawtooth', 0.09, 0, -160); tone(200, 0.3, 'sawtooth', 0.08, 0.18, -100); },
+  lose: () => seq([392, 370, 349, 262], 0.2, 0.3, 'sawtooth', 0.07),
+  turn: () => { seq([523, 659, 784], 0.085, 0.14, 'triangle', 0.13); tone(1047, 0.22, 'sine', 0.09, 0.26); },
+  mine: () => { seq([784, 1047, 1319], 0.09, 0.16, 'triangle', 0.16); seq([1047, 1319, 1568], 0.09, 0.2, 'sine', 0.08, 0.3); },
+  ask: () => seq([880, 1175], 0.08, 0.12, 'sine', 0.12),
+  go: () => tone(990, 0.25, 'square', 0.12),
+  // Puñetazo al saco (k: 0 guante izquierdo, 1 derecho) y campana del ring
+  punch: (k = 0) => { tone(150 + k * 26 + Math.random() * 24, 0.075, 'sine', 0.2, 0, -70); hiss(0.05, 0.12, 'lowpass', 850 + k * 220 + Math.random() * 200); },
+  bell: () => { tone(1568, 0.9, 'sine', 0.16); tone(2349, 0.7, 'sine', 0.07); tone(3136, 0.45, 'sine', 0.04); tone(1568, 0.7, 'sine', 0.1, 0.22); },
+  count: () => tone(660, 0.12, 'square', 0.1),
+  shop: () => { tone(1568, 0.5, 'sine', 0.1); tone(1245, 0.6, 'sine', 0.1, 0.18); },
+  chest: () => { seq([784, 988, 1175, 1568, 1976, 2349], 0.06, 0.22, 'sine', 0.1); hiss(0.6, 0.05, 'highpass', 6000, 0.1); },
+  trap: () => { hiss(0.08, 0.2, 'bandpass', 900); tone(140, 0.25, 'sawtooth', 0.1, 0.02, -70); },
+  steal: () => { hiss(0.22, 0.09, 'bandpass', 1800, 0, 500); seq([880, 740, 587], 0.07, 0.1, 'square', 0.06, 0.05); },
+  swap: () => { hiss(0.3, 0.1, 'bandpass', 500, 0, 3000); hiss(0.3, 0.1, 'bandpass', 3000, 0.18, 500); },
+  round: () => { seq([659, 784, 988, 1319], 0.12, 0.22, 'triangle', 0.13); seq([330, 392, 494, 659], 0.12, 0.26, 'sine', 0.09); },
+  spin: () => { for (let i = 0; i < 22; i++) tone(820 + (i % 2) * 120, 0.03, 'square', 0.045, i * (0.04 + i * 0.0075)); },
+  zip: () => { tone(1250, 2.7, 'sine', 0.07, 0.5, -900); tone(620, 2.7, 'triangle', 0.04, 0.5, -420); tone(300, 0.18, 'square', 0.06, 3.35, -120); hiss(2.6, 0.05, 'bandpass', 2400, 0.5, 700); },
+  react: () => tone(880, 0.09, 'sine', 0.1, 0, 420),
+  // Minijuegos y cinemáticas
+  stamp: () => { tone(110, 0.3, 'sine', 0.3, 0, -60); hiss(0.16, 0.22, 'lowpass', 1400); tone(220, 0.12, 'square', 0.07); },
+  drum: (dur = 1.2) => { const n = Math.floor(dur / 0.045); for (let i = 0; i < n; i++) hiss(0.04, 0.05 + 0.09 * (i / n), 'bandpass', 420, i * 0.045, 0, 1.4); tone(130, 0.35, 'sine', 0.26, dur, -70); hiss(0.5, 0.14, 'highpass', 5200, dur); },
+  alert: () => { seq([988, 1319, 988, 1319], 0.1, 0.11, 'square', 0.09); tone(1568, 0.3, 'triangle', 0.13, 0.42); },
+  win: () => { seq([523, 659, 784, 1047, 784, 1047, 1319, 1568], 0.13, 0.26, 'triangle', 0.16); seq([262, 330, 392, 523, 392, 523, 659, 784], 0.13, 0.3, 'sine', 0.1); hiss(1.2, 0.07, 'highpass', 5500, 0.9); tone(2093, 0.9, 'sine', 0.08, 1.05); },
+  sparkle: () => { for (let i = 0; i < 6; i++) tone(1800 + Math.random() * 1800, 0.12, 'sine', 0.05, i * 0.05); },
+  // Gran Premio Animal
+  kitem: () => seq([784, 988, 1175, 1568], 0.045, 0.08, 'square', 0.06),
+  kready: () => { tone(1319, 0.1, 'triangle', 0.13); tone(1760, 0.16, 'triangle', 0.12, 0.08); },
+  kthrow: () => { hiss(0.16, 0.1, 'bandpass', 900, 0, 2600, 0.8); tone(420, 0.1, 'sine', 0.08, 0, 260); },
+  kboost: () => { hiss(0.5, 0.14, 'bandpass', 500, 0, 4200, 0.7); tone(220, 0.45, 'sawtooth', 0.07, 0, 520); },
+  kmini: () => { hiss(0.25, 0.1, 'bandpass', 900, 0, 3600, 0.8); tone(520, 0.2, 'triangle', 0.09, 0, 620); },
+  kdrift: () => hiss(0.28, 0.07, 'bandpass', 2400, 0, 1700, 6),
+  kslip: () => { tone(880, 0.4, 'sine', 0.12, 0, -560); tone(660, 0.3, 'triangle', 0.06, 0.08, -380); },
+  kbonk: () => { tone(210, 0.12, 'square', 0.12, 0, -90); tone(105, 0.22, 'sine', 0.16, 0.02, -40); hiss(0.1, 0.12, 'lowpass', 1100); },
+  kshield: () => { tone(520, 0.35, 'sine', 0.1, 0, 520); tone(1040, 0.3, 'sine', 0.05, 0.05, 520); },
+  kblock: () => { tone(1480, 0.07, 'triangle', 0.12); tone(1100, 0.12, 'sine', 0.1, 0.05); },
+  kgold: () => { seq([784, 988, 1175, 1568, 1175, 1568, 1976], 0.07, 0.16, 'triangle', 0.13); hiss(0.5, 0.05, 'highpass', 6000, 0.1); },
+  kmilk: () => { hiss(0.3, 0.16, 'lowpass', 1800, 0, 400, 0.7); tone(300, 0.2, 'sine', 0.1, 0, -150); tone(240, 0.18, 'sine', 0.08, 0.1, -120); },
+  klap: () => { tone(1568, 0.18, 'triangle', 0.13); tone(2093, 0.3, 'triangle', 0.12, 0.12); },
+  kfinal: () => { seq([1047, 1319, 1568, 2093, 1568, 2093], 0.09, 0.16, 'square', 0.08); seq([523, 659, 784, 1047], 0.09, 0.2, 'triangle', 0.1); },
+  // Carrera, segunda tanda: caja que reaparece, ruleta de objetos, roce con el quitamiedos, lechazo, adelantamiento, público y paso de cámara
+  kpop: () => { tone(520, 0.1, 'sine', 0.09, 0, 420); tone(1040, 0.06, 'triangle', 0.05, 0.05); },
+  kroul: (p = 0) => tone(700 + p * 620, 0.04, 'square', 0.045),
+  kscrape: () => { hiss(0.22, 0.09, 'bandpass', 3200, 0, 1900, 4); tone(180, 0.1, 'sawtooth', 0.04, 0, -60); },
+  ksplat: () => { hiss(0.25, 0.14, 'lowpass', 1400, 0, 300, 0.8); tone(240, 0.16, 'sine', 0.1, 0, -130); },
+  kpass: () => seq([988, 1319], 0.06, 0.09, 'triangle', 0.09),
+  kcheer: () => { hiss(1.5, 0.1, 'bandpass', 900, 0, 2300, 0.5); hiss(1.1, 0.06, 'bandpass', 2400, 0.12, 3300, 0.7); seq([784, 988, 1175, 1568], 0.1, 0.22, 'triangle', 0.07, 0.05); },
+  kwhoosh: () => hiss(0.55, 0.08, 'bandpass', 500, 0, 2600, 0.7),
+};
+
+// ---------- Música de fondo: bucles sintetizados que cambian según la zona del jugador ----------
+// Cada canción: tempo, nota base (MIDI), acordes por compás (semitonos) y un patrón de melodía
+// (índices dentro del acorde, null = silencio) de 8 corcheas.
+// Música tropical: steel drum, marimba, bajo con tresillo, congas, shaker y ritmo dembow / soca.
+// Cada canción: tempo, tónica, escala (mayor o menor pentatónica), acordes por compás, melodía A y B
+// (16 semicorcheas por compás, índices de la escala; null = silencio) y patrón de batería.
+const PENT = { M: [0, 2, 4, 7, 9], m: [0, 3, 5, 7, 10] };
+const SONGS = {
+  sala: { bpm: 108, root: 60, sc: 'M', dr: 'soca', prog: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]],
+    melA: [5, null, null, 6, null, 7, null, null, 6, null, 5, null, 3, null, null, null], melB: [7, null, 8, null, 7, 6, null, 5, null, null, 4, null, 5, null, null, null], vol: 0.75 },
+  playa: { bpm: 114, root: 62, sc: 'M', dr: 'dembow', prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]],
+    melA: [5, null, 7, null, 6, 5, null, 3, null, 4, 5, null, 7, null, 6, null], melB: [8, null, 7, 6, null, 5, null, 4, 5, null, 3, null, 4, null, null, null], vol: 0.9 },
+  bosque: { bpm: 104, root: 60, sc: 'M', dr: 'soca', prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]],
+    melA: [null, 5, null, 6, 7, null, 6, null, 5, null, 3, null, 4, 5, null, null], melB: [null, 7, null, 8, 7, null, 6, 5, null, 4, null, 5, 3, null, null, null], vol: 0.95 },
+  volcan: { bpm: 122, root: 57, sc: 'm', dr: 'dembow', prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -2, 2]],
+    melA: [5, null, 5, 7, null, 6, 5, null, 3, null, 4, 5, null, 3, null, null], melB: [7, null, 8, 7, null, 6, null, 5, 6, null, 5, null, 4, null, 3, null], vol: 0.8 },
+  bajada: { bpm: 132, root: 64, sc: 'M', dr: 'soca', prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12]],
+    melA: [5, 6, 7, null, 7, null, 8, 7, 6, null, 5, null, 6, 7, null, null], melB: [9, null, 8, 7, 8, null, 7, 6, 5, null, 6, null, 5, null, null, null], vol: 0.85 },
+  lava: { bpm: 140, root: 57, sc: 'm', dr: 'soca', prog: [[0, 3, 7], [5, 8, 12], [-2, 2, 5], [3, 7, 10]],
+    melA: [5, null, 7, 5, 8, null, 7, 5, null, 6, 5, null, 3, 4, 5, null], melB: [8, 9, 8, null, 7, null, 6, 7, 5, null, 4, null, 5, 6, 7, null], vol: 0.85 },
+  fiesta: { bpm: 124, root: 65, sc: 'M', dr: 'dembow', prog: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]],
+    melA: [7, null, 6, 5, null, 6, 7, null, 8, null, 7, null, 6, 5, null, null], melB: [5, null, 6, null, 7, 8, null, 9, 8, null, 7, 6, null, 5, null, null], vol: 0.9 },
+  fondo: { bpm: 92, root: 60, sc: 'M', dr: 'reggae', prog: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]],
+    melA: [7, null, null, null, 6, null, 5, null, null, null, 4, null, 5, null, null, null], melB: [9, null, null, 8, null, null, 7, null, 6, null, null, 5, null, null, null, null], vol: 0.8 },
+  valle: { bpm: 98, root: 58, sc: 'M', dr: 'reggae', prog: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]],
+    melA: [null, null, 5, null, 6, null, 7, null, null, 6, null, 5, null, 3, null, null], melB: [null, null, 7, null, 8, null, 7, 6, null, 5, null, 4, 5, null, null, null], vol: 1 },
+  karts: { bpm: 150, root: 67, sc: 'M', dr: 'soca', prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]],
+    melA: [8, null, 7, 8, null, 5, null, 6, 7, null, 5, null, 3, 5, null, null], melB: [5, 6, 7, 8, null, 9, 8, null, 7, null, 8, 7, 5, null, 6, null], vol: 0.8 },
+};
+// Batería por estilo (16 pasos por compás): bombo, caja/palmada, conga grave/aguda
+const DRUMS = {
+  dembow: { k: [0, 4, 8, 12], s: [3, 6, 11, 14], lo: [10], hi: [2, 7, 13, 15] },
+  soca: { k: [0, 4, 8, 12], s: [4, 12], lo: [3, 11], hi: [6, 7, 14, 15] },
+  reggae: { k: [0, 8, 11], s: [8], lo: [6, 14], hi: [3, 10, 15] },
+};
+const mus = { want: null, cur: null, gain: null, timer: 0, step: 0, next: 0, noise: null, fade: 0 };
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function env(t, vol, dur, att = 0.008) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + att);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(mus.gain);
+  return g;
+}
+function osc(type, f, t, dur, g, det = 0) {
+  const o = ctx.createOscillator();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det;
+  o.connect(g); o.start(t); o.stop(t + dur + 0.05);
+  return o;
+}
+// Steel drum: parciales armónicos con caída rápida
+function pan(f, t, vol) {
+  const d = 0.55;
+  osc('sine', f, t, d, env(t, vol, d, 0.004));
+  osc('sine', f * 2, t, d * 0.6, env(t, vol * 0.45, d * 0.6, 0.003));
+  osc('sine', f * 3.01, t, d * 0.35, env(t, vol * 0.18, d * 0.35, 0.002));
+  osc('triangle', f, t, 0.08, env(t, vol * 0.3, 0.08, 0.001), 8);
+}
+// Marimba: golpe corto de madera
+function marimba(f, t, vol) {
+  osc('sine', f, t, 0.32, env(t, vol, 0.32, 0.002));
+  osc('sine', f * 3.98, t, 0.06, env(t, vol * 0.35, 0.06, 0.001));
+}
+function bass(f, t, dur, vol) {
+  const g = env(t, vol, dur, 0.01);
+  osc('triangle', f, t, dur, g);
+  osc('sine', f / 2, t, dur, env(t, vol * 0.6, dur, 0.01));
+}
+function noiseBuf() {
+  if (!mus.noise) {
+    mus.noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
+    const d = mus.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return mus.noise;
+}
+function noise(t, vol, dur, type, freq, q = 1) {
+  const n = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+  n.buffer = noiseBuf(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  n.connect(f).connect(env(t, vol, dur, 0.002)); n.start(t); n.stop(t + dur + 0.02);
+}
+function kick(t, vol) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  o.connect(g).connect(mus.gain); o.start(t); o.stop(t + 0.22);
+}
+function conga(t, f, vol) {
+  const o = ctx.createOscillator(), g = env(t, vol, 0.16, 0.002);
+  o.type = 'sine'; o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
+  o.connect(g); o.start(t); o.stop(t + 0.2);
+}
+function schedule() {
+  if (!ctx || !mus.gain) return;
+  const now = ctx.currentTime, G = mus.gain.gain;
+  // Cambio de canción: se apaga la que suena y entra la nueva poco a poco
+  if (mus.cur !== mus.want && !mus.fade) {
+    mus.fade = now + (mus.cur ? 0.7 : 0.05);
+    G.cancelScheduledValues(now); G.setValueAtTime(Math.max(0.0001, G.value), now); G.exponentialRampToValueAtTime(0.0001, mus.fade);
+  }
+  if (mus.fade) {
+    if (now < mus.fade) return;
+    mus.fade = 0; mus.cur = mus.want; mus.step = 0; mus.next = now + 0.05;
+    if (mus.cur) { G.cancelScheduledValues(now); G.setValueAtTime(0.0001, mus.next); G.exponentialRampToValueAtTime(0.07 * SONGS[mus.cur].vol, mus.next + 1.2); }
+  }
+  if (mus.next < now) mus.next = now + 0.05;
+  while (mus.next < now + 0.3) {
+    const S = mus.cur && SONGS[mus.cur];
+    if (!S) { mus.next += 0.25; mus.step = 0; continue; }
+    const e = 15 / S.bpm, t = mus.next, k = mus.step % 16, bar = Math.floor(mus.step / 16);
+    const ch = S.prog[bar % S.prog.length], D = DRUMS[S.dr], P = PENT[S.sc];
+    const sw = k % 2 ? e * 0.12 : 0; // un poco de swing
+    const tt = t + sw;
+    // Bajo con tresillo (3+3+2)
+    if (k === 0 || k === 6 || k === 12) bass(hz(S.root - 24 + ch[0]), t, e * 2.6, 0.42);
+    if (k === 3 || k === 10) bass(hz(S.root - 24 + ch[k === 3 ? 2 : 1]), tt, e * 1.6, 0.3);
+    // Marimba con el acorde en arpegio a contratiempo
+    if (k % 4 === 2) marimba(hz(S.root + ch[(k >> 2) % ch.length]), tt, 0.16);
+    if (k === 14 || k === 7) marimba(hz(S.root + 12 + ch[0]), tt, 0.1);
+    // Melodía en steel drum (frases A, A, B, A')
+    const mel = (bar % 4 === 2 ? S.melB : S.melA)[k];
+    if (mel !== null && mel !== undefined && !(bar % 4 === 3 && k > 11)) {
+      const deg = P[mel % 5] + Math.floor(mel / 5) * 12;
+      pan(hz(S.root + deg), tt, 0.2);
+    }
+    // Batería
+    if (D.k.includes(k)) kick(t, 0.55);
+    if (D.s.includes(k)) { noise(tt, 0.22, 0.09, 'bandpass', 1800, 0.8); noise(tt + 0.012, 0.12, 0.06, 'bandpass', 1100, 1); }
+    if (D.lo.includes(k)) conga(tt, 190, 0.3);
+    if (D.hi.includes(k)) conga(tt, 290, 0.22);
+    noise(tt, k % 2 ? 0.07 : 0.035, 0.035, 'highpass', 7000); // shaker
+    if (S.dr !== 'reggae' && bar % 4 === 3 && k >= 12) noise(tt, 0.1, 0.05, 'bandpass', 2600, 1.2); // redoble de cierre
+    mus.next += e; mus.step++;
+  }
+}
+// zone: 'playa' | 'bosque' | 'volcan' | 'bajada' | 'valle' | null (silencio)
+export function setMusic(zone, force = false) {
+  mus.want = (cfg.musOn || force) && zone && SONGS[zone] ? zone : null;
+  if (!ctx) return;
+  // La música que forma parte del juego (El suelo es lava) suena aunque la de fondo esté quitada
+  if (forced !== (!!force && !!mus.want)) { forced = !!force && !!mus.want; applyVol(); }
+  if (!mus.gain) { mus.gain = ctx.createGain(); mus.gain.gain.value = 0.0001; mus.gain.connect(musOut || ctx.destination); }
+  if (!mus.timer && (mus.want || mus.cur)) mus.timer = setInterval(() => {
+    schedule();
+    if (!mus.want && !mus.cur && !mus.fade) { clearInterval(mus.timer); mus.timer = 0; }
+  }, 120);
+}
+export function setMusicOn(on) { setAudio({ musOn: !!on }); }
+export function isMusicOn() { return cfg.musOn; }
+
+// Corta la música de golpe (para "El suelo es lava").
+export function musicCut() {
+  mus.want = null;
+  if (!ctx || !mus.gain) { mus.cur = null; return; }
+  const now = ctx.currentTime, G = mus.gain.gain;
+  G.cancelScheduledValues(now); G.setValueAtTime(0.0001, now);
+  mus.cur = null; mus.fade = 0;
+}
