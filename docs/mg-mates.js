@@ -783,7 +783,7 @@ export async function play(stage, info) {
   const tell = (id, code, v = 0) => { fxL = [...fxL.slice(-3), [++fxN, id, code, v]]; };
   const drawHud = () => {
     const v = vals(), top = Math.max(...v), left = Math.max(0, Math.ceil(P.T - g.t));
-    const extra = `<div class="sc clock${phase === 'run' && left <= 10 ? ' hurry' : ''}">${phase === 'run' || phase === 'end' ? `Quedan <b>${left}</b> s` : 'Mates Salvajes'}</div>`;
+    const extra = `<div class="sc clock${phase === 'run' && left <= 10 ? ' hurry' : ''}">${phase === 'run' || phase === 'end' ? `${left} s` : 'Mates Salvajes'}</div>`;
     scoreHud(stage, info, shown(), extra, top > 0 ? v.map((x, i) => (x === top ? i : -1)) : []);
     drawBoard();
   };

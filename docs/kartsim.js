@@ -4,23 +4,22 @@
 // Convenios: el suelo es el plano X-Z. Un kart con rumbo h mira hacia (sin h, cos h); girar a la izquierda sube h.
 // En el circuito, s es la distancia recorrida desde la meta y d la distancia al centro (positiva = a la derecha).
 
-export const LAPS = 3;
+export const LAPS = 2;
 export const HALF = 6.4;          // media anchura de la calzada
 export const SHOULDER = 1.6;      // arcén: se puede pisar, pero frena
 export const EDGE = HALF + SHOULDER;
 export const VMAX = 30;           // velocidad punta (antes 23, con el circuito corto)
 const ACC = 12.5;
-// Dirección lenta y dura: TURN es el giro a tope del volante (rad/s) y TURN_D el del derrape, que solo gira un poco más.
-// FOLLOW: el kart sigue solo esta parte de la curva de la pista (sin tocar nada te sales igual; con el volante la terminas tú)
-const TURN = 0.85, TURN_D = 0.98, FOLLOW = 0.5;
+// Dirección: TURN es el giro a tope del volante (rad/s) y TURN_D el del derrape. Quien conduce con el móvil no tiene ninguna ayuda:
+// la curva la hace él entera. Los bots sí siguen solos una parte de la curva (FOLLOW), y por eso ellos giran menos con el volante.
+const TURN = 0.85, TURN_D = 0.98, FOLLOW = 0.5, TURN_H = 1.42, TURN_DH = 1.62;
 const SCRUB = 0.18;               // con el volante a tope se pierde esta parte de la punta: por eso en las horquillas compensa derrapar
-const DRIFT_V = 0.97, DRIFT_SC = 0.13;   // derrapando se pierde siempre un poco, y con el volante a tope algo más (la mitad que sin derrapar)
-// El derrape es un desliz: la carrocería se cruza estos radianes por ir derrapando y estos otros por el volante (juntos, unos 9 grados)
-const SLIDE0 = 0.075, SLIDE_S = 0.08, SLIDE_W = 4.5;   // …y entra y sale así de suave
-const SWAP_T = 0.3;               // contravolanteando este rato el derrape cambia de lado (sin perder la carga)
+// Derrape: al empezar elige un lado y no lo suelta. Sin tocar nada el kart se va poco a poco hacia ese lado (DRIFT_B, rad/s), girando
+// hacia ahí se cierra más, y el lado contrario no hace nada hasta soltar el botón. Mientras tanto se pierde algo de velocidad.
+const DRIFT_B = 0.16, DRIFT_V = 0.91, DRIFT_SC = 0.07;
+const SLIDE0 = 0.2, SLIDE_S = 0.12, SLIDE_W = 5;   // lo que se cruza la carrocería (radianes) por ir derrapando y por el volante, y lo suave que entra
 // El volante entra despacio (algo más de un tercio de segundo hasta el tope) y vuelve al centro más deprisa: un toque corto mueve poco
 const STEER_IN = 2.8, STEER_OUT = 7;
-const ASSIST_W = 2.1, ASSIST_K = 0.9;   // ayuda de dirección: anchura de la franja junto al borde y fuerza máxima (rad/s)
 // Quitamiedos: en esos tramos el kart no se cae; roza la barrera, pierde velocidad y sigue
 export const RAIL_GAP = 1.1;      // del centro de un kart pegado a la barrera hasta la barrera
 const RAIL_D = HALF - 0.05;       // hasta dónde llega el centro del kart (las ruedas siguen en la calzada)
@@ -30,20 +29,25 @@ const RAIL_T = 0.2;               // segundos que dura el roce tras el último t
 const LANE = HALF - 1.1, LANE0 = HALF * 0.52;   // bots: hasta dónde se abren y cuánto varía el carril que prefieren
 // Bots por dificultad: velocidad (parte de la punta: mínimo y margen), cuánto aflojan si van muy por delante y cuánto aprietan si van muy detrás
 const SKILL = [[0.75, 0.06, 0.1, 0.03], [0.835, 0.07, 0.08, 0.05], [0.907, 0.05, 0.06, 0.06]];
-const BOOST_K = 1.35, GOLD_K = 1.3, MINI_K = 1.17;
+const BOOST_K = 1.35, GOLD_K = 1.34, PAD_K = 1.24, FLAT_K = 0.72;
 export const BOOST_T = 3, GOLD_T = 6, SHIELD_T = 6, MILK_T = 6, MILK_FULL = 2;
-export const DRIFT_CHARGE = 3;    // segundos derrapando para ganar el miniturbo (más flojo y más corto que la guindilla)
-const MINI_T = 1.2;
+// Turbo del derrape: con 1 s sale uno muy corto (azul), con 2 s uno más largo (naranja) y con 3 s el bueno (rojo)
+export const DRIFT_CHARGE = 3;
+export const driftLevel = (t) => Math.min(3, Math.floor(t + 1e-6));
+const MINI_T = [0, 0.55, 1.25, 2.8], MINI_K = [1, 1.18, 1.22, 1.28];
+export const FLAT_T = 2;          // aplastado por la cabrita dorada: pequeño y algo más lento
+export const PAD_T = 1.5;         // turbo de las placas del suelo
 export const STUN_T = 1, PROT_T = 1.5, OUT_T = 1;
-const R_KART = 1.0, COCO_V = 48, COCO_BOUNCES = 3, BOX_T = 3, CHILI_GROUND_T = 10, ROLL_T = 1.1;
+const R_KART = 1.0, COCO_V = 48, COCO_BOUNCES = 3, BOX_T = 1.6, CHILI_GROUND_T = 10, ROLL_T = 1.1;
 export const END_AFTER = 20;      // segundos que tienen los demás desde que llega el primero
 
 export const ITEMS = ['banana', 'coco', 'chili', 'shield', 'gold', 'milk'];
 export const ITEM_N = { banana: 2, coco: 2, chili: 2, shield: 1, gold: 1, milk: 1 };
-// Probabilidad de cada objeto según el puesto (1.º, 2.º, 3.º y 4.º), en %
+// Probabilidad de cada objeto según el puesto (1.º, 2.º, 3.º y 4.º), en %. De mejor a peor: cabrita, guindillas, leche, escudo, plátanos y cocos.
+// El primero recibe sobre todo lo peor y el último, sobre todo lo mejor.
 export const ODDS = {
-  banana: [40, 25, 15, 5], coco: [30, 30, 25, 15], shield: [20, 15, 10, 10],
-  chili: [10, 20, 25, 30], milk: [0, 10, 15, 20], gold: [0, 0, 10, 20],
+  coco: [34, 26, 11, 4], banana: [28, 23, 13, 6], shield: [19, 19, 16, 11],
+  milk: [11, 14, 19, 18], chili: [6, 11, 20, 27], gold: [2, 7, 21, 34],
 };
 // Con 2 karts se usan las columnas del 1.º y del 4.º; con 3, las del 1.º, 2.º y 4.º
 const COLS = { 1: [0], 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] };
@@ -65,7 +69,7 @@ export const CTRL = [
 [0, 104, 0], [58, 106, 0], [114, 99, 0], [153, 76, 1], [160, 38, 1], [136, 6, 1], [142, -30, 1], [170, -56, 1], [167, -92, 1], [134, -108, 1],
   [106, -92, 1], [100, -58, 1], [78, -34, 1], [52, -48, 1], [50, -80, 2], [26, -104, 2], [-4, -92, 2], [-6, -58, 2], [18, -30, 2], [40, 0, 2],
   [42, 34, 2], [18, 56, 2], [-12, 48, 2], [-20, 16, 2], [-20, -20, 2], [-42, -44, 2], [-40, -80, 2], [-66, -102, 2], [-96, -86, 2], [-108, -56, 2],
-  [-140, -62, 2], [-172, -44, 2], [-182, -8, 3], [-176, 32, 3], [-162, 64, 0], [-130, 72, 0], [-104, 94, 0], [-54, 102, 0],
+  [-140, -62, 2], [-172, -44, 2], [-182, -8, 3], [-178, 32, 3], [-176, 66, 0], [-194, 98, 0], [-196, 132, 0], [-168, 154, 0], [-136, 144, 0], [-124, 114, 0], [-92, 101, 0], [-46, 103, 0],
 ];
 // Tramos con quitamiedos: [desde, hasta, lado] en metros desde la meta. Lado: -1 izquierda, 1 derecha, 0 los dos.
 // El puente (los dos lados) se añade solo. Los demás van por fuera de las curvas más peligrosas.
@@ -75,6 +79,7 @@ export const RAILS = [
   [546, 616, 1],     // la salida de la curva cerrada con la que empieza el palmeral
   [662, 780, -1],    // la horquilla del palmeral
   [878, 948, 1],     // la curva cerrada antes de la chicane
+  [1194, 1280, 1],  // la curva larga de la playa, la que da la vuelta junto al mar
 ];
 // Cambios de rasante: altura del centro de la pista en metros, [distancia desde la meta, altura]. Entre dos puntos sube o baja suave.
 // Es solo lo que se ve (la simulación va en llano): por eso no pasan de 3 m y siempre están a nivel en la meta y en el puente.
@@ -83,10 +88,16 @@ export const HILLS = [
   [796, 0], [838, 2.8], [896, 2.8], [948, 0],
 ];
 // Rampas de salto: dónde está el borde. La pista sube RAMP_IN metros hasta RAMP_H y al otro lado baja en RAMP_OUT.
-export const RAMPS = [640, 1216];
+// La segunda, en la recta de meta, es mucho más alta: el salto es solo espectáculo (en la simulación el kart no se despega).
+export const RAMPS = [640, 1345];
 export const RAMP_IN = 15, RAMP_OUT = 13, RAMP_H = 1.4;
+export const RAMP_BIG = { i: 1, in: 24, out: 11, h: 3.4 };
+const rampOf = (i) => (i === RAMP_BIG.i ? RAMP_BIG : { in: RAMP_IN, out: RAMP_OUT, h: RAMP_H });
+// Placas de turbo: [metros desde la meta, distancia al centro]. Una en cada parte de la pista y siempre a un lado: hay que ir a por ellas.
+export const PADS = [[70, 3], [212, -2.8], [611, 2.6], [1106, -2.6]];
+export const PAD_W = 2.6, PAD_L = 3.6;
 // Filas de cajas de objetos (metros desde la meta): siempre en recta o casi
-const BOX_ROWS = [118, 408, 800, 1168];
+const BOX_ROWS = [118, 408, 800, 1190];
 // B-spline cúbica: pasa cerca de los puntos (no justo por ellos) y las curvas salen redondas, sin tirones de volante
 const cr = (a, b, c, d, t) => ((1 - t) ** 3 * a + (3 * t ** 3 - 6 * t * t + 4) * b + (-3 * t ** 3 + 3 * t * t + 3 * t + 1) * c + t ** 3 * d) / 6;
 
@@ -96,10 +107,10 @@ const hillAt = (s) => {
     const a = HILLS[i], b = HILLS[i + 1];
     if (!b) y = a[1]; else if (s < b[0]) { y = a[1] + (b[1] - a[1]) * smooth(a[0], b[0], s); break; }
   }
-  for (const r of RAMPS) {
-    const u = s - r;
-    if (u > -RAMP_IN && u <= 0) y += RAMP_H * (1 + u / RAMP_IN) ** 1.7; else if (u > 0 && u < RAMP_OUT) y += RAMP_H * (1 - smooth(0, RAMP_OUT, u));
-  }
+  RAMPS.forEach((r, i) => {
+    const u = s - r, q = rampOf(i);
+    if (u > -q.in && u <= 0) y += q.h * (1 + u / q.in) ** 1.7; else if (u > 0 && u < q.out) y += q.h * (1 - smooth(0, q.out, u));
+  });
   return y;
 };
 // Altura de la pista en un punto cualquiera (entre dos muestras, la intermedia: si no, en las cuestas el kart subiría a escalones)
@@ -159,6 +170,7 @@ export function buildTrack(ctrl = CTRL, rails = RAILS) {
     const i = Math.round(bs / step) % N;
     for (const d of [-0.74, -0.25, 0.25, 0.74]) T.boxes.push({ i, s: i * step, d: d * HALF, x: T.x[i] + T.rx[i] * d * HALF, z: T.z[i] + T.rz[i] * d * HALF, y: T.y[i] });
   }
+  T.pads = PADS.map(([ps, d]) => { const i = Math.round(ps / step) % N; return { i, s: ps, d, x: T.x[i] + T.rx[i] * d, z: T.z[i] + T.rz[i] * d, y: T.y[i], h: T.hd[i] }; });
   // Quitamiedos: por cada muestra y lado, hasta dónde puede llegar el centro de un kart (0 = sin barrera).
   // En los extremos de cada tramo la barrera se abre hacia el borde del arcén.
   T.railL = new Float32Array(N); T.railR = new Float32Array(N);
@@ -228,8 +240,8 @@ export class Race {
         x: p.x, z: p.z, y: p.y, h: T.hd[loc.i], v: 0, steer: 0, slide: 0, spin: 0, fall: 0,
         in: { s: 0, d: 0, u: 0 }, uSeen: 0,
         idx: loc.i, s: loc.s, d: loc.d, prog: -back, lap: 1, lapMax: 1, fin: 0, place: i + 1, off: false, wrong: 0,
-        stun: 0, stunK: '', prot: 0, boost: 0, mini: 0, gold: 0, shield: 0, milk: 0, out: 0, outSide: 1, rail: 0,
-        drift: 0, driftT: 0, swap: 0, item: null, vk: 1, hits: 0,
+        stun: 0, stunK: '', prot: 0, boost: 0, mini: 0, miniL: 0, pad: 0, padI: -1, flat: 0, gold: 0, shield: 0, milk: 0, out: 0, outSide: 1, rail: 0,
+        drift: 0, driftT: 0, item: null, vk: 1, hits: 0,
         ai: { t: Math.random() * 9, ph: Math.random() * 6, lane: d, lane0: d, laneT: 1 + Math.random() * 3, skill: SKILL[def.bot ? this.lv : 1][0] + Math.random() * SKILL[def.bot ? this.lv : 1][1], drifty: Math.random() < [0.25, 0.7, 1][def.bot ? this.lv : 1], hold: false, see: [0.5, 0.8, 0.95][def.bot ? this.lv : 1], useT: 0, pressT: 0, seen: {} },
       };
     });
@@ -268,7 +280,7 @@ export class Race {
   // ---------- Conducción ----------
   drive(k, dt) {
     const T = this.T;
-    for (const f of ['prot', 'boost', 'mini', 'gold', 'shield', 'milk']) if (k[f] > 0) k[f] = Math.max(0, k[f] - dt);
+    for (const f of ['prot', 'boost', 'mini', 'pad', 'flat', 'gold', 'shield', 'milk']) if (k[f] > 0) k[f] = Math.max(0, k[f] - dt);
     if (k.item && k.item.roll > 0) { k.item.roll -= dt; if (k.item.roll <= 0) { k.item.roll = 0; this.ev('ready', k.i, { it: k.item.k }); } }
     if (k.out > 0) {
       // Fuera de la pista: medio segundo saliéndose (la vista se va a negro) y medio recolocado y parado
@@ -307,48 +319,33 @@ export class Race {
         if (left > 0) st += clamp(tgt - st, -STEER_IN * left, STEER_IN * left);
         k.steer = st;
       }
-      const wantD = !!k.in.d && k.v > 8;
+      const wantD = !!k.in.d && k.v > 8, me = !k.auto;
       if (wantD && !k.drift) {
-        if (Math.abs(tgt) > 0.3) { k.drift = Math.sign(tgt); k.driftT = 0; k.swap = 0; this.ev('drift', k.i); }
+        // Hace falta pulsar un lado: el derrape empieza con un saltito hacia ahí
+        if (Math.abs(tgt) > 0.3) { k.drift = Math.sign(tgt); k.driftT = 0; this.ev('drift', k.i); }
       } else if (!wantD && k.drift) {
-        if (k.driftT >= DRIFT_CHARGE) { k.mini = MINI_T; this.ev('mini', k.i); }
-        k.drift = 0; k.driftT = 0;
+        // Al soltar, otro saltito, el kart se endereza y sale con el turbo que haya cargado
+        const n = driftLevel(k.driftT);
+        if (n) { k.mini = MINI_T[n]; k.miniL = n; this.ev('mini', k.i, { n }); }
+        this.ev('undrift', k.i, { n }); k.drift = 0; k.driftT = 0;
       }
-      let turn = k.steer * TURN, yaw;
-      yaw = FOLLOW * T.k[k.idx] * k.v * Math.max(0, Math.cos(wrapA(k.h - T.hd[k.idx])));
+      let turn = k.steer * (me ? TURN_H : TURN), yaw = me ? 0 : FOLLOW * T.k[k.idx] * k.v * Math.max(0, Math.cos(wrapA(k.h - T.hd[k.idx])));
       if (k.drift) {
-        const was = k.driftT;
-        if (!(k.rail > 0)) k.driftT += dt;   // rozando un quitamiedos el miniturbo no se carga
-        if (was < DRIFT_CHARGE && k.driftT >= DRIFT_CHARGE) this.ev('charged', k.i);
-        // Derrapando se sigue girando según lo que pulsas, solo que un poco más hacia el lado del derrape. Sin pulsar nada, va recto;
-        // contravolanteando se endereza y, si insistes, el derrape se cambia de lado (para enlazar curvas en ese)
-        const same = k.steer * k.drift;
-        if (same > 0) turn = k.steer * TURN_D;
-        k.swap = same < -0.5 ? k.swap + dt : 0;
-        if (k.swap > SWAP_T) { k.drift = -k.drift; k.swap = 0; }
-      }
-      // Ayuda de dirección para quien conduce con el móvil: cerca del borde, si el kart se va hacia fuera, se le endereza un poco.
-      // No conduce sola (en una curva cerrada sin tocar nada te sales igual), pero perdona el retraso de la red.
-      if (!k.auto) {
-        const over = Math.abs(k.d) - (HALF - ASSIST_W);
-        if (over > 0) {
-          const side = Math.sign(k.d), lat = Math.sin(k.h) * T.rx[k.idx] + Math.cos(k.h) * T.rz[k.idx];
-          if (lat * side > -0.06) {
-            const fade = Math.abs(k.d) <= HALF ? 1 : Math.max(0, 1 - (Math.abs(k.d) - HALF) / SHOULDER);
-            const w = ASSIST_K * Math.min(1, over / ASSIST_W) * fade * (k.steer * side > 0.3 ? 0.3 : 1);
-            turn -= side * w;
-            k.assist = w;
-          }
-        }
+        const was = driftLevel(k.driftT);
+        if (!(k.rail > 0)) k.driftT += dt;   // rozando un quitamiedos el turbo no se carga
+        const n = driftLevel(k.driftT); if (n > was) this.ev('charged', k.i, { n });
+        // El lado contrario no cuenta hasta soltar el derrape
+        turn = k.drift * (DRIFT_B + ((me ? TURN_DH : TURN_D) - DRIFT_B) * Math.max(0, k.steer * k.drift));
       }
       // Muy cruzado (tras un golpe o un trompo), volver a ponerse derecho cuesta menos
       const rel = wrapA(k.h - T.hd[k.idx]);
       if (turn * rel > 0) turn *= 1 + clamp((Math.abs(rel) - 0.3) / 0.4, 0, 1);
       k.h = wrapA(k.h + (yaw - turn * Math.min(1, k.v / 9)) * dt);
-      k.slide += (-k.drift * (SLIDE0 + SLIDE_S * clamp(k.steer * k.drift, -0.9, 1)) - k.slide) * Math.min(1, dt * SLIDE_W);
-      const fast = k.boost > 0 || k.gold > 0 || k.mini > 0;
-      let vm = VMAX * k.vk * (k.gold > 0 ? GOLD_K : k.boost > 0 ? BOOST_K : k.mini > 0 ? MINI_K : 1);
-      vm *= k.drift ? DRIFT_V - DRIFT_SC * k.steer * k.steer : 1 - SCRUB * k.steer * k.steer;
+      k.slide += (-k.drift * (SLIDE0 + SLIDE_S * clamp(k.steer * k.drift, 0, 1)) - k.slide) * Math.min(1, dt * SLIDE_W);
+      const fast = k.boost > 0 || k.gold > 0 || k.mini > 0 || k.pad > 0;
+      let vm = VMAX * k.vk * Math.max(k.gold > 0 ? GOLD_K : 1, k.boost > 0 ? BOOST_K : 1, k.mini > 0 ? MINI_K[k.miniL] || 1 : 1, k.pad > 0 ? PAD_K : 1);
+      if (k.flat > 0) vm *= FLAT_K;
+      vm *= k.drift ? DRIFT_V - DRIFT_SC * Math.max(0, k.steer * k.drift) ** 2 : 1 - SCRUB * k.steer * k.steer;
       if (k.off) vm *= fast ? 0.85 : 0.6;
       if (k.rail > 0) vm *= RAIL_K;
       if (k.v < vm) k.v = Math.min(vm, k.v + ACC * (fast ? 2.2 : 1) * (1 - 0.45 * k.v / vm) * dt);
@@ -379,7 +376,7 @@ export class Race {
     k.wrong = along < -0.25 && k.v > 3 ? k.wrong + dt : 0;
     if (Math.abs(k.d) > EDGE) {
       k.out = OUT_T; k.outSide = Math.sign(k.d) || 1; k.fall = 0;
-      k.drift = 0; k.driftT = 0; k.boost = 0; k.mini = 0;
+      k.drift = 0; k.driftT = 0; k.boost = 0; k.mini = 0; k.pad = 0;
       this.ev('out', k.i);
     }
   }
@@ -400,7 +397,7 @@ export class Race {
     }
   }
 
-  // Choques entre karts: se apartan; el de la cabrita dorada aturde a quien toca
+  // Choques entre karts: se apartan; el de la cabrita dorada aplasta a quien toca
   bumps() {
     const K = this.karts;
     for (let a = 0; a < K.length; a++) for (let b = a + 1; b < K.length; b++) {
@@ -413,20 +410,29 @@ export class Race {
       const vp = p.v, vq = q.v;
       p.v = vp * 0.92 + vq * 0.08; q.v = vq * 0.92 + vp * 0.08;
       if (p.team !== q.team) {
-        if (p.gold > 0 && q.gold <= 0) this.hit(q, 'gold', p.i);
-        else if (q.gold > 0 && p.gold <= 0) this.hit(p, 'gold', q.i);
+        if (p.gold > 0 && q.gold <= 0) this.squash(q, p.i);
+        else if (q.gold > 0 && p.gold <= 0) this.squash(p, q.i);
       }
       if (Math.abs(vp - vq) > 3 && !(p.bumpT > this.t)) { p.bumpT = q.bumpT = this.t + 0.6; this.ev('bump', p.i, { o: q.i }); }
     }
   }
 
+  // La cabrita dorada pasa por encima: dos segundos pequeño, aplastado y algo más lento (sin perder el control)
+  squash(k, by) {
+    if (k.out > 0 || k.fin || k.flat > 0) return;
+    if (k.shield > 0) { this.ev('block', k.i, { kind: 'gold' }); return; }
+    if (k.prot > 0) return;
+    k.flat = FLAT_T; k.drift = 0; k.driftT = 0; k.boost = 0; k.mini = 0; k.pad = 0; k.v *= 0.7;
+    if (this.karts[by]) this.karts[by].hits++;
+    this.ev('flat', k.i, { by });
+  }
   // Golpe a un kart. Devuelve 'hit' (aturdido), 'block' (lo paró el escudo o la cabrita) o '' (no le afecta).
   hit(k, kind, by) {
     if (k.out > 0 || k.fin) return '';
     if (k.gold > 0 || k.shield > 0) { this.ev('block', k.i, { kind }); return 'block'; }
     if (k.prot > 0) return '';
     k.stun = STUN_T; k.stunK = kind; k.prot = STUN_T + PROT_T;   // protegido hasta 1,5 s después de recuperarse
-    k.drift = 0; k.driftT = 0; k.boost = 0; k.mini = 0;
+    k.drift = 0; k.driftT = 0; k.boost = 0; k.mini = 0; k.pad = 0;
     k.v = kind === 'banana' ? Math.max(k.v * 0.6, 7) : k.v * 0.35;
     // Las guindillas que llevaba se quedan en el suelo, separadas
     if (k.item && k.item.k === 'chili') {
@@ -498,6 +504,14 @@ export class Race {
         break;
       }
     }
+    // Placas de turbo: cuentan si está encima un trozo de la carrocería (al menos un 15 % del ancho del kart; solo una rueda no vale)
+    T.pads.forEach((p, n) => {
+      for (const k of K) {
+        if (k.out > 0 || k.fin || k.stun > 0) continue;
+        const ds = wrapS(T, k.s - p.s), on = Math.abs(ds) < PAD_L / 2 + 0.9 && Math.abs(k.d - p.d) < PAD_W / 2 + R_KART - 0.15 * 2 * R_KART;
+        if (on && k.padI !== n) { k.padI = n; k.pad = PAD_T; k.v = Math.max(k.v, VMAX * k.vk * 1.05); this.ev('pad', k.i, { p: n }); } else if (k.padI === n && Math.abs(ds) > 12) k.padI = -1;
+      }
+    });
     // Suelo
     for (let n = this.ground.length - 1; n >= 0; n--) {
       const g = this.ground[n];
@@ -590,6 +604,8 @@ export class Race {
       const ds = wrapS(T, g.s - k.s);
       if (ds > 0 && ds < 23 && Math.abs(g.d - lane) < 2) lane = clamp(g.d + (g.d > lane ? -2.7 : 2.7), -LANE, LANE);
     }
+    // Las placas de turbo: unas veces van a por ellas y otras no
+    T.pads.forEach((p, n) => { const ds = wrapS(T, p.s - k.s), id = 'p' + n + '-' + k.lap; if (ds > 0 && ds < 34) { if (a.seen[id] === undefined) a.seen[id] = Math.random() < [0.2, 0.45, 0.8][this.lv]; if (a.seen[id]) lane = p.d; } });
     for (const o of this.karts) {
       if (o === k || o.out > 0) continue;
       const ds = o.prog - k.prog;
@@ -615,9 +631,8 @@ export class Race {
     } else {
       // Derrapando se conduce igual (el volante solo gira un poco más hacia ese lado). Se suelta a la salida de la curva, o
       // más tarde si esta vez van a por el turbo (entonces esperan a tener la pista recta para soltarlo)
-      if (st * k.drift > 0) st *= TURN / TURN_D;
-      const open = Math.abs(kF) < 0.036, full = k.driftT >= DRIFT_CHARGE + 0.1;
-      if (open && (full || !a.hold) || k.driftT > DRIFT_CHARGE + 2 || inside > HALF - 0.8) { k.in.d = 0; a.noDrift = a.t + 1.4; }
+      const need = st * TURN * k.drift, open = Math.abs(kF) < 0.036, full = k.driftT >= DRIFT_CHARGE + 0.05; st = k.drift * clamp((need - DRIFT_B) / (TURN_D - DRIFT_B), 0, 1);
+      if (open && (full || !a.hold || driftLevel(k.driftT) < 1) || k.driftT > DRIFT_CHARGE + 2 || inside > HALF - 0.8 || need < -0.12) { k.in.d = 0; a.noDrift = a.t + 1.4; }
     }
     k.in.s = clamp(st, -1, 1);
     // Velocidad: cada bot tiene su nivel, y afloja si va muy por delante de las personas (o aprieta si va muy detrás)
@@ -668,13 +683,14 @@ export class Race {
 }
 
 // Clasificación de equipos (índices de mg.tm, del mejor al peor) a partir de los puestos.
-// todos: orden de llegada · 2v2: gana la pareja con menos suma de puestos (si empatan, la que no tiene al último)
+// todos: orden de llegada · 2v2: 3, 2, 1 y 0 puntos según el puesto; gana la pareja que más suma y puede haber empate (rank.pos = [1, 1])
 // 1vN: el que va solo gana si queda 1.º o 2.º (contra dos, solo si queda 1.º) · reto: quien llega antes.
+export const PTS = [3, 2, 1, 0];
 export function teamRank(mode, tm, placeOf) {
   if (mode === '2v2') {
-    const sum = tm.map((ids) => ids.reduce((a, id) => a + placeOf(id), 0));
-    const last = tm.map((ids) => Math.max(...ids.map(placeOf)));
-    return sum[0] < sum[1] || (sum[0] === sum[1] && last[0] < last[1]) ? [0, 1] : [1, 0];
+    const sum = tm.map((ids) => ids.reduce((a, id) => a + (PTS[placeOf(id) - 1] || 0), 0)), r = sum[1] > sum[0] ? [1, 0] : [0, 1];
+    if (sum[0] === sum[1]) r.pos = [1, 1];
+    return r;
   }
   if (mode === '1vN') {
     const need = tm[1].length >= 3 ? 2 : 1;

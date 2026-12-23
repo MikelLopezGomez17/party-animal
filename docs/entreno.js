@@ -85,6 +85,7 @@ export function monta(g) {
   function papeles(m, h) {
     const l = [], n = h.length, solo = n < 2, mas = (k) => (k ? ` y ${k === 1 ? 'un bot' : `${k} bots`}` : '');
     if (m.md.includes('todos')) l.push(['todos', 'Todos contra todos', solo ? 'Tú contra 3 bots' : n < 4 ? `Vosotros${mas(4 - n)}` : 'Los cuatro']);
+    if (m.md.includes('1v1') && n < 3) l.push(['uno', '1 contra 1', solo ? 'Tú contra un bot' : 'Vosotros dos']);
     if (m.md.includes('2v2')) {
       if (n > 2) l.push(['par', 'Por parejas', n === 3 ? 'Vosotros y un bot' : 'Dos contra dos']);
       else { l.push(['par', solo ? 'En pareja' : 'Juntos', solo ? 'Tú y un bot contra dos bots' : 'Vosotros dos contra dos bots']); if (!solo) l.push(['riv', 'Rivales', 'Cada uno con un bot de pareja']); }

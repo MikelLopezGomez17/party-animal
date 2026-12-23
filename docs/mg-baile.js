@@ -446,9 +446,10 @@ export async function play(stage, info) {
   const live = liveSender(info, 'bl', 100);
   const sendLive = (force) => live({ ph: phase, r: round, sd: run ? seed : 0, t0: run ? Math.round(T0) : 0, ...(run && sg ? { sg } : {}), el: run ? Math.round(now() * 1000) : 0, sc: Object.fromEntries(rig.map((r) => [r.p.id, r.score])) }, force);
   const teamVal = () => teamAvg(teams, (id) => byPid.get(id).score);
+  const quedan = () => Math.max(0, Math.ceil(list[list.length - 1].t + 1 - now())); let seg = -1;
   const drawHud = () => {
     const v = teamVal(), mx = Math.max(...v);
-    scoreHud(stage, info, v.map((x) => fmtV(Math.round(x * 10) / 10)), '', mx > 0 ? v.map((x, i) => (x === mx ? i : -1)).filter((i) => i >= 0) : []);
+    scoreHud(stage, info, v.map((x) => fmtV(Math.round(x * 10) / 10)), prac ? '<div class="sc clock">Ensayo</div>' : run && list.length ? `<div class="sc clock${quedan() <= 5 ? ' hurry' : ''}">${quedan()} s</div>` : '', mx > 0 ? v.map((x, i) => (x === mx ? i : -1)).filter((i) => i >= 0) : []);
     dirty = false; hudT = performance.now();
   };
   if (MGDBG.dbg) MGDBG.dbg.baile = { rig, phase: () => phase, round: () => round, now, list: () => list, seed, W: [W_GEN, W_OK, W_EARLY] };   // solo para las pruebas
@@ -666,6 +667,7 @@ export async function play(stage, info) {
     clock.value = sec; beat.value = bt; glint.material.opacity = 0.6 + 0.4 * kickP;
     world.userData.phones.position.y = 1.02 + Math.abs(Math.sin(Math.PI * bt * 0.5)) * 0.1;
     if (FAST) fastEl.style.transform = `rotate(-3deg) scale(${(1 + 0.09 * kickP).toFixed(3)})`;
+    if (run && list.length && quedan() !== seg) { seg = quedan(); dirty = true; }
     if (dirty && performance.now() - hudT > 90) drawHud();
     stepFx(stage, dt);
   };

@@ -39,7 +39,9 @@ export function injectCss() {
   st.textContent = `
 .mgx{position:fixed;inset:0;z-index:15;background:#1d1b3a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 .mgx>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-.mgx .hud{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;justify-content:center;align-items:flex-start;padding:10px;flex-wrap:wrap;pointer-events:none}
+.mgx .hud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;gap:8px clamp(8px,1.2vw,18px);align-items:start;padding:10px;pointer-events:none}
+.mgx .hud>div:not(.sc){display:flex;flex-wrap:wrap;gap:8px}.mgx .hud .hl{justify-content:flex-end;grid-column:1}.mgx .hud .hr{grid-column:3}.mgx .hud .clock{grid-column:2;grid-row:1}
+@media (max-width:700px){.mgx .hud{grid-template-columns:1fr 1fr}.mgx .hud .clock{grid-column:1/3;justify-self:center}.mgx .hud .hl{grid-row:2}.mgx .hud .hr{grid-row:2;grid-column:2}}
 #cmg .cmback{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqh;text-align:center;background:rgba(29,27,58,.93);border-radius:inherit;touch-action:none;padding:0 6cqw}
 #cmg .cmback span{font:400 clamp(24px,8cqmin,38px) "Lilita One",sans-serif;color:#ffd23f}
 #cmg .cmback b{font:400 clamp(90px,42cqmin,220px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:6px #1d1b3a;paint-order:stroke fill}
@@ -54,8 +56,8 @@ export function injectCss() {
 .mgx .sc small{font:800 12px Nunito,sans-serif}
 .mgx .sc.lead{background:#ffd23f}
 .mgx .sc .pips{display:flex;gap:3px}.mgx .sc .pips i{width:14px;height:14px;border-radius:50%;border:2px solid #1d1b3a;background:#fff}.mgx .sc .pips i.on{background:#2fcf76}
-.mgx .clock{background:#1d1b3a;color:#fff;border-color:#fff;box-shadow:none}
-.mgx .clock.hurry{background:#ff3d7f}
+.mgx .sc.clock{background:#1d1b3a;color:#fff;border-color:#fff;border-width:4px;border-radius:18px;box-shadow:0 0 0 3px #1d1b3a,0 6px 0 2px rgba(29,27,58,.55);padding:3px 20px 5px;font-size:clamp(26px,3.9vw,46px);line-height:1.1;white-space:nowrap}.mgx .sc.clock b{font-size:1em}
+.mgx .sc.clock.hurry{background:#ff3d7f;animation:mghur .5s infinite alternate}@keyframes mghur{to{transform:scale(1.08)}}
 .mgx .big{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);font:400 clamp(44px,9vw,128px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;text-shadow:0 7px 0 #1d1b3a;text-align:center;pointer-events:none;white-space:nowrap;line-height:1}
 .mgx .big.pop{animation:mgpop .45s cubic-bezier(.2,1.6,.4,1)}
 .mgx .big.go{color:#ffd23f;font-size:clamp(70px,16vw,220px)}
@@ -398,7 +400,9 @@ export function stepFx(stage, dt) {
 
 // Marcador de arriba. vals: un texto (HTML) por equipo; lead: índices que van ganando.
 export function scoreHud(stage, info, vals, extra = '', lead = []) {
-  stage.hud.innerHTML = info.teams.map((t, i) => `<div class="sc${lead.includes(i) ? ' lead' : ''}"><span class="d" style="background:${esc(t.col)}"></span>${esc(t.nm)} <b>${vals[i]}</b></div>`).join('') + extra;
+  const t0 = info.teams.map((t, i) => `<div class="sc${lead.includes(i) ? ' lead' : ''}"><span class="d" style="background:${esc(t.col)}"></span>${esc(t.nm)} <b>${vals[i]}</b></div>`), m = Math.ceil(t0.length / 2);
+  // La cuenta atrás (o la ronda) va siempre en el centro, con los marcadores a los lados
+  stage.hud.innerHTML = `<div class="hl">${t0.slice(0, m).join('')}</div>${extra}<div class="hr">${t0.slice(m).join('')}</div>`;
 }
 
 // Podio final con las monedas de cada uno: en su propio archivo

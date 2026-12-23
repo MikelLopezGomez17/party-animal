@@ -52,82 +52,82 @@ export const CARDS = {
 };
 
 // vr: la versión sorpresa de cada juego, que sale de vez en cuando (st.mg.vr = 1).
-// md: en qué modos sale: 'todos' (también vale para el 1 contra 1), '2v2' (los que se juegan bien en pareja) y '1vN' (uno hace de malo).
+// md: en qué modos sale: 'todos' (tres o cuatro, cada uno por su cuenta), '1v1' (dos jugadores o un Reto), '2v2' (por parejas) y '1vN' (uno hace de malo).
 // pose: cómo conviene coger el móvil en cada juego ('h' tumbado, 'v' de pie, 'any' da igual).
 export const MINIGAMES = [
   {
-    id: 'ya', nm: '¡YA!', pose: 'any', md: ['todos'],
+    id: 'ya', nm: '¡YA!', pose: 'any', md: ['todos', '1v1'],
     br: 'Cuenta en tu cabeza y para el reloj justo a tiempo.',
     vr: { nm: 'Apagón', txt: 'La tele enseña el tiempo que corre, pero a mitad de la cuenta se va la luz: sigue contando y páralo a oscuras.' },
     txt: 'Sale un tiempo, por ejemplo 3,45 s. Cuando aparezca ¡YA! cuenta en tu cabeza y pulsa el botón rojo cuando creas que ha pasado ese tiempo. Gana la ronda quien más se acerque. Al mejor de 5: quien gane 3, gana.',
     ph: 'Cuenta desde que veas ¡YA! en tu móvil y pulsa el botón rojo.',
   },
   {
-    id: 'mates', nm: 'Mates Salvajes', pose: 'h', md: ['todos', '2v2'],
+    id: 'mates', nm: 'Mates Salvajes', pose: 'h', md: ['2v2', '1v1'],
     br: 'Baloncesto callejero: roba, tira y machaca.',
     vr: { nm: 'Fiebre del oro', txt: 'Todo el partido con dos pelotas doradas: cada canasta vale el doble.' },
     txt: 'Partido callejero en tiempo real con una sola canasta para todos, durante 75 segundos. Quita la pelota a los demás, tira o acércate al aro y machaca. Tiro cercano y mate: 2 puntos. Triple desde fuera del arco y mate volador desde un trampolín: 3. No puedes tener la pelota más de 8 segundos. A mitad del partido la canasta empieza a moverse y en los últimos 25 segundos sale una pelota dorada que vale el doble. Gana quien más puntos meta; en equipos cuenta la media.',
     ph: 'Joystick para moverte (aparece donde toques) y un solo botón. Sin pelota, salta y roba. Con pelota, mantén pulsado y suelta en lo verde; cerca del aro o en el aire desde un trampolín, pulsa para hacer un mate. En equipo, un toque corto es un pase.',
   },
   {
-    id: 'lava', nm: 'El suelo es lava', pose: 'h', md: ['todos', '2v2'],
+    id: 'lava', nm: 'El suelo es lava', pose: 'h', md: ['todos', '1v1'],
     br: 'Baila y corre a la roca buena antes de que el suelo se rompa.',
     vr: { nm: 'Rocas heladas', txt: 'Las rocas están heladas: patinas y cuesta frenar. ¡Cuidado con los bordes!' },
     txt: 'Estáis en una plataforma de rocas sobre la lava del volcán. Mientras suena la música, bailad. Cuando pare, se encienden de 5 a 2 casillas: corre a subirte a una. Las demás se agrietan, tiemblan medio segundo y se rompen todas a la vez: los trozos caen a la lava. Si saltas mientras corres das un salto largo, y si caes encima de otro lo dejas aturdido 1 segundo. En cada casilla cabéis los 4.',
     ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
   },
   {
-    id: 'comba', nm: 'Salto a la comba', pose: 'any', md: ['todos', '2v2'],
+    id: 'comba', nm: 'Salto a la comba', pose: 'any', md: ['todos', '1v1'],
     br: 'Salta cuando pase la cuerda. Gana quien aguante más.',
     vr: { nm: 'Dos cuerdas', txt: 'Las cabras dan a dos cuerdas a la vez: hay que saltar el doble de veces.' },
     txt: 'Dos cabras doradas dan a la comba y tu animal salta cuando pulsas SALTA: tiene que estar en el aire cuando la cuerda pase por sus pies, así que pulsa un pelín antes. La cuerda va acelerando y desde la ronda 3 hay dobles saltos. Tienes 3 vidas: si te da, pierdes una y parpadeas 3 segundos sin que te pueda dar. Gana quien aguante más.',
     ph: 'Pulsa SALTA un pelín antes de que la cuerda llegue a tus pies.',
   },
   {
-    id: 'saco', nm: 'Dale al saco', pose: 'h', md: ['todos', '2v2'],
+    id: 'saco', nm: 'Dale al saco', pose: 'h', md: ['todos', '2v2', '1v1'],
     br: '30 segundos pegando al saco lo más rápido que puedas.',
     vr: { nm: 'Saco dorado', txt: 'A ratos el saco se vuelve de oro: mientras brilla, cada golpe vale doble.' },
-    txt: '30 segundos de boxeo: cada animal tiene delante un saco de su color. En el móvil hay dos botones, uno por guante, y cada pulsación es un puñetazo, da igual con cuántos dedos aprietes: hay que soltar el botón para volver a pegar. Alterna los dos para ir más rápido. Gana quien más golpes dé. Por equipos cuenta la media.',
+    txt: '30 segundos de boxeo: cada animal tiene delante un saco de su color. En el móvil hay dos botones, uno por guante, y cada pulsación es un puñetazo, da igual con cuántos dedos aprietes: hay que soltar el botón para volver a pegar. Alterna los dos para ir más rápido. Gana quien más golpes dé. Por parejas, los dos sacos de cada equipo son del mismo color y se suman los golpes de los dos.',
     ph: 'Pulsa lo más rápido que puedas los dos botones, izquierdo y derecho.',
   },
   {
-    id: 'equilibrio', nm: 'Equilibrio Mortal', pose: 'h', md: ['todos'],
+    id: 'equilibrio', nm: 'Equilibrio Mortal', pose: 'h', md: ['todos', '1v1'],
     br: 'Cruza la cuerda floja sin caerte, con viento en contra.',
     vr: { nm: 'Ventisca', txt: 'Nieva y el viento sopla mucho más a menudo, por los dos lados. Al menos no hay pájaros.' },
-    txt: 'Cruzáis una cuerda finísima con una pesa en cada mano; se os ve de espaldas, así que tu izquierda es la izquierda de la pantalla. Mantén pulsado IZQ o DER para cargar peso hacia ese lado y enderezarte. Recto es el 100 % de equilibrio; si bajas del 50 % (casi 45°), te caes. De vez en cuando sopla una racha de viento que llega de golpe y te empuja: carga peso hacia el lado contrario mientras dure. Ojo, que a veces detrás viene otra del lado contrario. Y de vez en cuando un pájaro se posa en una de tus pesas y te vence hacia ese lado: se le ve venir, así que carga peso hacia el otro lado hasta que se vaya. Cada vez cuesta más. Gana quien más aguante; por equipos cuenta la media.',
+    txt: 'Cruzáis una cuerda finísima con una pesa en cada mano; se os ve de espaldas, así que tu izquierda es la izquierda de la pantalla. Mantén pulsado IZQ o DER para cargar peso hacia ese lado y enderezarte. Recto es el 100 % de equilibrio; si bajas del 50 % (casi 45°), te caes. De vez en cuando sopla una racha de viento que llega de golpe y te empuja: carga peso hacia el lado contrario mientras dure. Ojo, que a veces detrás viene otra del lado contrario. Y de vez en cuando un pájaro se posa en una de tus pesas y te vence hacia ese lado: se le ve venir, así que carga peso hacia el otro lado hasta que se vaya. Cada vez cuesta más. Gana quien más aguante.',
     ph: 'Mantén pulsado el botón del lado hacia el que quieres cargar peso.',
   },
   {
-    id: 'canoas', nm: 'Canoas Perdidas', pose: 'any', md: ['todos'],
+    id: 'canoas', nm: 'Canoas Perdidas', pose: 'any', md: ['todos', '1v1'],
     br: 'Elige camino en el río: uno acaba en catarata.',
     vr: { nm: 'Río traicionero', txt: 'Esta vez solo se salva uno de los tres caminos.' },
     txt: 'Bajáis el río en canoa y el río se parte en tres caminos. Un banco de niebla tapa lo que viene y, mientras tanto, cada uno elige en secreto: izquierda, medio o derecha. Cuando se acaba el tiempo la niebla se deshace… y a ver quién ha acertado: un tronco cruzado o una catarata te mandan al agua y quedas fuera. Las 4 primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote. Si caéis a la vez todos los que quedáis, esa ronda no cuenta.',
     ph: 'Toca el cartel del camino que eliges antes de que se acabe el tiempo.',
   },
   {
-    id: 'karts', nm: 'Gran Premio Animal', pose: 'h', md: ['todos', '2v2'],
-    br: 'Carrera de 3 vueltas con derrapes, turbos y objetos.',
+    id: 'karts', nm: 'Gran Premio Animal', pose: 'h', md: ['todos', '2v2', '1v1'],
+    br: 'Carrera de 2 vueltas con derrapes, turbos y objetos.',
     vr: { nm: 'Carrera de noche', txt: 'Es de noche: solo se ve lo que alumbran los faros y las luces del circuito.' },
-    txt: 'Carrera de 3 vueltas a la isla: playa, lava, palmeral y puente. El kart acelera solo y tú giras con las flechas. En las curvas cerradas mantén DERRAPE mientras giras: el kart se desliza un poco y, si lo aguantas 3 segundos, al soltar sales con turbo. Pasa por las cajas doradas para llevarte un objeto y úsalo con OBJETO: plátanos, cocos, guindillas, escudo, cabrita dorada o botella de leche. Si te sales de la pista, reapareces parado; en el puente y en varias curvas hay quitamiedos y ahí solo rozas y pierdes velocidad. Sale delante quien menos monedas tiene y, cuando llega el primero, los demás tienen 20 segundos.',
-    ph: 'Gira con las flechas, mantén DERRAPE en las curvas y pulsa OBJETO para usar lo que lleves.',
+    txt: 'Carrera de 2 vueltas a la isla: playa, lava, palmeral y puente. El kart acelera solo y tú giras con las flechas. Mantén DERRAPE con un lado pulsado: el kart da un saltito, se cruza y se va hacia ese lado, un poco más despacio, y hasta que no sueltes no puedes girar al contrario. Al soltar sales con turbo: con 1 segundo, azul y muy corto; con 2, naranja y más largo; con 3, rojo y el mejor. Las placas azules con flechas del suelo también dan turbo. Pasa por las cajas doradas para llevarte un objeto y úsalo con OBJETO: plátanos, cocos, escudo, botella de leche, guindillas o cabrita dorada, que te vuelve de oro, invencible y aplasta a quien toques. Cuanto más atrás vas, mejores objetos te tocan. Si te sales de la pista, reapareces parado; en el puente y en varias curvas hay quitamiedos y ahí solo rozas y pierdes velocidad. Sale delante quien menos monedas tiene y, cuando llega el primero, los demás tienen 20 segundos. Por parejas, el primero da 3 puntos a su equipo, el segundo 2, el tercero 1 y el último 0: gana el equipo que más sume, y puede haber empate.',
+    ph: 'Gira con las flechas, mantén DERRAPE con un lado pulsado y suéltalo para salir con turbo. OBJETO usa lo que lleves.',
   },
   // Con wip: true un minijuego queda «en obras»: no entra en el sorteo ni sale en la ayuda hasta que esté probado.
   {
-    id: 'parkour', nm: 'Parkour extremo', pose: 'h', md: ['todos'],
+    id: 'parkour', nm: 'Parkour extremo', pose: 'h', md: ['todos', '1v1'],
     br: 'Salta de plataforma en plataforma mientras sube la lava.',
     vr: { nm: 'Gravedad lunar', txt: 'Casi no pesáis: los saltos son altísimos y larguísimos.' },
     txt: 'Un recorrido de plataformas dentro del volcán, sobre la lava, que se va hundiendo por detrás: hay que avanzar sin parar. Hay plataformas fijas, otras que se mueven de lado o suben y bajan, trampolines que te lanzan más alto y ventiladores: los de aro rojo te empujan fuera y los de aro verde te ayudan a cruzar. Si caes encima de otro lo dejas aturdido 1 segundo. Quien cae a la lava queda fuera. Gana quien más aguante en 1 minuto.',
     ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
   },
   {
-    id: 'flechas', nm: 'Flechas Temporales', pose: 'any', md: ['todos'],
+    id: 'flechas', nm: 'Flechas Temporales', pose: 'any', md: ['todos', '1v1'],
     br: 'Memoriza las flechas y repítelas en orden.',
     vr: { nm: 'Al revés', txt: 'Hay que pulsar la flecha contraria: si señala arriba, pulsa abajo.' },
     txt: 'Juego de memoria. En la pantalla una mano señala hacia arriba, abajo, izquierda o derecha. Cuando termine, pulsa en tu móvil esas flechas en el mismo orden. Son 6 rondas: empieza con 2 flechas y cada ronda repite las de antes, en el mismo orden, y añade 2 nuevas al final. Tienes 30 segundos por ronda como mucho (si acabáis todos antes, se sigue). Cada flecha acertada es un punto; si fallas una, te quedas con los puntos que lleves y esperas a la ronda siguiente. Gana quien acierte más flechas entre todas las rondas; si hay empate, quien haya tardado menos.',
     ph: 'Memoriza las flechas y púlsalas en orden. Cada acierto es un punto; si fallas, esperas a la siguiente ronda.',
   },
   {
-    id: 'baile', nm: 'Bailarín profesional', pose: 'v', md: ['todos', '2v2'],
+    id: 'baile', nm: 'Bailarín profesional', pose: 'v', md: ['todos', '1v1'],
     br: 'Desliza el dedo al ritmo de la música.',
     vr: { nm: 'A toda pastilla', txt: 'La música va acelerada: las flechas bajan más rápido y más seguidas.' },
     txt: 'Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.',
@@ -150,23 +150,23 @@ export const MINIGAMES = [
   {
     id: 'museo', nm: 'Robo en el museo', ro: ['el vigilante', 'ladrón'], pose: 'h', md: ['1vN'],
     br: 'Uno vigila con la linterna; los demás roban joyas.',
-    vr: { nm: 'Dos linternas', txt: 'Hay un segundo foco que recorre la sala él solo.' },
-    txt: 'Es de noche y los ladrones cogen joyas y las sacan por las alfombras verdes, donde no llega la luz. El vigilante mueve la linterna: si te ilumina casi un segundo, te pilla y vuelves a la entrada sin la joya. Con ESTATUA la luz no cuenta, pero aguantas poco. Ojo: cada 15 segundos puede encender todas las luces. Ganan los ladrones si sacan 10 joyas (5 si son dos) en un minuto.',
-    ph: 'Si eres ladrón: joystick para moverte y mantén ESTATUA cuando te dé la luz. Si eres el vigilante: arrastra el dedo por el plano para mover la linterna y pulsa ¡LUCES! cuando esté lista.',
+    vr: { nm: 'Joyas de oro', txt: 'Algunas joyas son de oro: brillan mucho y valen el doble. A cambio, el vigilante tiene un robot que persigue a los ladrones: a quien toca lo deja mareado 2 segundos y sin joya.' },
+    txt: 'Es de noche y los ladrones cogen joyas (casi todas al fondo) y las sacan por las alfombras verdes, donde no llega la luz. El vigilante mueve la linterna: si te ilumina casi un segundo, te pilla y vuelves a la entrada sin la joya. Con ESTATUA la luz no cuenta, pero solo aguantas 5 segundos y luego hay que recargar. El vigilante puede encender todas las luces cada 10 segundos y poner trampas invisibles (guarda 2 y cada una tarda 5 segundos en volver): quien pisa una se queda quieto 2 segundos. Ganan los ladrones si sacan 10 joyas (8 si son dos) en un minuto.',
+    ph: 'Si eres ladrón: joystick para moverte y mantén ESTATUA cuando te dé la luz. Si eres el vigilante: arrastra el dedo por el plano para mover la linterna, pulsa ¡LUCES! cuando esté lista y pon trampas: toca TRAMPA y luego el sitio.',
   },
   {
     id: 'pulpo', nm: 'El pulpo del muelle', ro: ['el pulpo', 'náufrago'], pose: 'h', md: ['1vN'],
     br: 'Uno maneja el pulpo; los demás aguantan en la balsa.',
     vr: { nm: 'Mala mar', txt: 'La balsa no para de balancearse de lado a lado.' },
-    txt: 'Uno maneja un pulpo gigante y los demás aguantan en una balsa. El golpe rompe las tablas (a la segunda queda un agujero): mira la sombra y apártate. El barrido cruza la balsa y hay que saltarlo, la tinta resbala y la ola inclina la balsa. Si te caes, al agua. Ganan los náufragos si queda alguno a bordo a los 45 segundos; si caen todos, gana el pulpo.',
-    ph: 'Si vas en la balsa: joystick para moverte y SALTA para pasar por encima del barrido y de los agujeros. Si eres el pulpo: elige un ataque y toca dónde.',
+    txt: 'Uno maneja un pulpo gigante y los demás aguantan en una balsa. Todos los ataques se avisan antes en la propia balsa. El golpe cae en la diana y rompe las tablas (a la segunda queda un agujero; hay 6 como mucho, y con el siguiente vuelve el primero). El barrido cruza la balsa en la dirección de las flechas y hay que saltarlo, la tinta resbala muchísimo (3 manchas como mucho) y la ola arrastra a quien no corra hacia el lado contrario. Si te caes, al agua. Ganan los náufragos si queda alguno a bordo a los 45 segundos; si caen todos, gana el pulpo.',
+    ph: 'Si vas en la balsa: joystick para moverte y SALTA para pasar por encima del barrido y de los agujeros. Si eres el pulpo: elige un ataque, arrastra el dedo para apuntar y suelta para lanzarlo. El barrido se desliza hacia donde quieras.',
   },
   {
     id: 'sierra', nm: 'Sierra de dos', pose: 'any', md: ['2v2'],
-    br: 'Tirad de la sierra uno detrás de otro, al ritmo.',
-    vr: { nm: 'Ritmo loco', txt: 'El tambor cambia de velocidad de golpe. Se avisa un momento antes.' },
-    txt: 'Cada pareja corta un tronco con una sierra larga: primero tira uno y luego el otro, siempre al ritmo del tambor, que se va acelerando. Cuanto más clavado, más corta. Si tiras cuando no te toca, la sierra se atasca un momento. Las rodajas gordas y con nudo cuestan más, y las doradas valen por dos. Gana la pareja que más rodajas corte en 45 segundos.',
-    ph: 'Pulsa TIRA solo cuando el botón se encienda y el aro se cierre. Luego le toca a tu pareja.',
+    br: 'Por turnos, parad la flecha en el centro para cortar el tronco.',
+    vr: { nm: 'Tronco legendario', txt: 'El tronco tiene trozos de madera dorada, repartidos al azar e iguales para las dos parejas. Los dorados valen 2 puntos.' },
+    txt: 'Cada pareja corta un tronco con una sierra larga, por turnos. Encima de quien le toca sale una barra con una flecha que va y viene: púlsalo cuando pase por el centro. En rojo no cortas nada, en amarillo cortas un 10 % y en verde un 20 %; luego le toca a tu pareja. Al llegar al 100 % cae un trozo, que vale un punto. Cuanto mejor lo haces, más rápida va tu flecha; si fallas, se frena un poco. Gana la pareja que más trozos corte en un minuto.',
+    ph: 'Mira la barra que sale encima de tu animal y pulsa CORTA cuando la flecha esté en el centro.',
   },
   {
     id: 'tarta', nm: 'La tarta gigante', pose: 'h', md: ['2v2'],
@@ -876,7 +876,9 @@ function startRoulette(st) {
 }
 
 // Minijuegos que se pueden jugar en un modo, quitando los desactivados en la sala
-const gamesFor = (st, mode) => MINIGAMES.filter((m) => !m.wip && !st.op.off.includes(m.id) && m.md.includes(mode));
+// Con dos jugadores, y en los Retos, «todos contra todos» es un 1 contra 1.
+const poolOf = (st, mode) => (mode === 'todos' && (st.ctx?.rival || st.pl.length < 3) ? '1v1' : mode);
+const gamesFor = (st, m0, mode = poolOf(st, m0)) => MINIGAMES.filter((m) => !m.wip && !st.op.off.includes(m.id) && m.md.includes(mode));
 
 // Fiesta: la ruleta decide el modo entre los que tienen algún minijuego (la mitad de las veces, todos contra todos).
 function startModeRoulette(st) {
@@ -956,12 +958,14 @@ function startMinigameIntro(st) {
 // Entrenamiento: un minijuego suelto, sin tablero ni monedas. rol: 'todos', 'par' (los que juegan, juntos), 'riv' (uno en cada pareja),
 // 'bueno' (el malo es un bot) o el identificador de quien hace de malo.
 export function trainGame(players, o) {
+  // 1 contra 1: los dos que juegan, o uno contra un bot
+  if (o.rol === 'uno') players = [...players].sort((a, b) => (a.ty === 'bot') - (b.ty === 'bot')).slice(0, 2);
   const st = newGame(players, GOALS[1], { bd: o.lv }), hum = players.filter((p) => p.ty !== 'bot').map((p) => p.id), bots = players.filter((p) => p.ty === 'bot').map((p) => p.id);
   let mode = 'todos', tm = players.map((p) => [p.id]);
   if (o.rol === 'par' || o.rol === 'riv') {
     const l = o.rol === 'par' || hum.length !== 2 ? [...hum, ...bots] : [hum[0], bots[0], hum[1], bots[1]];
     mode = '2v2'; tm = [l.slice(0, 2), l.slice(2, 4)];
-  } else if (o.rol !== 'todos') {
+  } else if (o.rol !== 'todos' && o.rol !== 'uno') {
     const solo = o.rol === 'bueno' ? bots[0] || hum[hum.length - 1] : o.rol;
     mode = '1vN'; tm = [[solo], players.map((p) => p.id).filter((id) => id !== solo)];
   }

@@ -189,7 +189,7 @@ export async function play(stage, info) {
     const al = (tm) => tm.ids.filter((id) => byPid.get(id).q.alive).length;
     const txt = teams.map((tm) => (tm.ids.length === 1 ? (al(tm) ? 'en pie' : `${fmt1(byPid.get(tm.ids[0]).q.outT)} s`) : `${al(tm)} en pie`));
     const left = Math.max(0, Math.ceil(P.T - g.t));
-    const extra = `<div class="sc clock${phase === 'run' && left <= 10 ? ' hurry' : ''}">${phase === 'run' || phase === 'end' ? `Quedan <b>${left}</b> s` : 'Parkour'}</div>`;
+    const extra = `<div class="sc clock${phase === 'run' && left <= 10 ? ' hurry' : ''}">${phase === 'run' || phase === 'end' ? `${left} s` : 'Parkour'}</div>`;
     scoreHud(stage, info, txt, extra, teams.map((tm, i) => (al(tm) ? i : -1)));
   };
 

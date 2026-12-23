@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { bag, cbox, turned, tube, lump, frond, palmTree, glows, motes, crowd, sea, gulls, thatch, puff, planks, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx } from './sfx.js';
-import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, fmtV, liveSender, vibrate, practice, MGDBG } from './mgkit.js';
+import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, rankBy, fmtV, liveSender, vibrate, practice, MGDBG } from './mgkit.js';
 
 const TIME = 30, PRAC = 10, LANE = 2.9, YAW = 1.12, REACH = 1.22, TOP = 3.05, BAG_Y = 1.02, BAG_R = 0.4;
 const GLOVE_COL = ['#e8202f', '#2f7dff'];   // izquierdo rojo y derecho azul, como los botones del móvil
@@ -28,6 +28,7 @@ function css() {
 .mgx .sclab b{font:400 clamp(30px,5.2vw,66px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:6px #1d1b3a;paint-order:stroke fill;text-shadow:0 4px 0 #1d1b3a}
 .mgx .sclab span{font:400 clamp(13px,1.7vw,20px)/1.25 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;background:var(--c);border:3px solid #1d1b3a;border-radius:10px;padding:0 9px;margin-top:3px;white-space:nowrap}
 .mgx .sclab.hot b{color:#ffd23f}
+.mgx .sctot{position:absolute;left:0;top:0;display:grid;justify-items:center;padding:1px 14px 5px;border:4px solid #1d1b3a;border-radius:18px;background:var(--c);box-shadow:0 5px 0 #1d1b3a;pointer-events:none;color:#fff;font:400 clamp(26px,4.4vw,58px)/1 "Lilita One",sans-serif;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill}.mgx .sctot b{font-weight:400}.mgx .sctot small{font-size:.42em;-webkit-text-stroke-width:3px}
 .mgx .sclab.win b{color:#ffd23f;font-size:clamp(40px,7vw,88px)}
 .mgx .scgold{position:absolute;left:50%;top:max(64px,13%);transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;background:linear-gradient(#ffe98a,#ffc21f 55%,#f29a00);border:4px solid #1d1b3a;border-radius:18px;box-shadow:0 5px 0 #1d1b3a,0 0 46px 12px rgba(255,205,40,.75);padding:4px 24px 8px;font:400 clamp(24px,4vw,56px)/1.1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:6px #1d1b3a;paint-order:stroke fill;animation:scgold .4s both}
 @keyframes scgold{0%{scale:.3}60%{scale:1.12}100%{scale:1}}
@@ -76,7 +77,7 @@ function starGeo(n = 7, r0 = 0.46) {
 // Una tarima de boxeo levantada sobre la arena, con sus cuerdas y su faldón; la celosía de la que cuelgan los sacos; público a
 // contraluz, mar, caseta con carteles y los trastos de entrenar tirados por la arena. Devuelve lo que hay que mover.
 const SY = -0.55;   // la arena queda por debajo de la tarima
-function gym(S, W, BZ, n) {
+function gym(S, W, BZ, n, X0) {
   const clock = { value: 0 }, hop = { value: 0.25 }, H = W / 2, LX = H + 0.85;
   const sun = { key: [-0.55, 0.62, 0.42], keyCol: '#ffdcae', sky: '#c3a2d8', gnd: '#a5645a', k: 0.8 };
   const B = bag(sun), F = bag({ ...sun, k: 0.95 }), L = bag();   // piezas quietas, hojas y telas, y lo que luce
@@ -120,7 +121,7 @@ function gym(S, W, BZ, n) {
     planks(c, w, h, 11, ['#b9743f', '#c98449', '#b06c3c', '#d18f52', '#bd7a45'], 4, 0);
     const X = (x) => (x + DW / 2) * k, Z = (z) => (z - DZ0) * k;
     for (let i = 0; i < n; i++) {
-      const x = X((i - (n - 1) / 2) * LANE + 0.02), z = Z(0.2), a = 1.28 * k, b = 1.06 * k;
+      const x = X(X0(i) + 0.02), z = Z(0.2), a = 1.28 * k, b = 1.06 * k;
       c.fillStyle = 'rgba(60,20,30,.35)'; c.beginPath(); c.roundRect(x - a, z - b + 5, a * 2, b * 2, 22); c.fill();
       c.fillStyle = '#4d3b78'; c.beginPath(); c.roundRect(x - a, z - b, a * 2, b * 2, 20); c.fill();
       c.strokeStyle = '#7d66b4'; c.lineWidth = 5; c.beginPath(); c.roundRect(x - a + 8, z - b + 8, a * 2 - 16, b * 2 - 16, 14); c.stroke();
@@ -243,20 +244,21 @@ function gym(S, W, BZ, n) {
 
 export async function play(stage, info) {
   css();
-  const { pl, team, teams } = info;
+  const { team, teams } = info;
   const S = stage.scene;
-  const n = pl.length, W = n * LANE;
-  const teamed = teams.some((t) => t.ids.length > 1);
+  // Por parejas: el equipo azul a la izquierda y el rosa a la derecha, con un hueco en medio
+  const teamed = teams.some((t) => t.ids.length > 1), pl = teamed ? [...info.pl].sort((a, b) => team.get(a.id) - team.get(b.id)) : info.pl;
+  const n = pl.length, HU = teamed ? 1.2 : 0, W = n * LANE + HU, X0 = (i) => (i - (n - 1) / 2) * LANE + (teamed ? (team.get(pl[i].id) ? 0.5 : -0.5) * HU : 0);
   const fx = Math.sin(YAW), fz = Math.cos(YAW);
   const AZ = -0.1, BZ = AZ + REACH * fz;
   S.background = new THREE.Color('#7f6cc8');
   for (const l of S.children) if (l.isDirectionalLight) l.color.set('#ffe6bd'); else if (l.isHemisphereLight) { l.color.set('#fff2e6'); l.groundColor.set('#a98aa8'); }
-  const set = gym(S, W, BZ, n);
+  const set = gym(S, W, BZ, n, X0);
 
   const star = starGeo();
   const starM = [flat('#ffd23f'), flat('#ffffff')];
   const rig = pl.map((p, i) => {
-    const x0 = (i - (n - 1) / 2) * LANE;
+    const x0 = X0(i), bagCol = (teamed ? teams[team.get(p.id)].col : p.co) || '#ff3d7f';
     const ax = x0 - 0.62, bx = ax + REACH * fx;
     const a = buildAnimal(p);
     a.scale.setScalar(0.9);
@@ -285,7 +287,7 @@ export async function play(stage, info) {
     const body = new THREE.Group();
     body.position.y = -(TOP - BAG_Y);
     tilt.add(body);
-    const col = toon(p.co || '#ff3d7f');
+    const col = toon(bagCol);
     // Cuero acolchado con el canto redondeado; bandas, costuras, correas, argolla y cadena van en una sola pieza
     body.add(new THREE.Mesh(turned([[0, -0.78], [0.2, -0.77], [0.33, -0.7], [BAG_R, -0.55], [BAG_R + 0.005, -0.2], [BAG_R - 0.012, -0.17], [BAG_R + 0.005, -0.14], [BAG_R + 0.005, 0.5], [BAG_R - 0.03, 0.62], [0.3, 0.7], [0, 0.73]], 26), col));
     const trim = new THREE.Group();
@@ -294,7 +296,7 @@ export async function play(stage, info) {
     for (let j = 0; j < 8; j++) trim.add(mesh(G.torus, toon('#b9bede'), [0, 1.09 + j * 0.115, 0], [0.045, 0.075, 0.06], [0, j % 2 ? Math.PI / 2 : 0, 0]));
     body.add(fuse(trim));
     // Abolladuras: van apareciendo en el lado donde pega el animal cuanto más golpes lleva
-    const base0 = new THREE.Color(p.co || '#ff3d7f'), dark = toon('#' + new THREE.Color(p.co || '#ff3d7f').multiplyScalar(0.62).getHexString(), { outline: false });
+    const base0 = new THREE.Color(bagCol), dark = toon('#' + new THREE.Color(bagCol).multiplyScalar(0.62).getHexString(), { outline: false });
     const dents = new THREE.InstancedMesh(D.ball, dark, 14), dq = new THREE.Quaternion();
     for (let k = 0; k < 14; k++) {
       const th = ((k * 0.618) % 1) * 1.75 - 1.4, h = (((k * 0.377 + 0.2) % 1) - 0.5) * 0.9;   // del lado del golpe hacia la cámara
@@ -324,6 +326,8 @@ export async function play(stage, info) {
       base: rand(5.4, 8.4) * 1.15, w: rand(0.5, 1.1), ph0: rand(0, 6), next: 0, lastK: Math.random() < 0.5 ? 0 : 1,
     };
   });
+  // Total de cada pareja, entre los números de los dos
+  const tots = !teamed ? [] : teams.map((t) => { const e = document.createElement('div'); e.className = 'sctot'; e.style.setProperty('--c', t.col); e.innerHTML = '<small>Total</small><b>0</b>'; stage.el.insertBefore(e, stage.hud); return { e, num: e.lastChild, rs: rig.filter((r) => t.ids.includes(r.p.id)), v: -1 }; });
   const byPid = new Map(rig.map((r) => [r.p.id, r]));
   const animals = new Map(rig.map((r) => [r.p.id, r.a]));
   stage.onResize = (asp) => {
@@ -346,7 +350,7 @@ export async function play(stage, info) {
   const hits = (r) => r.n[0] + r.n[1];
   const total = (r) => hits(r) + r.x;        // puntos: un golpe, uno; con el saco de oro, dos
   const sendLive = (force) => live({ ph: phase, ep, cd, el: phase === 'go' ? Math.round(el()) : 0, du, sc: Object.fromEntries(rig.map((r) => [r.p.id, total(r)])), ...(GOLD ? { gd, gx: Object.fromEntries(rig.map((r) => [r.p.id, r.x])) } : {}) }, force);
-  const teamVal = () => teamAvg(teams, (id) => total(byPid.get(id)));
+  const teamVal = () => teams.map((t) => t.ids.reduce((a, id) => a + total(byPid.get(id)), 0));   // por parejas, la suma de los dos
   let hudKey = '';
   const drawHud = () => {
     const v = teamVal().map((x) => Math.round(x * 10) / 10), mx = Math.max(...v);
@@ -484,6 +488,10 @@ export async function play(stage, info) {
         r.lab.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%) scale(${(1 + Math.min(0.22, r.energy * 0.018)).toFixed(3)})`;
       }
     }
+    for (const T of tots) {
+      const v = T.rs.reduce((a, r) => a + total(r), 0); if (v !== T.v) { T.v = v; T.num.textContent = String(v); }
+      if (stage.w) { V.set((T.rs[0].bx + T.rs[T.rs.length - 1].bx) / 2, 2.62, BZ).project(stage.camera); T.e.style.transform = `translate(${((V.x * 0.5 + 0.5) * stage.w).toFixed(1)}px,${((-V.y * 0.5 + 0.5) * stage.h + (stage.topNow || 0)).toFixed(1)}px) translate(-50%,-100%)`; }
+    }
     stepFx(stage, dt);
   };
   const start = (e, ms) => {
@@ -549,13 +557,13 @@ export async function play(stage, info) {
     if (won) confetti(stage, new THREE.Vector3(r.bx - 0.5, 2.4, BZ), 45, 0.9);
   }
   const best = Math.round(val[rank[0]] * 10) / 10;
-  stage.big(win.ids.length === 1 ? `¡${win.nm}: ${best} ${GOLD ? 'puntos' : 'golpes'}!` : `¡${win.nm}: ${fmtV(best)} de media!`, 'pop');
+  stage.big(win.ids.length === 1 ? `¡${win.nm}: ${best} ${GOLD ? 'puntos' : 'golpes'}!` : `¡${win.nm}: ${best} ${GOLD ? 'puntos' : 'golpes'}!`, 'pop');
   stage.sub('');
   sfx.good();
   drawHud(); sendLive(true);
   await wait(2800);
   clearInterval(hudT); auEl.remove(); glowEl.remove();
-  for (const r of rig) { r.lab.remove(); r.a.position.y = 0; }
+  for (const r of rig) { r.lab.remove(); r.a.position.y = 0; } for (const T of tots) T.e.remove();
   // El podio coloca a los animales: se deja de animar aquí
   stage.frame = null;
   for (const r of rig) { r.a.userData.rig.rotation.x = 0; r.arms.forEach((o) => { o.arm.rotation.x = 0; o.arm.scale.y = 1; for (const m of o.parts) m.scale.y = m.userData.sy; }); }

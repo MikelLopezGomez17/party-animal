@@ -482,8 +482,8 @@ $('botm').onclick = () => {
   S.lob.splice(i, 1); sfx.leave(); renderSetup(); goptSync();
 };
 // Minijuegos: una ficha por cada uno, con su imagen y de qué va. Las fichas se crean una vez y luego solo cambian de estado.
-const MD_NM = { todos: 'Todos', '2v2': '2 contra 2', '1vN': '1 contra 3' };
-const MD_TX = (md) => md.map((m, i) => { const x = { todos: 'Todos contra todos', '2v2': '2 contra 2', '1vN': 'Uno contra todos' }[m]; return i ? x.toLowerCase() : x; }).join(' y ');
+const MD_NM = { todos: 'Todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': '1 contra 3' };
+const MD_TX = (md) => md.map((m, i) => { const x = { todos: 'Todos contra todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': 'Uno contra todos' }[m]; return i ? x.toLowerCase() : x; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
 function mgsSync() {
   const l = MINIGAMES.filter((g) => !g.wip), on = l.length - S.op.off.length, box = $('goptmg');
   if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><span class="mgmd">${g.md.map((m) => `<em class="m${m}">${MD_NM[m]}</em>`).join('')}</span><i></i></button>`).join('');

@@ -1,4 +1,4 @@
-// Gran Premio Animal: carrera de karts de 3 vueltas con objetos.
+// Gran Premio Animal: carrera de karts de 2 vueltas con objetos.
 // La tablet simula la carrera (kartsim.js) y dibuja una vista por cada jugador con móvil (pantalla partida).
 // El móvil es el mando: girar a izquierda y derecha, derrapar y usar el objeto. Los karts aceleran solos.
 // La pista va elevada: quien se sale se cae, su vista se funde a negro y reaparece parado junto a donde se salió.
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, setMusic, musicCut } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, podium, liveSender, vibrate, practice, holdBtn, nameTag, MGDBG } from './mgkit.js';
-import { Race, TRACK, LAPS, VMAX, HALF, EDGE, RAMPS, RAMP_IN, yAt, RAIL_GAP, DRIFT_CHARGE, MILK_T, MILK_FULL, OUT_T, ITEMS, END_AFTER, trackPoint, teamRank, wrapA } from './kartsim.js';
+import { Race, TRACK, LAPS, VMAX, HALF, EDGE, RAMPS, RAMP_IN, RAMP_BIG, PAD_W, PAD_L, FLAT_T, driftLevel, yAt, RAIL_GAP, DRIFT_CHARGE, MILK_T, MILK_FULL, OUT_T, ITEMS, END_AFTER, trackPoint, teamRank, PTS, wrapA } from './kartsim.js';
 
 const PRAC = 14;          // segundos de ensayo: conducción libre
 const STEP = 1 / 60;      // paso de la simulación
@@ -19,7 +19,7 @@ const T = TRACK;
 const VOLC = (() => { let vx = -1e9; for (let i = 0; i < T.N; i++) vx = Math.max(vx, T.x[i]); return [vx + 45, -9]; })();
 const ITEM_NM = { banana: 'Plátanos', coco: 'Cocos', chili: 'Guindillas', shield: 'Escudo', gold: 'Cabrita dorada', milk: 'Botella de leche' };
 // Lo que viaja a los móviles de cada kart: [puesto, vuelta, objeto, cuántos, avisos]
-const F = { stun: 1, out: 2, fast: 4, milk: 8, fin: 16, wrong: 32, shield: 64, gold: 128, drift: 256, charged: 512, roll: 1024, auto: 2048 };
+const F = { stun: 1, out: 2, fast: 4, milk: 8, fin: 16, wrong: 32, shield: 64, gold: 128, drift: 256, charged: 512, roll: 1024, auto: 2048, n1: 4096, n2: 8192, dl: 16384, flat: 32768 };
 
 const S1 = 'stroke="#1d1b3a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
 export const ICON = {
@@ -57,8 +57,8 @@ function css() {
 .ktv .drf{position:absolute;left:50%;bottom:10cqh;width:clamp(80px,24cqw,230px);height:clamp(9px,2.7cqh,18px);transform:translateX(-50%) scale(.7);background:rgba(29,27,58,.7);border:3px solid #1d1b3a;border-radius:99px;overflow:hidden;opacity:0;transition:opacity .18s,transform .18s}
 .ktv .drf.on{opacity:.92;transform:translateX(-50%) scale(1)}
 .ktv .drf i{position:absolute;inset:0;border-radius:99px;transform-origin:0 50%;transform:scaleX(0);background:#dff3ff}
-.ktv .drf.s1 i{background:#4fb4ff}.ktv .drf.s2 i{background:#b06bff}
-.ktv .drf.s3{border-color:#fff}.ktv .drf.s3 i{background:linear-gradient(#fff38a,#ffb300);animation:ktpulse .3s infinite alternate}
+.ktv .drf.s1 i{background:#4fb4ff}.ktv .drf.s2 i{background:#ff9a2f}
+.ktv .drf.s3{border-color:#fff}.ktv .drf.s3 i{background:linear-gradient(#ff8a7a,#ff1f2f);animation:ktpulse .3s infinite alternate}
 .ktv .drf::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.3% - 1px),#1d1b3a calc(33.3% - 1px) calc(33.3% + 1px),transparent calc(33.3% + 1px) calc(66.6% - 1px),#1d1b3a calc(66.6% - 1px) calc(66.6% + 1px),transparent calc(66.6% + 1px))}
 .ktv .spd{--d:max(90cqw,90cqh);position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);opacity:0;transition:opacity .22s;will-change:transform;transform:scale(2);
  background:repeating-conic-gradient(rgba(255,255,255,0) 0 4.4deg,rgba(255,255,255,.95) 5deg 5.5deg,rgba(255,255,255,0) 6.1deg 10deg);
@@ -160,11 +160,11 @@ function css() {
 #cmg .ktd{grid-area:drift;background:linear-gradient(#ffa64f,#ee6417)}
 #cmg .ktd{overflow:hidden}
 #cmg .ktd span,#cmg .ktd small{z-index:1}
-#cmg .ktd i{position:absolute;left:0;right:0;bottom:0;height:100%;transform-origin:50% 100%;transform:scaleY(0);background:linear-gradient(#ffe98a,#ffc21f);opacity:.85}
+#cmg .ktd i{position:absolute;left:0;right:0;bottom:0;height:100%;transform-origin:50% 100%;transform:scaleY(0);background:rgba(255,255,255,.34)}
 #cmg .ktd.lod i{animation:ktload var(--dt,3s) linear forwards}
 #cmg .ktd.chg i{display:none}
 @keyframes ktload{to{transform:scaleY(1)}}
-#cmg .ktd.chg{background:linear-gradient(#fff38a,#ffb300);animation:ktpulse .3s infinite alternate}
+#cmg .ktd.n1{background:linear-gradient(#7fd0ff,#1f7bff)}#cmg .ktd.n2{background:linear-gradient(#ffc06a,#ff7a1a)}#cmg .ktd.chg{background:linear-gradient(#ff8a7a,#ff1f2f);animation:ktpulse .3s infinite alternate}#cmg .ktb.no{opacity:.28;filter:grayscale(1)}
 #cmg .kti{grid-area:item;background:linear-gradient(#7d6fd8,#4a3aa8)}
 #cmg .kti.has{background:linear-gradient(#ffe680,#f0a81a)}
 #cmg .kti .ic{--s:clamp(38px,23cqmin,120px);width:max-content;height:var(--s);min-width:var(--s);display:flex;align-items:center;justify-content:center}
@@ -242,9 +242,10 @@ function buildTrackMeshes(world, deco, tN) {
       if (z === 3) { const s = i * T.step; quad(sp(s, -EDGE, Y), sp(s, EDGE, Y), sp(s + 0.16, EDGE, Y), sp(s + 0.16, -EDGE, Y), '#8a5f38'); }
     }
     // Rampas de salto: puntas de flecha que suben y una franja viva en el borde
-    for (const rs of RAMPS) {
-      for (let n = 0; n < 3; n++) {
-        const s0 = rs - RAMP_IN + 3 + n * 3.8, W = HALF - 1.1, c = ['#ff9a3d', '#ff7a2a', '#ff4d5e'][n];
+    for (const [ri, rs] of RAMPS.entries()) {
+      const big = ri === RAMP_BIG.i, nf = big ? 5 : 3;
+      for (let n = 0; n < nf; n++) {
+        const s0 = rs - (big ? RAMP_BIG.in : RAMP_IN) + 3 + n * 3.8, W = HALF - 1.1, c = ['#ffd23f', '#ffb52f', '#ff9a3d', '#ff7a2a', '#ff4d5e'][n + 5 - nf];
         for (const sd of [-1, 1]) for (let q = 0; q < 4; q++) { const u0 = q / 4, u1 = (q + 1) / 4, P = (u, o) => sp(s0 + 2.6 * (1 - u) + o, sd * W * u, Y + 0.012); quad(P(u0, 0), P(u1, 0), P(u1, 1.5), P(u0, 1.5), c); }
       }
       for (let q = 0; q < 8; q++) { const d0 = -EDGE + q * EDGE / 4, d1 = d0 + EDGE / 4; quad(sp(rs - 1, d0, Y + 0.012), sp(rs - 1, d1, Y + 0.012), sp(rs, d1, Y + 0.012), sp(rs, d0, Y + 0.012), q % 2 ? '#1d1b3a' : '#ffd23f'); }
@@ -314,6 +315,46 @@ function buildTrackMeshes(world, deco, tN) {
   const railsM = new THREE.Mesh(rails, flatVC); railsM.name = 'barreras';
   world.add(railsM);
 }
+
+// Placas de turbo: una plancha en el suelo, pegada a la rasante, con flechas de luz que corren hacia delante
+const padMat = () => noOutline(new THREE.ShaderMaterial({ uniforms: { uT: WT }, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform float uT;
+void main() { vec2 p = vec2(abs(vUv.x - .5) * 2., vUv.y); float px = p.x * ${(PAD_W / 2).toFixed(2)}, py = p.y * ${PAD_L.toFixed(2)};
+  float f = fract(p.y * 3. + p.x * .55 - uT * 2.6), fl = smoothstep(.06, .14, f) * smoothstep(.62, .54, f) * step(p.x, .74);
+  float w = .5 + .5 * sin(uT * 9. - p.y * 7.); vec3 c = mix(vec3(.02, .10, .42), vec3(.05, .34, .95), p.y * .8 + .2 * w);
+  c = mix(c, mix(vec3(.25, 1., 1.), vec3(1., 1., .75), p.y), fl); float bo = min(${(PAD_W / 2).toFixed(2)} - px, min(py, ${PAD_L.toFixed(2)} - py));
+  c = mix(vec3(1., .82, .18) * (.85 + .35 * w), c, smoothstep(.13, .17, bo)); c = mix(vec3(.08, .07, .2), c, smoothstep(.03, .05, bo)); gl_FragColor = vec4(c, 1.);
+  #include <colorspace_fragment>
+}` }));
+function buildPads(world) {
+  const pos = [], uv = [], n = 6;
+  for (const p of T.pads) for (let q = 0; q < n; q++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const v = (q + b) / n; pos.push(...sp(p.s - PAD_L / 2 + PAD_L * v, p.d + (a - 0.5) * PAD_W, 0.075)); uv.push(a, v); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  const m = new THREE.Mesh(g, padMat()); m.name = 'placas'; m.renderOrder = 2; world.add(m);
+}
+// Oro de la cabrita dorada: el kart y el animal, enteros, de metal brillante con olas de luz que los recorren. Cada material se
+// guarda en su versión de oro para que las sombras, los ojos y los dibujos se sigan distinguiendo.
+const GT = { value: 0 }, ORO = new Map();
+const oro = (m) => {
+  if (ORO.has(m)) return ORO.get(m); if (m.userData.oro || !(m.isMeshToonMaterial || m.isMeshBasicMaterial)) return m;
+  const u = m.userData; m.userData = {}; const o = m.clone(); m.userData = u; o.userData = { ...u, oro: true };
+  o.onBeforeCompile = (sh, rr) => {
+    if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) m.onBeforeCompile(sh, rr); sh.uniforms.uGT = GT;
+    sh.vertexShader = `varying vec3 vGo;\n${sh.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGo = (modelMatrix * vec4(transformed, 1.)).xyz - (modelMatrix * vec4(0., 0., 0., 1.)).xyz;');
+    sh.fragmentShader = `varying vec3 vGo; uniform float uGT;\n${sh.fragmentShader}`.replace('#include <opaque_fragment>', `
+      float gl = dot(outgoingLight, vec3(.34, .5, .16)), wa = vGo.y * 5.5 + sin(vGo.x * 3.4 + uGT * 3.1) * 1.1 + sin(vGo.z * 2.7 - uGT * 2.3) * 1.1 - uGT * 6.5, w1 = .5 + .5 * sin(wa);
+      vec3 go = mix(vec3(.23, .075, .0), vec3(1., .56, .045), smoothstep(.015, .42, gl)); go = mix(go, vec3(1., .80, .24), smoothstep(.4, .95, w1) * .8 * smoothstep(.02, .12, gl));
+      outgoingLight = go + vec3(1., .93, .6) * pow(w1, 16.) * .75 * smoothstep(.015, .1, gl);
+#include <opaque_fragment>`);
+  };
+  const k0 = m.customProgramCacheKey; o.customProgramCacheKey = () => 'oro|' + (Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? k0.call(m) : Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile.toString() : '');
+  ORO.set(m, o); return o;
+};
+const dora = (r, on) => {
+  if (r.oro === on) return; r.oro = on;
+  r.tilt.traverse((o) => { if (!o.isMesh || o === r.flame) return; if (on) { if (!o.userData.mt0) o.userData.mt0 = o.material; o.material = Array.isArray(o.userData.mt0) ? o.userData.mt0.map(oro) : oro(o.userData.mt0); } else if (o.userData.mt0) o.material = o.userData.mt0; });
+};
 
 // Río de lava: baja por la ladera del volcán, cruza por debajo de la calzada (que va 1,3 m por encima del suelo) y acaba
 // en una poza al otro lado. El cauce va pintado en el suelo; encima corre una cinta con la corriente animada.
@@ -1610,7 +1651,7 @@ function makeFx(world) {
 // el giro no son simétricas: un radio y una franja del dibujo van en otro color y el flanco lleva una marca clara.
 // Cada punto guarda, además de su color, el color medio de su anillo (cm) y cuánto se le notan las estelas (st: fuerza y cuántas por vuelta).
 // Colores de la carga del derrape por segundos: [chispa, brasa]
-const DRIFT_COL = [['#e2f9ff', '#8fb4e8'], ['#7fdcff', '#2f6fe0'], ['#e3a6ff', '#8a3df0'], ['#ffe14d', '#ff7a1a']];
+const DRIFT_COL = [['#e2f9ff', '#8fb4e8'], ['#9fe4ff', '#1f7bff'], ['#ffd08a', '#ff8a1f'], ['#ff9a8a', '#ff1f2f']];
 const WHEEL_R = 0.34, WHEEL_X = 0.82;   // radio y separación al centro del eje de delante; el de atrás es la misma pieza, más grande
 const REAR = [1.12, 1.18];              // cuánto más anchas y más altas son las de atrás
 function wheelsGeo(col, hi) {
@@ -1711,19 +1752,18 @@ function buildKart(p, col, sh, detail) {
   // Llama de los escapes (turbo), burbuja del escudo, brillo dorado y estrellas del golpe
   const flame = new THREE.Mesh(sh.flameHot, sh.flameM); flame.position.set(0, 0.5, -1.2); flame.visible = false; tilt.add(flame);
   const bubble = new THREE.Mesh(sh.ball, sh.shield); bubble.position.y = 0.75; bubble.scale.setScalar(1.75); bubble.visible = false; g.add(bubble);
-  const aura = new THREE.Mesh(sh.ball, sh.gold); aura.position.y = 0.75; aura.scale.setScalar(1.6); aura.visible = false; g.add(aura);
   const stars = [0, 1, 2].map(() => { const s = new THREE.Mesh(sh.starG, sh.star); s.scale.setScalar(0.2); s.visible = false; g.add(s); return s; });
   const cocos = [0, 1].map(() => { const c = new THREE.Mesh(sh.ball, sh.coco); c.scale.setScalar(0.36); c.visible = false; g.add(c); return c; });
   const shadow = new THREE.Mesh(sh.disc, sh.shadow); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; shadow.scale.set(1.25, 1.7, 1); g.add(shadow);
   const tag = nameTag(p.nm, col, 0.46); tag.position.y = 2.45; g.add(tag);
   return {
-    g, tilt, fr, re, a, flame, bubble, aura, stars, cocos, shadow, tag, tag0: tag.scale.clone(), p, col, flip: 0,
+    g, tilt, fr, re, a, flame, bubble, stars, cocos, shadow, tag, tag0: tag.scale.clone(), p, col, flip: 0,
     // Ruedas: ángulo de cada eje, giro que se ve en el dibujo borroso y dónde estaba el kart en el dibujo anterior (de ahí sale lo que han rodado)
     wg, wf: 0, wr: 0, pf: 0, pr: 0, wx: 0, wz: 0, skid: 0,
     // Altura: la de la pista en el dibujo anterior, la del kart y su velocidad hacia arriba (en las rampas vuela un poco)
     yr: 0, yk: 0, vy: 0, air: 0, pitch: 0,
     // Muelles y relojes de las animaciones: estirón, saltito, bote, inclinación, saludo, golpe de la burbuja y lo que va soltando
-    sq: 0, sqV: 0, hop: 0, dk: 0, dst: 0, by: 0, bv: 0, lean: 0, cheer: 0, cheerCd: 0, bubK: 0, place0: 0, alt: 1, ph: Math.random() * 6, e: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    sq: 0, sqV: 0, hop: 0, flat: 0, flatV: 0, trick: 0, trickK: 0, oro: false, dk: 0, dst: 0, by: 0, bv: 0, lean: 0, cheer: 0, cheerCd: 0, bubK: 0, place0: 0, alt: 1, ph: Math.random() * 6, e: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   };
 }
 
@@ -1866,7 +1906,7 @@ export async function play(stage, info) {
   const tN = new THREE.DataTexture(noiseData(), NN, NN, THREE.RGBAFormat);
   tN.wrapS = tN.wrapT = THREE.RepeatWrapping; tN.magFilter = THREE.LinearFilter; tN.minFilter = THREE.LinearMipmapLinearFilter; tN.generateMipmaps = true; tN.anisotropy = 4; tN.needsUpdate = true;
   const shade = shadeMap(), ground = buildGround(world, tN, shade.tex);
-  const road = buildRoad(world, tN, shade.tex); buildTrackMeshes(world, deco, tN);
+  const road = buildRoad(world, tN, shade.tex); buildTrackMeshes(world, deco, tN); buildPads(world);
   const sceneryN = buildScenery(world, deco, shade);
   const sky = buildSky(world), falls = buildFalls(world, tN), shafts = buildShafts(world), river = buildRiver(world), crowd = buildCrowd(world, deco), gulls = buildGulls(world);
   // Semáforo colgado del arco de meta, mirando a la parrilla: tres luces que se pintan en una textura pequeña
@@ -1900,8 +1940,8 @@ export async function play(stage, info) {
   const sh = {
     sph: lowSph(), cone: new THREE.ConeGeometry(1, 1, 8), disc: new THREE.CircleGeometry(1, 14),
     ball: new THREE.SphereGeometry(1, 14, 10), wheel: new THREE.CylinderGeometry(1, 1, 1, 12), spark: new THREE.IcosahedronGeometry(1, 0),
-    flameHot: flameGeo('#fff7c2', '#ff4a1c'), flameCool: flameGeo('#ffffff', '#3f8cff'), flameM: noOutline(new THREE.MeshBasicMaterial({ vertexColors: true })),
-    shield: bubbleMat('#7de3ff', 0.16, 0.75), gold: bubbleMat('#ffe14d', 0.24, 0.8),
+    flameHot: flameGeo('#fff7c2', '#ff4a1c'), flameCool: flameGeo('#ffffff', '#3f8cff'), flameMid: flameGeo('#fff3b0', '#ff8a1f'), flameRed: flameGeo('#ffe0b0', '#ff1030'), flameM: noOutline(new THREE.MeshBasicMaterial({ vertexColors: true })),
+    shield: bubbleMat('#7de3ff', 0.16, 0.75),
     starG: starGeo(), star: toon('#ffe14d'), shadow: flat('#0e0c24', { transparent: true, opacity: 0.28, depthWrite: false }),
     coco: toon('#8a5a2e'), banana: toon('#ffffff', { vc: true }), chili: toon('#ff3d3d'), stem: toon('#2fae5a', { outline: false }),
   };
@@ -2159,8 +2199,8 @@ export async function play(stage, info) {
   const seen = new Map(order.map((p) => [p.id, { seq: 0, last: 0, u: -1, n: 0 }]));
   const touch = () => { const now = performance.now(); for (const sn of seen.values()) sn.last = now; };
   const live = liveSender(info, 'kt', 180);
-  const flagsOf = (k) => (k.stun > 0 ? F.stun : 0) | (k.out > 0 ? F.out : 0) | (k.boost > 0 || k.mini > 0 || k.gold > 0 ? F.fast : 0) | (k.milk > 0 ? F.milk : 0) | (k.fin ? F.fin : 0)
-    | (k.wrong > 1 ? F.wrong : 0) | (k.shield > 0 ? F.shield : 0) | (k.gold > 0 ? F.gold : 0) | (k.drift ? F.drift : 0) | (k.drift && k.driftT >= DRIFT_CHARGE ? F.charged : 0)
+  const flagsOf = (k) => (k.stun > 0 ? F.stun : 0) | (k.out > 0 ? F.out : 0) | (k.boost > 0 || k.mini > 0 || k.gold > 0 || k.pad > 0 ? F.fast : 0) | (k.milk > 0 ? F.milk : 0) | (k.fin ? F.fin : 0)
+    | (k.wrong > 1 ? F.wrong : 0) | (k.shield > 0 ? F.shield : 0) | (k.gold > 0 ? F.gold : 0) | (k.drift ? F.drift : 0) | (k.drift && k.driftT >= DRIFT_CHARGE ? F.charged : 0) | (k.drift && driftLevel(k.driftT) === 1 ? F.n1 : 0) | (k.drift && driftLevel(k.driftT) === 2 ? F.n2 : 0) | (k.drift < 0 ? F.dl : 0) | (k.flat > 0 ? F.flat : 0)
     | (k.item && k.item.roll > 0 ? F.roll : 0) | (k.auto && !k.bot && !k.fin ? F.auto : 0);
   const sendLive = (force) => live({
     ph: phase, cd, lp: laps, el: endLeft >= 0 ? Math.ceil(endLeft) : -1,
@@ -2205,12 +2245,12 @@ export async function play(stage, info) {
   const pop = (el, cls, all = cls) => { for (const c of all.split(' ')) el.classList.remove(c); void el.offsetWidth; el.classList.add(cls); };
   const screenFx = (i, kind) => { const v = viewOf(i); if (v) { v.fxEl.className = 'fx'; void v.fxEl.offsetWidth; v.fxEl.className = 'fx go ' + kind; } };
   const near = (x, z, d = 40) => views.some((v) => { const k = race.karts[v.i]; return (k.x - x) ** 2 + (k.z - z) ** 2 < d * d; });
-  const boostFx = (i, k, hot) => {
+  const boostFx = (i, k, hot, n = 0) => {
     const r = rig[i], v = viewOf(i), bx = k.x - Math.sin(k.h) * 1.3, bz = k.z - Math.cos(k.h) * 1.3;
     r.sq = hot ? 0.3 : 0.2; r.sqV = 0;
-    fx.sparks(bx, k.y + 0.45, bz, hot ? '#fff3a0' : '#ffffff', hot ? '#ff3d1f' : '#3f8cff', hot ? 14 : 9, 6, 3.5, 0.4, 0.075, k.y + 0.03);
-    fx.ring(k.x, k.y + 0.08, k.z, 0.6, hot ? 3.4 : 2.6, 0.4, hot ? '#ff9a3d' : '#6fd8ff');
-    if (v) { v.fovK = hot ? 6 : 3.5; if (hot) screenFx(i, 'hot'); }
+    fx.sparks(bx, k.y + 0.45, bz, n ? DRIFT_COL[n][0] : hot ? '#fff3a0' : '#ffffff', n ? DRIFT_COL[n][1] : hot ? '#ff3d1f' : '#3f8cff', hot ? 14 : 7 + n * 4, 6, 3.5, 0.4, 0.075, k.y + 0.03);
+    fx.ring(k.x, k.y + 0.08, k.z, 0.6, hot ? 3.4 : 2 + n * 0.6, 0.4, n ? DRIFT_COL[n][1] : hot ? '#ff9a3d' : '#6fd8ff');
+    if (v) { v.fovK = hot ? 6 : 2 + n * 1.4; if (hot) screenFx(i, 'hot'); }
   };
   // Cañones de confeti a los dos lados de la meta
   const cannons = (n) => { for (const p of gantry) fx.conf(p[0], p[1], p[2], PARTY, n, 7, 10, 2.8, 0.2, 8, 0.04, 0.6); };
@@ -2284,7 +2324,7 @@ export async function play(stage, info) {
           sfx.kbonk();
         }
         r.flip = e.kind === 'banana' ? 0 : 1;
-        flash(e.i, e.kind === 'banana' ? '¡Plátano!' : e.kind === 'coco' ? '¡Cocazo!' : '¡Te arrolla la cabrita!', 'bd', 1.1);
+        flash(e.i, e.kind === 'banana' ? '¡Plátano!' : '¡Cocazo!', 'bd', 1.1);
         if (e.by >= 0 && e.by !== e.i) { flash(e.by, `¡Le has dado a ${rig[e.i].p.nm}!`, 'gd', 1.3); rig[e.by].cheer = 1.1; }
         if (hm) sendLive(true);
       } else if (e.k === 'block') {
@@ -2308,12 +2348,19 @@ export async function play(stage, info) {
         const v = viewOf(e.i); if (v) v.init = false;
         fx.ring(k.x, k.y + 0.08, k.z, 0.5, 3, 0.5, '#ffffff'); fx.puff(k.x, k.y + 0.4, k.z, '#ffffff', 8, 3, 2, 0.4, 0.16, 2);
         r.sq = -0.25; r.sqV = 0; r.by = 0.5; r.bv = 0;
-      } else if (e.k === 'drift') { r.hop = 1e-6; if (hm) sfx.kdrift(); }
-      else if (e.k === 'charged') {
-        fx.ring(k.x, k.y + 0.08, k.z, 0.5, 2.8, 0.35, '#ffb020');
-        fx.sparks(k.x - Math.sin(k.h), k.y + 0.3, k.z - Math.cos(k.h), '#fff3a0', '#ff7a1a', 10, 5, 4, 0.35, 0.07, k.y + 0.03);
+      } else if (e.k === 'drift' || e.k === 'undrift') { r.hop = 1e-6; if (hm && e.k === 'drift') sfx.kdrift(); else if (hm) sfx.hop?.(); }
+      else if (e.k === 'pad') {
+        boostFx(e.i, k, false); fx.ring(k.x, k.y + 0.08, k.z, 0.6, 3.6, 0.45, '#4ff0ff'); fx.sparks(k.x, k.y + 0.3, k.z, '#ffffff', '#4ff0ff', 14, 7, 5, 0.45, 0.07, k.y + 0.03);
+        if (hm) { sfx.kboost(); flash(e.i, '¡Turbo!', 'gd', 0.8); }
+      } else if (e.k === 'flat') {
+        // Aplastado: el kart queda como una tortita, con polvo alrededor y monedillas de oro
+        r.flatV = -9; fx.ring(k.x, k.y + 0.08, k.z, 0.4, 3.8, 0.45, '#ffd23f'); fx.puff(k.x, k.y + 0.3, k.z, '#ffffff', 12, 6, 1.5, 0.5, 0.24, 4); fx.conf(k.x, k.y + 0.8, k.z, GOLDS, 10, 5, 6, 1, 0.22, 12, k.y + 0.04);
+        sfx.kbonk(); flash(e.i, '¡Aplastado!', 'bd', 1.2); const v = viewOf(e.i); if (v) v.shake = 0.5; if (e.by >= 0) { flash(e.by, `¡Has aplastado a ${rig[e.i].p.nm}!`, 'gd', 1.3); rig[e.by].cheer = 1.1; } if (hm) sendLive(true);
+      } else if (e.k === 'charged') {
+        fx.ring(k.x, k.y + 0.08, k.z, 0.5, 1.6 + e.n * 0.5, 0.35, DRIFT_COL[e.n][1]);
+        fx.sparks(k.x - Math.sin(k.h), k.y + 0.3, k.z - Math.cos(k.h), DRIFT_COL[e.n][0], DRIFT_COL[e.n][1], 4 + e.n * 3, 5, 4, 0.35, 0.07, k.y + 0.03);
         if (hm) { sfx.tick(); sendLive(true); }
-      } else if (e.k === 'mini') { if (hm) sfx.kmini(); boostFx(e.i, k, false); }
+      } else if (e.k === 'mini') { if (hm) sfx.kmini(); boostFx(e.i, k, false, e.n); }
       else if (e.k === 'bump') {
         const o = race.karts[e.o], mx = (k.x + o.x) / 2, mz = (k.z + o.z) / 2;
         if (hm || human(e.o)) sfx.punch(1);
@@ -2356,7 +2403,7 @@ export async function play(stage, info) {
   const WM = new THREE.Matrix4(), WM2 = new THREE.Matrix4(), WV = new THREE.Vector3();
   const showKart = (r, k, dt, t) => {
     const falling = k.out > OUT_T / 2, gone = k.out > 0;
-    const fast = k.boost > 0 || k.gold > 0 || k.mini > 0, hot = k.boost > 0 || k.gold > 0;
+    const fast = k.boost > 0 || k.gold > 0 || k.mini > 0 || k.pad > 0, hot = k.boost > 0 || k.gold > 0, mn = !hot && k.mini > 0 ? k.miniL : 0;
     // Entre dos pasos de la simulación se dibuja el punto intermedio: si no, cuando la pantalla no va justo a 60 fps
     // el kart avanza unas veces un paso y otras dos (o ninguno) y se le ve ir a tirones.
     let kx = k.x, ky = k.y, kz = k.z, kh = k.h, ksl = k.slide, ksp = k.spin;
@@ -2372,7 +2419,7 @@ export async function play(stage, info) {
     const road = ky, jump = (kx - r.wx) ** 2 + (kz - r.wz) ** 2 > 16;
     if (gone || jump || !(dt > 1e-4)) { if (gone || jump) { r.yr = r.yk = road; r.vy = 0; r.air = 0; } }
     else {
-      const vr = clamp((road - r.yr) / dt, -7, 7), G9 = 20;
+      const vr = clamp((road - r.yr) / dt, -10, 9), G9 = 19;
       if (r.air > 0) {
         r.vy -= G9 * dt; r.yk += r.vy * dt;
         if (r.yk <= road) {
@@ -2382,7 +2429,11 @@ export async function play(stage, info) {
         }
       } else {
         const free = r.yk + (r.vy - G9 * dt) * dt;
-        if (free > road + 0.004 && k.v > 9) { r.vy -= G9 * dt; r.yk = free; } else { r.yk = road; r.vy = vr; }
+        if (free > road + 0.004 && k.v > 9) {
+          // En la rampa grande se sale volando de verdad: pirueta, brazos arriba y fuegos a los lados
+          if (r.vy > 5.2 && !r.trick) { r.vy *= 1.28; r.trick = 1e-6; r.trickK = Math.random() < 0.5 ? 0 : 1; r.cheer = 1.2; const c = PARTY[Math.floor(Math.random() * PARTY.length)]; for (const q of [-1, 1]) { const w = trackPoint(T, k.s, q * (EDGE - 0.4)); fx.sparks(w.x, w.y + 0.4, w.z, '#fff3a0', c, 12, 4, 11, 0.8, 0.1); } fx.ring(kx, ky + 0.1, kz, 0.6, 4, 0.5, '#ffd23f'); if (human(k.i)) { sfx.kwhoosh?.(); const v = viewOf(k.i); if (v) v.fovK = 7; } }
+          r.vy -= G9 * dt; r.yk = free;
+        } else { r.yk = road; r.vy = vr; }
       }
       r.yr = road; r.air = r.yk - road;
     }
@@ -2409,7 +2460,10 @@ export async function play(stage, info) {
     // Adelanta a otro: suelta el volante un momento y lo celebra
     if (phase === 'race' && !race.free && !k.fin && r.place0 && k.place < r.place0 && race.t > 4 && r.cheerCd <= 0 && k.stun <= 0 && !gone) { r.cheer = 0.9; r.cheerCd = 3.5; }
     r.place0 = k.place;
-    const hopY = r.hop > 0 ? Math.sin(r.hop * Math.PI) * 0.13 : 0;
+    const hopY = r.hop > 0 ? Math.sin(r.hop * Math.PI) * 0.34 : 0;
+    if (r.trick) { r.trick += dt / 0.85; if (r.trick >= 1 && !air) r.trick = 0; } const tq = clamp(r.trick, 0, 1), tk = tq * tq * (3 - 2 * tq) * Math.PI * 2;
+    // Aplastado: baja de golpe con un muelle y, al acabar, vuelve a hincharse
+    r.flatV += ((k.flat > 0 ? 1 : 0) - r.flat) * 260 * Math.min(0.03, dt) - r.flatV * Math.min(1, 15 * dt); r.flat = clamp(r.flat + r.flatV * dt, -0.25, 1.15);
     r.g.position.set(kx, ky + r.air - (falling ? 7 * k.fall * k.fall : 0), kz);
     r.g.rotation.y = kh;
     const stunP = k.stun > 0 ? 1 - k.stun : 0;   // de 0 a 1 mientras dura el golpe
@@ -2417,12 +2471,12 @@ export async function play(stage, info) {
     const inc = gone ? 0 : Math.atan((yAt(T, k.s + 1.1) - yAt(T, k.s - 1.1)) / 2.2) * (k.wrong > 0.2 ? -1 : 1);
     r.pitch += ((air ? clamp(r.vy * 0.03, -0.1, 0.12) : inc) - r.pitch) * Math.min(1, dt * (air ? 5 : 16));
     r.shadow.position.y = 0.05 + Math.abs(inc) * 0.5 - r.air; r.shadow.rotation.x = -Math.PI / 2 - inc;
-    r.tilt.rotation.y = ksl + (k.stun > 0 && !r.flip ? ksp : 0);
+    r.tilt.rotation.y = ksl + (k.stun > 0 && !r.flip ? ksp : 0) + (r.trickK ? tk : 0);
     r.dk += (k.drift - r.dk) * Math.min(1, dt * 5);   // el derrape entra y sale poco a poco
-    r.tilt.rotation.z = k.steer * 0.07 + r.dk * 0.045;
+    r.tilt.rotation.z = k.steer * 0.07 + r.dk * 0.075 + (r.trickK ? 0 : tk);
     r.tilt.rotation.x = (falling ? -k.fall * 2.2 : k.stun > 0 && r.flip ? -stunP * Math.PI * 2 : -r.sq * 0.3) - r.pitch;
-    r.tilt.position.y = (k.stun > 0 && r.flip ? Math.sin(stunP * Math.PI) * 1.5 : 0) + hopY + Math.max(-0.06, r.by);
-    r.tilt.scale.set(1 - r.sq * 0.28, 1 - r.sq * 0.45, 1 + r.sq);
+    r.tilt.position.y = (k.stun > 0 && r.flip ? Math.sin(stunP * Math.PI) * 1.5 : 0) + hopY + Math.max(-0.06, r.by) + (r.trick && !r.trickK ? Math.sin(tq * Math.PI) * 0.7 : 0);
+    r.tilt.scale.set((1 - r.sq * 0.28) * (1 + r.flat * 0.12), (1 - r.sq * 0.45) * (1 - r.flat * 0.7), (1 + r.sq) * (1 - r.flat * 0.12));
     // Ruedas: ruedan justo lo que el kart ha avanzado de un dibujo a otro (en su dirección y con su signo): si está parado, quietas; si
     // va marcha atrás, al revés. Las de atrás patinan un poco al derrapar y al salir con turbo.
     {
@@ -2462,14 +2516,13 @@ export async function play(stage, info) {
     // --- Llama de los escapes: naranja con la guindilla o la cabrita, azul con el miniturbo
     r.flame.visible = fast && !falling;
     if (r.flame.visible) {
-      const big = hot ? 1 : 0.66, fl = 0.86 + Math.sin(t * 43 + r.ph) * 0.13 + Math.sin(t * 71) * 0.09;
-      r.flame.geometry = hot ? sh.flameHot : sh.flameCool;
+      const big = hot ? 1 : mn === 3 ? 0.95 : mn === 2 ? 0.8 : 0.66, fl = 0.86 + Math.sin(t * 43 + r.ph) * 0.13 + Math.sin(t * 71) * 0.09;
+      r.flame.geometry = k.gold > 0 ? sh.flameMid : hot ? sh.flameHot : mn === 3 ? sh.flameRed : mn === 2 ? sh.flameMid : sh.flameCool;
       r.flame.scale.set(big * (1.12 - fl * 0.14), big * (1.12 - fl * 0.14), big * 1.55 * fl);
     }
     r.bubble.visible = k.shield > 0 && (k.shield > 1.3 || Math.floor(t * 12) % 2 === 0);
     if (r.bubble.visible) r.bubble.scale.setScalar(1.75 * (1 + r.bubK * 0.22) + Math.sin(t * 7) * 0.05);
-    r.aura.visible = k.gold > 0 && (k.gold > 1.3 || Math.floor(t * 12) % 2 === 0);
-    if (r.aura.visible) r.aura.scale.setScalar(1.6 * (1 + r.bubK * 0.22) + Math.sin(t * 16) * 0.12);
+    dora(r, k.gold > 0 && (k.gold > 1.3 || Math.floor(t * 12) % 2 === 0)); GT.value = t;
     r.stars.forEach((s, n) => {
       s.visible = k.stun > 0;
       if (s.visible) { const a = t * 8 + n * 2.1; s.position.set(Math.cos(a) * 0.78, 2.05 + Math.sin(a * 2) * 0.1, Math.sin(a) * 0.78); s.rotation.set(0, -a * 1.6, 0.3); s.scale.setScalar(0.2 * Math.min(1, k.stun * 5)); }
@@ -2481,10 +2534,10 @@ export async function play(stage, info) {
     if (gone || air || k.fin && k.v < 1) return;
     // --- Lo que va soltando ---
     // Derrape: humo en las dos ruedas de atrás y chispas en la de fuera. El color dice cuánto lleva cargado: blancas el primer segundo,
-    // azules el segundo, violetas el tercero y doradas con el miniturbo listo; en cada paso, un aro de luz del color nuevo
+    // azules con el turbo corto, naranjas con el largo y rojas con el bueno; en cada paso, un aro de luz del color nuevo
     if (k.drift && k.v > 6 && k.stun <= 0) {
       const ch = clamp(k.driftT / DRIFT_CHARGE, 0, 1), full = k.driftT >= DRIFT_CHARGE;
-      const step = full ? 3 : Math.floor(ch * 3);
+      const step = driftLevel(k.driftT);
       if (step !== r.dst) { if (step > r.dst) { r.dst = step; fx.ring(kx, ky + 0.07, kz, 0.5, step === 3 ? 2.6 : 1.5, step === 3 ? 0.4 : 0.26, DRIFT_COL[step][1]); } else r.dst = step; }
       E[0] += dt * 15 * drv;
       while (E[0] >= 1) {
@@ -2497,7 +2550,7 @@ export async function play(stage, info) {
         const lat = k.drift * rand(0.5, 4), c1 = Math.random() < 0.5 ? DRIFT_COL[step][0] : '#ffffff', c2 = DRIFT_COL[step][1];
         fx.emit(WX, ky + 0.1, WZ, -fwx * k.v * 0.22 + cb * lat + rand(-1, 1), rand(1.6, full ? 5.2 : 2.6 + ch), -fwz * k.v * 0.22 - sb * lat + rand(-1, 1), rand(0.24, 0.45), full ? 0.075 : 0.06, 0.02, 12, 0.5, c1, c2, 7.5, ky + 0.03);
       }
-      if (full) { E[6] += dt; if (E[6] > 0.32) { E[6] = 0; fx.ring(kx, ky + 0.07, kz, 0.5, 2.1, 0.32, '#ff9a1f'); } }
+      if (full) { E[6] += dt; if (E[6] > 0.32) { E[6] = 0; fx.ring(kx, ky + 0.07, kz, 0.5, 2.1, 0.32, '#ff2f3f'); } }
     }
     if (!k.drift) r.dst = 0;
     // Rodando deprisa por la pista: un hilillo de humo claro en las ruedas de atrás (poco, para que adorne sin tapar)
@@ -2534,7 +2587,7 @@ export async function play(stage, info) {
       while (E[4] >= 1) {
         E[4]--; r.alt = -r.alt; at(r.alt * 0.3, -1.55);
         const sp = rand(3, 8);
-        fx.emit(WX, ky + 0.5 + r.tilt.position.y, WZ, -sb * sp + rand(-0.8, 0.8), rand(-0.3, 1.2), -cb * sp + rand(-0.8, 0.8), rand(0.16, 0.3), hot ? 0.11 : 0.085, 0.02, -1, 1.5, hot ? '#fff3a0' : '#ffffff', hot ? '#ff3d1f' : '#3f8cff', 2.6);
+        fx.emit(WX, ky + 0.5 + r.tilt.position.y, WZ, -sb * sp + rand(-0.8, 0.8), rand(-0.3, 1.2), -cb * sp + rand(-0.8, 0.8), rand(0.16, 0.3), hot || mn === 3 ? 0.11 : 0.085, 0.02, -1, 1.5, k.gold > 0 ? '#ffffff' : mn ? DRIFT_COL[mn][0] : hot ? '#fff3a0' : '#ffffff', k.gold > 0 ? '#ffc02f' : mn ? DRIFT_COL[mn][1] : hot ? '#ff3d1f' : '#3f8cff', 2.6);
       }
       E[5] += dt * 14 * amb;
       while (E[5] >= 1) {
@@ -2582,11 +2635,11 @@ export async function play(stage, info) {
     }
     v.cam.lookAt(v.look);
     if (v.shake > 0) v.cam.rotateZ(Math.sin(t * 53) * 0.04 * v.shake);
-    const fast = k.boost > 0 || k.gold > 0 || k.mini > 0;
+    const fast = k.boost > 0 || k.gold > 0 || k.mini > 0 || k.pad > 0;
     v.fovK *= Math.max(0, 1 - dt * 3.2);
     // Cuanto más corre, más se abre el objetivo; con el turbo, un tirón más
     const vk = clamp(k.v / VMAX, 0, 1.4), quick = k.out > 0 ? 0 : clamp((vk - 0.5) / 0.5, 0, 1);
-    const fov = v.fov0 + 5 * quick * quick + (k.boost > 0 || k.gold > 0 ? 8 : k.mini > 0 ? 5 : 0) + v.fovK;
+    const fov = v.fov0 + 5 * quick * quick + (k.boost > 0 || k.gold > 0 ? 8 : k.mini > 0 || k.pad > 0 ? 5 : 0) + v.fovK;
     if (Math.abs(fov - v.fov) > 0.05) { v.fov += (fov - v.fov) * Math.min(1, dt * 6); v.cam.fov = v.fov; v.cam.updateProjectionMatrix(); }
     // Marcador de la vista (solo se toca lo que cambia)
     const K = v.key, set = (name, val, fn) => { if (K[name] !== val) { K[name] = val; fn(val); } };
@@ -2631,7 +2684,6 @@ export async function play(stage, info) {
     const auto = k.auto && !k.bot && !k.fin && (phase === 'race' || phase === 'prac');
     const m = phase === 'end' ? null : k.fin ? [`¡Meta! ${ord(k.place)}`, 'gd'] : k.wrong > 1 ? ['¡Vas al revés!', 'bd'] : v.flashT > 0 && v.flash ? v.flash : auto ? ['Piloto automático', ''] : null;
     set('msg', m ? m.join('|') : '', () => { if (m) { v.msgEl.textContent = m[0]; v.msgEl.className = `msg on ${m[1]}`; } else v.msgEl.className = 'msg'; });
-    set('left', endLeft >= 0 && !k.fin ? `Quedan ${Math.ceil(endLeft)} s` : '', (x) => { v.leftEl.textContent = x; v.leftEl.className = 'left' + (x ? ' on' : ''); });
     const fade = k.out > 0 ? clamp(k.out > OUT_T / 2 ? (OUT_T - k.out) / (OUT_T / 2) * 1.15 : k.out / (OUT_T / 2) * 1.15, 0, 1) : 0;
     set('fade', Math.round(fade * 25), (x) => { v.fadeEl.style.opacity = x / 25; });
     const milk = k.milk > 0 ? clamp(k.milk / (MILK_T - MILK_FULL), 0, 1) : 0;
@@ -2867,14 +2919,17 @@ export async function play(stage, info) {
   // Se preparan ya todos los materiales (también los de los efectos que aún no se ven): así no hay tirones la primera vez que salen
   try { stage.renderer.compile(S, views[0].cam); } catch { /* */ }
 
+  // Lo que queda desde que llega el primero, arriba en el centro
+  let finK = ''; const pintaFin = () => { const n = endLeft >= 0 && race.karts.some((k) => !k.fin) ? Math.ceil(endLeft) : -1, k = String(n); if (k === finK) return; finK = k; stage.hud.innerHTML = n >= 0 ? `<div class="sc clock hurry">${n} s</div>` : ''; };
+
   // ---------- Desarrollo ----------
   const movie = !MGDBG.nocine;   // nocine: solo para las pruebas
   newRace({ free: true });
-  const rule = mg.mode === '2v2' ? 'por parejas: se suman los puestos y gana la suma más baja'
+  const rule = mg.mode === '2v2' ? 'por parejas: 3, 2, 1 y 0 puntos según el puesto, y se suman'
     : mg.mode === '1vN' ? `${info.nmOf(mg.tm[0][0])} va solo: gana si queda ${mg.tm[1].length >= 3 ? '1.º o 2.º' : '1.º'}`
       : 'gana quien llegue antes';
   stage.big('Gran Premio Animal', 'pop'); stage.sub(`${LAPS} vueltas · ${rule}`);
-  stage.help(`◀ ▶ giran · DERRAPE para las curvas cerradas (aguántalo ${DRIFT_CHARGE} s y al soltar sales con turbo) · OBJETO usa lo que lleves`);
+  stage.help(`◀ ▶ giran · DERRAPE + un lado para derrapar: 1 s, turbo azul; 2 s, naranja; 3 s, rojo · OBJETO usa lo que lleves`);
   sendLive(true);
   if (movie) {
     // Vuelo de presentación sobre el circuito: una pasada si después hay ensayo y dos si no
@@ -2921,7 +2976,7 @@ export async function play(stage, info) {
   let told = false;
   while (stage.alive && race.phase !== 'done') {
     await wait(100);
-    endLeft = race.endAt ? Math.max(0, race.endAt - race.t) : -1;
+    endLeft = race.endAt ? Math.max(0, race.endAt - race.t) : -1; pintaFin();
     if (!told && finOrder.length) {
       told = true;
       const w = rig[finOrder[0]].p.nm;
@@ -2932,7 +2987,7 @@ export async function play(stage, info) {
   }
   // ---------- Final ----------
   phase = 'end';
-  endLeft = -1;
+  endLeft = -1; pintaFin();
   musicCut();
   const final = race.place();
   const placeOf = (id) => race.karts[kartOf.get(id)].place;
@@ -2942,9 +2997,9 @@ export async function play(stage, info) {
   res.className = 'ktres';
   const gap = (k) => (k.fin ? (k === first ? fmtTime(k.fin) : `+${(k.fin - first.fin).toFixed(1).replace('.', ',')} s`) : 'no llegó');
   let note = '';
-  if (mg.mode === '2v2') note = teams.map((tm) => `${tm.nm}: ${tm.ids.map((id) => ord(placeOf(id))).join(' + ')}`).join(' · ') + ' · gana la pareja que suma menos';
+  if (mg.mode === '2v2') note = teams.map((tm) => { const l = tm.ids.map((id) => PTS[placeOf(id) - 1] || 0), n = l[0] + l[1]; return `${tm.nm}: ${l.join(' + ')} = ${n} ${n === 1 ? 'punto' : 'puntos'}`; }).join(' · ') + (rank.pos ? ' · ¡Empate!' : '');
   else if (mg.mode === '1vN') note = `${info.nmOf(mg.tm[0][0])} va solo: gana si queda ${mg.tm[1].length >= 3 ? '1.º o 2.º' : '1.º'}`;
-  res.innerHTML = `<h3>Llegada</h3>${final.map((k) => `<div><b>${ord(k.place)}</b><i style="--c:${esc(rig[k.i].col)}">${esc(rig[k.i].p.nm)}</i><u>${gap(k)}</u></div>`).join('')}${note ? `<p>${esc(note)}</p>` : ''}`;
+  res.innerHTML = `<h3>Llegada</h3>${final.map((k) => `<div><b>${ord(k.place)}</b><i style="--c:${esc(rig[k.i].col)}">${esc(rig[k.i].p.nm)}</i><u>${gap(k)}</u>${mg.mode === '2v2' ? `<b>+${PTS[k.place - 1] || 0}</b>` : ''}</div>`).join('')}${note ? `<p>${esc(note)}</p>` : ''}`;
   stage.big(''); stage.sub(''); stage.help('');
   sendLive(true);
   if (movie && stage.alive) {
@@ -3011,7 +3066,7 @@ export function ctrl(c) {
       <button class="ktb l" id="ktL" aria-label="Girar a la izquierda">${ARROW(-1)}</button>
       <button class="ktb r" id="ktR" aria-label="Girar a la derecha">${ARROW(1)}</button>
       <button class="kti" id="ktI" aria-label="Usar el objeto"><small>OBJETO</small><span class="ic" id="ktic"></span><b id="ktin"></b></button>
-      <button class="ktd" id="ktD" aria-label="Derrapar"><span><i></i><span>DERRAPE</span><small>aguanta 3 s y suelta: turbo</small></button></div>`;
+      <button class="ktd" id="ktD" aria-label="Derrapar"><span><i></i><span>DERRAPE</span><small>con un lado pulsado; suelta para el turbo</small></button></div>`;
     Object.assign(g, { L: false, R: false, D: false, u: 0, seq: Date.now(), on: false, idx: Math.max(0, mg.tm.flat().indexOf(mine.id)), fl: 0, it: -1, key: '', ph: '' });
     const q = (s) => el.querySelector(s);
     // now: la jugada sale además como aviso directo (llega a la tablet sin esperar a su siguiente fotograma). Solo al tocar o soltar un botón;
@@ -3052,7 +3107,7 @@ export function ctrl(c) {
   // El botón se va llenando durante los segundos que tarda en cargarse el turbo
   const dB = q('#ktD');
   dB.style.setProperty('--dt', DRIFT_CHARGE + 's');
-  dB.classList.toggle('lod', has(F.drift) && !has(F.charged)); dB.classList.toggle('chg', has(F.charged));
+  dB.classList.toggle('lod', has(F.drift) && !has(F.charged)); dB.classList.toggle('chg', has(F.charged)); dB.classList.toggle('n1', has(F.n1)); dB.classList.toggle('n2', has(F.n2)); q('#ktL').classList.toggle('no', has(F.drift) && !has(F.dl)); q('#ktR').classList.toggle('no', has(F.drift) && has(F.dl));
   const st = q('#ktst');
   st.textContent = lv.ph === 'intro' ? 'Mira la tablet…'
     : lv.ph === 'grid' ? (lv.cd > 0 ? `Prepárate… ${lv.cd}` : '¡Prepárate!')
@@ -3063,12 +3118,12 @@ export function ctrl(c) {
               : has(F.wrong) ? '¡Vas al revés! Da la vuelta'
                 : has(F.milk) ? '¡Leche en tu pantalla!'
                   : has(F.auto) ? 'Piloto automático: toca un botón'
-                    : has(F.charged) ? '¡Turbo cargado! Suelta el derrape'
+                    : has(F.flat) ? '¡Aplastado!' : has(F.charged) ? '¡Turbo rojo a tope! Suelta' : has(F.n2) ? 'Turbo naranja… aguanta' : has(F.n1) ? 'Turbo azul… aguanta'
                       : lv.el >= 0 ? `¡Corre! Quedan ${lv.el} s`
                         : lv.ph === 'prac' ? 'Prueba el kart: gira, derrapa y usa los objetos' : item ? `Llevas: ${ITEM_NM[item]}` : '';
   if (rise(F.stun)) vibrate([90, 40, 140]);
   if (rise(F.out)) vibrate([180]);
-  if (rise(F.charged)) vibrate(28);
+  if (rise(F.charged)) vibrate(40); if (rise(F.n1) || rise(F.n2)) vibrate(16); if (rise(F.flat)) vibrate([90, 40, 90]);
   if (rise(F.milk)) vibrate([40, 30, 40]);
   if (rise(F.fin)) { vibrate([40, 40, 40, 40, 140]); if (place === 1) sfx.good(); }
   if (item && g.it !== itemN) vibrate([18, 30, 18]);
