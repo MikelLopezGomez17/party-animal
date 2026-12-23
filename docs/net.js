@@ -46,7 +46,7 @@ function config() {
 // ---------- Cifrado: lo que pasa por la base de datos no se puede leer sin el código de la sala ----------
 const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
 const unb64 = (t) => { const s = atob(t), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; };
-async function makeBox(secret) {
+export async function makeBox(secret) {
   const subtle = G.crypto && G.crypto.subtle;
   if (!subtle) throw fail('unavailable', 'este navegador no deja cifrar (la página tiene que abrirse con https)');
   const h = new Uint8Array(await subtle.digest('SHA-256', enc.encode('pa-topic|' + secret)));

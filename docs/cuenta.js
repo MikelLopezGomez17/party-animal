@@ -1,10 +1,10 @@
-// Party Animal: cuentas de jugador (correo y contraseña).
+// Party Animal: cuentas de jugador (correo y contraseña, o Google).
 // - La contraseña solo viaja, cifrada, a Firebase Authentication, que es quien la guarda (ni nosotros ni la base de datos la vemos).
 // - En la base de datos cada cuenta tiene una ficha, siempre con la misma forma:
 //     usuarios/<id> = { correo, usuario, nacimiento: 'AAAA-MM-DD', alta: <ms>, perfil: { nm, an, co, h, e, n } }
 //     nombres/<usuario en minúsculas> = <id>      (para que no haya dos usuarios iguales)
 //   Las dos se escriben a la vez: o quedan bien las dos o no queda ninguna. Lo vigilan herramientas/reglas-firebase.json.
-import { NET, ownNet } from './net.js';
+import { NET, ownNet, makeBox } from './net.js';
 
 export const CUENTAS = {
   // Clave web de Firebase. No es un secreto (solo dice de qué proyecto se trata). Vacía = todavía no hay cuentas.
@@ -13,10 +13,15 @@ export const CUENTAS = {
   token: 'https://securetoken.googleapis.com/v1/token',
   db: NET.db,
   q: '',
+  // Entrar con Google: se enciende cuando está activado en Firebase y esta dirección está dada de alta en Google
+  google: false,
+  vuelta: 'https://mikellopezgomez17.github.io/party-animal/google.html',
+  gHost: 'accounts.google.com',
 };
 const cfg = () => ({ ...CUENTAS, ...(globalThis.PA_CUENTAS || {}) });
 /** ¿Se puede tener cuenta aquí? Solo fuera de Claude y con la clave puesta. */
 export const hayCuentas = () => ownNet() && !!cfg().key;
+export const hayGoogle = () => hayCuentas() && !!cfg().google;
 
 // ======================================================================
 // Comprobaciones del formulario. Cada una devuelve '' si está bien o, si no, qué hay que arreglar.
@@ -103,6 +108,9 @@ export function vClave(v, datos) {
   const una = f[0][0];
   return f.length > 1 ? 'Le faltan cosas de la lista' : una.startsWith('Sin espacios') ? 'No puede llevar espacios' : una.startsWith('Sin tu') ? 'No puede llevar tu usuario ni tu correo' : una.startsWith('De ') ? `Tiene que tener entre ${LIM.claMin} y ${LIM.claMax} caracteres` : 'Le falta: ' + una[0].toLowerCase() + una.slice(1);
 }
+export const NOM_MAX = 14;
+/** El nombre de un invitado: libre, pero corto y sin caracteres raros. */
+export const vNombre = (v) => { const s = limpia(v); return !s ? 'Pon tu nombre' : s.length > NOM_MAX ? `Máximo ${NOM_MAX} letras` : ''; };
 export const vRepite = (a, b) => (!b ? 'Repite la contraseña' : limpiaClave(a) === limpiaClave(b) ? '' : 'Las dos contraseñas no son iguales');
 
 export const diasDe = (m, a) => new Date(Date.UTC(a || 2000, m || 1, 0)).getUTCDate();
@@ -144,13 +152,16 @@ const CODS = {
 export const TEXTOS = {
   red: 'No hay conexión. Comprueba internet y prueba otra vez.',
   existe: 'Ya hay una cuenta con ese correo.',
-  datos: 'El correo o la contraseña no son correctos.',
+  datos: 'El correo o la contraseña no son correctos. Si la creaste con Google, entra con su botón.',
   correo: 'Ese correo no vale. Revísalo.',
   clave: 'Esa contraseña no es bastante segura. Revisa la lista.',
   muchos: 'Demasiados intentos seguidos. Espera unos minutos y prueba otra vez.',
   cerrada: 'Esta cuenta está desactivada.',
   sesion: 'Tu sesión ha caducado. Entra otra vez.',
   usuario: 'Ese usuario ya está cogido.',
+  otra: 'Ese correo ya tiene una cuenta con contraseña. Entra con ella.',
+  google: 'No se ha podido entrar con Google. Prueba otra vez.',
+  cancelado: 'No has terminado de entrar con Google.',
   config: 'Las cuentas no están disponibles ahora mismo. Prueba más tarde.',
 };
 export const texto = (e) => TEXTOS[e && e.c] || TEXTOS.config;
@@ -237,6 +248,63 @@ export async function entrar(correo, clave) {
 export async function olvido(correo) {
   try { await llama('sendOobCode', { requestType: 'PASSWORD_RESET', email: limpiaCorreo(correo) }); } catch (e) { if (e.c !== 'datos') throw e; }   // no se dice si ese correo tiene cuenta
 }
+
+// ---------- Google ----------
+// Google solo deja entrar desde un navegador de verdad, nunca desde dentro de una app. Por eso:
+//   1. se le pide a Firebase la dirección de Google (googlePide), que trae una contraseña de un solo uso y un resguardo que no sale de aquí;
+//   2. se abre: en la web, en esta misma pestaña; en la app de Android, en el navegador del móvil;
+//   3. Google vuelve a google.html. Si es el mismo navegador, termina ahí. Si se pidió desde la app, google.html le deja el recado cifrado
+//      en la base de datos y la app lo recoge. Sin el resguardo ese recado no sirve a nadie más.
+const KG = 'pa.goog', DURA = 10 * 60e3, QUIEN = 'googlevuelve';
+/** Lo que se está esperando de Google, si se pidió hace menos de 10 minutos. */
+export function googlePend() { try { const p = JSON.parse(localStorage.getItem(KG)); return p && p.st && p.sid && Date.now() - p.t < DURA ? p : null; } catch { return null; } }
+/** ¿Se ha entrado desde otra ventana de este mismo navegador? */
+export function entroFuera() { try { return !ses && !!localStorage.getItem('pa.cuenta'); } catch { return false; } }
+export function googleDeja() { try { localStorage.removeItem(KG); } catch { /* */ } }
+/** Dos cifras que salen a la vez en la app y en el navegador, para saber que se habla de lo mismo. */
+export async function numero(st) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pa-num|' + st))); return 10 + (h[0] * 256 + h[1]) % 90; }
+export async function googlePide(sala = '') {
+  const c = cfg(), r = await llama('createAuthUri', { providerId: 'google.com', continueUri: c.vuelta, authFlowType: 'CODE_FLOW', customParameter: { prompt: 'select_account', hl: 'es' } });
+  let u, st = ''; try { u = new URL(r.authUri); st = u.searchParams.get('state') || ''; } catch { /* */ }
+  if (!u || u.host !== c.gHost || !st || !r.sessionId) throw new Fallo('google');
+  const p = { st, sid: r.sessionId, url: r.authUri, sala, num: await numero(st), t: Date.now() };
+  localStorage.setItem(KG, JSON.stringify(p));
+  return p;
+}
+/** Termina de entrar con la dirección a la que ha vuelto Google. Devuelve la ficha, o null si la cuenta es nueva y falta completarla. */
+export async function googleFin(vuelta) {
+  const p = googlePend(), u = new URL(vuelta), q = u.searchParams;
+  if (!p) throw new Fallo('google');
+  if (q.get('state') !== p.st) throw new Fallo('google');
+  if (q.has('error') || !q.get('code')) { googleDeja(); throw new Fallo(q.get('error') === 'access_denied' ? 'cancelado' : 'google'); }
+  let r;
+  try { r = await llama('signInWithIdp', { requestUri: u.origin + u.pathname + u.search, sessionId: p.sid, returnSecureToken: true, returnIdpCredential: true }); } catch (e) { if (e.c !== 'red') googleDeja(); throw e.c === 'config' ? new Fallo('google', e.message) : e; }
+  googleDeja();
+  if (r.needConfirmation || !r.idToken || !r.refreshToken) throw new Fallo('otra');
+  abre(r); pon({ uid: r.localId, rt: r.refreshToken, correo: r.email, falta: 1 });
+  let f = null;
+  try { f = await ficha(); } catch (e) { salir(); throw e; }
+  return f ? dentro(f) : null;
+}
+/** En el navegador: le deja a la app la dirección de vuelta. */
+export async function googleManda(vuelta) {
+  const u = new URL(vuelta), caja = await makeBox('google|' + u.searchParams.get('state'));
+  await base('PUT', `pa1/${caja.topic}/c/${QUIEN}/0`, await caja.seal(new TextEncoder().encode(u.href)), false);
+}
+/** En la app: mira si el navegador ya ha dejado el recado; si está, lo recoge y lo borra. */
+export async function googleMira() {
+  const p = googlePend(); if (!p) return '';
+  const caja = await makeBox('google|' + p.st), r = `pa1/${caja.topic}/c/${QUIEN}`, v = await base('GET', r + '/0', undefined, false);
+  if (typeof v !== 'string') return '';
+  base('DELETE', r, undefined, false).catch(() => {});
+  const b = await caja.open(v), t = b ? new TextDecoder().decode(b) : '';
+  return t.startsWith(cfg().vuelta + '?') ? t : '';
+}
+// Al volver de Google a la página del juego: qué se estaba haciendo
+const KV = 'pa.vengo';
+export const vengo = (v) => { try { localStorage.setItem(KV, JSON.stringify({ ...v, t: Date.now() })); } catch { /* */ } };
+export function deVuelta() { try { const v = JSON.parse(localStorage.getItem(KV)); localStorage.removeItem(KV); return v && Date.now() - v.t < DURA ? v : null; } catch { return null; } }
+
 export function salir() { idt = ''; caduca = 0; pon(null); }
 
 // El animal y la ropa van con la cuenta: así salen iguales en cualquier móvil

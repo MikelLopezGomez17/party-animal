@@ -4,6 +4,7 @@ import * as Q from './cuenta.js';
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+  g: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
   yo: SVG('<circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-5.5 8-5.5s6.8 1.5 8 5.5"/>'),
   ver: SVG('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   no: SVG('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>'),
@@ -43,10 +44,15 @@ const CSS = `
 .cavi{padding:10px 12px;border-radius:12px;font:800 15px/1.3 Nunito,sans-serif;background:#ffd9e1;border:3px solid #c4153f;color:#7d0a26}.cavi:empty{display:none}.cavi.ok{background:#d3f8e1;border-color:#12703a;color:#0d4f29}
 .cdent{justify-items:center;text-align:center}.cdent img{width:132px;height:132px;border-radius:26px;border:3px solid var(--ink);object-fit:cover}
 .cdent b.us{font:400 32px/1.1 "Lilita One",sans-serif;overflow-wrap:anywhere}.cdent .btn{width:100%}
+
+.cgo{display:flex;gap:10px}.cgo i{width:22px;height:22px;flex:none}.cgo svg{display:block;width:100%;height:100%}
+.cdiv{display:flex;align-items:center;gap:10px;font:800 14px Nunito,sans-serif;color:#56577a}.cdiv::before,.cdiv::after{content:"";flex:1;border-top:2px dashed #d5d6ea}
+.cdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cdos .btn{padding-inline:8px}
+.cnum{font:400 64px/1 "Lilita One",sans-serif;background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:10px 26px}
 @media (max-width:360px){.clis{grid-template-columns:1fr}.cfi.f3{gap:5px}.cf select{padding:8px 18px 8px 8px;background-position:right 6px center;background-size:10px;font-size:17px}}
 `;
 
-/** Prepara el botón del inicio y la ventana. `g` es lo que presta el juego: { esc, sfx, toast, retrato, perfil(), hayPerfil(), adopta(p) }. */
+/** Prepara el botón del inicio y la ventana. `g` es lo que presta el juego: { esc, sfx, toast, retrato, perfil(), nuevo(usuario), adopta(p), entra(sala) }. */
 export function monta(g) {
   if (!Q.hayCuentas()) return null;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
@@ -56,7 +62,7 @@ export function monta(g) {
   ov.innerHTML = '<div class="wrap panel optbox ctab" role="dialog" aria-modal="true" aria-labelledby="ctat"><div class="hhead"><h2 id="ctat"></h2><button class="btn small" id="ctaX" type="button">Cerrar</button></div><div class="seg" id="ctas"><button class="chip" type="button" data-v="entrar">Entrar</button><button class="chip" type="button" data-v="crear">Crear cuenta</button></div><div id="ctaB"></div></div>';
   document.body.append(ov);
   const $ = (id) => document.getElementById(id), caja = ov.firstElementChild, box = $('ctaB');
-  let vista = '', correo = '', ocupado = false, tocado = new Set(), nLibre = 0, tLibre = 0;
+  let vista = '', correo = '', inv = null, esperaT = 0, ocupado = false, tocado = new Set(), nLibre = 0, tLibre = 0;
 
   const chip = () => { const s = Q.sesion(); bt.classList.toggle('si', !!s); bt.innerHTML = `<i>${IC.yo}</i><span>${s ? (s.falta ? 'Termina tu cuenta' : g.esc(s.usuario)) : 'Mi cuenta'}</span>`; bt.setAttribute('aria-label', s ? 'Mi cuenta' : 'Entrar o crear una cuenta'); };
   Q.alCambiar(chip); chip();
@@ -75,15 +81,20 @@ export function monta(g) {
       return `<fieldset class="cf" data-c="fecha"><legend>Fecha de nacimiento</legend><div class="cfi f3"><select id="ct-dia" aria-label="Día" autocomplete="bday-day" aria-describedby="ct-fecha-e">${op('', 'Día')}${Array.from({ length: 31 }, (_, i) => op(i + 1, i + 1)).join('')}</select><select id="ct-mes" aria-label="Mes" autocomplete="bday-month" aria-describedby="ct-fecha-e">${op('', 'Mes')}${MESES.map((m, i) => op(i + 1, m)).join('')}</select><select id="ct-ano" aria-label="Año" autocomplete="bday-year" aria-describedby="ct-fecha-e">${op('', 'Año')}${Array.from({ length: y - 1899 }, (_, i) => op(y - i, y - i)).join('')}</select></div><small class="cfe" id="ct-fecha-e" aria-live="polite"></small></fieldset>`;
     },
   };
+  F.nombre = () => campo('nombre', 'Tu nombre', `type="text" name="nombre" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="${Q.NOM_MAX}" value="${g.esc(inv?.nm || '')}" placeholder="Hasta ${Q.NOM_MAX} letras"`);
+  const conGoogle = (tras) => (Q.hayGoogle() ? `<button class="btn cgo" type="button" data-google><i>${IC.g}</i><span>Continuar con Google</span></button>${tras}` : '');
   const val = (id) => $('ct-' + id)?.value ?? '';
   const fecha = () => [val('dia'), val('mes'), val('ano')];
   const VISTAS = {
     entrar: { t: 'Tu cuenta', c: ['correo', 'clave'], b: 'Entrar', w: 'Entrando…', tras: '<button class="clk" type="button" data-v="olvido">He olvidado la contraseña</button>' },
     crear: { t: 'Tu cuenta', c: ['correo', 'usuario', 'clave', 'repite', 'fecha'], b: 'Crear cuenta', w: 'Creando la cuenta…' },
-    falta: { t: 'Te queda un paso', c: ['usuario', 'fecha'], b: 'Terminar', w: 'Guardando…', pre: '<p class="muted">Tu correo y tu contraseña ya están. Elige tu usuario y pon tu fecha de nacimiento.</p>', tras: '<button class="clk" type="button" data-salir>Usar otra cuenta</button>' },
+    falta: { t: 'Te queda un paso', c: ['usuario', 'fecha'], b: 'Terminar', w: 'Guardando…', pre: '<p class="muted">Tu correo ya está. Elige tu usuario y pon tu fecha de nacimiento.</p>', tras: '<button class="clk" type="button" data-salir>Usar otra cuenta</button>' },
     olvido: { t: 'Contraseña nueva', c: ['correo'], b: 'Enviarme el correo', w: 'Enviando…', pre: '<p class="muted">Te mandamos un correo con un enlace para poner otra.</p>', tras: '<button class="clk" type="button" data-v="entrar">Volver</button>' },
   };
+  // Jugar como invitado: solo el nombre. El animal y la ropa se eligen con una cuenta.
+  VISTAS.invitado = { c: ['nombre'], w: 'Un momento…' };
   const MIRA = {
+    nombre: () => Q.vNombre(val('nombre')),
     correo: () => Q.vCorreo(val('correo')),
     usuario: () => Q.vUsuario(val('usuario')),
     clave: () => (vista === 'entrar' ? (val('clave') ? '' : 'Escribe tu contraseña') : Q.vClave(val('clave'), { usuario: val('usuario'), correo: val('correo') })),
@@ -123,32 +134,71 @@ export function monta(g) {
   // ---------- La ventana ----------
   function pinta(v) {
     const s = Q.sesion();
-    v = s ? (s.falta ? 'falta' : 'dentro') : v === 'falta' || v === 'dentro' ? 'entrar' : v || 'entrar';
+    clearTimeout(esperaT);
+    if (v !== 'espera' && v !== 'invitado') v = s ? (s.falta ? 'falta' : 'dentro') : v === 'falta' || v === 'dentro' ? 'entrar' : v || 'entrar';
     vista = v; tocado = new Set(); nLibre++; clearTimeout(tLibre);
     $('ctas').hidden = !(v === 'entrar' || v === 'crear');
     $('ctas').querySelectorAll('.chip').forEach((b) => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); });
-    if (v === 'dentro') {
+    if (v === 'invitado') {
+      VISTAS.invitado.b = inv.b || 'Guardar';
+      $('ctat').textContent = inv.t || 'Jugar como invitado';
+      box.innerHTML = `<form novalidate><p class="muted">${inv.solo ? 'Tu animal es al azar. Con una cuenta lo eliges tú.' : 'Solo pones tu nombre y te toca un animal al azar en cada sala.'}</p>${F.nombre()}<div class="cavi" id="cavi" role="alert"></div><button class="btn pink" type="submit" id="ctok">${VISTAS.invitado.b}</button>${inv.solo ? '' : `<div class="cdiv">o con una cuenta</div><p class="muted">Eliges tu animal y su ropa, y se guardan.</p>${s ? '<button class="btn" type="button" data-v="falta">Terminar mi cuenta</button>' : `${conGoogle('')}<div class="cdos"><button class="btn" type="button" data-v="entrar">Entrar</button><button class="btn" type="button" data-v="crear">Crear cuenta</button></div>`}`}</form>`;
+      box.querySelector('form').onsubmit = (e) => { e.preventDefault(); envia(); };
+    } else if (v === 'espera') {
+      const p = Q.googlePend(); if (!p) return pinta('entrar');
+      $('ctat').textContent = 'Entra con Google';
+      box.innerHTML = `<div class="cdent"><p>Te hemos abierto el navegador. Entra allí con Google y vuelve aquí.</p><b class="cnum">${p.num}</b><p class="muted">En el navegador tiene que salir este mismo número.</p><div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-otra>Abrir el navegador otra vez</button><button class="clk" type="button" data-cancela>Cancelar</button></div>`;
+      espera();
+    } else if (v === 'dentro') {
       const p = g.perfil(), im = g.retrato(p);
       $('ctat').textContent = 'Mi cuenta';
       box.innerHTML = `<div class="cdent">${im ? `<img src="${im}" alt="" style="background:${g.esc(p.co)}">` : ''}<b class="us">${g.esc(s.usuario)}</b><p class="muted" style="overflow-wrap:anywhere">${g.esc(s.correo)}</p><p>Tu animal y su ropa se guardan con la cuenta: entra en otro móvil y saldrán igual.</p><button class="btn" type="button" data-salir>Cerrar sesión</button></div>`;
     } else {
       const d = VISTAS[v];
       $('ctat').textContent = d.t;
-      box.innerHTML = `<form novalidate>${d.pre || ''}${d.c.map((c) => F[c](v === 'crear') + (c === 'clave' && v === 'crear' ? '<ul class="clis" id="clis" aria-label="Lo que tiene que llevar la contraseña"></ul>' : '')).join('')}<div class="cavi" id="cavi" role="alert"></div><button class="btn pink" type="submit" id="ctok">${d.b}</button>${d.tras || ''}</form>`;
+      box.innerHTML = `<form novalidate>${v === 'entrar' || v === 'crear' ? conGoogle('<div class="cdiv">o con tu correo</div>') : ''}${d.pre || ''}${d.c.map((c) => F[c](v === 'crear') + (c === 'clave' && v === 'crear' ? '<ul class="clis" id="clis" aria-label="Lo que tiene que llevar la contraseña"></ul>' : '')).join('')}<div class="cavi" id="cavi" role="alert"></div><button class="btn pink" type="submit" id="ctok">${d.b}</button>${d.tras || ''}</form>`;
       // La lista va dentro del campo, debajo de la casilla
       const l = $('clis'); if (l) { box.querySelector('[data-c="clave"]').append(l); lista(); }
       box.querySelector('form').onsubmit = (e) => { e.preventDefault(); envia(); };
     }
     caja.scrollTop = 0;
   }
+  // ---------- Google ----------
+  // La app de Android y el juego en la pantalla de inicio del iPhone abren Google en un navegador aparte y se quedan esperando
+  const FUERA = !!window.PAApp || navigator.standalone === true;
+  async function google() {
+    if (ocupado) return;
+    ocupado = true; g.sfx.tap(); avisa('');
+    const b = box.querySelector('[data-google]'); if (b) b.disabled = true;
+    try {
+      const p = await Q.googlePide(inv?.sala || '');
+      if (FUERA) { ocupado = false; pinta('espera'); }
+      location.href = p.url;
+    } catch (e) { ocupado = false; if (!e.c) console.error(e); g.sfx.error(); if (b) b.disabled = false; avisa(Q.texto(e)); }
+  }
+  async function espera() {
+    clearTimeout(esperaT);
+    if (vista !== 'espera') return;
+    if (!Q.googlePend() && Q.entroFuera()) return location.reload();   // ha terminado en la otra ventana
+    if (!Q.googlePend()) { pinta('entrar'); return avisa(Q.TEXTOS.cancelado); }
+    let v = '';
+    if (!document.hidden) try { v = await Q.googleMira(); } catch { /* sin conexión: se vuelve a mirar */ }
+    if (vista !== 'espera') return;
+    if (!v) { esperaT = setTimeout(espera, 1500); return; }
+    try { listo(await Q.googleFin(v)); } catch (e) { if (!e.c) console.error(e); g.sfx.error(); pinta('entrar'); avisa(Q.texto(e)); }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'espera') espera(); });
+  addEventListener('pageshow', (e) => { if (e.persisted && ocupado) { ocupado = false; if (vista) pinta(vista); } });   // vuelve atrás desde Google sin entrar
+  const listo = (f) => { if (f) { if (f.perfil) g.adopta(f.perfil); fin(`¡Hola, ${f.usuario}!`); } else { ocupado = false; pinta(); if (!ov.classList.contains('on')) ov.classList.add('on'); } };
   function abre(v) { g.sfx.open(); pinta(v); ov.classList.add('on'); caja.scrollTop = 0; }
-  function cierra() { g.sfx.close(); ov.classList.remove('on'); box.innerHTML = ''; vista = ''; }
-  bt.onclick = () => abre();
+  const quita = () => { ov.classList.remove('on'); box.innerHTML = ''; vista = ''; clearTimeout(esperaT); };
+  function cierra() { g.sfx.close(); if (vista === 'espera') Q.googleDeja(); quita(); const f = inv?.no; inv = null; f?.(); }
+  bt.onclick = () => { inv = null; abre(); };
   $('ctaX').onclick = () => { if (!ocupado) cierra(); };
 
   ov.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || ocupado) return;
-    if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
+    if ('google' in b.dataset) google(); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
       const i = $('ct-' + b.dataset.ojo), ver = i.type === 'password', a = i.selectionStart;
       i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? IC.no : IC.ver; b.setAttribute('aria-pressed', ver); b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); g.sfx.tap();
       if (document.activeElement === i) try { i.setSelectionRange(a, a); } catch { /* */ }
@@ -174,7 +224,7 @@ export function monta(g) {
   });
   box.addEventListener('focusout', (e) => {
     const c = deQuien(e); if (!c || c === 'fecha' || e.target.tagName !== 'INPUT' || ocupado) return;
-    if (c === 'correo' || c === 'usuario') { const l = c === 'correo' ? Q.limpiaCorreo(e.target.value) : Q.limpia(e.target.value); if (l !== e.target.value) e.target.value = l; }
+    if (c === 'correo' || c === 'usuario' || c === 'nombre') { const l = c === 'correo' ? Q.limpiaCorreo(e.target.value) : Q.limpia(e.target.value); if (l !== e.target.value) e.target.value = l; }
     if (!e.target.value) return;   // aún no ha escrito nada: no se le riñe
     tocado.add(c); revisa(c); if (c === 'clave') lista();
   });
@@ -194,18 +244,18 @@ export function monta(g) {
     d.c.forEach((c) => tocado.add(c)); avisa('');
     const mal = d.c.filter((c) => !revisa(c)); lista();
     if (mal.length) { g.sfx.error(); (box.querySelector(`[data-c="${mal[0]}"] input, [data-c="${mal[0]}"] select`)).focus(); return; }
+    if (v === 'invitado') { const f = inv.ok, nm = Q.limpia(val('nombre')); g.sfx.good(); quita(); inv = null; f?.(nm); return; }
     ocupado = true; nLibre++; clearTimeout(tLibre);
     const b = $('ctok'); b.disabled = true; b.textContent = d.w; document.activeElement?.blur?.();
     const mail = Q.limpiaCorreo(val('correo'));
     try {
       if (v === 'entrar') {
-        const f = await Q.entrar(mail, val('clave'));
-        if (f) { if (f.perfil) g.adopta(f.perfil); fin(`¡Hola, ${f.usuario}!`); } else { ocupado = false; pinta(); }
+        listo(await Q.entrar(mail, val('clave')));
       } else if (v === 'olvido') {
         await Q.olvido(mail);
         avisa(`Si ${mail} tiene cuenta, en unos minutos te llega el correo. Mira también en no deseado.`, true); g.sfx.good();
       } else {
-        const usuario = Q.limpia(val('usuario')), perfil = g.hayPerfil() ? g.perfil() : { ...g.perfil(), nm: usuario };
+        const usuario = Q.limpia(val('usuario')), perfil = g.nuevo(usuario);
         const datos = { usuario, nacimiento: Q.fechaIso(...fecha()), perfil };
         const f = await (v === 'crear' ? Q.crear({ correo: mail, clave: val('clave'), ...datos }) : Q.completa(datos));
         if (f.perfil) g.adopta(f.perfil);
@@ -228,10 +278,23 @@ export function monta(g) {
       const x = $('ctok'); if (x) { x.disabled = false; x.textContent = VISTAS[vista].b; }
     }
   }
-  function fin(t) { ocupado = false; g.sfx.good(); ov.classList.remove('on'); box.innerHTML = ''; vista = ''; g.toast(t); }
+  // Ya está dentro. Si estaba entrando en una partida, sigue por donde iba
+  function fin(t) { ocupado = false; g.sfx.good(); quita(); g.toast(t); const f = inv?.ok; inv = null; f?.(null); }
 
   // Al abrir el juego se comprueba la sesión y se trae el animal por si se cambió en otro móvil
   const repasa = () => { if (Q.sesion()) Q.repasa(g.perfil()).then((p) => { if (p) g.adopta(p); }, (e) => { if (e.c === 'sesion' || e.c === 'cerrada') g.toast(Q.texto(e)); }); };
-  repasa(); addEventListener('online', repasa);
-  return { abre, perfil: (p) => Q.guardaPerfil(p).catch(() => {}) };
+  const de = Q.deVuelta(), pend = Q.googlePend();
+  if (de) {   // acaba de volver de Google
+    if (de.sala) inv = { ok: () => g.entra(de.sala) };
+    const s = Q.sesion();
+    if (s?.falta) Q.repasa(g.perfil()).then((p) => { if (Q.sesion()?.falta) return listo(null); if (p) g.adopta(p); fin(`¡Hola, ${Q.sesion().usuario}!`); }, () => listo(null));
+    else if (s) Q.repasa(g.perfil()).catch(() => null).then((p) => { if (p) g.adopta(p); fin(`¡Hola, ${s.usuario}!`); });
+  } else {
+    repasa();
+    if (pend && FUERA) { if (pend.sala) inv = { ok: () => g.entra(pend.sala) }; pinta('espera'); ov.classList.add('on'); }   // la app se cerró mientras se entraba en el navegador
+  }
+  addEventListener('online', repasa);
+  /** Pregunta quién va a jugar. o = { t: título, b: texto del botón, nm: nombre, solo: sin cuentas, sala, ok(nombre | null si ha entrado con su cuenta), no() }. */
+  const invitado = (o) => { inv = o; abre('invitado'); };
+  return { abre, invitado, perfil: (p) => Q.guardaPerfil(p).catch(() => {}) };
 }

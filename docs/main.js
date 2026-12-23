@@ -8,6 +8,7 @@ import { sfx, unlockAudio, setMusic, getAudio, setAudio, haptic, canVibrate } fr
 import { TILES } from './board.js';
 import { drawIcon } from './island.js';
 import { roomNs, ownNet, hasNet } from './net.js';
+import { hayCuentas, sesion, alCambiar } from './cuenta.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
 
 const $ = (id) => document.getElementById(id);
@@ -119,7 +120,13 @@ let loopId = 0, mgRunning = 0, MG = null;
 let cid = store.get('pa.cid') ?? store.get('fm.cid');
 if (typeof cid !== 'string' || !/^[a-z0-9]{8,16}$/.test(cid)) { cid = Math.random().toString(36).slice(2, 12).padEnd(10, '0'); store.set('pa.cid', cid); }
 if (store.get('pa.cid') !== cid) store.set('pa.cid', cid);
-let myProf = cleanProfile(store.get('pa.prof') || store.get('fm.prof') || randomProfile('Yo'));
+// Quien no ha entrado con su cuenta juega como invitado: solo pone su nombre, y el animal y la ropa le tocan al azar en cada sala.
+// (Dentro de Claude no hay cuentas: cada uno prepara su animal y se guarda en el dispositivo, como siempre.)
+const esInvitado = () => hayCuentas() && (!sesion() || sesion().falta);
+const viejoProf = () => store.get('pa.prof') || store.get('fm.prof');
+const alAzar = (nm) => cleanProfile({ ...randomProfile(nm), co: pick(COLORS) });
+const cargaProf = () => cleanProfile(esInvitado() ? store.get('pa.inv') || alAzar(viejoProf()?.nm || 'Invitado') : viejoProf() || alAzar('Yo'));
+let myProf = cargaProf(), eraInv = esInvitado();
 
 function ensureBoard() {
   if (board) return board;
@@ -197,19 +204,50 @@ function resumeHost() {
 }
 $('bCont').onclick = () => { unlockAudio(); sfx.tap(); keepAwake(); if (!resumeHost()) renderHome(); };
 // Perfil (nombre y animal): se prepara desde el inicio y queda guardado en el dispositivo.
-const hasProf = () => !!(store.get('pa.prof') || store.get('fm.prof'));
+const hasProf = () => !!(esInvitado() ? store.get('pa.inv') : viejoProf());
 function keepProf(p) { myProf = p; store.set('pa.prof', p); renderHomeProf(); }
 function saveProf(p) { keepProf(p); CTA?.perfil(p); }
 // Cuentas (solo fuera de Claude): el botón de arriba a la derecha y su ventana. Sin cuenta se juega igual.
 let CTA = null;
-if (ownNet()) import('./cuentaui.js').then((m) => { CTA = m.monta({ esc, sfx, toast, retrato: (p) => portrait(p), perfil: () => myProf, hayPerfil: hasProf, adopta: (p) => keepProf(cleanProfile(p)) }); }).catch((e) => console.warn(e));
+const ctaP = !hayCuentas() ? Promise.resolve() : import('./cuentaui.js').then((m) => { CTA = m.monta({ esc, sfx, toast, retrato: (p) => portrait(p), perfil: () => myProf, adopta: (p) => keepProf(cleanProfile(p)),
+  // El primer animal de una cuenta nueva: el que ya tuviera en este móvil o, si no, el que le ha tocado de invitado
+  nuevo: (us) => { const v = viejoProf(); return cleanProfile(v ? { ...v, nm: store.get('pa.inv')?.nm || v.nm } : { ...myProf, nm: us }); },
+  entra: (sala) => { if (S.mode === 'home' && esCod(sala)) enterCtrl(sala); } }); }).catch((e) => console.warn(e));
+// Al entrar o salir de la cuenta cambia el animal. Al salir no se queda aquí el de esa cuenta.
+alCambiar(() => {
+  if (esInvitado() === eraInv) return;
+  eraInv = !eraInv;
+  if (eraInv && !sesion()) { store.del('pa.prof'); store.del('fm.prof'); }
+  myProf = cargaProf(); renderHomeProf();
+});
+/** Preparar quién juega: con cuenta, el editor del animal; de invitado, solo el nombre. o = { t, b, solo, sala }. */
+function quienSoy(o, ok, no) {
+  const conEditor = () => openEditor(myProf, hasProf() ? 'Mi perfil' : 'Crea tu perfil', (p) => { saveProf(p); ok?.(); }, no);
+  if (!esInvitado()) return conEditor();
+  ctaP.then(() => {
+    if (!CTA) return conEditor();
+    CTA.invitado({ ...o, nm: hasProf() ? myProf.nm : viejoProf()?.nm || '', no, ok: (nm) => {
+      if (nm) { myProf = cleanProfile({ ...myProf, nm }); store.set('pa.inv', { ...store.get('pa.inv'), ...myProf }); renderHomeProf(); }
+      ok?.();
+    } });
+  });
+}
+// En cada sala nueva, a un invitado le toca otro animal (si solo está volviendo a la misma, sigue con el suyo)
+function sorteaInvitado(code) {
+  if (!esInvitado()) return;
+  const v = store.get('pa.inv');
+  if (v?.sala === code) { myProf = cleanProfile(v); return; }
+  myProf = alAzar(myProf.nm);
+  store.set('pa.inv', { ...myProf, sala: code });
+}
 function renderHomeProf() {
+  if (esInvitado()) { $('proftx').innerHTML = `Perfil<span class="sub">${hasProf() ? `Invitado · ${esc(myProf.nm)}` : 'Pon tu nombre'}</span>`; return; }
   const an = ANIMALS.find((a) => a.id === myProf.an);
   $('proftx').innerHTML = hasProf()
     ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${esc(myProf.nm)} · ${esc(an ? an.nm : '')}</span>`
     : 'Perfil<span class="sub">Pon tu nombre y elige tu animal</span>';
 }
-$('bProf').onclick = () => { unlockAudio(); sfx.tap(); openEditor(myProf, hasProf() ? 'Mi perfil' : 'Crea tu perfil', saveProf); };
+$('bProf').onclick = () => { unlockAudio(); sfx.tap(); quienSoy({ t: 'Perfil de invitado' }); };
 // Volver a entrar de un toque: la sala abierta que haya ahora mismo o, si no se ve ninguna, la última en la que estuvo este móvil
 function lastRoom() {
   const c = store.get('pa.ctrl');
@@ -226,7 +264,7 @@ function renderRejoin() {
 }
 function quickJoin(code) {
   unlockAudio(); sfx.go();
-  if (!hasProf()) openEditor(myProf, 'Crea tu perfil', (p) => { saveProf(p); enterCtrl(code); }); else enterCtrl(code);
+  if (!hasProf()) quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala: code }, () => enterCtrl(code)); else enterCtrl(code);
 }
 $('bRejoin').onclick = () => quickJoin($('bRejoin').dataset.c);
 $('bHomeSet').onclick = () => { unlockAudio(); openOpts(); };
@@ -279,7 +317,7 @@ function goJoin() { C.code = (store.get('pa.ctrl') || {}).code || ''; C.joined =
 $('bJoin').onclick = () => {
   unlockAudio(); sfx.tap();
   // La primera vez se pide el perfil; después se entra directamente con el guardado.
-  if (!hasProf()) openEditor(myProf, 'Crea tu perfil', (p) => { saveProf(p); goJoin(); });
+  if (!hasProf()) quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado' }, goJoin);
   else goJoin();
 };
 
@@ -1696,7 +1734,7 @@ function lobbyHtml(h, lob) {
     <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!<span class="sub">${!C.rdy ? 'Sin ti no se puede empezar' : lob.every((p) => !p || p.b || p.rd) ? 'Ya podéis empezar en la pantalla grande' : 'Esperando al resto · toca para quitarlo'}</span></button>
     <div class="lbpl">${cards}</div>
     <div class="lbemo">${EMOTES.map((e) => `<button data-emo="${e.k}"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>
-    <div class="lbbt"><button class="btn small" id="cedit2">Cambiar mi perfil</button><button class="btn small" id="cleave">Salir</button></div>`;
+    <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
 }
 const cleanLook = (p) => ({ ...cleanProfile(p), co: COLORS.includes(p.co) ? p.co : COLORS[0], cl: COLORS.includes(p.cl) ? p.cl : undefined });
 $('cmain').addEventListener('click', (e) => {
@@ -1787,13 +1825,13 @@ function renderCtrl() {
         enterCtrl(code);
       };
       if ($('cscan')) $('cscan').onclick = openScan;
-      $('cprof').onclick = (e) => { if (e.target.closest('#cedit')) { sfx.tap(); openEditor(myProf, 'Mi perfil', (p) => { saveProf(p); renderCtrl(); }); } };
+      $('cprof').onclick = (e) => { if (e.target.closest('#cedit')) { sfx.tap(); quienSoy({ t: 'Tu nombre' }, () => renderCtrl()); } };
       $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
     }
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
     const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
     if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
-    const pic = portrait(myProf), ph = `${pic ? `<img class="pic" src="${pic}" alt="${esc(ANIMALS.find((a) => a.id === myProf.an).nm)}" style="background:${esc(myProf.co)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
+    const pic = !esInvitado() && portrait(myProf), ph = esInvitado() ? `<span class="dot azar">?</span><span class="who"><small>Entras como invitado</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Cambiar</button>` : `${pic ? `<img class="pic" src="${pic}" alt="${esc(ANIMALS.find((a) => a.id === myProf.an).nm)}" style="background:${esc(myProf.co)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
     if ($('cprof').dataset.h !== ph) { $('cprof').dataset.h = ph; $('cprof').innerHTML = ph; }
     $('cerr').textContent = C.err;
     return;
@@ -1853,9 +1891,7 @@ function renderCtrl() {
     $('crdy') && ($('crdy').onclick = () => { C.rdy = !C.rdy; if (C.rdy) { sfx.kready(); haptic([40, 40, 90]); } else sfx.toggle(false); ctrlRoom?.presence({ rdy: C.rdy ? 1 : 0 }).catch(() => {}); renderCtrl(); });
     $('cleave') && ($('cleave').onclick = leaveCtrl);
     $('cagain') && ($('cagain').onclick = () => { sfx.go(); enterCtrl(C.code); });
-    $('cedit2') && ($('cedit2').onclick = () => openEditor(myProf, 'Mi perfil', (p) => {
-      saveProf(p); ctrlRoom?.presence({ prof: p }).catch(() => {}); renderCtrl();
-    }));
+    $('cedit2') && ($('cedit2').onclick = () => quienSoy({ t: 'Tu nombre', solo: true }, () => { ctrlRoom?.presence({ prof: myProf }).catch(() => {}); renderCtrl(); }));
     const rk = main.querySelector('.rk');
     if (rk) animateRank(rk);
   }
@@ -2300,6 +2336,7 @@ clockReset(true);
 // ---------- Sala del móvil, con reconexión automática ----------
 let ctrlJoin = 0, ctrlRetryT = 0, ctrlTries = 0, badT = 0, ctrlBusy = 0;   // ctrlBusy: hay una entrada a la sala en marcha
 function enterCtrl(code) {
+  sorteaInvitado(code);
   C.code = code; C.joined = true; C.rdy = false; C.host = null; C.live = false; C.err = ''; C.bad = false; C.jn = Date.now();
   store.set('pa.ctrl', { code, t: Date.now() });
   live.set('c');
@@ -2523,7 +2560,7 @@ window.paSala = (code) => {
   if (S.mode === 'game') { toast('Este aparato tiene una partida abierta. Sal de ella para entrar en otra'); return true; }
   if (S.mode === 'ctrl' && C.joined) leaveCtrl();
   if (S.mode === 'setup') $('bBack').click();
-  $('edmodal').classList.remove('on');
+  $('edmodal').classList.remove('on'); $('cta')?.classList.remove('on');
   quickJoin(code);
   return true;
 };
@@ -2552,7 +2589,7 @@ function start(d) {
     const entra = () => {
       if (hasProf()) return enterCtrl(sala);
       store.set('pa.ctrl', { code: sala, t: Date.now() });   // si cancela el perfil, en el inicio le queda el botón de esa sala
-      openEditor(myProf, 'Crea tu perfil', (p) => { saveProf(p); enterCtrl(sala); });
+      quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala }, () => enterCtrl(sala));
     };
     if (enNavegador()) { renderHome(); preguntaDonde(sala, noApp, entra); return; }
     if (!hasProf()) renderHome();

@@ -22,6 +22,7 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `docs/version.json`: la versión actual y la huella de cada archivo.
 - `docs/net.js`: la sala que une la pantalla grande con los móviles.
 - `docs/cuenta.js` y `docs/cuentaui.js`: las cuentas de los jugadores y su ventana.
+- `docs/google.html`: la página a la que vuelve Google al entrar con él.
 - `docs/app.js` y `docs/sw.js`: instalar, avisar y actualizar.
 - `android/`: la app de Android, que abre el juego a pantalla completa.
 - `herramientas/version.mjs`: prepara una versión nueva.
@@ -37,7 +38,11 @@ La dirección de la base de datos está en `docs/net.js` (`NET.db`). No es un se
 
 Se crean con correo, usuario, contraseña y fecha de nacimiento. La contraseña solo la guarda Firebase Authentication, cifrada: no pasa por la base de datos ni la puede ver nadie. En la base de datos cada cuenta tiene su ficha en `usuarios/` (correo, usuario, fecha `AAAA-MM-DD`, alta y perfil del animal) y su nombre reservado en `nombres/`, para que no se repita. Las reglas solo dejan que cada uno lea y cambie su ficha.
 
-La clave web está en `docs/cuenta.js` (`CUENTAS.key`). Tampoco es un secreto: solo dice de qué proyecto se trata. Si está vacía, el botón de la cuenta no sale. Se puede jugar sin cuenta.
+La clave web está en `docs/cuenta.js` (`CUENTAS.key`). Tampoco es un secreto: solo dice de qué proyecto se trata. Si está vacía, el botón de la cuenta no sale.
+
+Sin cuenta se juega como invitado: solo se pone el nombre, y el animal y la ropa salen al azar en cada sala.
+
+Para entrar con Google (`CUENTAS.google`) hace falta activar Google en Firebase Authentication, añadir la dirección de la web en «Dominios autorizados» y poner `CUENTAS.vuelta` como URI de redireccionamiento en el cliente web de Google Cloud. Google no deja entrar desde dentro de una app: la de Android abre el navegador, y `docs/google.html` le devuelve el permiso cifrado y de un solo uso por la base de datos.
 
 ### Sacar una versión nueva
 
