@@ -8,6 +8,7 @@ import { sfx, unlockAudio, setMusic, getAudio, setAudio, haptic, canVibrate } fr
 import { TILES } from './board.js';
 import { drawIcon } from './island.js';
 import { roomNs, ownNet, hasNet } from './net.js';
+import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -416,7 +417,7 @@ function goptSync() {
   $('gopt').querySelectorAll('[data-bd]').forEach((b) => b.classList.toggle('on', +b.dataset.bd === S.op.bd));
   $('botn').textContent = bots; $('botm').disabled = !bots; $('botp').disabled = n >= 4;
 }
-$('bGopt').onclick = () => { sfx.open(); goptSync(); $('gopt').classList.add('on'); };
+$('bGopt').onclick = () => { sfx.open(); goptSync(); musSync(); $('gopt').classList.add('on'); };
 $('goptX').onclick = () => { sfx.close(); $('gopt').classList.remove('on'); };
 $('gopt').onclick = (e) => {
   if (e.target === $('gopt')) { sfx.close(); $('gopt').classList.remove('on'); return; }
@@ -1359,7 +1360,54 @@ function sizeSync() {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-bsz]'); if (b) { store.set('pa.bsz', b.dataset.bsz); sizeSync(); sfx.tap(); haptic(20); } });
 sizeSync();
 $('ogfx').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; store.set('pa.gfx', b.dataset.q); for (let i = 1; i <= 4; i++) store.del('pa.ktq' + i); for (const g of MINIGAMES) store.del('pa.mgq.' + g.id); board?.setQuality?.(b.dataset.q, true); sfx.tap(); optSync(); };
-function openOpts() { sfx.open(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); $('opts').classList.add('on'); }
+function openOpts() { sfx.open(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de 30 MB como máximo cada una'); musSync(); $('opts').classList.add('on'); }
+// ---------- Música del juego: original o personalizada (canciones guardadas en este aparato) ----------
+const MU = { work: null, ask: '', askT: 0, l: [] };
+const fmtMin = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function musDraw() {
+  const own = ownMusic(), n = MU.l.length;
+  document.querySelectorAll('[data-mu]').forEach((b) => { const y = (b.dataset.mu === '1') === own; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+  $('mown').hidden = !own;
+  $('gmumsg').textContent = !own ? 'La música de siempre en todos los minijuegos'
+    : n ? `${n === 1 ? 'Tu canción suena' : `Tus ${n} canciones suenan`} en «Bailarín profesional». Se añaden en Opciones, desde el menú principal` : 'Aún no hay canciones: sonará la original. Añádelas en Opciones, desde el menú principal';
+  $('mulist').innerHTML = MU.l.map((f) => `<li><span><b>${esc(f.nm)}</b><small>${fmtMin(f.dur)} · ${Math.round(f.bpm)} pulsos por minuto</small></span><button class="btn small${MU.ask === f.id ? ' pink' : ''}" data-mdel="${f.id}">${MU.ask === f.id ? '¿Seguro?' : 'Quitar'}</button></li>`).join('')
+    + (MU.work ? `<li><span><b>${esc(MU.work.nm)}</b><small>${MU.work.of > 1 ? `${MU.work.i} de ${MU.work.of} · ` : ''}Buscando el ritmo…</small><div class="barra"><i></i></div></span></li>` : '');
+  $('muadd').disabled = !!MU.work;
+}
+async function musSync() { try { MU.l = await canciones(); } catch { MU.l = []; } musDraw(); }
+const musSay = (t, mal = false) => { $('mumsg').textContent = t; $('mumsg').classList.toggle('mal', mal); };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-mu]');
+  if (!b) return;
+  sfx.toggle(b.dataset.mu === '1'); setOwnMusic(b.dataset.mu === '1'); musSync();
+});
+$('muadd').onclick = () => {
+  // La primera app de Android no sabía abrir los archivos: hay que instalar la nueva encima, una sola vez
+  if (window.PAApp && window.PAApp.version() < 3) { musSay('Para elegir canciones instala antes la app nueva: cierra el juego del todo, ábrelo y acepta el aviso. Se instala encima y no pierdes nada', true); return; }
+  sfx.tap(); $('mufile').value = ''; $('mufile').click();
+};
+$('mufile').onchange = async () => {
+  const fs = [...$('mufile').files], mal = [];
+  if (!fs.length || MU.work) return;
+  let ok = 0;
+  for (const [i, f] of fs.entries()) {
+    MU.work = { nm: songName(f.name), i: i + 1, of: fs.length };
+    musSay(''); musDraw();
+    try { await addSong(f, (k) => { const q = $('mulist').querySelector('.barra i'); if (q) q.style.width = `${Math.round(k * 100)}%`; }); ok++; } catch (e) { mal.push(`${songName(f.name)}: ${e.message}`); }
+    try { MU.l = await canciones(); } catch { /* */ }
+  }
+  MU.work = null; musDraw();
+  if (ok) sfx.good();
+  musSay(mal.length ? mal.join('. ') : (ok === 1 ? '¡Canción añadida!' : `¡${ok} canciones añadidas!`) + (soloMemoria() ? ' Aquí no se pueden guardar: habrá que elegirlas otra vez al volver a abrir el juego' : ''), !!mal.length);
+};
+$('mulist').onclick = async (e) => {
+  const b = e.target.closest('[data-mdel]');
+  if (!b || MU.work) return;
+  if (MU.ask !== b.dataset.mdel) { MU.ask = b.dataset.mdel; clearTimeout(MU.askT); MU.askT = setTimeout(() => { MU.ask = ''; musDraw(); }, 6000); sfx.tap(); musDraw(); return; }
+  MU.ask = ''; sfx.leave();
+  try { await delSong(b.dataset.mdel); musSay('Canción quitada'); } catch { musSay('No se ha podido quitar', true); }
+  musSync();
+};
 $('bOpts').onclick = openOpts;
 $('optX').onclick = () => { sfx.close(); $('opts').classList.remove('on'); };
 $('opts').onclick = (e) => { if (e.target === $('opts')) $('opts').classList.remove('on'); };

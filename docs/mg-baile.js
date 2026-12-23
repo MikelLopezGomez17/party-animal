@@ -14,7 +14,8 @@
 import * as THREE from 'three';
 import { bag, cbox, turned, glows, glowTex, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, textSprite, toon, flat, mesh, fuse, G } from './scene.js';
-import { sfx, tone, hiss, musicCut } from './sfx.js';
+import { sfx, tone, hiss, musicCut, playSong } from './sfx.js';
+import { preparaCancion } from './canciones.js';
 import { wait, rand, clamp, lerp, ease, gauss, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, seeded, relXY, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
 
 // Versión sorpresa «A toda pastilla» (mg.vr = 1): la música va a 138 en vez de a 112, las flechas bajan un 30 % más deprisa y hay más
@@ -26,8 +27,9 @@ let CHIP_H = V * (W_OK - W_GEN), BOX_H = V * (W_OK + W_GEN);
 const CHIP_W = 0.8;   // alto de la flecha (0,38) y del margen (0,98)
 const LANE = 3.4;                                     // recorrido visible hasta el centro del margen
 let SHOW = LANE / V;                                  // y lo que tarda en hacerlo (1,42 s; a toda pastilla, 1,09 s)
-function tune(fast) {
-  FAST = !!fast; BPM = fast ? 138 : 112; BEAT = 60 / BPM; V = fast ? 3.12 : 2.4;
+// Con una canción de la música personalizada, el pulso es el de la canción (bpm).
+function tune(fast, bpm = 0) {
+  FAST = !!fast; BPM = bpm || (fast ? 138 : 112); BEAT = 60 / BPM; V = fast ? 3.12 : 2.4;
   CHIP_H = V * (W_OK - W_GEN); BOX_H = V * (W_OK + W_GEN); SHOW = LANE / V;
 }
 const MY = 1.2, TOP_Y = MY + LANE, PLAT_Y = TOP_Y + 0.44;
@@ -42,10 +44,12 @@ const lagMs = () => clamp((LAG.rtt === null ? 90 : LAG.rtt) * 0.45, 0, 200);
 // ---------- Lista de flechas (la misma en la tablet y en los móviles: sale de la semilla) ----------
 // Ensayo: 7 flechas lentas. Baile: 2 compases de entrada, 8 con una flecha cada dos tiempos, 8 con una por tiempo
 // y 6 con contratiempos (separaciones de 1, 1,5 o 2 tiempos; nunca menos de 0,5 s entre flechas) y una flecha final.
-export function chart(seed, prac) {
+// Con una canción, la tablet manda sg: [ms de un cuarto de pulso, separaciones entre flechas en cuartos, una letra cada una].
+const encSg = (q, sl) => [Math.round(q * 1e6) / 1e3, sl.map((j, i) => OFS[clamp(j - (i ? sl[i - 1] : 0), 0, 63)]).join('')];
+export function chart(seed, prac, sg = null) {
   const R = seeded((Number(seed) >>> 0) || 7);
-  const beats = [];
-  if (prac) for (let b = 4; b <= 16; b += 2) beats.push(b);
+  const beats = [], song = Array.isArray(sg) && Number(sg[0]) > 0 && typeof sg[1] === 'string' && sg[1].length > 0;
+  if (song) { let j = 0; for (const c of sg[1]) { j += Math.max(0, OFS.indexOf(c)); beats.push(j); } } else if (prac) for (let b = 4; b <= 16; b += 2) beats.push(b);
   else if (FAST) {
     // A toda pastilla: enseguida va una por tiempo, con un respiro cada dos compases
     for (let b = 8; b < 20; b += 2) beats.push(b);
@@ -65,7 +69,7 @@ export function chart(seed, prac) {
     let d;
     do { d = Math.floor(R() * 4) % 4; } while (d === last && rep >= 1);
     rep = d === last ? rep + 1 : 0; last = d;
-    return { t: b * BEAT, d };
+    return { t: song ? (b * sg[0]) / 1000 : b * BEAT, d };
   });
 }
 // Veredicto de un gesto hecho `off` segundos después (negativo: antes) del centro: 2, 1 o 0.
@@ -421,13 +425,26 @@ export async function play(stage, info) {
   const fastEl = document.createElement('div');
   fastEl.className = 'blfast'; fastEl.innerHTML = '¡A TODA<br>PASTILLA!<i>▶▶▶</i>';
   if (FAST) stage.el.insertBefore(fastEl, stage.hud);
+  // Nombre de la canción que suena
+  const songEl = document.createElement('div');
+  songEl.className = 'blsong'; songEl.innerHTML = '<i>♪</i><b></b>';
   // ---------- Estado ----------
   const seed = 1 + Math.floor(Math.random() * 2e9);
-  const music = makeMusic();
-  let phase = 'intro', round = 0, run = false, prac = false, T0 = 0, list = [], spawn = 0, beat0 = nowMs(), hudT = 0, dirty = true, lastBeat = -1;
+  const synth = makeMusic();
+  let song = null, stopSong = null;   // canción de la música personalizada, si toca
+  const songP = preparaCancion(FAST).catch((e) => { console.warn('baile: canción', e); return null; });
+  const music = {
+    start(t0, isPrac) {
+      this.stop();
+      if (song) stopSong = playSong(song.pcm, song.sr, { delay: (t0 - nowMs()) / 1000, dur: list[list.length - 1].t + 1, vel: song.vel, vol: song.vol });
+      else synth.start(t0, isPrac);
+    },
+    stop() { synth.stop(); stopSong?.(); stopSong = null; },
+  };
+  let phase = 'intro', round = 0, run = false, prac = false, T0 = 0, list = [], sg = null, spawn = 0, beat0 = nowMs(), hudT = 0, dirty = true, lastBeat = -1;
   const now = () => (nowMs() - T0) / 1000;
   const live = liveSender(info, 'bl', 100);
-  const sendLive = (force) => live({ ph: phase, r: round, sd: run ? seed : 0, t0: run ? Math.round(T0) : 0, el: run ? Math.round(now() * 1000) : 0, sc: Object.fromEntries(rig.map((r) => [r.p.id, r.score])) }, force);
+  const sendLive = (force) => live({ ph: phase, r: round, sd: run ? seed : 0, t0: run ? Math.round(T0) : 0, ...(run && sg ? { sg } : {}), el: run ? Math.round(now() * 1000) : 0, sc: Object.fromEntries(rig.map((r) => [r.p.id, r.score])) }, force);
   const teamVal = () => teamAvg(teams, (id) => byPid.get(id).score);
   const drawHud = () => {
     const v = teamVal(), mx = Math.max(...v);
@@ -439,7 +456,8 @@ export async function play(stage, info) {
   const freeChips = () => { for (const r of rig) for (const c of r.pool) { c.on = false; c.m.visible = false; } };
   const startChart = (isPrac) => {
     prac = isPrac; round = isPrac ? 0 : 1;
-    list = chart(seed, isPrac);
+    sg = song ? encSg(song.q, isPrac ? song.en : song.sl) : null;
+    list = chart(seed, isPrac, sg);
     spawn = 0; freeChips();
     for (const r of rig) {
       Object.assign(r, { done: 0, res: '', of: '', log: [], streak: 0, lab: null, react: null });
@@ -575,9 +593,10 @@ export async function play(stage, info) {
       lastBeat = bi;
       paintTiles(((bi % 60) + 60) % 60);
       if (run && !prac) {
-        if (bi >= 0 && bi <= 2) stage.big(String(3 - bi), 'pop');
-        else if (bi === 3) stage.big('¡A bailar!', 'pop go');
-        else if (bi === 5) stage.big('');
+        const k = song && BPM > 125 ? 2 : 1;   // en las canciones rápidas se cuenta cada dos pulsos
+        if (bi % k === 0 && bi >= 0 && bi <= 2 * k) stage.big(String(3 - bi / k), 'pop');
+        else if (bi === 3 * k) stage.big('¡A bailar!', 'pop go');
+        else if (bi === 5 * k) stage.big('');
       }
     }
     // Flechas
@@ -657,6 +676,10 @@ export async function play(stage, info) {
   stage.help('Deslizad el dedo en el móvil hacia donde apunta la flecha: dentro del margen, GENIAL (2); tocando el borde, BIEN (1); fuera, MAL (0)');
   sendLive(true);
   await wait(2600);
+  // La canción se abre mientras sale el título. Si no está a tiempo, suena la música original
+  song = await Promise.race([songP, wait(8000).then(() => null)]);
+  if (!stage.alive) return null;
+  if (song) { tune(FAST, song.bpm); songEl.querySelector('b').textContent = song.nm; }
   if (info.mg.prac && pl.some((p) => !p.bot) && !MGDBG.noprac) {
     // Ensayo: flechas lentas que no cuentan
     stage.big(''); stage.sub('');
@@ -670,7 +693,8 @@ export async function play(stage, info) {
     drawHud(); sendLive(true);
   }
   phase = 'ready'; round = 1; beat0 = nowMs();
-  stage.big('¿Preparados?', 'pop'); stage.sub('Mirad las flechas de vuestra torre');
+  if (song) stage.el.insertBefore(songEl, stage.hud);
+  stage.big('¿Preparados?', 'pop'); stage.sub(song ? `♪ ${song.nm}` : 'Mirad las flechas de vuestra torre');
   sfx.turn();
   sendLive(true);
   await wait(1700);
@@ -702,7 +726,7 @@ export async function play(stage, info) {
   await wait(2600);
   stage.big(''); stage.sub('');
   for (const r of rig) { r.streak = 0; resetPose(r); }
-  world.visible = false; fastEl.remove();
+  world.visible = false; fastEl.remove(); songEl.remove(); song = null;
   S.background = null;
   stage.frame = (dt) => stepFx(stage, dt);
   await podium(stage, info, rank, animals);
@@ -733,6 +757,8 @@ function css() {
 @keyframes blrap{to{transform:translateX(-50%) scale(1.07)}}
 .mgx .blfast{position:absolute;left:.8%;top:27%;text-align:center;font:400 clamp(13px,2.05vw,34px)/1.05 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;background:linear-gradient(90deg,#ff3d7f,#ff8a1f);border:4px solid #1d1b3a;border-radius:16px;box-shadow:0 5px 0 #1d1b3a;padding:4px 9px 6px;pointer-events:none}
 @media (orientation:portrait){.mgx .blfast{left:50%;top:auto;bottom:11%;translate:-50% 0;font-size:clamp(20px,4.6vw,40px);padding:5px 16px 8px}}
+.mgx .blsong{position:absolute;left:.8%;bottom:1.6%;max-width:min(46%,420px);display:flex;align-items:center;gap:8px;padding:5px 14px 6px 10px;background:#fff;color:#1d1b3a;border:3px solid #1d1b3a;border-radius:14px;font:400 clamp(14px,1.6vw,24px) "Lilita One",sans-serif;pointer-events:none}
+.mgx .blsong b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mgx .blsong i{font-style:normal;color:#ff3d7f}
 .mgx .blfast i{display:block;font-style:normal;color:#ffe14a;font-size:.8em}
 #cmg .blst{position:absolute;bottom:1.6cqh;left:0;right:0;padding:0 3cqw;text-align:center;font:400 clamp(16px,5cqmin,24px) "Lilita One",sans-serif;pointer-events:none}
 `;
@@ -873,7 +899,7 @@ export function ctrl(c) {
     // Comienzo de la música según este aviso, por si no hay reloj común: vale el más temprano de los que llegan
     const cand = nowMs() - (Number(lv.el) || 0);
     if (lv.r !== g.r || lv.sd !== g.sd) {
-      Object.assign(g, { r: lv.r, sd: lv.sd, list: chart(lv.sd, lv.r === 0), raw: cand, res: '', of: '' });
+      Object.assign(g, { r: lv.r, sd: lv.sd, list: chart(lv.sd, lv.r === 0, lv.sg), raw: cand, res: '', of: '' });
       st.textContent = lv.r === 0 ? 'Ensayo: desliza cuando entre en el margen' : '¡A bailar!';
       vibrate(40);
     } else if (cand < g.raw) g.raw = cand;

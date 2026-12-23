@@ -306,6 +306,30 @@ export function setMusic(zone, force = false) {
     if (!mus.want && !mus.cur && !mus.fade) { clearInterval(mus.timer); mus.timer = 0; }
   }, 120);
 }
+// Un trozo de canción (música personalizada del bailarín). pcm: las muestras de cada altavoz; delay: s que faltan para que
+// empiece (negativo: ya tendría que estar sonando); vel: velocidad. Si la música está apagada en Opciones suena con el
+// volumen de los sonidos, porque sin ella no se puede bailar. Devuelve una función que la para bajándola poco a poco.
+export function playSong(pcm, sr, { delay = 0, dur = 60, vel = 1, vol = 1 } = {}) {
+  if (!ctx || !pcm || !pcm.length) return () => {};
+  try {
+    const b = ctx.createBuffer(pcm.length, pcm[0].length, sr);
+    pcm.forEach((d, i) => b.copyToChannel(d, i));
+    const n = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
+    // El sonido sale por el altavoz un poco después de mandarlo (mucho, si es bluetooth): se adelanta lo mismo la canción
+    const lat = Math.min(0.35, Math.max(0, (ctx.baseLatency || 0) + (ctx.outputLatency || 0))), d = delay - lat, at = t + Math.max(0, d);
+    n.buffer = b; n.playbackRate.value = vel;
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.12);
+    g.gain.setValueAtTime(vol, at + dur); g.gain.linearRampToValueAtTime(0, at + dur + 1.4);
+    n.connect(g).connect(cfg.musOn ? musOut : sfxOut);
+    n.start(at, Math.max(0, -d) * vel); n.stop(at + dur + 1.5);
+    let off = false;
+    return (fade = 0.25) => {
+      if (off) return; off = true;
+      const q = ctx.currentTime;
+      try { const v = g.gain.value; g.gain.cancelScheduledValues(q); g.gain.setValueAtTime(v, q); g.gain.linearRampToValueAtTime(0, q + fade); n.stop(q + fade + 0.05); } catch { /* ya había acabado */ }
+    };
+  } catch (e) { console.warn('canción', e); return () => {}; }
+}
 export function setMusicOn(on) { setAudio({ musOn: !!on }); }
 export function isMusicOn() { return cfg.musOn; }
 

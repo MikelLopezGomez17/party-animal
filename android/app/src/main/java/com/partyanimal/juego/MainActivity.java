@@ -3,6 +3,7 @@ package com.partyanimal.juego;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -18,6 +19,8 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -37,6 +40,8 @@ public class MainActivity extends Activity {
     private FrameLayout caja;
     private WebView web;
     private long atras;
+    private static final int PIDE_ARCHIVOS = 7;
+    private ValueCallback<Uri[]> espera;   // la página que está esperando los archivos elegidos
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -71,17 +76,19 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        s.setAllowContentAccess(true);   // los archivos que se eligen llegan como content://
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setSupportZoom(false);
         s.setTextZoom(100);
         web.addJavascriptInterface(new Puente(), "PAApp");
         web.setWebViewClient(new Cliente());
+        web.setWebChromeClient(new Ventanas());
         caja.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.loadUrl(INICIO);
     }
 
     private void cierra() {
+        entrega(null);
         if (web == null) return;
         caja.removeView(web);
         web.destroy();
@@ -149,6 +156,40 @@ public class MainActivity extends Activity {
         }
 
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (v == web) { cierra(); abre(); } return true; }
+    }
+
+    /** Elegir archivos: las canciones de «Música personalizada». Solo se leen los que toca quien juega. */
+    private class Ventanas extends WebChromeClient {
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+            entrega(null);
+            espera = cb;
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            try { startActivityForResult(Intent.createChooser(i, "Elige tus canciones"), PIDE_ARCHIVOS); } catch (ActivityNotFoundException e) { entrega(null); }
+            return true;
+        }
+    }
+
+    private void entrega(Uri[] u) {
+        ValueCallback<Uri[]> cb = espera;
+        espera = null;
+        if (cb != null) cb.onReceiveValue(u);
+    }
+
+    static Uri[] elegidos(int res, Intent d) {
+        if (res != RESULT_OK || d == null) return null;
+        ClipData c = d.getClipData();
+        if (c != null && c.getItemCount() > 0) {
+            Uri[] u = new Uri[c.getItemCount()];
+            for (int k = 0; k < u.length; k++) u[k] = c.getItemAt(k).getUri();
+            return u;
+        }
+        return d.getData() == null ? null : new Uri[]{d.getData()};
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override protected void onActivityResult(int req, int res, Intent d) {
+        if (req == PIDE_ARCHIVOS) entrega(elegidos(res, d)); else super.onActivityResult(req, res, d);
     }
 
     /** Lo que el juego puede pedirle a la app (ver docs/app.js). */
