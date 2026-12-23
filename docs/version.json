@@ -1,14 +1,10 @@
 {
- "v": 10,
- "nombre": "1.7.1",
+ "v": 11,
+ "nombre": "1.7.2",
  "fecha": "2026-12-23",
  "app": 1,
  "notas": [
-  "El juego vuelve a actualizarse desde dentro: ya no hace falta descargar la app",
-  "Botón «Escanear QR» para entrar en la sala con la cámara",
-  "El código de la sala son 5 números",
-  "Tus canciones pueden ser también WAV, de hasta 80 MB",
-  "Botón «Buscar actualizaciones» en Opciones"
+  "En la sala no se puede empezar hasta que todos los móviles estén en «¡Listo!»; la pantalla grande dice quién falta"
  ],
  "archivos": {
   "app.js": "9d2ef5725e0a5652169d0a424c5a0ec84502ef67ca5b5a1a75690fcef68cf636",
@@ -48,10 +44,10 @@
   "img/mini/saco.png": "02c74222c334f90927e3eccd431922a1d208912e7989e11489bf46387505bb11",
   "img/mini/ya.png": "2a6a8f767815655aa3ed5c1b07474bab5445b59d3e675b57db71e2e0e418d9fe",
   "img/moneda.png": "b7a124648973e149279436ad21eeda4e9adbf10ef55ceb2704e4444f2dcecc8e",
-  "index.html": "422b0a1e8289a758ac5abe737a3d80bfb07cf921ab1ffebf9bc133e8c10ac4ab",
+  "index.html": "561ad173de338ee7d0c1294a20de82b22289435a2937362ec2ffd9c79b82b7e9",
   "island.js": "55745c264bdcb60109afb7269a6579426168efb108c9ed3a2f50e641384c9d53",
   "kartsim.js": "67dd680b6c4c3f97f69217a669a3790edbbdbb8ece7a6caa0b4e83d1f901ccd2",
-  "main.js": "9f21b9022eb68f234d7212447669249a3de300a0db1afe92d9ced6ae815d51c2",
+  "main.js": "8e54378dc96f59672dbd6add8cb1c2ee0ffa26bc1be23d39887bedfda9725d1f",
   "manifest.json": "ba3f62a32e4c69231df3d99494b5a1e8e83fc2362551c58db0c2cf9ed4f56116",
   "mg-baile.js": "d1b2049b1c5b592f6e88955dab64d001d5486767050e41fe2d52d2c571c1f170",
   "mg-canoas.js": "eaa7f91e5ba0ee06a72ad3bcb1a5cb2d88ff689a55edae968fb056d2e07e3123",

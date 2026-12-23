@@ -358,11 +358,14 @@ function renderLobTags() {
 addEventListener('resize', () => { if (S.mode === 'setup') renderLobTags(); });
 
 const LEN_NM = ['Rápida', 'Normal', 'Larga'];
+// Quién falta por darle a «¡Listo!» en su móvil. Un móvil desconectado también cuenta: o vuelve, o se le quita con la X. Los bots, no.
+const noListos = () => S.lob.filter((p) => p.ty === 'remote' && !(p.rdy && online.has(p.cid)));
+const nombres = (l) => l.map((p) => esc(p.nm)).join(', ').replace(/, ([^,]*)$/, ' y $1');
 function renderSetup() {
   if (S.mode !== 'setup') { show('setup'); openHostRoom(); lobSeen.clear(); }
   setMusic('sala');
   const n = S.lob.length, tg = S.goal.k === 'tg';
-  const hum = S.lob.filter((p) => p.ty === 'remote'), rdy = hum.filter((p) => p.rdy).length, all = n >= 2 && hum.length > 0 && rdy === hum.length;
+  const hum = S.lob.filter((p) => p.ty === 'remote'), no = noListos(), off = no.filter((p) => !online.has(p.cid)), all = n >= 2 && hum.length > 0 && !no.length;
   const mgT = MINIGAMES.filter((g) => !g.wip).length, mgOn = mgT - S.op.off.length;
   $('goptsub').innerHTML = `${tg ? `Carrera a ${S.goal.v} monedas` : `${S.goal.v} rondas`}<span class="xb"> · bots ${['fáciles', 'normales', 'difíciles'][S.op.bd]}</span>`;
   $('mgsub').textContent = mgOn === mgT ? `Entran los ${mgT}` : `Entran ${mgOn} de ${mgT}`;
@@ -375,8 +378,11 @@ function renderSetup() {
     </div><h3>Duración</h3><div class="lens">${GOALS.map((g, i) => (g.k !== S.goal.k ? '' : `<button class="len${g.v === S.goal.v ? ' on' : ''}" data-g="${i}" aria-pressed="${g.v === S.goal.v}"><b>${LEN_NM[i % 3]}</b><span>${tg ? `${g.v} ${COIN}` : `${g.v} rondas`}</span><small>${GOAL_SUB[g.k + g.v] || ''}</small></button>`)).join('')}</div>`;
   const gb = $('goalBox');
   if (gb.dataset.h !== gh) { gb.dataset.h = gh; gb.innerHTML = gh; }
-  $('bStart').disabled = n < 2;
-  $('bStart').innerHTML = n < 2 ? 'Faltan jugadores (mínimo 2)' : `¡A jugar!<span class="sub">${n} de 4 jugadores${rdy ? ` · ${rdy} ${rdy === 1 ? 'listo' : 'listos'}` : ''}</span>`;
+  $('bStart').disabled = n < 2 || no.length > 0;
+  $('bStart').innerHTML = n < 2 ? 'Faltan jugadores (mínimo 2)'
+    : off.length ? `${off.length === 1 ? `${nombres(off)} no tiene conexión` : `${off.length} móviles sin conexión`}<span class="sub">Espera a que vuelva${off.length === 1 ? '' : 'n'} o toca la X de su ficha</span>`
+      : no.length ? (no.length === 1 ? `Falta ${nombres(no)}<span class="sub">Tiene que tocar «¡Listo!» en su móvil</span>` : `Faltan ${no.length} jugadores<span class="sub">${nombres(no)} tienen que tocar «¡Listo!»</span>`)
+        : `¡A jugar!<span class="sub">${n} de 4 jugadores${hum.length ? ' · todos listos' : ''}</span>`;
   $('code').textContent = S.code;
   if (withQr() && !$('lobcode').classList.contains('qr')) {
     $('lobcode').classList.add('qr');
@@ -453,7 +459,7 @@ $('mgs').onclick = (e) => {
 };
 $('bBack').onclick = () => { sfx.close(); leaveHostRoom(); S.code = ''; renderHome(true); };
 $('bStart').onclick = () => {
-  if (S.lob.length < 2 || $('bStart').dataset.go) return;
+  if (S.lob.length < 2 || noListos().length || $('bStart').dataset.go) return;
   $('bStart').dataset.go = 1;
   sfx.start();
   wipe(() => {
@@ -1425,7 +1431,7 @@ $('bHelpHome').onclick = () => openHelp();
 const HT = { tab: 'go', cache: {} };
 const HTABS = [['go', 'Empezar'], ['reg', 'Reglas'], ['cas', 'Casillas'], ['obj', 'Objetos'], ['min', 'Minijuegos']];
 const HQ = [
-  ['fx', 'Entra con tu móvil', 'La pantalla grande es el tablero y cada móvil, un mando. Entra en la sala y pulsa «¡Listo!».'],
+  ['fx', 'Entra con tu móvil', 'La pantalla grande es el tablero y cada móvil, un mando. Entra en la sala y pulsa «¡Listo!»: hasta que no estéis todos, no se puede empezar.'],
   ['home', 'Tira los dados', 'Cuando te toque, toca los dos dados en tu móvil. Si sacas dobles, andas, caes en tu casilla y luego tiras un dado más. En los cruces eliges camino: el corto tiene más peligros.'],
   ['obj', 'Junta monedas', 'Azules y doradas dan, rojas quitan. Al pasar por la Salida cobras, y en las tiendas compras objetos para fastidiar.'],
   ['baile', 'Gana los minijuegos', `Cada ${PARTY_EVERY} rondas hay Fiesta para todos y reparte muchas monedas. Tu móvil te dice qué botones usar.`],
@@ -1683,7 +1689,7 @@ function lobbyHtml(h, lob) {
   }).join('');
   return `<h2>¡Estás dentro!</h2>
     <div class="lbtop">${pic ? `<img class="lbpic${C.rdy ? ' go' : ''}" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS[tg ? 'meta' : 'rondas']}</span><b>${tg ? 'Carrera de monedas' : 'Por rondas'}</b><small>${tg ? `Gana quien llegue antes a <span class="nw">${g.v} ${COIN}</span>` : `Gana quien tenga más ${COIN} tras ${g.v} rondas`}<br>${esc(GOAL_SUB[g.k + g.v] || '')}</small></div></div>
-    <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!${C.rdy ? '<span class="sub">Esperando al resto · toca para quitarlo</span>' : ''}</button>
+    <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!<span class="sub">${!C.rdy ? 'Sin ti no se puede empezar' : lob.every((p) => !p || p.b || p.rd) ? 'Ya podéis empezar en la pantalla grande' : 'Esperando al resto · toca para quitarlo'}</span></button>
     <div class="lbpl">${cards}</div>
     <div class="lbemo">${EMOTES.map((e) => `<button data-emo="${e.k}"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>
     <div class="lbbt"><button class="btn small" id="cedit2">Cambiar mi perfil</button><button class="btn small" id="cleave">Salir</button></div>`;
