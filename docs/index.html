@@ -732,7 +732,7 @@ body.view #board{touch-action:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Cuando aloja un móvil: el pie de la sala en dos filas y la ronda por debajo de los botones */
-@media(max-width:900px) and (max-height:480px),(max-width:560px){
+@media(max-width:1200px) and (orientation:landscape),(max-width:640px){
   .lobfoot{flex-wrap:wrap;gap:6px 10px;justify-content:space-between}
   .lobfoot #lobcount{order:1;white-space:nowrap}.lobfoot #bAddBot{order:2;white-space:nowrap}
   .lobfoot .lobbd{order:3;flex:1 1 100%;justify-content:center}.lobfoot .lobbd .chip{min-height:38px}
