@@ -1,18 +1,17 @@
 {
- "v": 9,
- "nombre": "1.7",
+ "v": 10,
+ "nombre": "1.7.1",
  "fecha": "2026-12-23",
- "app": 5,
+ "app": 1,
  "notas": [
-  "Botón «Escanear QR» para entrar en la sala con la cámara, sin salir del juego",
+  "El juego vuelve a actualizarse desde dentro: ya no hace falta descargar la app",
+  "Botón «Escanear QR» para entrar en la sala con la cámara",
   "El código de la sala son 5 números",
-  "Al apuntar al QR en Android puedes abrir la sala en el juego instalado",
   "Tus canciones pueden ser también WAV, de hasta 80 MB",
-  "Botón «Buscar actualizaciones» en Opciones",
-  "Opciones más ordenadas en el móvil"
+  "Botón «Buscar actualizaciones» en Opciones"
  ],
  "archivos": {
-  "app.js": "4092b4fde9789fc57c9f5ec9319744812d425f05a13b1e3b0959ed8a385440d1",
+  "app.js": "9d2ef5725e0a5652169d0a424c5a0ec84502ef67ca5b5a1a75690fcef68cf636",
   "bksim.js": "314ce414d76c0e2b03ef93e879854f4504553c8384b3ef1f66d437c17a9a9ef4",
   "board.js": "cb335f8aa8a77f40205022dd7e34fa6aa9fe5aba3fba49a1fef9171adc996048",
   "canciones.js": "f76bcabf6d1e1e7d36d181a0bf5d91112901fc274899fae034f964b6f1d5d385",
@@ -49,10 +48,10 @@
   "img/mini/saco.png": "02c74222c334f90927e3eccd431922a1d208912e7989e11489bf46387505bb11",
   "img/mini/ya.png": "2a6a8f767815655aa3ed5c1b07474bab5445b59d3e675b57db71e2e0e418d9fe",
   "img/moneda.png": "b7a124648973e149279436ad21eeda4e9adbf10ef55ceb2704e4444f2dcecc8e",
-  "index.html": "000e5dac596ec27ad02cf3bf24adc3ba88f17c888673c2024897ebad26135259",
+  "index.html": "422b0a1e8289a758ac5abe737a3d80bfb07cf921ab1ffebf9bc133e8c10ac4ab",
   "island.js": "55745c264bdcb60109afb7269a6579426168efb108c9ed3a2f50e641384c9d53",
   "kartsim.js": "67dd680b6c4c3f97f69217a669a3790edbbdbb8ece7a6caa0b4e83d1f901ccd2",
-  "main.js": "de31cf0327ceca1e9075f93bdb3bc102fe707fd1868342983d656138b1703ee8",
+  "main.js": "9f21b9022eb68f234d7212447669249a3de300a0db1afe92d9ced6ae815d51c2",
   "manifest.json": "ba3f62a32e4c69231df3d99494b5a1e8e83fc2362551c58db0c2cf9ed4f56116",
   "mg-baile.js": "d1b2049b1c5b592f6e88955dab64d001d5486767050e41fe2d52d2c571c1f170",
   "mg-canoas.js": "eaa7f91e5ba0ee06a72ad3bcb1a5cb2d88ff689a55edae968fb056d2e07e3123",

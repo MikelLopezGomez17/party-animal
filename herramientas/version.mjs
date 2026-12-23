@@ -1,6 +1,8 @@
 // Prepara una versión nueva del juego: apunta la huella de cada archivo de docs/ en docs/version.json.
 //   node herramientas/version.mjs 1.1 "Qué cambia" "Otra cosa que cambia"
-// Con --comprueba solo mira que version.json esté al día. Con --app N dice qué app de Android hace falta como mínimo.
+// Con --comprueba solo mira que version.json esté al día.
+// --app N --obligatoria hace que las apps de Android más viejas que N dejen de actualizarse solas y pidan descargar la nueva.
+// No usarlo si el juego sigue funcionando en ellas: lo que necesite la app nueva se ofrece dentro del juego, sin obligar a nadie.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -16,6 +18,8 @@ if (args[0] === '--comprueba') {
   process.exit(mal.length ? 1 : 0);
 }
 let app = antes.app || 1; const k = args.indexOf('--app'); if (k >= 0) app = +args.splice(k, 2)[1];
+const ob = args.indexOf('--obligatoria'); if (ob >= 0) args.splice(ob, 1);
+if (app > (antes.app || 1) && ob < 0) throw new Error('Subir --app obliga a todos a descargar la app otra vez. Si es de verdad lo que se quiere, añade --obligatoria');
 const [nombre, ...notas] = args;
 if (!/^\d+(\.\d+){1,2}$/.test(nombre || '')) throw new Error('Falta el nombre de la versión, por ejemplo 1.1');
 writeFileSync(F, JSON.stringify({ v: antes.v + 1, nombre, fecha: new Date().toISOString().slice(0, 10), app, notas, archivos }, null, 1) + '\n');

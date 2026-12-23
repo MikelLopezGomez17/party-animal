@@ -1388,7 +1388,7 @@ document.addEventListener('click', (e) => {
 });
 $('muadd').onclick = () => {
   // La primera app de Android no sabía abrir los archivos: hay que instalar la nueva encima, una sola vez
-  if (window.PAApp && window.PAApp.version() < 3) { musSay('Para elegir canciones instala antes la app nueva: cierra el juego del todo, ábrelo y acepta el aviso. Se instala encima y no pierdes nada', true); return; }
+  if (window.PAApp && window.PAApp.version() < 3) { musSay('Para elegir canciones en este aparato hace falta la app nueva. Está en la web del juego y se instala encima, sin perder nada', true); return; }
   sfx.tap(); $('mufile').value = ''; $('mufile').click();
 };
 $('mufile').onchange = async () => {
@@ -1721,7 +1721,7 @@ async function openScan() {
   const el = $('escan'), say = (t, mal) => { $('escant').textContent = t; el.classList.toggle('mal', !!mal); };
   el.classList.remove('lista'); el.classList.add('on');
   // La primera app de Android no podía usar la cámara: hay que instalar la nueva encima
-  if (window.PAApp && window.PAApp.version() < 5) return say('Para escanear instala antes la app nueva: en el menú de inicio, entra en Opciones y toca «Buscar actualizaciones». Mientras, escribe el código.', true);
+  if (window.PAApp && window.PAApp.version() < 5) { $('escanb').hidden = false; return say('La app que tienes instalada no puede usar la cámara. Escribe el código o, si quieres escanear desde aquí, instala la app nueva una vez (es opcional).', true); }
   say('Abriendo la cámara…');
   try { escM ||= await import('./escaner.js'); } catch { return say('No se ha podido abrir la cámara. Escribe el código.', true); }
   if (!el.classList.contains('on')) return;

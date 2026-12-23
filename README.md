@@ -45,7 +45,7 @@ La dirección de la base de datos está en `docs/net.js` (`NET.db`). No es un se
 
 ### Compilar la app de Android
 
-Solo hace falta si cambia algo de `android/`. Sube `versionCode` en `android/app/build.gradle`, compila con la firma de siempre (no está en el repositorio) y apunta el número con `--app`:
+Solo hace falta si cambia algo de `android/`. Sube `versionCode` en `android/app/build.gradle`, compila con la firma de siempre (no está en el repositorio) y copia la app a `docs/`:
 
 ```bash
 cd android && PA_FIRMA=/ruta/a/firma.properties gradle :app:assembleRelease
@@ -55,9 +55,7 @@ cd android && PA_FIRMA=/ruta/a/firma.properties gradle :app:assembleRelease
 cp android/app/build/outputs/apk/release/app-release.apk docs/PartyAnimal.apk
 ```
 
-```bash
-node herramientas/version.mjs 1.2 "Hay una app nueva" --app 2
-```
+Instalar la app nueva es opcional: las que ya están instaladas siguen actualizando el juego desde dentro. Lo que necesite la app nueva se ofrece en el propio juego. Solo si el juego dejara de funcionar en las antiguas se obligaría a descargarla, con `--app N --obligatoria`.
 
 ## Licencias de terceros
 

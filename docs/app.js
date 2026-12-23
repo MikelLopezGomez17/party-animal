@@ -118,7 +118,7 @@ async function mira(mano = false) {
   let r = 'igual';
   try {
     const [j, local] = [await remota(), await almacen.local()];
-    const vieja = APP && (j.app || 1) > APP.version();   // hace falta instalar otra vez la app de Android
+    const vieja = APP && (j.app || 1) > APP.version();   // solo si el juego ya no puede funcionar en la app instalada (no se usa: lo nuevo que necesite otra app se ofrece aparte, sin obligar)
     // (si ya ha dicho que no a la app nueva, se le ofrece lo demás)
     if (ocupado) r = 'ocupado'; else if (vieja && (luego !== -1 || (mano && local && j.v <= local.v))) { r = 'nueva'; if (enInicio()) avisaApp(); } else if (!local) {
       // Primera vez en este navegador: se guarda el juego en segundo plano, sin molestar

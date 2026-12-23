@@ -756,7 +756,7 @@ body.view #board{touch-action:none}
 #opts:not([data-w=home]) .optbody{gap:13px}
 /* Escáner del QR */
 #cscan{display:flex;align-items:center;justify-content:center;gap:10px}#cscan .ic{width:26px;height:26px}
-#escan .btn{width:100%}.visor{position:relative;width:min(100%,52vh);aspect-ratio:1;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#1d1b3a}.visor video{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}#escan.lista .visor video{opacity:1}
+#escan .btn{width:100%;box-sizing:border-box}.visor{position:relative;width:min(100%,52vh);aspect-ratio:1;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#1d1b3a}.visor video{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}#escan.lista .visor video{opacity:1}
 .visor i{position:absolute;inset:16%;border:4px solid #fff;border-radius:16px;box-shadow:0 0 0 400px rgba(29,27,58,.35);opacity:0}#escan.lista .visor i{opacity:1}#escan.mal .visor{display:none}
 @media (max-height:480px){#escan .wrap{grid-template-columns:auto 1fr;width:min(620px,100%);padding:14px 18px;text-align:left;align-content:center}#escan .visor{grid-row:1/4;width:min(44vw,76vh)}#escan .wrap>*{justify-self:stretch}}
 /* Al entrar por el QR: en el juego o en el navegador */
@@ -912,7 +912,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <p class="muted" style="margin:0">Toca un minijuego para quitarlo o ponerlo. Tienen que quedar al menos 3.</p>
   <div class="mgcards" id="goptmg"></div>
 </div></div>
-<div class="over" id="escan"><div class="wrap panel byeb"><h2>Escanear QR</h2><div class="visor"><video id="escanv" playsinline muted></video><i></i></div><p id="escant" role="status" style="margin:0"></p><button class="btn" id="escanX">Cerrar</button></div></div>
+<div class="over" id="escan"><div class="wrap panel byeb"><h2>Escanear QR</h2><div class="visor"><video id="escanv" playsinline muted></video><i></i></div><p id="escant" role="status" style="margin:0"></p><a class="btn yellow" id="escanb" href="https://mikellopezgomez17.github.io/party-animal/PartyAnimal.apk" hidden>Descargar la app nueva</a><button class="btn" id="escanX">Cerrar</button></div></div>
 <div class="over" id="donde"><div class="wrap panel byeb"><h2>Entrar en la sala</h2><b id="dondec"></b><p id="dondet" style="margin:0"></p>
   <button class="btn green" id="dondea">Abrir en el juego<span class="sub">La app que tienes instalada</span></button><a class="btn yellow" id="dondeb" href="./PartyAnimal.apk" hidden>Descargar el juego</a><button class="btn" id="donden">Seguir en el navegador</button></div></div>
 <div class="over" id="qrz"><div class="wrap panel qrzb"><div class="qrbox" id="qrzq"></div><b id="qrzc"></b><p class="muted" style="margin:0">Apunta con la cámara del móvil</p><button class="btn small" id="qrzX">Cerrar</button></div></div>
