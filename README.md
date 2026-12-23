@@ -2,7 +2,7 @@
 
 Juego de mesa de fiesta para 2 a 4 personas. Una pantalla (tablet, móvil u ordenador) hace de tablero y cada jugador usa su móvil como mando.
 
-En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunta con la cámara y ya está dentro. También se puede escribir el código de 4 letras.
+En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunta con la cámara y ya está dentro. También se puede escribir el código de 5 números. En Android, al apuntar al QR se puede elegir entre abrir la app o seguir en el navegador.
 
 ## Jugar
 

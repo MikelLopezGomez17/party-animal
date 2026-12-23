@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private long atras;
     private static final int PIDE_ARCHIVOS = 7;
+    private String sala = "";   // la del QR con el que se ha abierto la app
     private ValueCallback<Uri[]> espera;   // la página que está esperando los archivos elegidos
 
     @Override protected void onCreate(Bundle b) {
@@ -59,8 +60,25 @@ public class MainActivity extends Activity {
             v.setPadding(l, t, r, abajo);
             return in;
         });
+        // (al volver desde la lista de apps recientes, Android repite el último aviso: ese ya no cuenta)
+        if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) sala = codigo(getIntent().getData());
         abre();
         completa();
+    }
+
+    /** Los 5 números de la sala: partyanimal://sala/12345 o https://…/party-animal/?sala=12345. Cualquier otra cosa no vale. */
+    static String codigo(Uri u) {
+        if (u == null || !u.isHierarchical()) return "";
+        String c = "partyanimal".equals(u.getScheme()) ? u.getLastPathSegment() : u.getQueryParameter("sala");
+        return c != null && c.matches("[0-9]{5}") ? c : "";
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String c = codigo(i.getData());
+        if (c.isEmpty() || web == null) return;
+        // Si el juego aún no ha arrancado y no contesta, se abre ya en esa sala
+        web.evaluateJavascript("!!(window.paSala&&paSala('" + c + "'))", r -> { if (!"true".equals(r) && web != null) web.loadUrl(INICIO + "?sala=" + c); });
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
@@ -84,7 +102,8 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Cliente());
         web.setWebChromeClient(new Ventanas());
         caja.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        web.loadUrl(INICIO);
+        web.loadUrl(sala.isEmpty() ? INICIO : INICIO + "?sala=" + sala);
+        sala = "";
     }
 
     private void cierra() {

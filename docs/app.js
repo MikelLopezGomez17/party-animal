@@ -12,8 +12,9 @@ const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfor
 const esAndroid = /Android/.test(navigator.userAgent);
 const instalada = () => !!APP || navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
 
-const pide = async (url) => { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; };
-const remota = async () => { const j = await (await pide(raiz + 'version.json?t=' + Date.now())).json(); if (!(j && Number.isInteger(j.v) && j.archivos)) throw new Error('version.json no vale'); return j; };
+const pide = async (url, op) => { const r = await fetch(url, { cache: 'no-store', ...op }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; };
+// (con tope de tiempo: si la red se queda colgada no se espera para siempre y se puede volver a mirar)
+const remota = async () => { const c = new AbortController(), t = setTimeout(() => c.abort(), 12e3); let j; try { j = await (await pide(raiz + 'version.json?t=' + Date.now(), { signal: c.signal })).json(); } finally { clearTimeout(t); } if (!(j && Number.isInteger(j.v) && j.archivos)) throw new Error('version.json no vale'); return j; };
 const huella = async (buf) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const TIPO = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', woff2: 'font/woff2', txt: 'text/plain' };
 
@@ -109,19 +110,45 @@ function avisaApp() {
 }
 
 let mirando = false, mirado = 0;
-async function mira() {
-  if (mirando || ocupado || $('pact') || !enInicio() || document.hidden) return;
+// mano: lo ha pedido el jugador con «Buscar actualizaciones» (cuenta también la versión que dejó para luego). Dice qué ha pasado.
+async function mira(mano = false) {
+  if (ocupado) return 'ocupado';
+  if (!mano && (mirando || $('pact') || !enInicio() || document.hidden)) return '';
   mirando = true; mirado = Date.now();
+  let r = 'igual';
   try {
     const [j, local] = [await remota(), await almacen.local()];
-    if (APP && (j.app || 1) > APP.version() && luego !== -1) { if (enInicio()) avisaApp(); } else if (!local) {
+    const vieja = APP && (j.app || 1) > APP.version();   // hace falta instalar otra vez la app de Android
+    // (si ya ha dicho que no a la app nueva, se le ofrece lo demás)
+    if (ocupado) r = 'ocupado'; else if (vieja && (luego !== -1 || (mano && local && j.v <= local.v))) { r = 'nueva'; if (enInicio()) avisaApp(); } else if (!local) {
       // Primera vez en este navegador: se guarda el juego en segundo plano, sin molestar
       ocupado = true; try { await descarga(j, null, () => {}); } finally { ocupado = false; } pinta(j);
-    } else if (j.v > local.v && luego !== j.v) { if (enInicio() && !$('pact')) avisa(j, local); }
-  } catch (e) { console.warn('Sin comprobar versión:', e.message); }
+    } else if (j.v > local.v) { r = 'nueva'; if ((mano || luego !== j.v) && enInicio() && !$('pact')) avisa(j, local); }
+  } catch (e) { console.warn('Sin comprobar versión:', e.message); r = 'red'; }
   mirando = false;
+  return r;
 }
 const pinta = (l) => { if (l && $('pver')) { $('pver').hidden = false; $('pver').textContent = 'Versión ' + l.nombre; } };
+
+// ---------- Buscar a mano (Opciones, abajo del todo) ----------
+function botonBuscar() {
+  const b = $('bUpd'); if (!b) return;
+  let t = 0;
+  const di = (tx, sub) => { b.innerHTML = `${tx}<span class="sub" role="status">${esc(sub)}</span>`; };
+  const tengo = async () => (await almacen.local().catch(() => null))?.nombre;
+  const normal = async () => { const v = await tengo(); di('Buscar actualizaciones', v ? 'Tienes la versión ' + v : 'Mira si hay una versión nueva'); };
+  b.hidden = false; normal();
+  b.addEventListener('click', async () => {
+    clearTimeout(t); b.disabled = true; di('Buscando…', 'Un momento');
+    const [r] = await Promise.all([mira(true), new Promise((s) => setTimeout(s, 600))]);
+    b.disabled = false;
+    if (r === 'igual') di('¡Estás al día!', `La ${await tengo()} es la última versión`);
+    else if (r === 'red') di('No se ha podido comprobar', 'Mira la conexión y toca para probar otra vez');
+    else if (r === 'ocupado') di('Espera un momento', 'El juego se está guardando en este aparato');
+    else return normal();
+    t = setTimeout(normal, 9000);
+  });
+}
 
 // ---------- Instalar ----------
 let invita = null;   // en Android y PC, el navegador ofrece instalar
@@ -144,7 +171,7 @@ async function arranca() {
   document.head.appendChild(css);
   if (WEB) { try { await navigator.serviceWorker.register('./sw.js'); } catch (e) { console.warn(e); } navigator.storage?.persist?.().catch(() => {}); }
   if (APP && $('bHost')?.onclick) APP.listo();   // el juego ha arrancado (sus botones ya responden): la versión activa es buena
-  botonApp();
+  botonApp(); botonBuscar();
   almacen.local().then(pinta).catch(() => {});
   mira();
   // También al volver a la app y, si se abrió en medio de una partida, cuando se llega al inicio

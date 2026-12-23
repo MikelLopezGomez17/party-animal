@@ -1,8 +1,8 @@
-// Música personalizada: canciones MP3 que añade quien juega, desde Opciones, y que suenan en «Bailarín profesional».
+// Música personalizada: canciones MP3 o WAV que añade quien juega, desde Opciones, y que suenan en «Bailarín profesional».
 // Se guardan solo en este aparato (IndexedDB) y no se mandan a ningún sitio: ni a los móviles, ni a la sala, ni a la web.
 // De cada canción se saca una vez su «dibujo» de golpes (86 medidas por segundo, todos los sonidos y solo los graves) y su
 // ritmo. Con eso, en cada partida se elige un trozo con marcha y se colocan las flechas encima de los golpes.
-export const MAX_MB = 30, MIN_S = 30, MAX_S = 600;
+export const MAX_MB = 30, MAX_WAV = 80, MIN_S = 30, MAX_S = 600;
 const SR = 22050, HOP = 256, WIN = 1024, FPS = SR / HOP;
 const LEAD = 0.033;                                     // s entre el comienzo de la ventana en la que salta un golpe y el golpe (medido con golpes de prueba)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -72,29 +72,108 @@ const duracion = (blob) => new Promise((res) => {
   a.src = u;
 });
 const esMp3 = (f, b) => /\.mp3$/i.test(f.name || '') || /^audio\/(x-)?(mpeg|mp3)$/i.test(f.type || '') || (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1] & 0xe6) === 0xe2);
+// ---------- WAV ----------
+// Un WAV va sin comprimir: se lee aquí, a trozos, en vez de abrirlo entero (uno de 80 MB ocuparía cientos de megas de memoria).
+// Devuelve cómo está grabado, false si es un WAV comprimido (no se sabe leer) o null si no es un WAV.
+async function cabWav(bl) {
+  const lee = async (a, n) => new DataView(await bl.slice(a, a + n).arrayBuffer()), id = (d, o) => String.fromCharCode(d.getUint8(o), d.getUint8(o + 1), d.getUint8(o + 2), d.getUint8(o + 3));
+  let d = await lee(0, 12), w = null;
+  if (d.byteLength < 12 || id(d, 0) !== 'RIFF' || id(d, 8) !== 'WAVE') return null;
+  for (let p = 12, k = 0; p + 8 <= bl.size && k < 200; k++) {
+    d = await lee(p, 48);
+    const q = id(d, 0), n = d.getUint32(4, true);
+    if (q === 'fmt ' && d.byteLength >= 24) {
+      let f = d.getUint16(8, true);
+      if (f === 0xfffe && d.byteLength >= 34) f = d.getUint16(32, true);   // formato «extendido»: el de verdad va más adelante
+      w = { f, ch: d.getUint16(10, true), sr: d.getUint32(12, true), bl: d.getUint16(20, true), bits: d.getUint16(22, true) };
+    } else if (q === 'data') {
+      if (!w || !w.ch || !(w.sr >= 4000 && w.sr <= 400000) || !(w.f === 1 ? [8, 16, 24, 32] : w.f === 3 ? [32, 64] : []).includes(w.bits) || w.bl !== (w.ch * w.bits) / 8) return false;
+      w.a = p + 8;
+      w.n = Math.floor(Math.min(n || Infinity, bl.size - w.a) / w.bl);   // (algunos programas dejan el tamaño a cero o al máximo)
+      return w;
+    }
+    p += 8 + n + (n & 1);
+  }
+  return false;
+}
+// Un bloque de sonido tal cual viene en el archivo → números de -1 a 1 (salta de canal en canal, de «ch» en «ch»)
+function aFloat(buf, w, c, m) {
+  const o = new Float32Array(m), ch = w.ch;
+  if (w.bits === 16) { const v = new Int16Array(buf); for (let i = 0, k = c; i < m; i++, k += ch) o[i] = v[k] / 32768; } else if (w.bits === 24) {
+    const v = new Uint8Array(buf), s = ch * 3; for (let i = 0, k = c * 3; i < m; i++, k += s) o[i] = ((v[k] << 8 | v[k + 1] << 16 | v[k + 2] << 24) >> 8) / 8388608;
+  } else if (w.bits === 8) { const v = new Uint8Array(buf); for (let i = 0, k = c; i < m; i++, k += ch) o[i] = (v[k] - 128) / 128; } else {
+    const v = w.f === 1 ? new Int32Array(buf) : w.bits === 64 ? new Float64Array(buf) : new Float32Array(buf), e = w.f === 1 ? 1 / 2147483648 : 1;
+    for (let i = 0, k = c; i < m; i++, k += ch) o[i] = v[k] * e;
+  }
+  return o;
+}
+// Lee n muestras desde la «a» y las deja en «cana» canales a otra velocidad, haciendo la media de las que caen en cada una
+async function leeWav(bl, w, a, n, cana, sr, avance = () => {}) {
+  const r = w.sr / sr, N = Math.floor(n / r), out = Array.from({ length: cana }, () => new Float32Array(N)), paso = Math.max(1, Math.floor(4194304 / w.bl));
+  const est = out.map(() => ({ j: 0, pos: 0, ac: 0 }));
+  const trozo = (k) => (k < n ? bl.slice(w.a + (a + k) * w.bl, w.a + (a + Math.min(n, k + paso)) * w.bl).arrayBuffer() : null);
+  let sig = trozo(0);
+  for (let k = 0; k < n; k += paso) {
+    const m = Math.min(paso, n - k), buf = await sig;
+    if (buf.byteLength < m * w.bl) throw new Error('A medias');
+    sig = trozo(k + paso);   // mientras se trabaja con uno, se va leyendo el siguiente
+    const x = [aFloat(buf, w, 0, m)];
+    if (w.ch > 1) x.push(aFloat(buf, w, 1, m));
+    if (cana < 2 && x[1]) { const p = x[0], q = x[1]; for (let i = 0; i < m; i++) p[i] = (p[i] + q[i]) / 2; }
+    for (let c = 0; c < cana; c++) {
+      const d = x[c] || x[0], o = out[c];
+      if (r === 1) { o.set(d.subarray(0, Math.min(m, N - k)), k); continue; }
+      let { j, pos, ac } = est[c], B = (j + 1) * r;
+      for (let i = 0; i < m && j < N; i++) {
+        const f = k + i + 1, v = d[i];
+        while (B <= f && j < N) { o[j] = (ac + v * (B - pos)) / r; ac = 0; pos = B; j++; B = (j + 1) * r; }
+        ac += v * (f - pos); pos = f;
+      }
+      est[c] = { j, pos, ac };
+    }
+    avance(k / n);
+  }
+  return out;
+}
 // Añade un archivo. Devuelve la ficha o lanza un Error con el motivo escrito para quien juega.
 export async function agrega(file, avance = () => {}) {
   const mb = file.size / 1048576;
-  if (mb > MAX_MB) throw new Error(`Pesa ${Math.ceil(mb)} MB y el máximo son ${MAX_MB} MB`);
-  let datos;
-  try { datos = await file.arrayBuffer(); } catch { throw new Error('No se ha podido leer el archivo'); }
-  if (!esMp3(file, new Uint8Array(datos, 0, Math.min(4, datos.byteLength)))) throw new Error('No es un MP3');
+  let w, datos;
+  try {
+    w = await cabWav(file);
+    if (!w && !esMp3(file, new Uint8Array(await file.slice(0, 4).arrayBuffer()))) w = w === false || /\.wav$/i.test(file.name || '') ? 'mal' : 'no';
+  } catch { throw new Error('No se ha podido leer el archivo'); }
+  if (w === 'no') throw new Error('No es un MP3 ni un WAV');
+  if (w === 'mal') throw new Error('Este WAV no se puede abrir: guárdalo como WAV normal o como MP3');
+  const tope = w ? MAX_WAV : MAX_MB;
+  if (mb > tope) throw new Error(`Pesa ${Math.ceil(mb)} MB y el máximo de un ${w ? 'WAV' : 'MP3'} son ${tope} MB`);
   const nm = nombre(file.name || '');
   if ((await lista()).some((f) => f.nm === nm && f.sz === file.size)) throw new Error('Ya la tenías');
-  const d0 = await duracion(new Blob([datos], { type: 'audio/mpeg' }));
-  if (d0 > MAX_S) throw new Error(`Dura demasiado (máximo ${MAX_S / 60} minutos)`);
-  avance(0.05);
-  let ab;
-  try { ab = await decodifica(datos.slice(0), SR); } catch { throw new Error('No se ha podido abrir: puede que esté dañado'); }
-  const dur = ab.duration;
+  let ab = null;
+  if (!w) {
+    try { datos = await file.arrayBuffer(); } catch { throw new Error('No se ha podido leer el archivo'); }
+    const d0 = await duracion(new Blob([datos], { type: 'audio/mpeg' }));
+    if (d0 > MAX_S) throw new Error(`Dura demasiado (máximo ${MAX_S / 60} minutos)`);
+    avance(0.05);
+    try { ab = await decodifica(datos.slice(0), SR); } catch { throw new Error('No se ha podido abrir: puede que esté dañado'); }
+  }
+  const dur = w ? w.n / w.sr : ab.duration;
   if (dur < MIN_S) throw new Error(`Es muy corta (mínimo ${MIN_S} segundos)`);
   if (dur > MAX_S + 5) throw new Error(`Dura demasiado (máximo ${MAX_S / 60} minutos)`);
-  avance(0.2);
-  const e = await golpes(mono(ab), (k) => avance(0.2 + 0.6 * k));
-  ab = null;
+  let x;
+  if (w) {
+    try { x = (await leeWav(file, w, 0, w.n, 1, SR, (k) => avance(0.2 * k)))[0]; } catch { throw new Error('No se ha podido leer el archivo'); }
+    datos = file.slice(0, file.size, 'audio/wav');
+  } else x = mono(ab);
+  ab = null; avance(0.2);
+  const e = await golpes(x, (k) => avance(0.2 + 0.6 * k));
+  x = null;
   const r = await ritmo(e.al, e.lo, (k) => avance(0.8 + 0.2 * k));
-  const f = { id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, ts: Date.now(), nm, sz: file.size, dur, bpm: r.bpm, al: e.al, lo: e.lo };
-  try { await guarda(f, datos); } catch { throw new Error('No queda sitio en este aparato'); }
+  const f = { id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, ts: Date.now(), nm, sz: file.size, dur, bpm: r.bpm, al: e.al, lo: e.lo, ...(w ? { wav: w } : {}) };
+  try {
+    // (algún navegador no deja guardar el archivo tal cual: entonces se guarda su contenido)
+    try { await guarda(f, datos); } catch (err) { if (!w) throw err; await guarda(f, await file.arrayBuffer()); }
+  } catch { throw new Error('No queda sitio en este aparato'); }
   try { navigator.storage?.persist?.(); } catch { /* da igual */ }
   return f;
 }
@@ -250,11 +329,22 @@ export async function preparaCancion(rapido = false) {
   const vel = rapido ? 1.12 : 1, largo = Math.min(50 * vel, f.dur - 4), tz = trozo(f, largo);
   const datos = await datosDe(f.id);
   if (!datos) return null;
-  // Se abre entera y se guarda solo el trozo: una canción abierta ocupa casi cien megas de memoria
-  const ab = await decodifica(datos.slice(0), f.dur > 300 ? 32000 : 44100);
-  const sr = ab.sampleRate, a = clamp(Math.round(tz.t0 * sr), 0, ab.length - 1), n = Math.min(ab.length - a, Math.round((largo + 4) * sr));
-  const pcm = []; let pot = 0;
-  for (let c = 0; c < Math.min(2, ab.numberOfChannels); c++) { const d = ab.getChannelData(c).slice(a, a + n); pcm.push(d); for (let i = 0; i < n; i += 7) pot += d[i] * d[i]; }
+  let pcm = [], sr, n, pot = 0;
+  if (f.wav) {
+    // De un WAV se lee solo el trozo que va a sonar
+    const w = f.wav, a = clamp(Math.round(tz.t0 * w.sr), 0, w.n - 1), m = Math.min(w.n - a, Math.round((largo + 4) * w.sr));
+    sr = w.sr / Math.ceil(w.sr / 48000);
+    pcm = await leeWav(datos instanceof Blob ? datos : new Blob([datos]), w, a, m, Math.min(2, w.ch), sr);
+    n = pcm[0].length;
+  } else {
+    // Se abre entera y se guarda solo el trozo: una canción abierta ocupa casi cien megas de memoria
+    const ab = await decodifica(datos.slice(0), f.dur > 300 ? 32000 : 44100);
+    sr = ab.sampleRate;
+    const a = clamp(Math.round(tz.t0 * sr), 0, ab.length - 1);
+    n = Math.min(ab.length - a, Math.round((largo + 4) * sr));
+    for (let c = 0; c < Math.min(2, ab.numberOfChannels); c++) pcm.push(ab.getChannelData(c).slice(a, a + n));
+  }
+  for (const d of pcm) for (let i = 0; i < n; i += 7) pot += d[i] * d[i];
   const rms = Math.sqrt(pot / ((n / 7) * pcm.length)) || 0.1;
   return { nm: f.nm, bpm: (60 / (tz.q * 4)) * vel, q: tz.q / vel, vel, sl: flechas(f, tz, largo, vel, rapido), en: flechasEnsayo(tz.q / vel), pcm, sr, vol: clamp(0.17 / rms, 0.3, 1.6), t0: tz.t0 };
 }

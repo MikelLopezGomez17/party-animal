@@ -23,6 +23,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- «Abrir en el juego», en la web a la que lleva el QR: partyanimal://sala/12345 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="partyanimal" android:host="sala" />
+            </intent-filter>
+            <!-- La dirección del propio QR. Solo la portada: la descarga de la app tiene que seguir yendo al navegador -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="mikellopezgomez17.github.io" android:path="/party-animal/" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>
