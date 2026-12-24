@@ -1,7 +1,8 @@
 // CoCo Party: el Perfil de una cuenta (tu animal, tus Cocotazos, las misiones y la tienda) y el resumen al acabar la partida.
 import { cocos, misDia, misSem, saldo, diasSeguidos, VALE } from './misiones.js';
-import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, compra } from './cartera.js';
-import { COSAS, RAREZA, HUECO, cosa } from './catalogo.js';
+import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, compra, logros, hecho } from './cartera.js';
+import { COSAS, FIJAS, RAREZA, HUECO, cosa, partesPo, juntaPo } from './catalogo.js';
+import { titulo, loDa, LOGROS } from './logros.js';
 import { marco, pinta as pintaMarcos } from './marcos.js';
 
 // El Cocotazo: un coco brillante con el borde dorado
@@ -40,6 +41,14 @@ const CSS = `
 .pfpv{position:relative;height:min(330px,42dvh);border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#fff 10%,color-mix(in srgb,var(--r) 40%,#fff))}.pfpv canvas{width:100%;height:100%;display:block}
 .pfpv .mk{position:absolute;inset:0;margin:auto;height:80%;aspect-ratio:1;box-sizing:border-box;border-radius:44px;object-fit:cover;--mg:clamp(16px,3dvh,24px)}
 .pfpi{display:grid;gap:10px;justify-items:center;text-align:center}.pfpi h3{margin:0;font:400 27px/1.1 "Lilita One",sans-serif}.pfpi .btn{width:100%}.pfpi .btn[disabled]{opacity:1;background:#e4e6f3;color:#56577a}
+.pfts.tres{grid-template-columns:repeat(3,1fr)}.pfts.tres button{font-size:clamp(15px,4.4vw,19px);padding:6px 2px}
+@media (max-width:430px) and (min-width:381px){.pfyo{gap:9px}.pfyo img,.pfyo .dot{width:64px;height:64px}.pfyo b{font-size:21px}.pfco{padding:5px 10px 5px 7px;font-size:20px}.pfco .coco{width:26px;height:26px}}
+.pftt{display:block;margin:2px 0 1px;font:900 14px/1.2 Nunito,sans-serif;color:#a8321a}
+.pflo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 12px;padding:10px 12px;border:3px solid var(--ink);border-radius:14px;background:#f5f6ff}.pflo.si{background:#fff3c9}
+.pflo>b{font:400 18px/1.15 "Lilita One",sans-serif}.pflo>small{grid-column:1;font:800 14px/1.3 Nunito,sans-serif;color:#56577a}.pflo.si>small{color:#5b4a14}
+.pflo .im{grid-column:2;grid-row:1/4;width:86px;border:3px solid var(--ink);border-radius:14px;overflow:hidden;padding:0;background:radial-gradient(circle at 50% 42%,#fff 10%,#ffd3c4);font:900 12px/1.15 Nunito,sans-serif;color:var(--ink)}.pflo .im span{display:block;aspect-ratio:1}.pflo .im img{width:100%;height:100%;object-fit:cover;display:block}.pflo .im i{display:block;font-style:normal;padding:3px 2px 4px;border-top:2px solid var(--ink);background:#fff}
+.pflo .ba{grid-column:1;display:flex;align-items:center;gap:10px;font:900 13.5px/1 Nunito,sans-serif;color:#56577a}.pflo .ba i{flex:1;height:11px;border:2px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}.pflo .ba i::before{content:"";display:block;height:100%;width:var(--p);background:var(--blue)}
+.pflo .po{grid-column:1;justify-self:start;min-height:40px;padding:5px 13px;border:3px solid var(--ink);border-radius:12px;background:#fff;box-shadow:0 3px 0 var(--ink);font:400 16px/1.1 "Lilita One",sans-serif;color:var(--ink)}.pflo .po.on{background:var(--green);box-shadow:0 1px 0 var(--ink);transform:translateY(2px)}
 .pfgo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 `;
 export const COCO = '<span class="coco" aria-hidden="true"></span>';
@@ -55,20 +64,30 @@ export function monta(g) {
   const caja = ov.querySelector('#pflc');
   let jugando = false, seguro = -1, luego = 0;
   pintaMarcos();
-  let hoja = 'mis';   // «Misiones» o «Tienda»
+  let hoja = 'mis';   // «Misiones», «Tienda» o «Logros»
   let V = null;   // el probador: { x: lo que se mira, pide: falta confirmar, va: comprando, nuevo: recién comprado, mal: por qué no se ha podido }
   let previa = null, turno = 0;
   const TIPO = (x) => `${RAREZA[x.r].nm} · ${HUECO[x.k]}`;
-  const vestido = (x) => ({ ...g.perfil(), [x.k]: x.id });
-  const foto = (x) => { const p = vestido(x); if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:11px" src="${g.retrato(p)}" alt="">`; };
-  const puesto = (x) => g.perfil()[x.k] === x.id;
+  const POD = ['pb', 'pa', 'pl'];   // piezas del podio: van juntas en el perfil (po)
+  const vestido = (x) => { const p = g.perfil(); return POD.includes(x.k) ? { ...p, po: juntaPo({ ...partesPo(p.po), [x.k]: x.id }) } : { ...p, [x.k]: x.id }; };
+  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:11px" src="${g.retrato(p)}" alt="">`; };
+  const puesto = (x) => (POD.includes(x.k) ? partesPo(g.perfil().po)[x.k] : g.perfil()[x.k]) === x.id;
   const tiendaHtml = (q) => `<div class="pfh"><h3>Tienda de la semana</h3><small>${q.dias === 1 ? 'Mañana cambia' : `Cambia en ${q.dias} días`}</small></div>
-      <div class="pfti">${tienda().map((x) => `<button class="pfit" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span><b>${g.esc(x.nm)}</b><span class="pfra">${TIPO(x)}</span><span class="pr${tiene(x.id) ? ' tuyo' : ''}">${puesto(x) ? 'Lo llevas puesto' : tiene(x.id) ? '✓ Ya es tuyo' : `${x.v.toLocaleString('es-ES')} ${COCO}`}</span></button>`).join('')}</div>
-      <p class="pfn">Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en «Cambiar mi animal». Tienes ${COSAS.filter((x) => tiene(x.id)).length} de ${COSAS.length}.</p>`;
+      ${rejilla(tienda())}
+      <div class="pfh"><h3>Bailes y podio</h3><small>Siempre a la venta</small></div>
+      ${rejilla(FIJAS)}
+      <p class="pfn">Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en «Cambiar mi animal». Tienes ${COSAS.filter((x) => tiene(x.id)).length} de ${COSAS.length}; ${COSAS.filter((x) => x.r === 'g').length} solo salen de los logros.</p>`;
+  const rejilla = (l) => `<div class="pfti">${l.map((x) => `<button class="pfit" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span><b>${g.esc(x.nm)}</b><span class="pfra">${TIPO(x)}</span><span class="pr${tiene(x.id) ? ' tuyo' : ''}">${puesto(x) ? 'Lo llevas puesto' : tiene(x.id) ? '✓ Ya es tuyo' : `${x.v.toLocaleString('es-ES')} ${COCO}`}</span></button>`).join('')}</div>`;
+  const logrosHtml = () => {
+    const l = logros(), ti = g.perfil().ti;
+    return `<div class="pfh"><h3>Logros</h3><small>${l.filter((x) => x.ok).length} de ${l.length}</small></div>
+      <p class="pfn">Retos largos, sin prisa. Cada uno te da un título para poner bajo tu nombre y cinco, además, algo que no se vende. Cuenta también lo que ya habías jugado.</p>
+      ${[...l].sort((a, b) => b.ok - a.ok).map((x) => `<div class="pflo${x.ok ? ' si' : ''}"><b>${x.ok ? '✓ ' : ''}${g.esc(x.nm)}</b><small>${g.esc(x.x)}${x.ok ? '' : `. Título: «${g.esc(x.ti)}»`}</small>${x.ok ? `<button class="po${ti === x.id ? ' on' : ''}" type="button" data-ti="${x.id}" aria-pressed="${ti === x.id}">${ti === x.id ? '✓ ' : ''}«${g.esc(x.ti)}»</button>` : `<span class="ba" role="img" aria-label="Llevas ${x.c} de ${x.n}"><i style="--p:${Math.round(100 * x.c / x.n)}%"></i>${x.c.toLocaleString('es-ES')} de ${x.n.toLocaleString('es-ES')}</span>`}${x.da ? `<button class="im" type="button" data-ver="${x.da.id}" aria-label="Ver el premio: ${g.esc(x.da.nm)}"><span></span><i>${g.esc(x.da.nm)}</i></button>` : ''}</div>`).join('')}`;
+  };
   // Los dibujos, de uno en uno para no parar el móvil
   function rellena() {
-    const yo = ++turno, l = [...caja.querySelectorAll('.pfit')];
-    const paso = () => { if (yo !== turno || !l.length || !abierto()) return; const e = l.shift(), x = cosa(e.dataset.ver); if (x) e.querySelector('.im').innerHTML = foto(x); requestAnimationFrame(paso); };
+    const yo = ++turno, l = [...caja.querySelectorAll('[data-ver]')];
+    const paso = () => { if (yo !== turno || !l.length || !abierto()) return; const e = l.shift(), x = cosa(e.dataset.ver); if (x) e.querySelector('span').innerHTML = foto(x); requestAnimationFrame(paso); };
     requestAnimationFrame(paso);
   }
   function mira(x) {
@@ -77,7 +96,7 @@ export function monta(g) {
     caja.innerHTML = `<div class="pfpv" style="--r:${RAREZA[x.r].co}">${x.k === 'ma' ? foto(x).replace('--mg:11px', '') : `<canvas aria-label="${g.esc(`Tu animal con ${x.nm}`)}"></canvas>`}</div><div class="pfpi" style="--r:${RAREZA[x.r].co}"></div>`;
     ov.firstElementChild.scrollTop = 0;
     sueltaPrevia();
-    if (x.k !== 'ma') { try { previa = g.previa(caja.querySelector('canvas')); previa.setProfile(vestido(x)); } catch (e) { console.warn(e); caja.querySelector('.pfpv').innerHTML = foto(x); } }
+    if (x.k !== 'ma') { try { previa = g.previa(caja.querySelector('canvas')); previa.setProfile(vestido(x)); previa.modo(x.k === 'ba' ? x.id : '', POD.includes(x.k)); } catch (e) { console.warn(e); caja.querySelector('.pfpv').innerHTML = foto(x); } }
     pie();
   }
   function sueltaPrevia() { try { previa?.dispose(); } catch { /* */ } previa = null; }
@@ -86,16 +105,18 @@ export function monta(g) {
     const x = V.x, hay = saldo(c), mio = tiene(x.id), falta = x.v - hay;
     const h = `<h3>${V.nuevo ? '¡Es tuyo!' : g.esc(x.nm)}</h3><span class="pfra">${TIPO(x)}</span>
       ${mio ? (puesto(x) ? '<button class="btn green" type="button" disabled>Lo llevas puesto</button>' : '<button class="btn pink" type="button" data-pon>Ponérmelo</button>')
+    : x.r === 'g' ? (([l]) => `<button class="btn" type="button" disabled>No se vende: se gana</button><p class="pfn">${g.esc(l.x)}. Llevas ${l.c.toLocaleString('es-ES')} de ${l.n.toLocaleString('es-ES')}.</p>`)(logros().filter((l) => l.id === loDa(x.id)?.id))
     : V.va ? '<button class="btn" type="button" disabled>Comprando…</button>'
       : falta > 0 ? `<button class="btn" type="button" disabled>Te faltan ${falta.toLocaleString('es-ES')} ${COCO}</button><p class="pfn">Cuesta ${cocos(x.v)}. Haz misiones para conseguir más.</p>`
         : `<button class="btn ${V.pide ? 'green' : 'pink'}" type="button" data-compra>${V.pide ? '¿Seguro? Toca otra vez' : `Comprar por ${x.v.toLocaleString('es-ES')} ${COCO}`}</button><p class="pfn">${V.pide ? `Te quedarán ${cocos(hay - x.v)}.` : `Tienes ${cocos(hay)}.`}</p>`}
       ${V.mal ? `<p class="pfn av" role="alert">${V.mal}</p>` : ''}
-      <button class="btn small" type="button" data-tienda>${V.nuevo ? 'Seguir mirando' : 'Volver a la tienda'}</button>`;
+      <button class="btn small" type="button" data-tienda>${V.nuevo ? 'Seguir mirando' : hoja === 'log' ? 'Volver a los logros' : 'Volver a la tienda'}</button>`;
     if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; }
   }
   async function paga() {
-    const x = V.x, v = V; Object.assign(V, { va: true, pide: false, mal: '' }); pie();
+    const x = V.x, v = V, antes = logros().filter((l) => l.ok).length; Object.assign(V, { va: true, pide: false, mal: '' }); pie();
     const no = await compra(x.id); v.va = false;
+    if (!no && logros().filter((l) => l.ok).length > antes) v.mal = '¡Y además tienes un logro nuevo! Míralo en «Logros».';
     if (no) v.mal = no === 'red' ? 'Ahora mismo no hay conexión. Prueba otra vez dentro de un momento.' : no === 'falta' ? 'No te llegan los Cocotazos.' : 'Ahora mismo no se puede comprar. Prueba más tarde.';
     else v.nuevo = true;
     if (V !== v || !abierto()) return;
@@ -109,17 +130,17 @@ export function monta(g) {
     if (V) { pie(); return; }
     const p = g.perfil(), im = g.retrato(p), mk = marco(p), q = queda(), hoy = misDia(c), sem = misSem(c), hechas = hoy.filter((m) => m.ok).length, r = diasSeguidos(c), en = r ? ((r - 1) % 7) + 1 : 0;
     const cof = { x: 'Cofre del día: haz las tres', v: VALE.cofre, n: 3, c: hechas, ok: hechas === 3 };
-    const h = `<div class="pfyo">${im ? `<img class="${mk.c}" src="${im}" alt="" style="${g.esc(mk.s)}">` : `<span class="dot" style="background:${g.esc(p.co)}"></span>`}<span><b>${g.esc(p.nm)}</b>${g.usuario() === p.nm ? '' : `<small class="pfn">${g.esc(g.usuario())}</small>`}</span><span class="pfco" role="img" aria-label="Tienes ${cocos(saldo(c))}">${COCO}${saldo(c).toLocaleString('es-ES')}</span></div>
+    const h = `<div class="pfyo">${im ? `<img class="${mk.c}" src="${im}" alt="" style="${g.esc(mk.s)}">` : `<span class="dot" style="background:${g.esc(p.co)}"></span>`}<span><b>${g.esc(p.nm)}</b>${g.usuario() === p.nm ? '' : `<small class="pfn">${g.esc(g.usuario())}</small>`}${titulo(p.ti) ? `<span class="pftt">${g.esc(titulo(p.ti))}</span>` : ''}</span><span class="pfco" role="img" aria-label="Tienes ${cocos(saldo(c))}">${COCO}${saldo(c).toLocaleString('es-ES')}</span></div>
       ${jugando ? '' : '<button class="btn pink" type="button" data-edita>Cambiar mi animal</button>'}
-      ${jugando ? '' : `<div class="pfts"><button type="button" data-hoja="mis" class="${hoja === 'mis' ? 'on' : ''}" aria-pressed="${hoja === 'mis'}">Misiones</button><button type="button" data-hoja="tie" class="${hoja === 'tie' ? 'on' : ''}" aria-pressed="${hoja === 'tie'}">Tienda</button></div>`}
-      ${hoja === 'tie' && !jugando ? tiendaHtml(q) : `<div class="pfh"><h3>Misiones de hoy</h3><small>Nuevas en ${falta(q)}</small></div>
+      ${jugando ? '' : `<div class="pfts tres"><button type="button" data-hoja="mis" class="${hoja === 'mis' ? 'on' : ''}" aria-pressed="${hoja === 'mis'}">Misiones</button><button type="button" data-hoja="tie" class="${hoja === 'tie' ? 'on' : ''}" aria-pressed="${hoja === 'tie'}">Tienda</button><button type="button" data-hoja="log" class="${hoja === 'log' ? 'on' : ''}" aria-pressed="${hoja === 'log'}">Logros</button></div>`}
+      ${hoja === 'tie' && !jugando ? tiendaHtml(q) : hoja === 'log' && !jugando ? logrosHtml() : `<div class="pfh"><h3>Misiones de hoy</h3><small>Nuevas en ${falta(q)}</small></div>
       <ul class="pfl">${hoy.map((m, i) => fila(m, { boton: !m.ok && c.p.s < 0 ? `<button type="button" data-cambia="${i}"${seguro === i ? ' class="ya"' : ''}>${seguro === i ? '¿Seguro? Solo una al día. Toca otra vez' : 'Cambiar por otra'}</button>` : '' })).join('')}${fila(cof).replace('class="pfm', 'class="pfm cof')}</ul>
       <div class="pfr"><b>${r ? `Llevas ${r} ${plural(r, 'día seguido', 'días seguidos')}` : 'Haz una misión cada día y suma días seguidos'}</b><div role="img" aria-label="Premio el día 3 y el día 7">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<span class="${n <= en ? 'on' : ''}">${n === 3 ? `+${VALE.racha3}` : n === 7 ? `+${VALE.racha7}` : n}</span>`).join('')}</div></div>
       <div class="pfh"><h3>Misiones de la semana</h3><small>${q.dias === 1 ? 'Último día' : `Quedan ${q.dias} días`}</small></div>
       <ul class="pfl">${sem.map((m) => fila(m)).join('')}</ul>
       <p class="pfn">Se cobran solas. Cuentan al acabar cada ronda, también si juegas con bots. En el entrenamiento, no.</p>`}
       ${enCuenta() ? '' : '<p class="pfn av">De momento esto se guarda solo en este móvil. Pasará a tu cuenta en cuanto se pueda.</p>'}`;
-    if (caja.dataset.h !== h) { caja.dataset.h = h; caja.innerHTML = h; if (hoja === 'tie') rellena(); }
+    if (caja.dataset.h !== h) { caja.dataset.h = h; caja.innerHTML = h; if (hoja !== 'mis' && !jugando) rellena(); }
   }
   const abierto = () => ov.classList.contains('on');
   function cierra(calla) { if (!abierto()) return; if (calla !== true) g.sfx.close(); ov.classList.remove('on'); clearInterval(luego); seguro = -1; V = null; turno++; sueltaPrevia(); caja.dataset.h = ''; caja.innerHTML = ''; }
@@ -135,6 +156,8 @@ export function monta(g) {
     const h = e.target.closest('[data-hoja]'), it = e.target.closest('[data-ver]');
     if (h) { if (hoja !== h.dataset.hoja) { hoja = h.dataset.hoja; seguro = -1; g.sfx.tap(); pinta(); } return; }
     if (it) { g.sfx.open(); mira(cosa(it.dataset.ver)); return; }
+    const ti = e.target.closest('[data-ti]');
+    if (ti) { const p = { ...g.perfil() }; if (p.ti === ti.dataset.ti) delete p.ti; else p.ti = ti.dataset.ti; g.sfx.good(); g.ponte(p); pinta(); return; }
     if (e.target.closest('[data-tienda]')) { g.sfx.close(); const id = V?.x.id; V = null; sueltaPrevia(); caja.dataset.h = ''; pinta(); caja.querySelector(`[data-ver="${id}"]`)?.scrollIntoView({ block: 'center' }); return; }
     if (e.target.closest('[data-pon]')) { g.sfx.good(); g.ponte(vestido(V.x)); if (previa) previa.cheer = 1; V.nuevo = false; pie(); return; }
     if (e.target.closest('[data-compra]')) { if (V.va) return; if (V.pide) paga(); else { V.pide = true; V.mal = ''; g.sfx.tap(); pie(); } return; }
@@ -159,7 +182,8 @@ export function monta(g) {
       const l = [...suma(misDia(c), an.di, an.d === c.p.d && an.s === c.p.s), ...suma(misSem(c), an.se, an.w === c.p.w)];
       const hechas = l.filter((x) => x.m.ok && x.mas > 0), quedan = l.filter((x) => !x.m.ok);
       const extra = d.gana.filter((x) => x.q === 'cofre' || x.q === 'racha').map((x) => (x.q === 'cofre' ? `Cofre del día +${x.v}` : `${x.x} +${x.v}`));
-      return `<div class="pfin"><div class="tot">${v ? `${COCO}+${cocos(v)}` : 'Vas sumando misiones'}</div>${extra.length ? `<p class="pfn" style="text-align:center">${g.esc(extra.join(' · '))}</p>` : ''}${hechas.length ? `<ul class="pfl">${hechas.map((x) => fila(x.m)).join('')}</ul>` : ''}${quedan.length ? `<p class="pfn" style="margin:2px 0 0">Te ${plural(quedan.length, 'falta', 'faltan')}:</p><ul class="pfl">${quedan.map((x) => fila(x.m, { nueva: x.mas > 0 })).join('')}</ul>` : '<p class="pfn" style="text-align:center">¡Las tienes todas!</p>'}</div>`;
+      const lo = d.gana.filter((x) => x.q === 'logro').map((x) => LOGROS.find((l) => l.id === x.id)).filter((l) => l && hecho(l.id));
+      return `<div class="pfin">${lo.map((l) => `<div class="pflo si"><b>¡Logro! ${g.esc(l.nm)}</b><small>Ya puedes llevar el título «${g.esc(l.ti)}»${l.da ? ` y ponerte ${l.da.k === 'ba' ? 'un baile' : 'algo en el podio'} que no se vende: ${g.esc(l.da.nm)}` : ''}.</small></div>`).join('')}<div class="tot">${v ? `${COCO}+${cocos(v)}` : 'Vas sumando misiones'}</div>${extra.length ? `<p class="pfn" style="text-align:center">${g.esc(extra.join(' · '))}</p>` : ''}${hechas.length ? `<ul class="pfl">${hechas.map((x) => fila(x.m)).join('')}</ul>` : ''}${quedan.length ? `<p class="pfn" style="margin:2px 0 0">Te ${plural(quedan.length, 'falta', 'faltan')}:</p><ul class="pfl">${quedan.map((x) => fila(x.m, { nueva: x.mas > 0 })).join('')}</ul>` : '<p class="pfn" style="text-align:center">¡Las tienes todas!</p>'}</div>`;
     },
   };
 }
