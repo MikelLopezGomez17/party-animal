@@ -13,8 +13,11 @@ import { roomNs, ownNet, hasNet } from './net.js';
 import { abre as abreLegal } from './legal.js';
 import { hayCuentas, sesion, alCambiar } from './cuenta.js';
 import { monta as montaPerfil, COCO } from './perfil.js';
-import { juega as cuentaMis, cartera, alMover } from './cartera.js';
+import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
 import { cocos } from './misiones.js';
+import { cosa, deHueco, lleva, LIBRES, FIJAS, partesPo, juntaPo } from './catalogo.js';
+import { titulo } from './logros.js';
+import { marco } from './marcos.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,6 +25,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';
 const LISTS = { an: ANIMALS, h: HATS, e: EYES, n: NECKS };
+const nombreAn = (id) => (ANIMALS.find((a) => a.id === id) || cosa(id))?.nm || '';
 const GOAL_SUB = { tg100: '≈ 30 min', tg150: '≈ 45 min', tg200: '≈ 1 h', rd20: '≈ 30 min', rd30: '≈ 45 min', rd40: '≈ 1 h' };
 const BOT_NAMES = ['Bot Pancho', 'Bot Lola', 'Bot Chema', 'Bot Rocío', 'Bot Paquito'];
 // Errores de la sala que no tiene sentido reintentar.
@@ -88,12 +92,15 @@ async function drawQr(el, code) {
 // ---------- Perfiles ----------
 function cleanProfile(p) {
   p = p && typeof p === 'object' ? p : {};
-  const inList = (list, v, d) => (list.some((o) => o.id === v) ? v : d);
+  const deTienda = (k, v) => cosa(v)?.k === k;
+  const inList = (k, v, d) => (LISTS[k].some((o) => o.id === v) || deTienda(k, v) ? v : d);
   return {
     nm: String(p.nm || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 14) || 'Sin nombre',
-    an: inList(ANIMALS, p.an, 'perro'),
+    an: inList('an', p.an, 'perro'),
     co: COLORS.includes(p.co) ? p.co : COLORS[0],
-    h: inList(HATS, p.h, 'no'), e: inList(EYES, p.e, 'no'), n: inList(NECKS, p.n, 'no'),
+    h: inList('h', p.h, 'no'), e: inList('e', p.e, 'no'), n: inList('n', p.n, 'no'),
+    ...Object.fromEntries(['ro', 'au', 'ma', 'ba'].filter((k) => deTienda(k, p[k])).map((k) => [k, p[k]])),
+    ...((po) => (po ? { po } : {}))(juntaPo(partesPo(p.po))), ...(titulo(p.ti) ? { ti: p.ti } : {}),
   };
 }
 function randomProfile(nm, used = []) {
@@ -220,7 +227,7 @@ function saveProf(p) { keepProf(p); CTA?.perfil(p); }
 // Cuentas (solo fuera de Claude): el botón de arriba a la derecha y su ventana. Sin cuenta se juega igual.
 let CTA = null;
 // El Perfil de las cuentas: tu animal, los Cocotazos y las misiones
-const PF = montaPerfil({ esc, sfx, retrato: (p) => portrait(p), perfil: () => myProf, usuario: () => sesion()?.usuario || '', edita: (v) => openEditor(myProf, 'Mi animal', (p) => { saveProf(p); v(); }, v) });
+const PF = montaPerfil({ esc, sfx, retrato: (p, w) => portrait(p, w), previa: (cv) => new Preview(cv), ponte: (p) => saveProf(cleanProfile(p)), perfil: () => myProf, usuario: () => sesion()?.usuario || '', edita: (v) => openEditor(myProf, 'Mi animal', (p) => { saveProf(p); v(); }, v) });
 const ctaP = !hayCuentas() ? Promise.resolve() : import('./cuentaui.js').then((m) => { CTA = m.monta({ esc, sfx, toast, retrato: (p) => portrait(p), perfil: () => myProf, adopta: (p) => keepProf(cleanProfile(p)),
   // El primer animal de una cuenta nueva: el que ya tuviera en este móvil o, si no, el que le ha tocado de invitado
   nuevo: (us) => { const v = viejoProf(); return cleanProfile(v ? { ...v, nm: store.get('pa.inv')?.nm || v.nm } : { ...myProf, nm: us }); },
@@ -254,9 +261,8 @@ function sorteaInvitado(code) {
 }
 function renderHomeProf() {
   if (esInvitado()) { $('proftx').innerHTML = `Perfil<span class="sub">${hasProf() ? `Invitado · ${esc(myProf.nm)}` : 'Pon tu nombre'}</span>`; return; }
-  const an = ANIMALS.find((a) => a.id === myProf.an);
   $('proftx').innerHTML = hasProf()
-    ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${PF.linea() || `${esc(myProf.nm)} · ${esc(an ? an.nm : '')}`}</span>`
+    ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${PF.linea() || `${esc(myProf.nm)} · ${esc(nombreAn(myProf.an))}`}</span>`
     : 'Perfil<span class="sub">Pon tu nombre y elige tu animal</span>';
 }
 $('bProf').onclick = () => { unlockAudio(); if (hasProf() && PF.abre()) { sfx.open(); return; } sfx.tap(); quienSoy({ t: 'Perfil de invitado' }); };
@@ -349,7 +355,9 @@ function usedColors() { return S.lob.map((p) => p.co); }
 function addBot() {
   if (S.lob.length >= 4) return;
   const names = BOT_NAMES.filter((n) => !S.lob.some((p) => p.nm === n));
-  S.lob.push({ ...randomProfile(names[0] || 'Bot', usedColors()), id: 'b' + Date.now().toString(36), ty: 'bot' });
+  // Los bots van con un baile y un podio al azar de los que se pueden conseguir
+  const de = (k) => pick([...LIBRES[k], ...FIJAS.filter((x) => x.k === k)]).id;
+  S.lob.push({ ...cleanProfile({ ...randomProfile(names[0] || 'Bot', usedColors()), ba: de('ba'), po: [de('pb'), 'x', de('pa'), de('pl')].join('_') }), id: 'b' + Date.now().toString(36), ty: 'bot' });
   sfx.join();
   renderSetup();
 }
@@ -407,7 +415,7 @@ function renderLobTags() {
     if (!p) return `<button class="ptag free" data-free style="left:${l.x.toFixed(1)}px;top:${l.mid.toFixed(1)}px" aria-label="Sitio libre: toca para poner un bot"><span class="pn">Libre</span></button>`;
     const off = p.ty === 'remote' && !online.has(p.cid), fresh = !lobSeen.has(p.id);
     return `<div class="ptag${fresh ? ' in' : ''}${l.w < 128 ? ' sm' : ''}" style="left:${l.x.toFixed(1)}px;top:${Math.max(62, l.top).toFixed(1)}px;--c:${esc(p.co)};--w:${Math.round(Math.max(72, l.w))}px">
-      <span class="pn"><i></i><b>${esc(p.nm)}</b></span>
+      <span class="pn"><i></i><b>${esc(p.nm)}</b></span>${titulo(p.ti) ? `<span class="ptt">${esc(titulo(p.ti))}</span>` : ''}
       <span class="pa"><small class="${p.rdy && !off ? 'rdy' : ''}">${p.ty === 'bot' ? 'Bot' : off ? 'Reconectando…' : p.rdy ? '¡Listo!' : 'Móvil'}</small>${p.ty !== 'remote' ? `<button data-ed="${i}" aria-label="Cambiar el animal de ${esc(p.nm)}"><span class="ic">${ICONS.edit}</span></button>` : ''}<button data-rm="${i}" aria-label="Quitar a ${esc(p.nm)}"><span class="ic">${ICONS.x}</span></button></span></div>`;
   }).join('');
   S.lob.forEach((p) => lobSeen.add(p.id));
@@ -696,7 +704,7 @@ function onHostPeers(peers) {
         const rd = !!c.presence.rdy;
         if (!!ex.rdy !== rd) { ex.rdy = rd; ch = true; if (rd) { sfx.kready(); lobStage?.emote(S.lob.indexOf(ex), 'salto'); } }
         prof.co = ownColor(prof, ex);
-        if (['nm', 'an', 'co', 'cl', 'h', 'e', 'n'].some((k) => ex[k] !== prof[k])) { Object.assign(ex, prof); ch = true; }
+        if (['nm', 'an', 'co', 'cl', 'h', 'e', 'n', 'ro', 'au', 'ma', 'ba', 'po', 'ti'].some((k) => ex[k] !== prof[k])) { for (const k of ['ro', 'au', 'ma', 'ba', 'po', 'ti']) delete ex[k]; Object.assign(ex, prof); ch = true; }
       } else if (S.lob.length < 4 && c.presence.j === S.code && lastA.get('kick:' + pc) !== (jn || 1)) {
         prof.co = ownColor(prof, null);
         S.lob.push({ ...prof, id: 'm' + pc, ty: 'remote', cid: pc, jn });
@@ -767,7 +775,7 @@ function pushPresence() {
   if (!hostRoom) return;
   const pres = S.mode === 'game' && S.st
     ? { r: 'h', code: S.code, s: paraMoviles(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, pau: S.pau, tr: S.st.tr ? 1 : 0 }
-    : { r: 'h', code: S.code, s: null, lob: S.lob.map((p) => ({ nm: p.nm, co: p.co, cl: p.cl, an: p.an, h: p.h, e: p.e, n: p.n, cid: p.cid || null, b: p.ty === 'bot' ? 1 : 0, rd: p.rdy ? 1 : 0 })), gl: S.goal,
+    : { r: 'h', code: S.code, s: null, lob: S.lob.map((p) => ({ nm: p.nm, ...lleva(p), cid: p.cid || null, b: p.ty === 'bot' ? 1 : 0, rd: p.rdy ? 1 : 0 })), gl: S.goal,
       no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, pau: S.pau, tr: S.mode === 'train' ? 1 : 0 };
   // Se manda al momento (sin esperas) y solo lo que ha cambiado desde el último envío.
   const patch = {};
@@ -917,7 +925,7 @@ async function runMinigame() {
   const pl = mg.tm.flat().map((id) => {
     const p = byId(st, id);
     const away = p.ty === 'remote' && !online.has(p.cid);   // tiene móvil, pero ahora no está: empieza un bot en su sitio
-    return { id: p.id, nm: p.nm, an: p.an, co: p.co, cl: p.cl, h: p.h, e: p.e, n: p.n, mo: p.mo, bot: p.ty === 'bot' || p.ty === 'local' || away, away, cid: p.ty === 'remote' ? p.cid : null, pad: false };
+    return { id: p.id, nm: p.nm, ...lleva(p), mo: p.mo, bot: p.ty === 'bot' || p.ty === 'local' || away, away, cid: p.ty === 'remote' ? p.cid : null, pad: false };
   });
   // En los retos, quien pierde no puede pagar más de lo que tiene.
   const prizes = (rank) => {
@@ -1031,7 +1039,7 @@ function flyCoins(n, to) {
 }
 
 // ---------- Cinemáticas y efectos en pantalla (tablet) ----------
-const face = (p) => { const pic = portrait(p); return pic ? `<img src="${pic}" alt="">` : ''; };
+const face = (p) => { const pic = portrait(p), m = marco(p); return pic ? `<img${m.c ? ` class="${m.c}" style="${esc(m.s)}"` : ''} src="${pic}" alt="">` : ''; };
 const vcardOf = (p) => (p ? `<span class="vcard" style="--c:${esc(p.co)}">${face(p)}<b>${esc(p.nm)}</b></span>` : '');
 const MEDAL = '<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M20 4h11l5 22-11 4zM44 4H33l-5 22 11 4z" fill="#ff3d7f" stroke="#1d1b3a" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="46" r="20" fill="#ffd23f" stroke="#1d1b3a" stroke-width="4"/><path d="M32 34l3.6 7.4 8.1 1.1-5.9 5.7 1.4 8.1L32 52.5l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.1z" fill="#fff" stroke="#1d1b3a" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 const CROWN = '<svg class="wcrown" viewBox="0 0 64 44" aria-hidden="true"><path d="M6 38L3 11l16 11L32 4l13 18 16-11-3 27z" fill="#ffd23f" stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.500" fill="#ff3d7f" stroke="#1d1b3a" stroke-width="2.500"/></svg>';
@@ -1069,7 +1077,7 @@ function turnBanner(p, ms = 1950) {
   if (!p) return;
   const el = $('turnfx'), pic = portrait(p);
   el.style.setProperty('--c', p.co);
-  $('tfimg').hidden = !pic; if (pic) $('tfimg').src = pic;
+  const m = marco(p); $('tfimg').hidden = !pic; $('tfimg').className = m.c.trim(); $('tfimg').style.cssText = m.c ? m.s : ''; if (pic) $('tfimg').src = pic;
   $('tfnm').textContent = p.nm;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(turnFxT); turnFxT = setTimeout(() => el.classList.remove('on'), ms);
@@ -1350,7 +1358,7 @@ function effects(st) {
         $('wrank').innerHTML = finalOrder(s2).map((p, i) => {
           const aw = (s2.aw?.list || []).filter((a) => a.ids.includes(p.id)).map((a) => `<span class="wmed" title="${esc((AWARDS[a.k] || AWARDS.trota).nm)}">${MEDAL}${esc((AWARDS[a.k] || AWARDS.trota).nm)}</span>`).join('');
           return `<div class="wrow w${i + 1}" style="--c:${esc(p.co)};--i:${i};--w:${Math.round(p.mo / best * 100)}%"><span class="wpos">${i + 1}</span><span class="wface">${face(p)}${i ? '' : CROWN}</span>
-          <span class="wmid"><b>${esc(p.nm)}</b><span class="wbar"><i></i></span>${aw ? `<span class="waws">${aw}</span>` : ''}</span><span class="wmo"><span class="num" data-n="${p.mo}">0</span> ${COIN}</span></div>`;
+          <span class="wmid"><b>${esc(p.nm)}${titulo(p.ti) ? `<small>${esc(titulo(p.ti))}</small>` : ''}</b><span class="wbar"><i></i></span>${aw ? `<span class="waws">${aw}</span>` : ''}</span><span class="wmo"><span class="num" data-n="${p.mo}">0</span> ${COIN}</span></div>`;
         }).join('');
         $('wrank').querySelectorAll('.num').forEach((el) => countUp(el, Number(el.dataset.n) || 0, 1100));
         ov.classList.add('on');
@@ -1567,7 +1575,9 @@ function helpPart(t) {
       </ul>
       ${hayCuentas() ? `<h3>Misiones de tu cuenta</h3>
       <ul class="rules">
-        <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en Perfil y dan Cocotazos ${COCO}, que se guardan en tu cuenta y pronto servirán en la tienda.</li>
+        <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en Perfil y dan Cocotazos ${COCO}, que se guardan en tu cuenta.</li>
+        <li>En la tienda de tu Perfil los cambias por animales, ropa, auras y marcos: hay ocho cosas a la vez y cada lunes cambian. Los bailes y las piezas de tu podio están siempre. Es solo para lucir: no da ventaja en la partida.</li>
+        <li>Los logros son retos largos. Cada uno te da un título para poner bajo tu nombre y algunos, además, algo que no se vende.</li>
         <li>Cuentan en las partidas, también con bots. En el entrenamiento, no.</li>
       </ul>` : ''}
       <h3>Eventos de la isla</h3>
@@ -1617,7 +1627,7 @@ $('bHome').onclick = () => { store.del('pa.save'); exitGame(); };
 $('bAgain').onclick = () => {
   sfx.go();
   const old = S.st;
-  const pl = old.pl.map((p) => ({ id: p.id, nm: p.nm, an: p.an, co: p.co, cl: p.cl, h: p.h, e: p.e, n: p.n, ty: p.ty, cid: p.cid }));
+  const pl = old.pl.map((p) => ({ id: p.id, nm: p.nm, ...lleva(p), ty: p.ty, cid: p.cid }));
   S.st = newGame(pl, old.goal, old.op || S.op);
   $('overs').classList.remove('on');
   startGameView();
@@ -1630,7 +1640,7 @@ $('bLobby').onclick = () => {
   wipe(() => {
     clearInterval(loopId);
     store.del('pa.save'); live.del('h');
-    S.lob = old.pl.map((p) => ({ id: p.id, nm: p.nm, an: p.an, co: p.co, cl: p.cl, h: p.h, e: p.e, n: p.n, ty: p.ty, cid: p.cid, rdy: false }));
+    S.lob = old.pl.map((p) => ({ id: p.id, nm: p.nm, ...lleva(p), ty: p.ty, cid: p.cid, rdy: false }));
     S.st = null; S.allR = false;
     renderSetup();
   });
@@ -1649,17 +1659,24 @@ function exitGame() {
 // Editor del animal
 // ======================================================================
 const ED = { p: null, ok: null, no: null, prev: null };
-const EDT = [['an', 'Animal'], ['co', 'Color'], ['h', 'Cabeza'], ['e', 'Gafas'], ['n', 'Cuello']];
+const EDT = [['an', 'Animal'], ['co', 'Color'], ['ro', 'Ropa'], ['h', 'Cabeza'], ['e', 'Gafas'], ['n', 'Cuello'], ['au', 'Aura'], ['ma', 'Marco']];
+// El baile, el podio y el título van aparte: arriba se elige qué parte, y el podio tiene sus cuatro piezas
+const EDG = [['est', 'Estilo', EDT], ['ba', 'Baile'], ['po', 'Podio', [['pb', 'Base'], ['pc', 'Color'], ['pa', 'Adorno'], ['pl', 'Luces']]], ['ti', 'Título']];
+const edG = (k) => EDG.find(([g, , l]) => g === k || l?.some(([x]) => x === k))[0], DEPO = { pb: 'pb', pc: 'c', pa: 'pa', pl: 'pl' };
+const DE_TIENDA = { ro: 'Sudadera', au: 'Sin aura', ma: 'Sin marco' };   // huecos que solo se llenan con la tienda
+const edLista = (k) => (k === 'pc' ? [{ id: 'x', nm: 'Como tu animal' }, ...COLORS.map((c, i) => ({ id: String(i), nm: COLOR_NM[i] || '' }))] : k === 'ti' ? [{ id: 'no', nm: 'Sin título' }, ...logros().filter((l) => l.ok).map((l) => ({ id: l.id, nm: l.ti }))] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k).filter((x) => tiene(x.id))] : k === 'co' ? COLORS.map((c, i) => ({ id: c, nm: COLOR_NM[i] || '' })) : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k).filter((x) => tiene(x.id))]);
 $('edbox').innerHTML = `<canvas id="edcv" aria-label="Vista previa del animal"></canvas><div class="opts">
   <h2 id="edtitle"></h2>
   <div class="ednr"><label for="ednm">Nombre</label><input type="text" id="ednm" maxlength="14" autocomplete="off" spellcheck="false"></div>
-  <div class="edtabs">${EDT.map(([k, n]) => `<button data-et="${k}">${n}</button>`).join('')}</div>
+  <div class="edtabs edg">${EDG.map(([k, n]) => `<button data-eg="${k}">${n}</button>`).join('')}</div>
+  ${EDG.filter((x) => x[2]).map(([g, , l]) => `<div class="edtabs" data-g="${g}">${l.map(([k, n]) => `<button data-et="${k}">${n}</button>`).join('')}</div>`).join('')}
   <div class="edgrid" id="edgrid"></div>
   <div class="edbtns"><button class="btn pink" id="edok">Guardar</button><button class="btn small" id="edrnd">Al azar</button><button class="btn small" id="edno">Cancelar</button></div></div>`;
 function openEditor(p, title, ok, no) {
   ED.p = cleanProfile(p); ED.ok = ok; ED.no = no;
   $('edtitle').textContent = title;
   $('ednm').value = ED.p.nm;
+  $('edbox').classList.toggle('ticta', !!cartera());
   $('edmodal').classList.add('on');
   ED.tab = 'an';
   if (!ED.prev) { try { ED.prev = new Preview($('edcv')); } catch (e) { console.error(e); } }
@@ -1677,38 +1694,50 @@ function closeEditor() {
 // Cada opción lleva su dibujo: el animal con esa prenda puesta. Se dibujan de una en una para no parar el móvil.
 function edLook(k, v) {
   const b = { an: ED.p.an, co: ED.p.co, h: 'no', e: 'no', n: 'no' };
-  if (k === 'an' || k === 'co') return { ...ED.p, [k]: v };
+  if (DEPO[k]) return { ...ED.p, po: juntaPo({ ...partesPo(ED.p.po), [DEPO[k]]: v }) || 'clasico_x_no_no' };
+  if (k === 'an' || k === 'co' || k === 'ma') return { ...ED.p, [k]: v };
   return { ...b, [k]: v };
 }
 function edRender() {
-  const k = ED.tab, list = k === 'co' ? COLORS.map((c, i) => ({ id: c, nm: COLOR_NM[i] || '' })) : LISTS[k];
+  const k = ED.tab, g = edG(k), list = edLista(k), lleva1 = DEPO[k] ? partesPo(ED.p.po)[DEPO[k]] : ED.p[k] || 'no', liso = k === 'co' || k === 'pc';
   $('edbox').querySelectorAll('[data-et]').forEach((b) => b.classList.toggle('on', b.dataset.et === k));
-  $('edgrid').innerHTML = list.map((o) => `<button class="edit${ED.p[k] === o.id ? ' on' : ''}" data-v="${o.id}" aria-pressed="${ED.p[k] === o.id}"><span class="edim"${k === 'co' ? ` style="background:${o.id}"` : ''}></span><b>${esc(o.nm)}</b></button>`).join('');
+  $('edbox').querySelectorAll('[data-eg]').forEach((b) => b.classList.toggle('on', b.dataset.eg === g));
+  $('edbox').querySelectorAll('[data-g]').forEach((b) => { b.hidden = b.dataset.g !== g; });
+  $('edgrid').classList.toggle('txt', k === 'ti');
+  $('edgrid').innerHTML = list.map((o) => `<button class="edit${lleva1 === o.id ? ' on' : ''}" data-v="${o.id}" aria-pressed="${lleva1 === o.id}">${k === 'ti' ? '' : `<span class="edim"${liso ? ` style="background:${k === 'co' ? o.id : o.id === 'x' ? ED.p.co : COLORS[o.id]}"` : ''}></span>`}<b>${esc(o.nm)}</b></button>`).join('') + (cartera() && !liso ? `<p class="edmas">${k === 'ti' ? 'Cada logro de tu Perfil da un título' : `Consigue más en la tienda${LIBRES[k] ? ' y con los logros' : ''} de tu Perfil`}</p>` : '');
   const my = ED.n = (ED.n || 0) + 1, cells = [...$('edgrid').querySelectorAll('.edim')];
   let i = 0;
   const step = () => {
-    if (my !== ED.n || !ED.prev || i >= cells.length) return;
-    const u = portrait(edLook(k, list[i].id), true);
-    if (u) cells[i].innerHTML = `<img src="${u}" alt="">`;
+    if (my !== ED.n || !ED.prev || i >= cells.length || liso) return;
+    const lk = edLook(k, list[i].id), u = portrait(lk, k === 'ba' ? 'ba' : DEPO[k] ? 'po' : ['ro', 'au', 'n'].includes(k) ? 2 : k !== 'ma'), mk = marco(lk);
+    if (u) cells[i].innerHTML = k === 'ma' ? `<img class="${mk.c}" style="${esc(mk.s)}" src="${u}" alt="">` : `<img src="${u}" alt="">`;
     i++;
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
-  ED.prev?.setProfile(ED.p);
+  edPrev();
+}
+// La vista previa: en «Baile» baila y en «Podio» se aleja para que se vea entero
+function edPrev() {
+  const pod = !!DEPO[ED.tab], ba = ED.tab === 'ba';
+  ED.prev?.setProfile(pod ? { ...ED.p, po: ED.p.po || 'clasico_x_no_no' } : ED.p);
+  ED.prev?.modo(ba ? ED.p.ba : '', pod);
+  if (ED.prev) ED.prev.cheer = ba && !cosa(ED.p.ba) ? 1.5 : 0;
 }
 const COLOR_NM = ['Rosa', 'Azul', 'Verde', 'Ámbar', 'Morado', 'Turquesa', 'Naranja', 'Negro'];
 $('edbox').onclick = (e) => {
-  const t = e.target.closest('[data-et]'), b = e.target.closest('.edgrid [data-v]');
+  const g = e.target.closest('[data-eg]'), t = e.target.closest('[data-et]'), b = e.target.closest('.edgrid [data-v]');
+  if (g) { ED.tab = EDG.find(([k]) => k === g.dataset.eg)[2]?.[0][0] || g.dataset.eg; sfx.tap(); $('edgrid').scrollTop = 0; edRender(); return; }
   if (t) { ED.tab = t.dataset.et; sfx.tap(); $('edgrid').scrollTop = 0; edRender(); return; }
   if (!b) return;
-  ED.p[ED.tab] = b.dataset.v;
+  if (DEPO[ED.tab]) ED.p.po = juntaPo({ ...partesPo(ED.p.po), [DEPO[ED.tab]]: b.dataset.v }); else ED.p[ED.tab] = b.dataset.v;
   sfx.tap();
   if (ED.tab === 'co') { edRender(); return; }
   $('edgrid').querySelectorAll('[data-v]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-  ED.prev?.setProfile(ED.p);
+  edPrev();
 };
 $('ednm').oninput = () => { ED.p.nm = $('ednm').value; };
-$('edrnd').onclick = () => { const nm = ED.p.nm; ED.p = randomProfile(nm); ED.p.co = pick(COLORS); sfx.pop(); edRender(); };
+$('edrnd').onclick = () => { const { nm, ti } = ED.p; ED.p = { nm }; for (const k of [...EDT.map((x) => x[0]), 'ba']) ED.p[k] = pick(edLista(k)).id; const po = {}; for (const k in DEPO) po[DEPO[k]] = pick(edLista(k)).id; ED.p.po = juntaPo(po); ED.p.ti = ti; sfx.pop(); edRender(); };
 $('edok').onclick = () => {
   const p = cleanProfile({ ...ED.p, nm: $('ednm').value });
   closeEditor();
@@ -1799,7 +1828,7 @@ function lobbyHtml(h, lob) {
     const p = lob[i];
     if (!p) return '<div class="lbp free"><span class="lbf">+</span><b>Libre</b><small>Esperando…</small></div>';
     const f = portrait(cleanLook(p)), on = p.rd || p.b;
-    return `<div class="lbp${p.cid === cid ? ' mio' : ''}"><span class="lbf" style="background:${esc(p.co)}">${f ? `<img src="${f}" alt="">` : ''}</span><b>${esc(p.nm)}</b><small class="${on ? 'ok' : ''}">${p.b ? 'Bot' : p.rd ? '¡Listo!' : 'Aún no'}</small></div>`;
+    return `<div class="lbp${p.cid === cid ? ' mio' : ''}"><span class="lbf${marco(p).c}" style="${esc(marco(p).s)}">${f ? `<img src="${f}" alt="">` : ''}</span><b>${esc(p.nm)}</b>${titulo(p.ti) ? `<em>${esc(titulo(p.ti))}</em>` : ''}<small class="${on ? 'ok' : ''}">${p.b ? 'Bot' : p.rd ? '¡Listo!' : 'Aún no'}</small></div>`;
   }).join('');
   if (entr) return `<h2>Entrenamiento</h2>
     <div class="lbtop">${pic ? `<img class="lbpic" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS.mando}</span><b>Este dispositivo es el mando</b><small>Elige el minijuego en el otro dispositivo</small></div></div>
@@ -1911,7 +1940,7 @@ function renderCtrl() {
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
     const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
     if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
-    const pic = !esInvitado() && portrait(myProf), ph = esInvitado() ? `<span class="dot azar">?</span><span class="who"><small>Entras como invitado</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Cambiar</button>` : `${pic ? `<img class="pic" src="${pic}" alt="${esc(ANIMALS.find((a) => a.id === myProf.an).nm)}" style="background:${esc(myProf.co)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
+    const pic = !esInvitado() && portrait(myProf), ph = esInvitado() ? `<span class="dot azar">?</span><span class="who"><small>Entras como invitado</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Cambiar</button>` : `${pic ? `<img class="pic${marco(myProf).c}" src="${pic}" alt="${esc(nombreAn(myProf.an))}" style="${esc(marco(myProf).s)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
     if ($('cprof').dataset.h !== ph) { $('cprof').dataset.h = ph; $('cprof').innerHTML = ph; }
     $('cerr').textContent = C.err;
     return;
@@ -1924,7 +1953,7 @@ function renderCtrl() {
   $('ctrl').classList.toggle('cgame', !!mine);
   // Barra de arriba: tu animal, tu nombre, tus monedas y tu puesto
   const pic = portrait(prof);
-  const meH = `${pic ? `<img class="pic" src="${pic}" alt="" style="background:${esc(prof.co)}">` : `<span class="dot" style="background:${esc(prof.co)}"></span>`}
+  const meH = `${pic ? `<img class="pic${marco(prof).c}" src="${pic}" alt="" style="${esc(marco(prof).s)}">` : `<span class="dot" style="background:${esc(prof.co)}"></span>`}
     <span class="nmb"><span class="nm">${esc(prof.nm)}</span>${mine ? `<span class="rkb">${place}.º de ${s.pl.length}</span>` : ''}</span>
     ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button><button class="gearb" id="cexit" aria-label="Salir de la partida"><span class="ic">${ICONS.salir}</span></button>`;
   if (me.dataset.h !== meH) { me.dataset.h = meH; me.innerHTML = meH; }
@@ -1949,6 +1978,7 @@ function renderCtrl() {
   $('cview').textContent = 'Ver tablero';
   if (mine) {
     const g = cuentaMis(s, mine), v = g.reduce((a, x) => a + x.v, 0), n = g.filter((x) => x.q === 'dia' || x.q === 'sem').length;
+    for (const l of g.filter((x) => x.q === 'logro')) setTimeout(() => { toast(`¡Logro! ${l.x}. Tienes un título nuevo en tu Perfil`, 5200); sfx.kgold(); haptic([60, 40, 60, 40, 220]); }, n ? 4300 : 300);
     if (n) { toast(`${n > 1 ? `¡${n} misiones hechas!` : '¡Misión hecha!'} +${cocos(v)}`, 4200); setTimeout(() => { sfx.kgold(); haptic([50, 40, 50, 40, 160]); }, 350); }
   }
   let html = '';
@@ -2071,7 +2101,7 @@ function renderTab(s, mine) {
     const g = s.goal || {};
     html = `<h2>Clasificación</h2><div class="muted" style="font-size:14px">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
       const pos = 1 + rk.filter((q) => Number(q.mo) > Number(p.mo)).length, nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p);
-      return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img src="${pic}" alt="" style="background:${esc(p.co)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${esc(p.nm)}<br><small>${nc} ${nc === 1 ? 'objeto' : 'objetos'}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
+      return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img class="${marco(p).c}" src="${pic}" alt="" style="${esc(marco(p).s)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${esc(p.nm)}<br><small>${nc} ${nc === 1 ? 'objeto' : 'objetos'}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
     }).join('')}</div>${PF.boton()}`;
   } else if (C.tab === 'fx') {
     const sub = C.fxTab;
@@ -2185,11 +2215,13 @@ function coinNotice(s, mine) {
   C.mo = mo; C.moG = gid;
 }
 
+// Tu podio en tu móvil, al acabar: el que has montado tú, quedes como quedes
+function finPo(s, mine) { const u = portrait(cleanLook({ ...mine, po: mine.po || 'clasico_x_no_no' }), 'po'), i = finalOrder(s).findIndex((p) => p.id === mine.id); return u ? `<div class="finpo"><img src="${u}" alt="Tu podio"><b>${i + 1}.º</b></div>` : ''; }
 function ctrlGameHtml(s, mine) {
   const nm = (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?';
   if (s.ph === 'over') {
     const won = (s.aw && Array.isArray(s.aw.list) ? s.aw.list : []).filter((a) => a && Array.isArray(a.ids) && a.ids.includes(mine.id)).map((a) => (AWARDS[a.k] || AWARDS.trota).nm);
-    return `<h2>${s.win === mine.id ? '¡Has ganado!' : `Gana ${esc(nm(s.win))}`}</h2><p class="muted" style="margin:0">Terminas con ${Number(mine.mo) || 0} ${COIN}.${won.length ? ` Te llevas ${won.length > 1 ? 'los premios' : 'el premio'} ${esc(won.join(' y '))}.` : ''} La revancha se elige en la tablet.</p>${PF.resumen(s.gid) || (hayCuentas() && esInvitado() ? '<p class="muted" style="margin:0">Con una cuenta gratis, tus partidas cumplen misiones y ganas Cocotazos.</p>' : '')}<button class="btn small" id="cleave">Salir</button>`;
+    return `<h2>${s.win === mine.id ? '¡Has ganado!' : `Gana ${esc(nm(s.win))}`}</h2><p class="muted" style="margin:0">Terminas con ${Number(mine.mo) || 0} ${COIN}.${won.length ? ` Te llevas ${won.length > 1 ? 'los premios' : 'el premio'} ${esc(won.join(' y '))}.` : ''} La revancha se elige en la tablet.</p>${finPo(s, mine)}${PF.resumen(s.gid) || (hayCuentas() && esInvitado() ? '<p class="muted" style="margin:0">Con una cuenta gratis, tus partidas cumplen misiones y ganas Cocotazos.</p>' : '')}<button class="btn small" id="cleave">Salir</button>`;
   }
   const aw = s.ph === 'award' && s.aw && Array.isArray(s.aw.list) ? s.aw.list[s.aw.i] : null;
   if (aw && Array.isArray(aw.ids)) {

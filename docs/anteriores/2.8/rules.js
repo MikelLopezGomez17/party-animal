@@ -294,6 +294,8 @@ export function newGame(players, goal, opts) {
     id: p.id || 'p' + i, nm: p.nm, an: p.an, co: p.co, h: p.h || 'no', e: p.e || 'no', n: p.n || 'no',
     // cl: color de la ropa cuando no coincide con el color propio (lo eligió igual que otro jugador)
     ...(p.cl && p.cl !== p.co ? { cl: p.cl } : {}),
+    ...(p.ro ? { ro: p.ro } : {}), ...(p.au ? { au: p.au } : {}), ...(p.ma ? { ma: p.ma } : {}),   // ropa, aura y marco de la tienda
+    ...(p.ba ? { ba: p.ba } : {}), ...(p.po ? { po: p.po } : {}), ...(p.ti ? { ti: p.ti } : {}),   // baile, podio propio y título
     ty: p.ty, cid: p.cid || null, pos: 0, mo: START_COINS, m0: START_COINS, cd: [], tr: [],
   }));
   const ord = pl.map((p) => p.id);

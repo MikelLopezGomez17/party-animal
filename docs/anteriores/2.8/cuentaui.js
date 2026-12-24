@@ -155,7 +155,7 @@ export function monta(g) {
       espera();
     } else if (v === 'borra') {
       $('ctat').textContent = 'Borrar mi cuenta';
-      box.innerHTML = `<div class="cdent"><p>Vas a borrar para siempre la cuenta de <b>${g.esc(s.usuario)}</b>. No se puede deshacer.</p><ul class="cbor"><li>Se borran tu correo, tu usuario y tu fecha de nacimiento.</li><li>Pierdes tu animal, su ropa, tus Cocotazos y tus misiones.</li><li>Tu usuario queda libre para otra persona.</li></ul><div class="cgv" id="cbq"><p class="muted">Un momento…</p></div><div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-v="dentro">No, volver</button></div>`;
+      box.innerHTML = `<div class="cdent"><p>Vas a borrar para siempre la cuenta de <b>${g.esc(s.usuario)}</b>. No se puede deshacer.</p><ul class="cbor"><li>Se borran tu correo, tu usuario y tu fecha de nacimiento.</li><li>Pierdes tu animal, lo que has comprado en la tienda, tus Cocotazos y tus misiones.</li><li>Tu usuario queda libre para otra persona.</li></ul><div class="cgv" id="cbq"><p class="muted">Un momento…</p></div><div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-v="dentro">No, volver</button></div>`;
       comoBorra();
     } else if (v === 'dentro') {
       const gv = Q.hayGoogle() ? '<div class="cgv" id="cgv"></div>' : '';
