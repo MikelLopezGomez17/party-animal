@@ -9,7 +9,7 @@ imparable|Imparable|gana|50|Gana 50 minijuegos|Máquina de ganar|peonza
 todos|Buen catador|dist|17|Juega a 17 minijuegos distintos|Todoterreno|voltereta
 campeon|Diez coronas|victo|10|Gana 10 partidas|Leyenda de la isla|copa
 tesoro|Manos de oro|tesoro|10|Abre el cofre del tesoro o llévate el Botín 10 veces|Cazatesoros|oro
-amigos|Mejor con gente|amigo|10|Termina 10 partidas con otra persona|Buena compañía|arco
+amigos|Mejor con gente|amigo|10|Termina 10 partidas con otra persona|Buena compañía|palmeras
 anda|Zapatillas gastadas|anda|2000|Recorre 2.000 casillas|Trotaislas
 retos|Cara a cara|reto|30|Gana 30 Retos|Nunca digo que no
 secretas|Sin que nadie lo sepa|secreta|20|Cumple 20 misiones secretas|Agente secreto

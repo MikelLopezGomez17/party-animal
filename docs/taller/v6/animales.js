@@ -1,0 +1,307 @@
+// CoCo Party: los animales (cabeza, orejas, cuernos, cola y alas) y los ojales por donde salen de los gorros y de la ropa.
+// Cada animal dice qué le sobresale; los ojales se calculan solos con cualquier gorro o prenda (ojales, abajo).
+import * as THREE from 'three';
+import { toon, flat, mesh, G } from './scene.js';
+
+const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), lisa = (c) => toon(c, { outline: false });
+const par = (f) => { for (const s of [-1, 1]) f(s); };
+
+export const PELO = {
+  perro: { fur: '#eba04c', lite: '#fff0d9', dark: '#2a1d14' },
+  gato: { fur: '#9ba3ae', lite: '#f4f5f7', dark: '#2b2e35' },
+  rana: { fur: '#6cc24a', lite: '#d8f5a4', dark: '#24501d' },
+  pato: { fur: '#fbfbf4', lite: '#ffffff', dark: '#2b2b2b', beak: '#ff9f1c' },
+  mapache: { fur: '#8d949c', lite: '#eef0f3', dark: '#2b2f37' },
+  capibara: { fur: '#b07f52', lite: '#d2a878', dark: '#6b4629', mano: '#6b4629', brazo: 1 },
+  cabra: { fur: '#f4ecdc', lite: '#e6d3bd', dark: '#2a2430', horn: '#cdb48d', horn2: '#9c7f55', beard: '#d9c4a4' },
+  zorro: { fur: '#f0762e', lite: '#fff3e2', dark: '#3a211c', mano: '#3a211c' },
+  panda: { fur: '#fbfbf8', lite: '#ffffff', dark: '#262833', mano: '#262833' },
+  mono: { fur: '#8f5c3a', lite: '#f3cda2', dark: '#3b2417', mano: '#f3cda2', brazo: 1 },
+  tiburon: { fur: '#5d8db3', lite: '#f1f7fb', dark: '#22384a' },
+  dragon: { fur: '#22a384', lite: '#ffdf94', dark: '#0f4a3f', horn: '#fff1c9' },
+  cabraoro: { fur: '#ffcb3d', lite: '#ffe7a3', dark: '#6b420a', horn: '#fff6d6', horn2: '#e0a31c', beard: '#ffb51f' },
+};
+
+// ---------- Formas compartidas ----------
+const HECHAS = new Map();
+const forma = (k, f) => { let g = HECHAS.get(k); if (!g) { g = f(); g.userData.keep = true; HECHAS.set(k, g); } return g; };
+const torno = (l, n = 18) => new THREE.LatheGeometry(l.map(([r, y]) => new THREE.Vector2(r, y)), n);
+const OREJA = () => forma('oreja', () => torno([[0.8, -0.16], [0.97, 0], [1, 0.12], [0.9, 0.34], [0.7, 0.56], [0.43, 0.77], [0.2, 0.92], [0.07, 0.985], [0, 1]]));
+const PUNTA = () => forma('punta', () => torno([[0, 0.6], [0.7, 0.6], [0.61, 0.69], [0.47, 0.79], [0.24, 0.93], [0.09, 1], [0, 1.02]]));
+const ANILLO = () => forma('anillo', () => new THREE.SphereGeometry(1, 12, 6));
+const ARO = () => forma('aro', () => new THREE.TorusGeometry(1, 0.15, 6, 22));
+/** Cuerda que se estrecha, con las dos puntas redondas. */
+export function cuerda(g, mat, pts, radios, nt = 18, nr = 9) {
+  const cu = new THREE.CatmullRomCurve3(pts.map((p) => (Array.isArray(p) ? V(...p) : p))), geo = new THREE.TubeGeometry(cu, nt, 1, nr), P = geo.attributes.position, N = geo.attributes.normal;
+  const r = (u) => { const x = u * (radios.length - 1), i = Math.min(radios.length - 2, Math.floor(x)); return radios[i] + (radios[i + 1] - radios[i]) * (x - i); };
+  for (let i = 0; i <= nt; i++) { const c = cu.getPointAt(i / nt), k = r(i / nt); for (let j = 0; j <= nr; j++) { const o = i * (nr + 1) + j; P.setXYZ(o, c.x + N.getX(o) * k, c.y + N.getY(o) * k, c.z + N.getZ(o) * k); } }
+  const a = cu.getPointAt(0), b = cu.getPointAt(1);
+  g.add(mesh(geo, mat), mesh(G.sphere, mat, [a.x, a.y, a.z], radios[0] * 0.99), mesh(G.sphere, mat, [b.x, b.y, b.z], radios[radios.length - 1] * 0.99));
+}
+// Punto de delante de una bola achatada [cx, cy, cz, rx, ry, rz]
+const cara = (e, x, y, d = 0) => e[2] + e[5] * Math.sqrt(Math.max(0, 1 - ((x - e[0]) / e[3]) ** 2 - ((y - e[1]) / e[4]) ** 2)) + d;
+const linea = (h, mat, e, pts, r = 0.014) => cuerda(h, mat, pts.map(([x, y]) => V(x, y, cara(e, x, y, 0.004))), [r, r], 16, 6);
+const bola = (h, mat, e, giro) => h.add(mesh(G.sphere, mat, e.slice(0, 3), e.slice(3), giro));
+
+function ojo(g, x, y, z, sy = 1, r = 0.085) {
+  g.add(mesh(G.sphere, lisa('#16161e'), [x, y, z], [r, r * 1.25 * sy, r * 0.6]));
+  g.add(mesh(G.sphere, flat('#ffffff'), [x + r * 0.3, y + r * 0.45 * sy, z + r * 0.5], r * 0.32));
+}
+function mofletes(g, y, z, x = 0.34) {
+  const m = flat('#ff9db5', { transparent: true, opacity: 0.75 });
+  par((s) => g.add(mesh(G.sphere, m, [s * x, y, z], [0.085, 0.05, 0.03], [0, s * 0.5, 0])));
+}
+
+// ---------- Lo que sobresale ----------
+// Oreja de pico: p, la base; r: [ancho, alto, fondo]; inc: cuánto se abre. Queda apuntada en sale para hacerle el ojal.
+function pico(h, sale, s, p, [rx, L, rz], inc, mats) {
+  const o = new THREE.Group(); o.position.set(s * p[0], p[1], p[2]); o.rotation.set(-0.06, 0, -s * inc);
+  o.add(mesh(OREJA(), mats[0], [0, 0, 0], [rx, L, rz]));
+  if (mats[1]) o.add(mesh(OREJA(), mats[1], [0, L * 0.06, rz * 0.42], [rx * 0.62, L * 0.7, rz * 0.7]));
+  if (mats[2]) o.add(mesh(PUNTA(), mats[2], [0, 0, 0], [rx * 1.05, L * 1.02, rz * 1.12]));
+  h.add(o); sale.push({ o, L, r: (t) => { const k = Math.max(0.12, 1 - Math.max(0, t / L) ** 1.35); return [rx * k, rz * k]; } });
+}
+// Oreja redonda: p, el centro
+function redonda(h, sale, s, p, [rx, ry, rz], mats) {
+  const o = new THREE.Group(); o.position.set(s * p[0], p[1], p[2]); o.rotation.z = -s * Math.atan2(p[0], p[1]);
+  o.add(mesh(G.sphere, mats[0], [0, 0, 0], [rx, ry, rz])); if (mats[1]) o.add(mesh(G.sphere, mats[1], [0, -ry * 0.06, rz * 0.55], [rx * 0.6, ry * 0.6, rz * 0.62]));
+  h.add(o); sale.push({ o, L: ry, r: (t) => { const k = Math.sqrt(Math.max(0.06, 1 - (t / ry) ** 2)); return [rx * k, rz * k]; } });
+}
+
+const _r = new THREE.Raycaster(), _e = V(0, 0, 0), _p = V(0, 0, 0);
+function golpe(obj, de, dir, lejos) { _r.set(de, dir); _r.ray.origin.x += 0.0031; _r.ray.origin.z += 0.0017;   // un pelín a un lado: justo en la costura de una bola el rayo se cuela
+  _r.near = 0; _r.far = lejos; const h = _r.intersectObject(obj, true).find((x) => x.face && !x.object.userData.adorno); if (!h) return null; return { p: h.point, d: h.distance, n: h.face.normal.clone().transformDirection(h.object.matrixWorld) }; }
+// Un agujero con su ribete en el punto P de una superficie, a la medida de lo que pasa por él
+function ojal(g, P, n, eje, ex, [rx, rz], mat) {
+  if (n.dot(eje) < 0) n.negate();
+  n.addScaledVector(eje, 0.5).normalize();
+  const c = Math.max(0.42, n.dot(eje)), u = eje.clone().addScaledVector(n, -n.dot(eje)); if (u.lengthSq() < 1e-4) u.copy(ex).addScaledVector(n, -n.dot(ex)); u.normalize();
+  const v = n.clone().cross(u).normalize(), w = v.clone().cross(eje).normalize(), ez = eje.clone().cross(ex).normalize();
+  const rad = (d) => 1 / Math.max(1e-3, Math.hypot(d.dot(ex) / rx, d.dot(ez) / rz)), rv = rad(v) + 0.02, ru = Math.min(rad(w) / c, rad(v) * 2.4) + 0.02;
+  const o = new THREE.Group(); o.position.copy(P); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, n));
+  o.add(mesh(G.sphere, lisa('#1d1b3a'), [0, 0, 0], [ru, rv, 0.014])); o.add(mesh(ARO(), mat, [0, 0, 0.004], [ru + 0.012, rv + 0.012, 0.2]));
+  g.add(o);
+}
+/**
+ * Hace en obj (un gorro o una prenda) el agujero de cada cosa que sobresale y lo cuelga de g.
+ * Las orejas que quedarían tapadas asoman un poco más (hasta sube), para que se vean bien por fuera.
+ */
+export function ojales(g, sale, obj, color, sube = 0.24) {
+  obj.updateMatrixWorld(true); const mat = toon(color, { thick: 0.003 }); let n = 0;
+  for (const q of sale) {
+    if (q.o) {
+      q.o.updateMatrix(); const eje = V(0, 1, 0).applyQuaternion(q.o.quaternion).normalize(), ex = V(1, 0, 0).applyQuaternion(q.o.quaternion).normalize(), LL = q.L + 0.6;
+      _p.copy(q.o.position).addScaledVector(eje, LL); const h = golpe(obj, _p, _e.copy(eje).negate(), LL + (q.fondo ?? 0.02)); if (!h) continue;
+      const t = LL - h.d, quiere = Math.min(q.L * 0.78, q.ve ?? 0.3), mas = Math.min(sube, Math.max(0, quiere - (q.L - t))); q.o.position.addScaledVector(eje, mas);
+      ojal(g, h.p.clone(), h.n, eje, ex, q.r(t - mas), mat); n++;
+    } else {
+      const P = q.pts.slice(), R = q.r.slice(), U = P.length - 1; if (q.m) { P.push(P[U].clone().addScaledVector(P[U].clone().sub(P[0]).normalize(), 0.7)); R.push(R[U]); }
+      for (let i = P.length - 1, vis = 0; i > 0; i--) {
+        const a = P[i], b = P[i - 1], L = a.distanceTo(b), eje = a.clone().sub(b).normalize(), h = golpe(obj, a, _e.copy(eje).negate(), L); if (!h) { if (i <= U) vis += L; continue; }
+        const k = h.d / L, rr = R[i] + (R[i - 1] - R[i]) * k, ex = Math.abs(eje.y) < 0.9 ? V(0, 1, 0).cross(eje).normalize() : V(1, 0, 0), ve = i > U ? h.d - L : vis + h.d;
+        if (q.m && ve < 0.28) q.m.position.addScaledVector(eje, Math.min(0.36, 0.28 - ve));
+        ojal(g, h.p.clone(), h.n, eje, ex, q.plano ? [rr, rr * q.plano] : [rr * (q.m && ve < 0.28 ? 1.2 : 1), rr], mat); n++; break;
+      }
+    }
+  }
+  return n;
+}
+
+// ---------- Cabezas ----------
+// Devuelven dónde se enganchan gorros y gafas. top: lo alto · cr: la bola del cráneo · sale: lo que sobresale · pelo: lo que se aplasta bajo un gorro
+// lado: orejas de los lados (los cascos las tapan) · ab: tamaño y sitio de los gorros abiertos (corona, fiesta) · banda: hacia dónde se inclina la diadema de los cascos
+const CABEZA = {
+  perro(h, c, fur, lite, dark, sale) {
+    bola(h, fur, [0, 0, 0, 0.62, 0.56, 0.56]); bola(h, lite, [0, -0.13, 0.4, 0.3, 0.2, 0.22]); bola(h, dark, [0, -0.06, 0.6, 0.075, 0.06, 0.06]);
+    par((s) => { pico(h, sale, s, [0.285, 0.36, -0.03], [0.175, 0.33, 0.12], 0.36, [fur, lite]); bola(h, lite, [s * 0.17, 0.22, 0.49, 0.045, 0.045, 0.045]); ojo(h, s * 0.19, 0.07, 0.5); });
+    mofletes(h, -0.08, 0.42);
+    return { top: 0.52, eyeY: 0.07, eyeZ: 0.53, eyeX: 0.19, r: 0.62, cr: [0, 0, 0, 0.62, 0.56, 0.56], ab: [0.78, 0], banda: -0.42 };
+  },
+  gato(h, c, fur, lite, dark, sale) {
+    bola(h, fur, [0, 0, 0, 0.66, 0.54, 0.56]); bola(h, toon('#ff8fa8'), [0, -0.06, 0.55, 0.05, 0.04, 0.04]);
+    par((s) => { bola(h, lite, [s * 0.09, -0.14, 0.45, 0.14, 0.11, 0.12]); pico(h, sale, s, [0.33, 0.33, -0.02], [0.2, 0.34, 0.12], 0.32, [fur, toon('#ffc2cf')]); h.add(mesh(G.box, dark, [s * 0.2, 0.2, 0.5], [0.17, 0.035, 0.04], [0, 0, s * 0.35])); ojo(h, s * 0.2, 0.07, 0.5, 0.55); });
+    return { top: 0.5, eyeY: 0.07, eyeZ: 0.53, eyeX: 0.2, r: 0.66, cr: [0, 0, 0, 0.66, 0.54, 0.56], ab: [0.8, 0], banda: -0.42 };
+  },
+  rana(h, c, fur, lite, dark, sale) {
+    const J = [0, -0.07, 0, 0.6, 0.42, 0.53], P = [0, -0.165, 0.04, 0.535, 0.31, 0.5];
+    bola(h, fur, J); bola(h, fur, [0, 0.12, -0.05, 0.48, 0.4, 0.45]); bola(h, lite, P);
+    par((s) => { bola(h, fur, [s * 0.27, 0.33, 0.15, 0.195, 0.195, 0.19]); bola(h, toon('#ffffff'), [s * 0.275, 0.355, 0.265, 0.135, 0.135, 0.09]); ojo(h, s * 0.265, 0.355, 0.345, 0.9, 0.075); bola(h, lisa(c.dark), [s * 0.055, 0.045, cara(J, s * 0.055, 0.045), 0.018, 0.013, 0.012]); });
+    // Sonrisa ancha, pegada a la cara y con los extremos hacia arriba
+    const S = [[-0.335, 0.005], [-0.27, -0.062], [-0.15, -0.105], [0, -0.12], [0.15, -0.105], [0.27, -0.062], [0.335, 0.005]], z = (x, y) => Math.max(cara(J, x, y), cara(P, x, y));
+    cuerda(h, lisa(c.dark), S.map(([x, y]) => V(x, y, z(x, y) + 0.003)), [0.013, 0.02, 0.013], 22, 6); mofletes(h, -0.02, 0.4, 0.42);
+    return { top: 0.55, eyeY: 0.355, eyeZ: 0.37, eyeX: 0.27, r: 0.5, cr: [0, 0.42, -0.12, 0.47, 0.35, 0.43], ab: [0.72, -0.09], banda: -0.45, conGorro: { top: 0.66, lleno: [0, 0.2, -0.08, 0.49, 0.5, 0.46] } };
+  },
+  pato(h, c, fur, lite, dark, sale, pelo) {
+    const pi = toon(c.beak); bola(h, fur, [0, 0, 0, 0.56, 0.56, 0.54]); bola(h, pi, [0, -0.1, 0.52, 0.25, 0.09, 0.2]); bola(h, pi, [0, -0.17, 0.48, 0.21, 0.07, 0.17]);
+    for (const [x, l, g] of [[0.02, 0.24, -0.35], [-0.03, 0.17, 0.25]]) { const m = mesh(OREJA(), fur, [x, 0.52, 0], [0.065, l, 0.055], [0, 0, g]); h.add(m); pelo.push(m); }
+    par((s) => ojo(h, s * 0.18, 0.12, 0.47)); mofletes(h, -0.02, 0.43, 0.3);
+    return { top: 0.54, eyeY: 0.12, eyeZ: 0.5, eyeX: 0.18, r: 0.56, cr: [0, 0, 0, 0.56, 0.56, 0.54] };
+  },
+  mapache(h, c, fur, lite, dark, sale) {
+    bola(h, fur, [0, 0, 0, 0.64, 0.55, 0.56]); bola(h, dark, [0, 0.07, 0.34, 0.46, 0.14, 0.26]); bola(h, lite, [0, -0.14, 0.42, 0.22, 0.16, 0.2]); bola(h, dark, [0, -0.09, 0.6, 0.06, 0.05, 0.05]);
+    par((s) => { redonda(h, sale, s, [0.36, 0.45, -0.04], [0.165, 0.17, 0.075], [fur, dark]); bola(h, lite, [s * 0.18, 0.24, 0.48, 0.11, 0.04, 0.04]); ojo(h, s * 0.19, 0.08, 0.55); });
+    return { top: 0.52, eyeY: 0.08, eyeZ: 0.58, eyeX: 0.19, r: 0.64, cr: [0, 0, 0, 0.64, 0.55, 0.56], ab: [0.85, 0], banda: -0.42 };
+  },
+  capibara(h, c, fur, lite, dark, sale) {
+    // Hocico cuadrado y alto, nariz ancha, párpados tranquilos y dos dientes
+    const B = [0, -0.15, 0.4, 0.35, 0.24, 0.345], ne = lisa('#2f1d12');
+    bola(h, fur, [0, 0.02, -0.02, 0.55, 0.5, 0.56]); bola(h, toon('#966840'), [0, 0.2, -0.1, 0.42, 0.335, 0.42]);
+    bola(h, fur, [0, -0.02, 0.38, 0.365, 0.29, 0.35]); bola(h, lite, B); bola(h, dark, [0, 0.1, 0.645, 0.155, 0.08, 0.09]);
+    par((s) => {
+      bola(h, ne, [s * 0.068, 0.1, 0.725, 0.03, 0.026, 0.016]); redonda(h, sale, s, [0.34, 0.42, -0.14], [0.1, 0.105, 0.06], [fur, dark]);
+      bola(h, lisa('#16161e'), [s * 0.29, 0.175, 0.43, 0.08, 0.09, 0.048]); h.add(mesh(G.sphere, flat('#ffffff'), [s * 0.29 + 0.022, 0.165, 0.476], 0.022)); bola(h, fur, [s * 0.29, 0.25, 0.425, 0.105, 0.065, 0.075], [0, 0, -s * 0.12]); bola(h, lisa('#7d5432'), [s * 0.29, 0.2, 0.468, 0.095, 0.013, 0.026], [0, 0, -s * 0.12]);
+      h.add(mesh(G.box, lisa('#fffdf5'), [s * 0.036, -0.232, cara(B, 0.03, -0.232, 0.0)], [0.062, 0.085, 0.03], [0.3, 0, 0]));
+      linea(h, ne, B, [[0, -0.185], [s * 0.07, -0.2], [s * 0.15, -0.185], [s * 0.2, -0.145]], 0.012);
+    });
+    linea(h, ne, B, [[0, -0.05], [0, -0.12], [0, -0.185]], 0.011); mofletes(h, -0.03, 0.385, 0.4);
+    return { top: 0.48, eyeY: 0.215, eyeZ: 0.59, eyeX: 0.27, r: 0.58, cr: [0, 0.02, -0.02, 0.55, 0.5, 0.56], ab: [0.85, 0], banda: -0.3 };
+  },
+  cabra(h, c, fur, lite, dark, sale, pelo, lado) {
+    // Hocico largo hacia abajo, orejas caídas, cuernos grandes curvados hacia atrás y perilla que nace de la barbilla
+    bola(h, fur, [0, 0.06, -0.04, 0.48, 0.48, 0.47]);
+    const m = new THREE.Group(); m.position.set(0, -0.16, 0.3); m.rotation.x = 0.42;
+    bola(m, fur, [0, 0, 0.04, 0.25, 0.24, 0.34]); bola(m, lite, [0, -0.02, 0.26, 0.2, 0.17, 0.14]);
+    m.add(mesh(G.cone, dark, [0, 0.07, 0.37], [0.065, 0.05, 0.03], [PI / 2 + 0.1, 0, PI]), mesh(G.box, dark, [0, -0.06, 0.38], [0.018, 0.07, 0.018]), mesh(new THREE.TorusGeometry(0.075, 0.013, 6, 14, PI * 0.75), dark, [0.02, -0.06, 0.375], 1, [0, 0, PI + 0.55]));
+    const ba = toon(c.beard);   // la base queda dentro de la barbilla, así que no hay hueco
+    for (const [x, z, r, l, g, a] of [[0, 0.24, 0.105, 0.29, 0, -0.16], [-0.062, 0.2, 0.075, 0.21, 0.26, -0.05], [0.062, 0.2, 0.075, 0.21, -0.26, -0.05]]) m.add(mesh(OREJA(), ba, [x, -0.125, z], [r, l, r * 0.8], [PI - 0.42 + a, 0, g]));
+    h.add(m);
+    par((s) => {
+      const o = new THREE.Group(); o.position.set(s * 0.4, 0.04, 0.02); o.rotation.set(0, s * -0.3, s * -0.5);
+      bola(o, fur, [s * 0.18, 0, 0, 0.26, 0.08, 0.12]); bola(o, toon('#f4b6c2'), [s * 0.2, -0.004, 0.04, 0.17, 0.05, 0.075]); h.add(o); lado.push(o);
+      const pts = [], r = [], N = 12;   // en anillos: sale por los lados, sube y se curva hacia atrás
+      for (let i = 0; i < N; i++) { const t = i / (N - 1), a = t * 2.6, p = V(s * (0.27 + t * 0.2), 0.36 + Math.sin(a) * 0.34, 0.1 - (1 - Math.cos(a)) * 0.3); pts.push(p); r.push(0.13 * (1 - t * 0.7)); h.add(mesh(G.sphere, toon(i % 2 ? c.horn2 : c.horn), [p.x, p.y, p.z], r[i])); }
+      sale.push({ pts, r }); ojo(h, s * 0.18, 0.12, 0.41);
+    });
+    mofletes(h, -0.02, 0.4, 0.32);
+    return { top: 0.52, eyeY: 0.12, eyeZ: 0.44, eyeX: 0.18, r: 0.5, cr: [0, 0.06, -0.04, 0.48, 0.48, 0.47], ab: [0.5, 0], banda: -0.5, caen: 1 };
+  },
+  zorro(h, c, fur, lite, dark, sale) {
+    bola(h, fur, [0, 0.02, 0, 0.535, 0.48, 0.51]);
+    par((s) => {
+      bola(h, lite, [s * 0.17, -0.145, 0.055, 0.3, 0.235, 0.425], [0, 0, s * 0.42]);   // mofletes finos, pegados a la cara
+      for (const [x, y, z, r, l, g, m] of [[0.36, -0.06, 0.03, 0.14, 0.27, 1.95, fur], [0.33, -0.12, 0.08, 0.13, 0.25, 2.2, lite]]) h.add(mesh(OREJA(), m, [s * x, y, z], [r, l, r], [0, 0, -s * g]));
+      pico(h, sale, s, [0.3, 0.3, -0.03], [0.195, 0.47, 0.12], 0.3, [fur, lite, dark]);
+      ojo(h, s * 0.19, 0.08, 0.475);
+    });
+    bola(h, fur, [0, -0.05, 0.43, 0.165, 0.13, 0.235]); bola(h, lite, [0, -0.13, 0.44, 0.15, 0.085, 0.215]); bola(h, dark, [0, -0.035, 0.665, 0.062, 0.052, 0.048]);
+    return { top: 0.48, eyeY: 0.08, eyeZ: 0.51, eyeX: 0.19, r: 0.54, cr: [0, 0.02, 0, 0.535, 0.48, 0.51], ab: [0.74, 0], banda: -0.42 };
+  },
+  panda(h, c, fur, lite, dark, sale) {
+    bola(h, fur, [0, 0, 0, 0.67, 0.57, 0.57]);
+    par((s) => {
+      redonda(h, sale, s, [0.46, 0.43, -0.03], [0.18, 0.185, 0.1], [dark]); bola(h, dark, [s * 0.23, 0.05, 0.43, 0.15, 0.19, 0.12], [0, s * 0.3, s * 0.45]);
+      h.add(mesh(G.sphere, flat('#ffffff'), [s * 0.21, 0.08, 0.545], [0.066, 0.075, 0.03]), mesh(G.sphere, flat('#16161e'), [s * 0.205, 0.075, 0.565], [0.042, 0.052, 0.025]), mesh(G.sphere, flat('#ffffff'), [s * 0.205 + 0.017, 0.1, 0.588], 0.016));
+    });
+    bola(h, lite, [0, -0.16, 0.44, 0.2, 0.14, 0.16]); bola(h, dark, [0, -0.09, 0.59, 0.065, 0.045, 0.04]); mofletes(h, -0.13, 0.42, 0.4);
+    return { top: 0.53, eyeY: 0.07, eyeZ: 0.55, eyeX: 0.21, r: 0.67, cr: [0, 0, 0, 0.67, 0.57, 0.57], banda: -0.36 };
+  },
+  mono(h, c, fur, lite, dark, sale, pelo, lado) {
+    const B = [0, -0.16, 0.38, 0.33, 0.22, 0.25]; bola(h, fur, [0, 0, 0, 0.58, 0.55, 0.54]);
+    par((s) => {
+      const o = new THREE.Group(); bola(o, fur, [s * 0.6, 0, -0.04, 0.2, 0.21, 0.08], [0, s * 0.35, 0]); bola(o, lite, [s * 0.615, -0.005, 0.02, 0.13, 0.14, 0.05], [0, s * 0.35, 0]); h.add(o); lado.push(o);
+      bola(h, lite, [s * 0.155, 0.09, 0.36, 0.205, 0.215, 0.18]); bola(h, dark, [s * 0.045, -0.06, 0.635, 0.018, 0.026, 0.015]); ojo(h, s * 0.17, 0.1, 0.51);
+    });
+    bola(h, lite, B); linea(h, lisa('#7a2f2b'), B, [[-0.17, -0.155], [-0.1, -0.2], [0, -0.225], [0.1, -0.2], [0.17, -0.155]]);
+    for (const [x, l, g] of [[0.03, 0.22, -0.4], [-0.05, 0.18, 0.42]]) { const m = mesh(OREJA(), fur, [x, 0.5, 0.05], [0.065, l, 0.06], [0.35, 0, g]); h.add(m); pelo.push(m); }
+    return { top: 0.53, eyeY: 0.1, eyeZ: 0.53, eyeX: 0.17, r: 0.58, cr: [0, 0, 0, 0.58, 0.55, 0.54] };
+  },
+  tiburon(h, c, fur, lite, dark, sale) {
+    const E = [0, -0.17, 0.1, 0.55, 0.35, 0.53];
+    bola(h, fur, [0, 0.03, 0, 0.62, 0.53, 0.58]); bola(h, lite, E); bola(h, fur, [0, 0.03, 0.38, 0.35, 0.2, 0.35], [0.1, 0, 0]);
+    // Sonrisa abierta: un gajo pegado a la cara, con lengua y dientes que siguen el borde
+    const arr = (u) => -0.165 + 0.085 * u * u, aba = (u) => arr(u) - 0.165 * Math.sqrt(Math.max(0, 1 - u * u)), X = 0.355;
+    h.add(mesh(forma('bocatib', () => gajo(E, X, arr, aba, 0.008)), lisa('#8c2439'))); h.add(mesh(forma('lengtib', () => gajo(E, 0.2, (u) => -0.262 - 0.0 * u, (u) => -0.262 - 0.062 * Math.sqrt(Math.max(0, 1 - u * u)), 0.012)), lisa('#ff7f95')));
+    const di = lisa('#ffffff');
+    for (let i = 0; i < 8; i++) { const u = (i - 3.5) / 4.15, x = u * X, y = arr(u) - 0.026; h.add(mesh(G.cone, di, [x, y, cara(E, x, y, 0.012)], [0.037, 0.072, 0.018], [PI + 0.12, 0, -u * 0.35])); }
+    for (const u of [-0.42, -0.14, 0.14, 0.42]) { const x = u * X, y = aba(u) + 0.02; h.add(mesh(G.cone, di, [x, y, cara(E, x, y, 0.012)], [0.028, 0.045, 0.016], [-0.2, 0, u * 0.5])); }
+    cuerda(h, lisa(c.dark), Array.from({ length: 9 }, (_, i) => { const u = (i - 4) / 3.85, x = u * X, y = arr(u); return V(x, y, cara(E, x, y, 0.006)); }), [0.008, 0.013, 0.008], 20, 6);
+    par((s) => { for (let i = 0; i < 3; i++) h.add(mesh(G.box, dark, [s * (0.6 - i * 0.012), -0.02 - i * 0.004, 0.09 - i * 0.1], [0.03, 0.17, 0.022], [0, 0, s * 0.18])); bola(h, dark, [s * 0.08, 0.11, 0.715, 0.02, 0.016, 0.012]); ojo(h, s * 0.27, 0.23, 0.49); });
+    const o = new THREE.Group(); o.position.set(0, 0.4, -0.2); o.rotation.x = -0.42; o.add(mesh(ALETA(), fur, [0.035, 0, 0], 1, [0, PI / 2, 0])); h.add(o); sale.push({ o, L: 0.56, ve: 0.36, r: (t) => { const k = Math.max(0.15, 1 - t / 0.62); return [0.06, 0.23 * k]; } });
+    return { top: 0.55, eyeY: 0.23, eyeZ: 0.53, eyeX: 0.26, r: 0.62, cr: [0, 0.03, 0, 0.62, 0.53, 0.58], ab: [0.8, 0.09], banda: 0.12 };
+  },
+  dragon(h, c, fur, lite, dark, sale, pelo) {
+    const cu = toon(c.horn); bola(h, fur, [0, 0, 0, 0.6, 0.54, 0.54]); bola(h, fur, [0, -0.08, 0.42, 0.33, 0.21, 0.29]); bola(h, lite, [0, -0.2, 0.38, 0.29, 0.15, 0.26]);
+    par((s) => {
+      bola(h, dark, [s * 0.1, -0.01, 0.685, 0.032, 0.026, 0.02]); bola(h, fur, [s * 0.12, 0, 0.62, 0.085, 0.065, 0.075]);
+      const pts = [], r = [], m = new THREE.Group(); h.add(m); for (let i = 0; i < 10; i++) { const t = i / 9, p = V(s * (0.26 + t * 0.14), 0.4 + t * 0.4, -0.12 - t * t * 0.22); pts.push(p); r.push(0.105 * (1 - t * 0.74)); m.add(mesh(ANILLO(), cu, [p.x, p.y, p.z], r[i])); } sale.push({ pts, r, m });
+      for (let i = 0; i < 3; i++) h.add(mesh(G.cone, lite, [s * (0.58 + i * 0.01), 0.02 - i * 0.15, -0.1], [0.07, 0.26 - i * 0.05, 0.05], [0, 0, -s * (1.15 + i * 0.35)]));
+      h.add(mesh(G.box, dark, [s * 0.21, 0.255, 0.47], [0.17, 0.035, 0.04], [0, 0, s * 0.3]), mesh(G.cone, lisa('#ffffff'), [s * 0.16, -0.2, 0.62], [0.03, 0.08, 0.03], [PI, 0, 0])); ojo(h, s * 0.21, 0.12, 0.47);
+    });
+    for (let i = 0; i < 4; i++) { const a = 0.25 + i * 0.5, m = mesh(G.cone, lite, [0, Math.cos(a) * 0.56, -Math.sin(a) * 0.55], [0.055, 0.2 - i * 0.02, 0.1], [-a, 0, 0]); h.add(m); if (i < 2) pelo.push(m); }
+    return { top: 0.52, eyeY: 0.12, eyeZ: 0.5, eyeX: 0.21, r: 0.6, cr: [0, 0, 0, 0.6, 0.54, 0.54], ab: [0.66, 0.07], banda: 0.3 };
+  },
+};
+CABEZA.cabraoro = CABEZA.cabra;
+// Trozo de cara entre dos curvas (arriba y abajo) sobre una bola achatada
+function gajo(e, X, arr, aba, d, nx = 20, ny = 6) {
+  const P = [], N = [], I = [], n = V(0, 0, 0);
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const u = -1 + 2 * i / nx, x = u * X, y = arr(u) + (aba(u) - arr(u)) * j / ny, z = cara(e, x, y, d); P.push(x, y, z); n.set((x - e[0]) / e[3] ** 2, (y - e[1]) / e[4] ** 2, (z - e[2]) / e[5] ** 2).normalize(); N.push(n.x, n.y, n.z); if (i < nx && j < ny) { const a = i * (ny + 1) + j, b = a + ny + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
+}
+const plancha = (s, depth = 0.05, b = 0.012) => new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 1, curveSegments: 8 });
+const conIndice = (g) => { const n = g.attributes.position.count; if (!g.index) g.setIndex([...Array(n).keys()]); return g; };
+const ALETA = () => forma('aleta', () => { const s = new THREE.Shape(); s.moveTo(-0.25, -0.1); s.quadraticCurveTo(-0.14, 0.36, 0.24, 0.56); s.quadraticCurveTo(0.1, 0.3, 0.22, -0.1); return conIndice(plancha(s, 0.07).translate(0, 0, -0.07)); });
+const CAUDAL = () => forma('caudal', () => { const s = new THREE.Shape(); s.moveTo(0, -0.07); s.quadraticCurveTo(0.12, -0.1, 0.24, -0.3); s.quadraticCurveTo(0.27, -0.12, 0.17, 0); s.quadraticCurveTo(0.24, 0.24, 0.42, 0.44); s.quadraticCurveTo(0.14, 0.36, 0, 0.09); return conIndice(plancha(s, 0.045).translate(0, 0, -0.0225)); });
+const ALA = () => forma('ala', () => { const s = new THREE.Shape(); s.moveTo(0, 0.05); s.quadraticCurveTo(0.08, 0.3, 0.27, 0.42); s.quadraticCurveTo(0.52, 0.56, 0.8, 0.5); s.quadraticCurveTo(0.64, 0.34, 0.8, 0.1); s.quadraticCurveTo(0.6, 0.06, 0.55, -0.16); s.quadraticCurveTo(0.36, -0.02, 0.24, -0.2); s.quadraticCurveTo(0.14, -0.06, 0, -0.12); return conIndice(plancha(s, 0.016, 0.006).translate(0, 0, -0.008)); });
+
+/** La cabeza de un animal: { h, a } con el grupo y los enganches. conGorro: '' o el gorro que va a llevar. */
+export function cabeza(an, gorro = '') {
+  const c = PELO[an], h = new THREE.Group(), sale = [], pelo = [], lado = [], a = CABEZA[an](h, c, toon(c.fur), toon(c.lite), toon(c.dark), sale, pelo, lado);
+  Object.assign(a, { sale, lado });
+  if (gorro && gorro !== 'cascos' && gorro !== 'corona') for (const m of pelo) m.removeFromParent();
+  if (gorro === 'cascos') for (const o of lado) { if (a.caen) { o.position.x *= 0.96; o.position.y -= 0.14; o.rotation.z *= 2.5; } else o.removeFromParent(); }
+  if (a.conGorro && gorro && !ABIERTO.includes(gorro)) { a.top = a.conGorro.top; bola(h, toon(c.fur), a.conGorro.lleno); }
+  return { h, a };
+}
+const ABIERTO = ['corona', 'fiesta', 'cascos'];
+const RIBETE = { gorra: '#4a5cae', gorro: '#ff8d94', atras: '#ffd23f', pescador: '#8f6a2c', vaquero: '#e0a765', mediococo: '#fff3dc', pirata: '#ffd23f', vikingo: '#e8b13a', mago: '#ffd23f' };
+/** Ajusta un gorro a la cabeza (a lo ancho y a lo hondo) y le abre los ojales. g: donde cuelgan cabeza y gorro. */
+export function encaja(g, gorro, id, a) {
+  const o = new THREE.Group(); o.add(gorro); g.add(o);
+  if (id === 'cascos') { gorro.rotation.x = a.banda || 0; return; }
+  if (ABIERTO.includes(id)) { const [k, z] = a.ab || [1, 0]; o.scale.setScalar(k); o.position.set(0, a.top * (1 - k), z); return; }
+  const y0 = a.top - 0.14, [, cy, cz, rx, ry, rz] = a.cr, f = Math.sqrt(Math.max(0.1, 1 - ((y0 - cy) / ry) ** 2)), kx = Math.min(1.2, (rx * f + 0.035) / 0.47), kz = Math.min(1.2, (rz * f + 0.04) / 0.47), ky = (kx + kz) / 2;
+  o.scale.set(kx, ky, kz); o.position.set(0, y0 * (1 - ky), cz);
+  if (id !== 'corflor') { g.remove(o); ojales(g, a.sale, o, RIBETE[id] || '#ffd23f'); g.add(o); gorro.traverse((m) => delete m.userData.adorno); }
+}
+/** ¿Choca un punto de la cabeza con algo que sobresale? (para no poner ahí una flor o un cuerno del casco) */
+export function choca(a, p, r) {
+  return a.sale.some((q) => (q.pts ? q.pts.some((x, i) => x.distanceTo(p) < r + q.r[i]) : [0, 0.33, 0.66].some((t) => { const e = V(0, q.L * t, 0).applyEuler(q.o.rotation).add(q.o.position); return e.distanceTo(p) < r + Math.max(...q.r(q.L * t)) * 0.9; })));
+}
+
+// ---------- Colas y alas ----------
+// Devuelven lo que atraviesa la ropa, para hacerle el ojal.
+const COLA = {
+  perro(g, c, fur, lite) {   // rosca peluda que se riza sobre la espalda
+    const p = [[0, 0.4, -0.26], [0, 0.44, -0.52], [0, 0.6, -0.7], [0.01, 0.82, -0.7], [0.03, 0.92, -0.56], [0.06, 0.82, -0.47]]; cuerda(g, fur, p, [0.075, 0.1, 0.125, 0.13, 0.11, 0.075], 22, 10);
+    g.add(mesh(G.sphere, lite, [0.055, 0.83, -0.49], [0.09, 0.09, 0.075])); return [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.08, 0.1, 0.12] }];
+  },
+  gato(g, c, fur, lite, dark) { const p = [[0, 0.33, -0.24], [0, 0.36, -0.56], [0.03, 0.6, -0.8], [0.09, 0.92, -0.76], [0.2, 1.1, -0.6], [0.3, 1.06, -0.52]]; cuerda(g, fur, p, [0.07, 0.072, 0.07, 0.068, 0.064, 0.055], 26, 9); g.add(mesh(G.sphere, toon('#7c848f'), [0.3, 1.06, -0.52], [0.068, 0.066, 0.066])); return [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.07, 0.072, 0.07] }]; },
+  pato(g, c, fur) { for (const [x, l, a] of [[0, 0.32, 0], [-0.09, 0.24, 0.35], [0.09, 0.24, -0.35]]) g.add(mesh(OREJA(), fur, [x, 0.42, -0.36], [0.1, l, 0.06], [-1.05, 0, a])); return [{ pts: [V(0, 0.36, -0.24), V(0, 0.52, -0.52)], r: [0.17, 0.12], plano: 0.55 }]; },
+  mapache(g, c, fur, lite, dark) { const k = [[0.34, -0.42, 0.13], [0.4, -0.56, 0.155], [0.5, -0.69, 0.17], [0.63, -0.79, 0.17], [0.78, -0.85, 0.15], [0.91, -0.87, 0.11]]; k.forEach(([y, z, r], i) => g.add(mesh(G.sphere, i % 2 ? dark : fur, [0, y, z], [r, r * 0.92, r]))); return [{ pts: [V(0, 0.32, -0.24), V(0, 0.34, -0.42), V(0, 0.42, -0.58)], r: [0.12, 0.13, 0.15] }]; },
+  capibara(g, c, fur) { g.add(mesh(G.sphere, fur, [0, 0.36, -0.44], [0.085, 0.075, 0.08])); return [{ pts: [V(0, 0.36, -0.25), V(0, 0.36, -0.6)], r: [0.075, 0.075] }]; },
+  cabra(g, c, fur) { g.add(mesh(OREJA(), fur, [0, 0.42, -0.36], [0.085, 0.3, 0.07], [-0.95, 0, 0])); return [{ pts: [V(0, 0.38, -0.26), V(0, 0.56, -0.56)], r: [0.08, 0.06] }]; },
+  zorro(g, c, fur, lite) {
+    const p = [[0, 0.33, -0.24], [0, 0.34, -0.5], [0, 0.46, -0.7], [0, 0.7, -0.82], [0, 0.93, -0.8]]; cuerda(g, fur, p, [0.075, 0.1, 0.18, 0.2, 0.14], 20, 12); g.add(mesh(OREJA(), lite, [0, 0.86, -0.81], [0.158, 0.3, 0.158], [0.16, 0, 0])); return [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.075, 0.095, 0.16] }];
+  },
+  panda(g, c, fur) { g.add(mesh(G.sphere, fur, [0, 0.34, -0.47], 0.12)); return [{ pts: [V(0, 0.36, -0.24), V(0, 0.34, -0.6)], r: [0.1, 0.1] }]; },
+  mono(g, c, fur) { const p = [[0, 0.32, -0.24], [0, 0.32, -0.6], [0.02, 0.6, -0.86], [0.08, 0.95, -0.82], [0.16, 0.98, -0.62], [0.13, 0.82, -0.6], [0.1, 0.84, -0.7]]; cuerda(g, fur, p, [0.055, 0.055, 0.053, 0.05, 0.047, 0.043, 0.04], 34, 8); return [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.055, 0.055, 0.053] }]; },
+  tiburon(g, c, fur) { const p = [[0, 0.36, -0.22], [0, 0.35, -0.5], [0, 0.38, -0.7], [0, 0.42, -0.82]]; cuerda(g, fur, p, [0.17, 0.13, 0.085, 0.06], 12, 10); g.add(mesh(CAUDAL(), fur, [0, 0.42, -0.76], 1, [0, PI / 2, 0])); return [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.17, 0.13, 0.09] }]; },
+  dragon(g, c, fur, lite, dark, alas) {
+    const p = [[0, 0.32, -0.22], [0, 0.28, -0.52], [0, 0.27, -0.78], [0, 0.4, -1], [0, 0.58, -1.08]]; cuerda(g, fur, p, [0.17, 0.15, 0.11, 0.075, 0.045], 20, 10);
+    g.add(mesh(OREJA(), lite, [0, 0.56, -1.08], [0.11, 0.24, 0.05], [-0.2, 0, 0])); for (const [y, z, l] of [[0.44, -0.55, 0.13], [0.39, -0.74, 0.11], [0.42, -0.9, 0.09]]) g.add(mesh(G.cone, lite, [0, y, z], [0.04, l, 0.06], [-0.5, 0, 0]));
+    const cu = toon(c.horn), sale = [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.17, 0.155, 0.12] }];
+    par((s) => {   // alas de murciélago: brazo, tres dedos y piel entre ellos
+      const a = new THREE.Group(); a.position.set(s * 0.13, 0.82, -0.36); a.scale.x = s; a.rotation.y = s * 0.42; a.add(mesh(ALA(), lite));
+      cuerda(a, fur, [[-0.06, -0.06, 0.02], [0.1, 0.24, 0], [0.27, 0.43, 0]], [0.06, 0.05, 0.042], 8, 7);
+      for (const [q, m] of [[[0.8, 0.5, 0], [0.54, 0.52, 0]], [[0.8, 0.1, 0], [0.58, 0.32, 0]], [[0.55, -0.16, 0], [0.43, 0.16, 0]]]) cuerda(a, fur, [[0.27, 0.43, 0], m, q], [0.036, 0.027, 0.013], 9, 6);
+      a.add(mesh(OREJA(), cu, [0.26, 0.44, 0], [0.032, 0.15, 0.032], [0, 0, 0.25])); a.userData.s = s; alas.push(a); g.add(a);
+      sale.push({ pts: [V(s * 0.05, 0.72, -0.18), V(s * 0.17, 0.9, -0.62)], r: [0.075, 0.075] });
+    });
+    return sale;
+  },
+  rana() { return []; },
+};
+COLA.cabraoro = COLA.cabra;
+/** Cuelga cola y alas de g. Devuelve { sale, alas }: lo que atraviesa la ropa y las alas, que se mueven aparte. */
+export function cola(an, g) { const c = PELO[an], alas = []; return { sale: COLA[an](g, c, toon(c.fur), toon(c.lite), toon(c.dark), alas), alas }; }
