@@ -77,7 +77,7 @@ export function limpiaCartera(c) {
   let p = c?.p ?? c?.prog; if (typeof p === 'string') try { p = JSON.parse(p); } catch { p = null; }
   p = p && typeof p === 'object' ? p : {};
   const g = {}; if (p.g && typeof p.g === 'object') for (const k of Object.keys(p.g).slice(-3)) if (/^[a-z0-9]{1,12}$/.test(k)) g[k] = cont(p.g[k]);
-  return { m: num(c?.m, 999999), p: { d: num(p.d), w: num(p.w), di: tres(p.di), s: [0, 1, 2].includes(p.s) ? p.s : -1, se: tres(p.se), j: Array.isArray(p.j) ? p.j.filter((x) => typeof x === 'string' && x.length < 16).slice(0, 40) : [], r: [num(p.r?.[0]), num(p.r?.[1])], g, h: cont(p.h), de: num(p.de, 1e6) } };
+  return { m: num(c?.m, 999999), p: { d: num(p.d), w: num(p.w), di: tres(p.di), s: [0, 1, 2].includes(p.s) ? p.s : -1, se: tres(p.se), j: Array.isArray(p.j) ? p.j.filter((x) => typeof x === 'string' && x.length < 16).slice(0, 40) : [], r: [num(p.r?.[0]), num(p.r?.[1])], g, h: cont(p.h), de: num(p.de, 1e6), ...(p.dl ? { dl: 1 } : {}) } };
 }
 /** Las misiones del día de esta cartera (con el cambio hecho) y lo que lleva de cada una. */
 export function misDia(c) {
@@ -106,6 +106,7 @@ export function apunta(c, op) {
   const p = c.p, gana = [];
   if (op.o === 'cambia') { if (p.s < 0 && !misDia(c)[op.i].ok) { p.s = op.i; p.di[op.i] = 0; } return gana; }
   const guarda = (a) => { delete p.g[op.g]; p.g[op.g] = a; const k = Object.keys(p.g); while (k.length > 3) delete p.g[k.shift()]; };
+  if (op.o === 'dev') { if (!p.dl) { p.dl = 1; p.de += num(op.v, 1300); } return gana; }   // se devuelve lo que costaron las luces del podio, que ya no están
   if (op.o === 'entra') { if (!p.g[op.g]) guarda({}); return gana; }
   if (op.o !== 'lleva') return gana;
   const a = cont(op.a), ya = p.g[op.g];

@@ -5,7 +5,7 @@ export const RAREZA = {
   e: { nm: 'Épico', v: 900, co: '#9b5cff' }, l: { nm: 'Legendario', v: 2000, co: '#ffb020' },
   g: { nm: 'De logro', v: 0, co: '#ff6a3d' },   // no se vende: se gana (logros.js)
 };
-export const HUECO = { an: 'Animal', ro: 'Ropa', h: 'Cabeza', n: 'Cuello', e: 'Gafas', au: 'Aura', ma: 'Marco', ba: 'Baile', pb: 'Podio', pa: 'Adorno del podio', pl: 'Luces del podio' };
+export const HUECO = { an: 'Animal', ro: 'Ropa', h: 'Cabeza', n: 'Cuello', e: 'Gafas', au: 'Aura', ma: 'Marco', ba: 'Baile', pb: 'Podio', pa: 'Adorno del podio' };
 const L = `
 an r zorro Zorro|an r panda Panda|an r mono Mono|an e tiburon Tiburón|an l dragon Dragón|an l cabraoro Cabra dorada
 ro c rayas Camiseta de rayas|ro c hawaiana Camisa hawaiana|ro c chandal Chándal|ro c sudacoco Sudadera del coco|ro c chubasquero Chubasquero
@@ -21,8 +21,7 @@ ma r caramelo Marco de caramelo|ma e lava Marco de lava|ma e neon Marco de neón
 const F = `
 ba c ola Ola tropical|ba r cangrejo El cangrejo|ba r palmera Palmera al viento|ba e robot Robot de playa|ba g peonza La peonza|ba g voltereta Voltereta de coco
 pb r hielo Podio de hielo|pb r tarta Podio de tarta|pb e volcan Podio volcán|pb g oro Podio de oro
-pa c globos Globos|pa r antor Antorchas|pa e trono Trono|pa g copa Copas de campeón
-pl r focos Focos|pl e chispa Fuentes de chispas|pl g arco Arcoíris`;
+pa c globos Globos|pa r antor Antorchas|pa e trono Trono|pa g copa Copas de campeón|pa g palmeras Palmeras`;
 const trae = (l, mas) => l.trim().split(/[|\n]/).map((x) => { const [k, r, id, ...nm] = x.trim().split(' '); return { k, r, id, nm: nm.join(' '), v: RAREZA[r].v, c: r + '_' + id, ...mas }; });
 /** Todo lo de la tienda: { k: hueco, r: rareza, id, nm, v: precio, c: clave en la cuenta, fijo: siempre a la venta } */
 const RUEDA = trae(L);
@@ -35,22 +34,22 @@ export const deHueco = (k) => COSAS.filter((x) => x.k === k);
 export const FIJAS = COSAS.filter((x) => x.fijo && x.r !== 'g');
 
 // ---------- El podio propio ----------
-// Se guarda en una sola palabra: base_color_adorno_luces (como mucho 24 letras, lo que dejan las reglas de Firebase).
-// El color es el número del color del perfil, o una x para llevar siempre el de tu animal.
+// Se guarda en una sola palabra: base_color_adorno (como mucho 24 letras, lo que dejan las reglas de Firebase).
+// El color va con sus seis letras (o el número de uno de los ocho de siempre), o una x para llevar el de tu animal.
+// (hasta la 2.9 había una cuarta parte, las luces: si está, no se hace caso)
 export const LIBRES = {   // lo que tienen todas las cuentas desde el principio
   ba: [{ id: 'no', nm: 'Brincos' }],
   pb: [{ id: 'clasico', nm: 'Clásico' }, { id: 'arena', nm: 'Castillo de arena' }],
   pa: [{ id: 'no', nm: 'Sin adorno' }, { id: 'flores', nm: 'Flores' }],
-  pl: [{ id: 'no', nm: 'Sin luces' }, { id: 'bombis', nm: 'Bombillas' }],
 };
 const vale = (k, id) => LIBRES[k].some((x) => x.id === id) || cosa(id)?.k === k;
-/** Las cuatro partes del podio de alguien, siempre buenas: { pb, c, pa, pl }. */
+/** Las tres partes del podio de alguien, siempre buenas: { pb, c, pa }. */
 export function partesPo(po) {
-  const [b, c, a, l] = String(po || '').split('_');
-  return { pb: vale('pb', b) ? b : 'clasico', c: /^[0-7]$/.test(c) ? c : 'x', pa: vale('pa', a) ? a : 'no', pl: vale('pl', l) ? l : 'no' };
+  const [b, c, a] = String(po || '').split('_');
+  return { pb: vale('pb', b) ? b : 'clasico', c: /^([0-7]|[0-9a-f]{6})$/.test(c) ? c : 'x', pa: vale('pa', a) ? a : 'no' };
 }
 /** Las junta otra vez. El de siempre no se guarda: ''. */
-export const juntaPo = (p) => { const s = `${p.pb}_${p.c}_${p.pa}_${p.pl}`; return s === 'clasico_x_no_no' ? '' : s; };
+export const juntaPo = (p) => { const s = `${p.pb}_${p.c}_${p.pa}`; return s === 'clasico_x_no' ? '' : s; };
 
 // ---------- La semana ----------
 // Ocho a la vez: un legendario, dos épicos, dos raros y tres comunes. En seis semanas pasan los 48, y ninguno vuelve antes de cuatro.

@@ -7,6 +7,7 @@ import { RAREZA, FIJAS, LIBRES, deHueco, deTienda, juntaPo, lleva } from './cata
 import { LOGROS, loDa } from './logros.js';
 import { pedestal, baila, quieto, esBaile } from './podio.js';
 import { marco, pinta } from './marcos.js';
+import { paleta, esColor, colorAzar } from './paleta.js';
 import * as M from './misiones.js';
 import * as R from './rules.js';
 import { TILES, BIOMES } from './board.js';
@@ -29,12 +30,13 @@ pinta();
 // Cada cosa: { k: clave fija, sec: apartado, f: [[qué es, lo que pone ahora], …] }. El primer campo es su nombre.
 const TODO = new Map(), SEC = [];
 const apunta = (sec, k, f) => { if (!SEC.includes(sec)) SEC.push(sec); TODO.set(k, { k, sec, f, nm: f[0][1] }); return k; };
-const CAT = [['an', 'Animal', 'Animales'], ['co', 'Color', 'Colores'], ['ro', 'Ropa', 'Ropa'], ['h', 'Cabeza', 'Cabeza'], ['e', 'Gafas', 'Gafas'], ['n', 'Cuello', 'Cuello'], ['au', 'Aura', 'Auras'], ['ma', 'Marco', 'Marcos'],
-  ['ba', 'Baile', 'Bailes'], ['pb', 'Podio', 'Podios'], ['pc', 'Color del podio', ''], ['pa', 'Adorno', 'Adornos del podio'], ['pl', 'Luces', 'Luces del podio']];
-const PODIO = ['pb', 'pc', 'pa', 'pl'];
-const lista = (k) => (k === 'pc' ? [{ id: 'x', nm: 'Como el animal' }, ...COLORS.map((c, i) => ({ id: String(i), nm: COLOR_NM[i] || c }))] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k)] : k === 'co' ? COLORS.map((c, i) => ({ id: c, nm: COLOR_NM[i] || c })) : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k)]);
+const CAT = [['an', 'Animal', 'Animales'], ['co', 'Color', ''], ['ro', 'Ropa', 'Ropa'], ['h', 'Cabeza', 'Cabeza'], ['e', 'Gafas', 'Gafas'], ['n', 'Cuello', 'Cuello'], ['au', 'Aura', 'Auras'], ['ma', 'Marco', 'Marcos'],
+  ['ba', 'Baile', 'Bailes'], ['pb', 'Podio', 'Podios'], ['pc', 'Color del podio', ''], ['pa', 'Adorno', 'Adornos del podio']];
+const PODIO = ['pb', 'pc', 'pa'], LISO = ['co', 'pc'];   // los colores no son una lista: se eligen en la paleta
+const lista = (k) => (LISO.includes(k) ? [] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k)] : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k)]);
 const precio = (x) => (x.r === 'g' ? `No se vende: ${loDa(x.id)?.x || 'logro'}` : x.v ? `${RAREZA[x.r].nm} · ${x.v}` : 'Gratis');
-for (const [k, , sec] of CAT) if (sec) for (const x of lista(k)) if (x.id !== 'no' || k === 'ro' || k === 'ba') apunta(sec, `${k}:${x.id}`, k === 'co' ? [['Nombre', x.nm]] : [['Nombre', x.nm], ['Precio', precio(x)]]);
+for (const [k, , sec] of CAT) if (sec) for (const x of lista(k)) if (x.id !== 'no' || k === 'ro' || k === 'ba') apunta(sec, `${k}:${x.id}`, [['Nombre', x.nm], ['Precio', precio(x)]]);
+apunta('Colores', 'co:paleta', [['Nombre', 'Paleta de colores'], ['Qué hace', 'Se arrastra el dedo y se elige el color que se quiera, para el animal y para el podio']]);
 
 const V = M.VALE, GRUPOS = [
   ['FACIL', 'Misiones del día · fáciles', V.dia[0]], ['NORMAL', 'Misiones del día · normales', V.dia[1]], ['DIFICIL', 'Misiones del día · difíciles', V.dia[2]],
@@ -132,10 +134,10 @@ function saca() { const x = cola.shift(); if (!x) { andando = false; return; } i
 const NADA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 // ---------- Probador ----------
-const BASE = { an: 'perro', co: COLORS[0], h: 'no', e: 'no', n: 'no', ro: 'no', au: 'no', ma: 'no', ba: 'no', pb: 'clasico', pc: 'x', pa: 'no', pl: 'no' };
+const BASE = { an: 'perro', co: COLORS[0], h: 'no', e: 'no', n: 'no', ro: 'no', au: 'no', ma: 'no', ba: 'no', pb: 'clasico', pc: 'x', pa: 'no' };
 let P = { ...BASE, ...lee('puesto', {}) }, CATA = 'an', MODO = '3d', SEL = 'an:' + P.an;
-for (const [k] of CAT) if (!lista(k).some((x) => x.id === P[k])) P[k] = BASE[k];
-const viste = (q) => ({ ...q, cl: q.co, po: juntaPo({ pb: q.pb, c: q.pc, pa: q.pa, pl: q.pl }) });
+for (const [k] of CAT) if (k === 'co' ? !esColor(P.co) : k === 'pc' ? !/^(x|[0-9a-f]{6})$/.test(P.pc) : !lista(k).some((x) => x.id === P[k])) P[k] = BASE[k];
+const viste = (q) => ({ ...q, cl: q.co, po: juntaPo({ pb: q.pb, c: q.pc, pa: q.pa }) });
 const vestido = (o = {}) => viste({ ...P, ...o });
 class Visor {
   constructor(cv) {
@@ -159,7 +161,7 @@ class Visor {
   }
   // El podio propio debajo, el baile si toca y la cámara más lejos cuando se está eligiendo el podio
   modo(p) {
-    const pod = PODIO.includes(CATA), po = p.po || (pod ? 'clasico_x_no_no' : ''), k = po && po + p.co; this.pod = pod;
+    const pod = PODIO.includes(CATA), po = p.po || (pod ? 'clasico_x_no' : ''), k = po && po + p.co; this.pod = pod;
     if (k !== this.pk) { this.pk = k; if (this.pe) { this.s.remove(this.pe); freeObject(this.pe); this.pe = null; } if (k) { this.pe = pedestal(po, 1, p.co); this.pe.position.y = -1; this.s.add(this.pe); } this.base.visible = !k; }
     const b = CATA === 'ba' && esBaile(p.ba) ? p.ba : ''; if (b !== this.ba) { if (this.a) quieto(this.a); this.ba = b; this.bt = 0; if (b) this.cara = 0; }
   }
@@ -186,12 +188,19 @@ function escena() {
 }
 const ancho = (k) => (k === 'ba' ? 'ba' : PODIO.includes(k) ? 'po' : ['ro', 'au', 'n', 'an'].includes(k) ? 2 : k !== 'ma');
 function rejilla() {
-  const k = CATA; cola.length = 0;
+  const k = CATA; cola.length = 0; if (LISO.includes(k)) return colores(k);
   $('pRej').innerHTML = lista(k).map((x) => {
-    const id = `${k}:${x.id}`, on = P[k] === x.id, hay = TODO.has(id), p = vestido({ [k]: x.id }), m = marco(p), liso = k === 'co' ? x.id : k === 'pc' ? COLORS[x.id] || P.co : '';
-    return `<button class="it${on ? ' on' : ''}" data-it="${esc(x.id)}" aria-pressed="${on}">${liso ? `<i style="background:${esc(liso)};border:3px solid var(--ink)"></i>` : `<img alt="" src="${NADA}" class="${k === 'ma' ? m.c : ''}"${k === 'ma' ? ` style="${m.s}"` : ''}>`}<span>${esc(x.nm)}</span>${liso ? '' : `<small>${x.v ? x.v : x.r === 'g' ? 'Logro' : hay ? 'Gratis' : ''}</small>`}${hay ? st(id) + nv(id) : ''}</button>`;
+    const id = `${k}:${x.id}`, on = P[k] === x.id, hay = TODO.has(id), p = vestido({ [k]: x.id }), m = marco(p);
+    return `<button class="it${on ? ' on' : ''}" data-it="${esc(x.id)}" aria-pressed="${on}"><img alt="" src="${NADA}" class="${k === 'ma' ? m.c : ''}"${k === 'ma' ? ` style="${m.s}"` : ''}><span>${esc(x.nm)}</span><small>${x.v ? x.v : x.r === 'g' ? 'Logro' : hay ? 'Gratis' : ''}</small>${hay ? st(id) + nv(id) : ''}</button>`;
   }).join('');
-  if (k !== 'co' && k !== 'pc') [...$('pRej').children].forEach((b) => pideFoto(b.querySelector('img'), ((v) => (ancho(k) === 'po' && !v.po ? { ...v, po: 'clasico_x_no_no' } : v))(vestido({ [k]: b.dataset.it })), ancho(k)));
+  [...$('pRej').children].forEach((b) => pideFoto(b.querySelector('img'), ((v) => (ancho(k) === 'po' && !v.po ? { ...v, po: 'clasico_x_no' } : v))(vestido({ [k]: b.dataset.it })), ancho(k)));
+}
+function colores(k) {
+  const caja = $('pRej'), pod = k === 'pc'; let t = 0, luego = 0;
+  caja.innerHTML = pod ? `<button class="${P.pc === 'x' ? 'p' : ''}" id="pJunto" style="grid-column:1/-1;justify-self:start">Como el animal</button>` : '';
+  const ve = () => { t = performance.now(); guarda('puesto', P); escena(); };
+  const pal = paleta(caja, { color: pod && P.pc !== 'x' ? '#' + P.pc : P.co, vivos: COLORS.map((c, i) => [c, COLOR_NM[i]]), cambia(c, fin) { if (pod) { P.pc = c.slice(1); $('pJunto').className = ''; } else P.co = c; clearTimeout(luego); const f = 90 - (performance.now() - t); if (fin || f <= 0) ve(); else luego = setTimeout(ve, f); if (fin) sfx.tap(); } });
+  if (pod) $('pJunto').onclick = () => { P.pc = 'x'; $('pJunto').className = 'p'; pal.pon(P.co); sfx.tap(); ve(); };
 }
 function detalle() {
   const c = TODO.get(SEL); $('pDt').innerHTML = c ? `<span><b>${esc(c.nm)}</b><small>${esc(c.f[1] ? c.f[1][1] : c.sec)}</small></span>${st(SEL)}<button class="p" data-op="${esc(SEL)}">Opinar</button>` : '<span><b>Sin nada</b><small>Toca algo para ponérselo</small></span>';
@@ -205,10 +214,10 @@ function probador() {
   visor = new Visor($('pCv')); pestañas(); escena(); detalle(); rejilla();
   $('pMod').onclick = () => { MODO = MODO === '3d' ? 'ret' : '3d'; sfx.tap(); escena(); };
   $('pTodos').onclick = enTodos; $('pFin').onclick = alFinal;
-  $('pAzar').onclick = () => { for (const [k] of CAT) P[k] = pick(lista(k)).id; pon(); };
+  $('pAzar').onclick = () => { for (const [k] of CAT) P[k] = k === 'co' ? colorAzar() : k === 'pc' ? 'x' : pick(lista(k)).id; pon(); };
   $('pNada').onclick = () => { P = { ...BASE, an: P.an, co: P.co }; pon(); };
 }
-function pon() { guarda('puesto', P); sfx.pop(); if (visor) visor.salto = 1; escena(); const i = $('pRej').scrollTop; SEL = `${CATA}:${P[CATA]}`; detalle(); rejilla(); $('pRej').scrollTop = i; }
+function pon() { guarda('puesto', P); sfx.pop(); if (visor) visor.salto = 1; escena(); const i = $('pRej').scrollTop; SEL = CATA === 'co' ? 'co:paleta' : `${CATA}:${P[CATA]}`; detalle(); rejilla(); $('pRej').scrollTop = i; }
 function enTodos() {
   sfx.open(); capa('Así queda en todos', `<div class="cc"><p>Toca un animal para quedarte con él.</p><div class="todos">${lista('an').map((a) => `<button data-an="${a.id}"><img alt="" src="${NADA}"><span>${esc(a.nm)}</span></button>`).join('')}</div></div>`);
   document.querySelectorAll('[data-an]').forEach((b) => { pideFoto(b.querySelector('img'), vestido({ an: b.dataset.an }), 2); b.onclick = () => { P.an = b.dataset.an; cierraCapa(); pon(); }; });
@@ -249,7 +258,7 @@ function ficha(id) {
 // ---------- Un minijuego en marcha, solo con bots ----------
 let paraDemo = null;
 const NOM = ['Tú', 'Ana', 'Leo', 'Eva'];
-const gente = () => { const l = [{ ...vestido() }]; const usados = [P.co]; for (let i = 1; i < 4; i++) { const p = {}; for (const [k] of CAT) p[k] = pick(lista(k)).id; p.co = pick(COLORS.filter((c) => !usados.includes(c))); usados.push(p.co); l.push(viste(p)); } return l.map((p, i) => ({ id: 'p' + i, nm: NOM[i], ...lleva(p), ty: 'bot', bot: true, pad: false })); };
+const gente = () => { const l = [{ ...vestido() }]; const usados = [P.co]; for (let i = 1; i < 4; i++) { const p = {}; for (const [k] of CAT) p[k] = k === 'pc' ? 'x' : k === 'co' ? '' : pick(lista(k)).id; p.co = pick(COLORS.filter((c) => !usados.includes(c))); usados.push(p.co); l.push(viste(p)); } return l.map((p, i) => ({ id: 'p' + i, nm: NOM[i], ...lleva(p), ty: 'bot', bot: true, pad: false })); };
 function marcha(id, mode, vr) {
   if (paraDemo) return; unlockAudio(); sfx.go(); cola.length = 0; visor?.fin(); visor = null; MGDBG.noprac = 1;
   let pl = gente(); if (mode === '1v1') pl = pl.slice(0, 2);
@@ -353,7 +362,7 @@ addEventListener('click', (e) => {
   const q = (s) => e.target.closest(s); unlockAudio(); let b;
   if ((b = q('[data-op]'))) return opina(b.dataset.op, !$('capa').hidden && $('mCop') ? cambios : TAB === 'probador' && $('capa').hidden ? () => { detalle(); pestañas(); } : null);
   if ((b = q('[data-tab]'))) { sfx.tap(); return ve(b.dataset.tab); }
-  if ((b = q('[data-cat]'))) { CATA = b.dataset.cat; sfx.tap(); if (CATA === 'ma') MODO = 'ret'; else if (MODO === 'ret') MODO = '3d'; SEL = `${CATA}:${P[CATA]}`; pestañas(); escena(); detalle(); rejilla(); $('pRej').scrollTop = 0; document.querySelector('[data-cat].on').scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
+  if ((b = q('[data-cat]'))) { CATA = b.dataset.cat; sfx.tap(); if (CATA === 'ma') MODO = 'ret'; else if (MODO === 'ret') MODO = '3d'; SEL = CATA === 'co' ? 'co:paleta' : `${CATA}:${P[CATA]}`; pestañas(); escena(); detalle(); rejilla(); $('pRej').scrollTop = 0; document.querySelector('[data-cat].on').scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
   if ((b = q('[data-it]'))) { P[CATA] = b.dataset.it; visto(`${CATA}:${b.dataset.it}`); return pon(); }
   if ((b = q('[data-ani]')) && visor) { const a = b.dataset.ani; if (a === 's') { visor.cara = 0; visor.salto = 1; sfx.boing(); } else { visor.cara = visor.cara === +a ? 0 : +a; (a === '1' ? sfx.win : sfx.lose)(); } document.querySelectorAll('[data-ani]').forEach((x) => x.classList.toggle('on', visor.cara !== 0 && x.dataset.ani === String(visor.cara))); return; }
   if ((b = q('[data-mt]'))) { MT = b.dataset.mt; sfx.tap(); return misiones(); }
