@@ -175,6 +175,34 @@ export const MINIGAMES = [
     txt: 'Cada pareja lleva una tarta de cinco pisos, uno a cada lado. Hay que ir al mismo paso: si uno corre más que el otro, la tarta se inclina y se cae un piso. Los charcos de chocolate frenan solo a quien los pisa, los regalos y las pelotas se rodean, y los bastones de caramelo se pasan despacio. Gana la pareja que llegue con más pisos; si hay empate, la que llegue antes.',
     ph: 'Mueve el joystick: arriba para avanzar y a los lados para esquivar entre los dos. Mira la barra de nivel: si la bola se va del centro, uno va demasiado rápido.',
   },
+  {
+    id: 'bomba', nm: 'Coco bomba', pose: 'h', md: ['todos', '1v1'],
+    br: 'Pasa el coco encendido antes de que explote.',
+    vr: { nm: 'Dos cocos', txt: 'Hay dos cocos encendidos a la vez, hasta que solo queden dos jugadores.' },
+    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo tocarlo; quien acaba de soltarlo no puede volver a recibirlo durante un segundo. Nadie sabe cuánto queda, pero el coco se hincha y late más deprisa cuando va a explotar. A quien le explota, pierde una vida. Tenéis 2 (3 si jugáis dos). Sin vidas, al agua. Gana quien quede en pie.',
+    ph: 'Joystick para moverte y CORRE para dar un acelerón. Tu móvil vibra y se pone rojo cuando llevas el coco.',
+  },
+  {
+    id: 'pintor', nm: 'Cocos pintores', pose: 'h', md: ['todos', '2v2', '1v1'],
+    br: 'Rueda tu coco de pintura y tiñe más arena que nadie.',
+    vr: { nm: 'Cocos gigantes', txt: 'Los cocos son enormes: pintan el doble de ancho, pero tardan más en arrancar.' },
+    txt: 'Cada animal va encima de un coco lleno de pintura y pinta por donde rueda, también encima de lo que ya han pintado otros. La pintura se gasta y la raya se hace fina: pasa por un barril para llenarte. El bote dorado hace una mancha enorme de tu color. Si chocáis, salís rebotados. Dura 45 segundos y en los últimos 10 no se ve quién gana. Gana quien tenga más arena de su color; por parejas, se pinta del mismo color.',
+    ph: 'Joystick para rodar. Pasa por los barriles cuando te quedes sin pintura.',
+  },
+  {
+    id: 'cocotero', nm: 'Sube el cocotero', pose: 'any', md: ['todos', '1v1'],
+    br: 'Elige 1, 3 o 5 pasos… sin coincidir con nadie.',
+    vr: { nm: 'El mono mandón', txt: 'Cada ronda, un mono prohíbe un número: quien lo elija baja un paso.' },
+    txt: 'Cada uno trepa por su cocotero. En cada ronda elegís en secreto cuántos pasos subir: 1, 3 o 5. Si nadie más ha elegido lo mismo que tú, subes. Si coincidís dos o más, chocáis y no sube ninguno de esos. Son 7 rondas y la última vale doble. Gana quien acabe más alto; si alguien llega al coco dorado, gana al momento.',
+    ph: 'Toca 1, 3 o 5 antes de que se acabe el tiempo. Que nadie vea tu móvil.',
+  },
+  {
+    id: 'pesca', nm: 'Pesca en el muelle', pose: 'any', md: ['todos', '1v1'],
+    br: 'Baja el anzuelo, coge peces y súbelos sin tocar medusas.',
+    vr: { nm: 'Tiburón a la vista', txt: 'Un tiburón cruza de vez en cuando y se come lo que lleves en el anzuelo. Se avisa antes.' },
+    txt: 'Mantén pulsado para bajar el anzuelo y suelta para subirlo. Se engancha todo lo que toque, hasta 3 cosas, y solo cuenta cuando llega arriba. Cuanto más hondo, mejores peces: los de arriba valen 1, los del medio 2 y los dorados del fondo 5. Una bota no vale nada y ocupa sitio. Si tocas una medusa, te da calambre y lo sueltas todo. Dura 50 segundos. Gana quien más puntos pesque.',
+    ph: 'Un solo botón: mantenlo pulsado para bajar y suéltalo para subir.',
+  },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };

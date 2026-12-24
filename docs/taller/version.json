@@ -1,11 +1,18 @@
 {
- "v": 3,
- "dir": "v3",
- "juego": "2.8",
+ "v": 4,
+ "dir": "v4",
+ "juego": "2.9, en pruebas",
  "fecha": "2026-12-24",
  "app": 1,
  "notas": [
-  "La 2.8 ya está en el juego: bailes, podio propio, logros y títulos"
+  "Cuatro minijuegos nuevos: Coco bomba, Cocos pintores, Sube el cocotero y Pesca en el muelle",
+  "Consejos de la primera partida: están en Tablero, para que leas los textos",
+  "El logro de jugar a 17 minijuegos ahora se llama Buen catador"
  ],
- "cambian": []
+ "cambian": [
+  "mg:bomba",
+  "mg:pintor",
+  "mg:cocotero",
+  "mg:pesca"
+ ]
 }

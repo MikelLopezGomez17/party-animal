@@ -15,6 +15,7 @@ import { playMinigame } from './minigames.js';
 import { MGDBG } from './mgkit.js';
 import { drawIcon } from './island.js';
 import { cuerpo } from './legal.js';
+import { CONSEJOS } from './guia.js';
 import { VER, ZONAS, esc, LISTS, DE_TIENDA, COLOR_NM, COIN, COCO, POSE_TXT, MD_NM, cardIcon, ICONS, EMOTES, helpPart } from './textos.js';
 
 const $ = (id) => document.getElementById(id), APP = window.TallerApp || null;
@@ -53,6 +54,7 @@ const SUCESO = { volcan: 'Caen bolas de lava y esas casillas arden.', marea: 'El
 const SUCESOS = Object.entries(R.ISLE).map(([k, s]) => apunta('Sucesos de la isla', 'su:' + k, [['Nombre', s.nm], ['Qué pasa', `${SUCESO[k] || ''}${s.rounds ? ` Dura ${s.rounds} rondas.` : ''}`], ...(s.off ? [['Al acabar', s.off]] : [])]));
 const PREMIOS = Object.entries(R.AWARDS).map(([k, a]) => apunta('Premios del final', 'pr:' + k, [['Nombre', a.nm], ['Por qué se da', a.txt]]));
 const DURA = R.GOALS.map((g) => apunta('Duración de la partida', `du:${g.k}${g.v}`, [['Nombre', g.nm], ['Cuánto dura', g.k === 'tg' ? `Hasta que alguien llegue a ${g.v} monedas` : `${g.v} rondas`]]));
+const CONSEJO = [['movil', 'En el móvil'], ['mesa', 'En la pantalla grande']].flatMap(([d, n]) => CONSEJOS[d].map((c) => apunta('Primera partida', 'gu:' + c.k, [['Título', c.t], ['Texto', c.b], ['Dónde', n]])));
 const GESTOS = EMOTES.map((e) => apunta('Gestos', 're:' + e.k, [['Nombre', e.nm]]));
 const DIBUJOS = [['cocos', 'Pareja de cocos: logo y Cocotazos'], ['moneda', 'Moneda Dorada'], ['cabra', 'Cabra'], ['icon-512', 'Icono de la app']].map(([f, n]) => apunta('Logos y monedas', 'im:' + f, [['Qué es', n]]));
 const PANT = { priv: 'Privacidad', cond: 'Condiciones', lic: 'Licencias' }, TEXTOS = [['go', 'Cómo se juega'], ['reg', 'Reglas'], ...Object.entries(PANT)];
@@ -266,6 +268,7 @@ function tablero() {
     + sec('Casillas', '', CASILLAS.map((k) => fila(k, '', icono(k.slice(3)))).join(''))
     + sec('Objetos de la tienda del tablero', 'Se compran durante la partida con Monedas Doradas.', OBJETOS.map((k) => fila(k, '', cardIcon(k.slice(3)))).join(''))
     + sec('Sucesos de la isla', 'Cada 3 o 4 rondas pasa uno.', SUCESOS.map((k) => fila(k)).join('')) + sec('Premios del final', '', PREMIOS.map((k) => fila(k)).join(''))
+    + sec('Consejos de la primera partida', 'Salen una sola vez cada uno, cuando pasa por primera vez lo que cuentan. Se pueden quitar, y volver a pedir desde «Cómo se juega».', CONSEJO.map((k) => fila(k)).join(''))
     + sec('Duración de la partida', '', DURA.map((k) => fila(k)).join('')) + sec('Gestos', 'Lo que puede hacer tu animal desde el móvil.', GESTOS.map((k) => fila(k, '', `<span class="ic" style="flex:none">${ICONS[k.slice(3)] || ''}</span>`)).join(''));
   $('tIsla').onclick = isla;
 }

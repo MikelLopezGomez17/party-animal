@@ -2,7 +2,7 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":3,"dir":"v3","juego":"2.8","fecha":"2026-12-24","app":1,"notas":["La 2.8 ya está en el juego: bailes, podio propio, logros y títulos"],"cambian":[]};
+export const VER = {"v":4,"dir":"v4","juego":"2.9, en pruebas","fecha":"2026-12-24","app":1,"notas":["Cuatro minijuegos nuevos: Coco bomba, Cocos pintores, Sube el cocotero y Pesca en el muelle","Consejos de la primera partida: están en Tablero, para que leas los textos","El logro de jugar a 17 minijuegos ahora se llama Buen catador"],"cambian":["mg:bomba","mg:pintor","mg:cocotero","mg:pesca"]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';
