@@ -1,4 +1,4 @@
-// Escena 3D de Party Animal: animales chibi, dado, cámara y fichas sobre la isla.
+// Escena 3D de CoCo Party: animales chibi, dado, cámara y fichas sobre la isla.
 import * as THREE from 'three';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
@@ -371,13 +371,16 @@ function hat(kind, a) {
     g.add(mesh(G.sphere, toon('#ffffff'), [0, y + 0.2, -0.02], 0.045));
     g.add(mesh(G.box, toon('#ffffff'), [0, y + 0.02, 0.38], [0.14, 0.12, 0.02], [-0.35, 0, 0]));
   } else if (kind === 'atras') {
-    // Gorra hacia atrás: visera detrás y la tira con el hueco delante.
-    const red = toon('#e63946'), redD = toon('#b8232f');
-    g.add(mesh(G.half, red, [0, y - 0.15, 0.0], [0.46, 0.33, 0.46]));
-    g.add(mesh(G.cyl, red, [0, y - 0.06, -0.42], [0.29, 0.035, 0.27], [-0.45, 0, 0]));
-    g.add(mesh(G.sphere, redD, [0, y + 0.18, 0], 0.045));
-    g.add(mesh(new THREE.TorusGeometry(0.12, 0.022, 8, 20, Math.PI), toon('#ffffff'), [0, y - 0.13, 0.43], [1, 0.9, 1], [-0.25, 0, 0]));
-    g.add(mesh(G.box, toon('#ffd23f'), [0, y - 0.09, 0.425], [0.2, 0.05, 0.03], [-0.25, 0, 0]));
+    // Gorra hacia atrás, turquesa y con una huella delante: la de la cabra del logo
+    const tq = toon('#14b8ae'), tqD = toon('#0c8a86'), hu = toon('#fff6dc', { outline: false });
+    g.add(mesh(G.half, tq, [0, y - 0.15, 0.0], [0.46, 0.33, 0.46]));
+    g.add(mesh(G.cyl, tq, [0, y - 0.06, -0.42], [0.29, 0.035, 0.27], [-0.45, 0, 0]));
+    g.add(mesh(G.sphere, toon('#ffd23f'), [0, y + 0.18, 0], 0.045));
+    g.add(mesh(new THREE.TorusGeometry(0.455, 0.028, 8, 30), tqD, [0, y - 0.135, 0], [1, 1, 1], [Math.PI / 2, 0, 0]));
+    for (const [px, py, r, r2] of [[0, 0, 0.082, 0.064], [-0.098, 0.066, 0.03, 0.041], [-0.038, 0.112, 0.032, 0.044], [0.038, 0.112, 0.032, 0.044], [0.098, 0.066, 0.03, 0.041]]) {
+      const u = (py + 0.075) / 0.33, k = Math.sqrt(Math.max(0, 1 - u * u)), z = 0.46 * Math.sqrt(Math.max(0, k * k - (px / 0.46) ** 2));   // pegada a la curva de la gorra
+      g.add(mesh(G.sphere, hu, [px, y - 0.15 + py + 0.075, z + 0.004], [r, r2, 0.022], [-Math.asin(Math.min(0.95, u)) * 0.8, Math.atan2(px, z), 0]));
+    }
   } else if (kind === 'gorro') {
     const red = toon('#e63946');
     g.add(mesh(G.half, red, [0, y - 0.16, 0], [0.5, 0.44, 0.5]));

@@ -119,8 +119,13 @@ function water(f, r = 2.6, c = '#2f9fe0') {
 const splash = (f, p, n = 16, big = 1) => f.burst(p, n, ['#8fe0ff', '#ffffff', '#4fb6ea'], { v: 2.6 * big, up: 5.2 * big, size: 0.15, life: 0.85, grav: 13 });
 
 const FX = {
-  // Monedas: caen del cielo y se le meten en el cuerpo
-  L(f) { f.drop(3, 0.1, 0.24, 0.36); return (t) => { f.pose.mood = 1; if (t > 1) f.pose.y = Math.abs(Math.sin((t - 1) * 7)) * 0.3 * (1 - sm(1.2, f.D, t)); }; },
+  // Trébol: crece de golpe a su lado y caen cuatro monedas
+  L(f) {
+    const g = f.group(), hojas = [], G4 = f.toon('#2bb35a'); f.add(f.G.cyl, f.toon('#1f8f46'), [0, 0.42, 0], [0.05, 0.84, 0.05], [0, 0, 0.12], g);
+    const c = f.group([-0.05, 0.95, 0], g); for (let i = 0; i < 4; i++) { const h = f.group([0, 0, 0], c); h.rotation.z = i * Math.PI / 2 + Math.PI / 4; for (const s of [-1, 1]) f.add(f.G.sphere, G4, [s * 0.11, 0.36, 0], [0.17, 0.2, 0.07], [0, 0, -s * 0.35], h); f.add(f.G.sphere, G4, [0, 0.18, 0], [0.12, 0.18, 0.06], [0, 0, 0], h); hojas.push(h); }
+    f.drop(4, 0.25, 0.2, 0.34); f.ring('#a6dc3c', 0.05, 0);
+    return (t) => { const k = back(cl(t / 0.32)) * (1 - sm(f.D - 0.25, f.D, t)); g.position.copy(f.at(1.15, 0, -0.25)); g.rotation.set(0, f.az, Math.sin(t * 5) * 0.08); g.scale.setScalar(Math.max(0.01, 1.25 * k)); c.rotation.z = Math.sin(t * 3) * 0.2; f.pose.mood = 1; if (t > 1.05) f.pose.y = Math.abs(Math.sin((t - 1.05) * 7)) * 0.3 * (1 - sm(1.25, f.D, t)); };
+  },
   G(f) {
     // Bolsa que cae, se abre encima y suelta un chorro de monedas
     const b = f.group([0, 7, 0]); f.add(f.G.sphere, f.toon('#b9793a'), [0, 0, 0], [0.72, 0.66, 0.72], [0, 0, 0], b); f.add(f.G.cyl, f.toon('#d79a55'), [0, 0.66, 0], [0.3, 0.3, 0.3], [0, 0, 0], b); f.add(f.G.torus, f.toon('#ffd23f'), [0, 0.56, 0], [0.32, 0.32, 0.6], [Math.PI / 2, 0, 0], b); f.add(f.G.sphere, f.toon('#ffd23f'), f.at(0, 0, 0.68).toArray(), [0.3, 0.3, 0.16], [0, f.az, 0], b);
@@ -129,7 +134,7 @@ const FX = {
   },
   // Tranquila: mariposas alrededor
   N(f) { const bs = [0, 1, 2].map((i) => { const g = f.group(), c = ['#ff9cc0', '#8fd0ff', '#ffe14d'][i]; const w = [-1, 1].map((s) => { const h = f.group([0, 0, 0], g); f.add(f.G.sphere, f.toon(c), [s * 0.17, 0, 0], [0.18, 0.03, 0.14], [0, 0, 0], h); return h; }); f.add(f.G.sphere, f.toon(INK), [0, 0, 0], [0.03, 0.03, 0.13], [0, 0, 0], g); return { g, w }; }); return (t) => { const k = back(t / 0.3) * (1 - sm(f.D - 0.25, f.D, t)); bs.forEach((b, i) => { const a = t * 2.6 + i * 2.1; b.g.position.set(Math.cos(a) * 1.05, 1.5 + 0.35 * Math.sin(t * 3.4 + i * 2), Math.sin(a) * 1.05); b.g.rotation.y = -a; b.g.scale.setScalar(Math.max(0.01, k)); b.w[0].rotation.z = -Math.sin(t * 24 + i) * 0.9; b.w[1].rotation.z = Math.sin(t * 24 + i) * 0.9; }); }; },
-  // Penalización: cangrejo, gaviota o tropezón
+  // Cactus: sale de la arena y pincha; o una gaviota que se lleva una carta
   P(f) {
     if (/gaviota/i.test(f.msg)) {
       const g = f.group(), w = [-1, 1].map((s) => { const h = f.group([s * 0.2, 0.1, 0], g); f.add(f.G.box, f.toon('#ffffff'), [s * 0.55, 0, 0], [1.1, 0.08, 0.5], [0, 0, 0], h); f.add(f.G.box, f.toon('#7d869a'), [s * 1.2, 0, -0.04], [0.4, 0.07, 0.4], [0, 0, 0], h); return h; });
@@ -137,14 +142,18 @@ const FX = {
       const card = f.add(f.G.box, f.toon('#ff3d7f'), [0, -0.45, 0.2], [0.42, 0.56, 0.06], [0, 0, 0], g); card.visible = false;
       return (t) => { const u = t / 1.7, x = 6 - 12 * u; g.visible = u < 1; g.position.copy(f.at(x, 1.9 + 0.32 * x * x * 0.28, 0.3)); g.rotation.set(0, f.az - Math.PI / 2, 0); w[0].rotation.z = Math.sin(t * 16) * 0.5; w[1].rotation.z = -Math.sin(t * 16) * 0.5; f.once('c', 0.85, () => { card.visible = true; f.burst(V3(0, 1.8, 0), 6, ['#ffffff'], { size: 0.09 }); f.snd('steal'); }); if (t > 0.8 && !f.sh) { f.pose.mood = -1; f.pose.ry = Math.sin((t - 0.8) * 9) * 0.5 * (1 - sm(0.8, f.D, t)); } };
     }
-    if (/5/.test(f.msg)) {
-      // Tropezón: piedra, vuelo y al suelo
-      f.add(f.shape('rock'), f.toon('#9aa0aa'), f.at(0.75, 0.1).toArray(), [0.34, 0.26, 0.34]);
-      return (t) => { const u = sm(0.15, 0.6, t), up = sm(1.75, 2.1, t); f.pose.rz = -1.45 * u * (1 - up); f.pose.y = 1.1 * Math.sin(Math.PI * cl((t - 0.15) / 0.45)) + 0.15 * u * (1 - up); f.once('h', 0.6, () => { f.shake(0.4); f.snd('punch'); f.ring('#c9a46e', 0.05, 0); f.spill(5, 0.6); f.stun(); f.burst(V3(0, 0.2, 0), 8, ['#e8d3a6', '#ffffff'], { up: 1.6, size: 0.16 }); }); };
-    }
-    const c = f.group(), o = '#ff6a3d', claw = []; f.add(f.G.sphere, f.toon(o), [0, 0.32, 0], [0.55, 0.3, 0.42], [0, 0, 0], c);
-    for (const s of [-1, 1]) { f.add(f.G.cyl, f.toon(o), [s * 0.17, 0.66, 0.2], [0.035, 0.24, 0.035], [0, 0, 0], c); f.add(f.G.sphere, f.toon('#ffffff'), [s * 0.17, 0.82, 0.22], 0.1, [0, 0, 0], c); f.add(f.G.sphere, f.toon(INK), [s * 0.17, 0.83, 0.3], 0.05, [0, 0, 0], c); const h = f.group([s * 0.6, 0.42, 0.2], c); f.add(f.G.sphere, f.toon(o), [s * 0.12, 0.1, 0.15], [0.22, 0.28, 0.16], [0, 0, 0], h); f.add(f.G.cone, f.toon(o), [s * 0.22, 0.42, 0.15], [0.08, 0.3, 0.08], [0, 0, -s * 0.35], h); f.add(f.G.cone, f.toon(o), [s * 0.02, 0.42, 0.15], [0.07, 0.28, 0.07], [0, 0, s * 0.35], h); claw.push(h); for (let i = 0; i < 3; i++) f.add(f.G.cone, f.toon('#d9502a'), [s * 0.55, 0.16, -0.22 + i * 0.2], [0.05, 0.42, 0.05], [0, 0, s * 2.3], c); }
-    return (t) => { const x = 4.2 - 3.1 * sm(0, 0.65, t) + 3.4 * sm(1.5, 2.2, t); c.position.copy(f.at(x, Math.abs(Math.sin(t * 18)) * 0.07, 0.35)); c.rotation.y = f.az; const s = t > 0.65 && t < 1.3 ? Math.abs(Math.sin((t - 0.65) * 15)) : 0.3; claw[0].rotation.z = 0.6 * s + 0.3; claw[1].rotation.z = -0.3 - 0.6 * s; f.once('m', 0.75, () => { f.snd('kpop'); if (!f.sh) { f.spill(4); f.burst(f.at(0.5, 0.6), 5, [YEL, '#ffffff'], { size: 0.1, geo: f.shape('star') }); } }); if (t > 0.75 && t < 1.7 && !f.sh) { const u = (t - 0.75) / 0.95; f.pose.y = Math.abs(Math.sin(u * Math.PI * 2)) * 0.9 * (1 - u * 0.4); f.pose.mood = -1; f.pose.rz = Math.sin(u * 20) * 0.12; } };
+    const c = f.group(), V = f.toon('#2f9e57'), P = f.toon('#eaffdf', { outline: false }), F = f.toon('#ff5fa2');
+    const palo = (x, y, r, h) => { f.add(f.G.cyl, V, [x, y + h / 2, 0], [r, h, r], [0, 0, 0], c); f.add(f.G.sphere, V, [x, y + h, 0], r, [0, 0, 0], c); f.add(f.G.sphere, V, [x, y, 0], r, [0, 0, 0], c); for (let i = 0; i < 6; i++) { const a = i * 1.05 + y; f.add(f.G.cone, P, [x + Math.cos(a) * r * 1.05, y + h * (0.15 + i * 0.15), Math.sin(a) * r * 1.05], [0.025, 0.14, 0.025], [Math.sin(a) * 1.4, 0, -Math.cos(a) * 1.4], c); } };
+    palo(0, 0, 0.27, 1.25); palo(-0.5, 0.62, 0.15, 0.36); palo(0.5, 0.42, 0.15, 0.42);
+    for (const s of [-1, 1]) { f.add(f.G.cyl, V, [s * 0.36, s < 0 ? 0.62 : 0.42, 0], [0.14, 0.34, 0.14], [0, 0, Math.PI / 2], c); f.add(f.G.sphere, f.toon('#ffffff'), [s * 0.11, 1.08, 0.23], 0.085, [0, 0, 0], c); f.add(f.G.sphere, f.toon(INK), [s * 0.11, 1.08, 0.3], 0.042, [0, 0, 0], c); }
+    for (let i = 0; i < 5; i++) f.add(f.G.sphere, F, [Math.cos(i * 1.257) * 0.12, 1.58, Math.sin(i * 1.257) * 0.12], [0.1, 0.06, 0.1], [0, 0, 0], c); f.add(f.G.sphere, f.toon('#ffe14d'), [0, 1.61, 0], 0.07, [0, 0, 0], c);
+    f.ring('#f4b183', 0.05, 0);
+    return (t) => {
+      const k = back(cl((t - 0.05) / 0.3)) * (1 - sm(1.95, 2.25, t)), em = Math.sin(cl((t - 0.5) / 0.3) * Math.PI);
+      c.position.copy(f.at(1.25 - 0.55 * em, -0.05, 0.2)); c.rotation.set(0, f.az, 0.3 * em); c.scale.setScalar(Math.max(0.01, k * 1.05));
+      f.once('m', 0.64, () => { f.snd('kpop'); if (!f.sh) { f.shake(0.35); f.spill(4); f.burst(f.at(0.45, 0.8), 7, ['#eaffdf', YEL, '#ffffff'], { size: 0.1, geo: f.shape('star') }); } });
+      if (t > 0.64 && t < 2.1 && !f.sh) { const u = cl((t - 0.64) / 0.55); f.pose.y = 1.15 * Math.sin(Math.PI * u); f.pose.mood = u < 1 ? 2 : -1; f.pose.rz = Math.sin(t * 30) * 0.1 * (1 - sm(1.1, 1.7, t)); }
+    };
   },
   // Tiburón: sale del agua, se lo traga y lo escupe atontado
   J(f) {

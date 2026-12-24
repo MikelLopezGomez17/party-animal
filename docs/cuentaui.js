@@ -1,5 +1,6 @@
-// Party Animal: la ventana de las cuentas (entrar, crear cuenta, recuperar la contraseña y mi cuenta).
+// CoCo Party: la ventana de las cuentas (entrar, crear cuenta, recuperar la contraseña y mi cuenta).
 import * as Q from './cuenta.js';
+import { abre as legal } from './legal.js';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -48,6 +49,7 @@ const CSS = `
 .cgo{display:flex;gap:10px}.cgo i{width:22px;height:22px;flex:none}.cgo svg{display:block;width:100%;height:100%}
 .cgv{width:100%;display:grid;gap:6px}.cgv small{font:700 14px/1.3 Nunito,sans-serif;color:#56577a}.cgsi{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 12px;border-radius:12px;background:#d3f8e1;border:3px solid #12703a;color:#0d4f29;font:800 15px/1.25 Nunito,sans-serif;overflow-wrap:anywhere}.cgsi svg{width:20px;height:20px;flex:none}
 .cdiv{display:flex;align-items:center;gap:10px;font:800 14px Nunito,sans-serif;color:#56577a}.cdiv::before,.cdiv::after{content:"";flex:1;border-top:2px dashed #d5d6ea}
+.clegal{font:700 14px/1.4 Nunito,sans-serif;color:#56577a;text-align:center}.clegal button{border:0;background:none;padding:4px 0;font:900 14px Nunito,sans-serif;color:#1c5fd0;text-decoration:underline;text-underline-offset:3px}.cmal{color:#b01238}.cbor{text-align:left;margin:0;padding:10px 12px 10px 30px;border-radius:12px;background:#fff1f4;font:800 15px/1.45 Nunito,sans-serif;width:100%}
 .cdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cdos .btn{padding-inline:8px}
 .cnum{font:400 64px/1 "Lilita One",sans-serif;background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:10px 26px}
 @media (max-width:360px){.clis{grid-template-columns:1fr}.cfi.f3{gap:5px}.cf select{padding:8px 18px 8px 8px;background-position:right 6px center;background-size:10px;font-size:17px}}
@@ -86,10 +88,11 @@ export function monta(g) {
   const conGoogle = (tras) => (Q.hayGoogle() ? `<button class="btn cgo" type="button" data-google><i>${IC.g}</i><span>Continuar con Google</span></button>${tras}` : '');
   const val = (id) => $('ct-' + id)?.value ?? '';
   const fecha = () => [val('dia'), val('mes'), val('ano')];
+  const LEGAL = `<p class="clegal">Hay que tener ${Q.LIM.edad} años o más. Al crear la cuenta aceptas las <button type="button" data-legal="cond">condiciones</button> y la <button type="button" data-legal="priv">privacidad</button>.</p>`;
   const VISTAS = {
     entrar: { t: 'Tu cuenta', c: ['correo', 'clave'], b: 'Entrar', w: 'Entrando…', tras: '<button class="clk" type="button" data-v="olvido">He olvidado la contraseña</button>' },
-    crear: { t: 'Tu cuenta', c: ['correo', 'usuario', 'clave', 'repite', 'fecha'], b: 'Crear cuenta', w: 'Creando la cuenta…' },
-    falta: { t: 'Te queda un paso', c: ['usuario', 'fecha'], b: 'Terminar', w: 'Guardando…', pre: '<p class="muted">Tu correo ya está. Elige tu usuario y pon tu fecha de nacimiento.</p>', tras: '<button class="clk" type="button" data-salir>Usar otra cuenta</button>' },
+    crear: { t: 'Tu cuenta', c: ['correo', 'usuario', 'clave', 'repite', 'fecha'], b: 'Crear cuenta', w: 'Creando la cuenta…', antes: LEGAL },
+    falta: { t: 'Te queda un paso', c: ['usuario', 'fecha'], b: 'Terminar', w: 'Guardando…', antes: LEGAL, pre: '<p class="muted">Tu correo ya está. Elige tu usuario y pon tu fecha de nacimiento.</p>', tras: '<button class="clk" type="button" data-salir>Usar otra cuenta</button>' },
     olvido: { t: 'Contraseña nueva', c: ['correo'], b: 'Enviarme el correo', w: 'Enviando…', pre: '<p class="muted">Te mandamos un correo con un enlace para poner otra.</p>', tras: '<button class="clk" type="button" data-v="entrar">Volver</button>' },
   };
   // Jugar como invitado: solo el nombre. El animal y la ropa se eligen con una cuenta.
@@ -136,7 +139,7 @@ export function monta(g) {
   function pinta(v) {
     const s = Q.sesion();
     clearTimeout(esperaT);
-    if (v !== 'espera' && v !== 'invitado') v = s ? (s.falta ? 'falta' : 'dentro') : v === 'falta' || v === 'dentro' ? 'entrar' : v || 'entrar';
+    if (v !== 'espera' && v !== 'invitado' && !(v === 'borra' && s && !s.falta)) v = s ? (s.falta ? 'falta' : 'dentro') : v === 'falta' || v === 'dentro' ? 'entrar' : v || 'entrar';
     vista = v; tocado = new Set(); nLibre++; clearTimeout(tLibre);
     $('ctas').hidden = !(v === 'entrar' || v === 'crear');
     $('ctas').querySelectorAll('.chip').forEach((b) => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); });
@@ -150,16 +153,20 @@ export function monta(g) {
       $('ctat').textContent = 'Entra con Google';
       box.innerHTML = `<div class="cdent"><p>Te hemos abierto el navegador. Entra allí con Google y vuelve aquí.</p><b class="cnum">${p.num}</b><p class="muted">En el navegador tiene que salir este mismo número.</p><div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-otra>Abrir el navegador otra vez</button><button class="clk" type="button" data-cancela>Cancelar</button></div>`;
       espera();
+    } else if (v === 'borra') {
+      $('ctat').textContent = 'Borrar mi cuenta';
+      box.innerHTML = `<div class="cdent"><p>Vas a borrar para siempre la cuenta de <b>${g.esc(s.usuario)}</b>. No se puede deshacer.</p><ul class="cbor"><li>Se borran tu correo, tu usuario y tu fecha de nacimiento.</li><li>Pierdes tu animal, su ropa y todo lo que tengas en la cuenta.</li><li>Tu usuario queda libre para otra persona.</li></ul><div class="cgv" id="cbq"><p class="muted">Un momento…</p></div><div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-v="dentro">No, volver</button></div>`;
+      comoBorra();
     } else if (v === 'dentro') {
       const gv = Q.hayGoogle() ? '<div class="cgv" id="cgv"></div>' : '';
       const p = g.perfil(), im = g.retrato(p);
       $('ctat').textContent = 'Mi cuenta';
-      box.innerHTML = `<div class="cdent">${im ? `<img src="${im}" alt="" style="background:${g.esc(p.co)}">` : ''}<b class="us">${g.esc(s.usuario)}</b><p class="muted" style="overflow-wrap:anywhere">${g.esc(s.correo)}</p><p>Tu animal y su ropa se guardan con la cuenta: entra en otro móvil y saldrán igual.</p>${gv}<div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-salir>Cerrar sesión</button></div>`;
+      box.innerHTML = `<div class="cdent">${im ? `<img src="${im}" alt="" style="background:${g.esc(p.co)}">` : ''}<b class="us">${g.esc(s.usuario)}</b><p class="muted" style="overflow-wrap:anywhere">${g.esc(s.correo)}</p><p>Tu animal y su ropa se guardan con la cuenta: entra en otro móvil y saldrán igual.</p>${gv}<div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-salir>Cerrar sesión</button><button class="clk cmal" type="button" data-v="borra">Borrar mi cuenta</button></div>`;
       if (gv) mirarGoogle();
     } else {
       const d = v === 'falta' && s?.goo ? { ...VISTAS.falta, tras: '<p class="muted">¿Ya tenías una cuenta con otro correo?</p><button class="clk" type="button" data-salir>Entrar con ella y vincularla con Google</button>' } : VISTAS[v];
       $('ctat').textContent = d.t;
-      box.innerHTML = `<form novalidate>${v === 'entrar' || v === 'crear' ? conGoogle('<div class="cdiv">o con tu correo</div>') : ''}${d.pre || ''}${d.c.map((c) => F[c](v === 'crear') + (c === 'clave' && v === 'crear' ? '<ul class="clis" id="clis" aria-label="Lo que tiene que llevar la contraseña"></ul>' : '')).join('')}<div class="cavi" id="cavi" role="alert"></div><button class="btn pink" type="submit" id="ctok">${d.b}</button>${d.tras || ''}</form>`;
+      box.innerHTML = `<form novalidate>${v === 'entrar' || v === 'crear' ? conGoogle('<div class="cdiv">o con tu correo</div>') : ''}${d.pre || ''}${d.c.map((c) => F[c](v === 'crear') + (c === 'clave' && v === 'crear' ? '<ul class="clis" id="clis" aria-label="Lo que tiene que llevar la contraseña"></ul>' : '')).join('')}<div class="cavi" id="cavi" role="alert"></div>${d.antes || ''}<button class="btn pink" type="submit" id="ctok">${d.b}</button>${d.tras || ''}</form>`;
       // La lista va dentro del campo, debajo de la casilla
       const l = $('clis'); if (l) { box.querySelector('[data-c="clave"]').append(l); lista(); }
       box.querySelector('form').onsubmit = (e) => { e.preventDefault(); envia(); };
@@ -174,13 +181,32 @@ export function monta(g) {
     c.innerHTML = m?.google ? `<div class="cgsi">${IC.g}<span>${m.clave ? 'Vinculada con Google' : 'Entras con Google'} · ${g.esc(m.google)}</span></div>`
       : `<button class="btn cgo" type="button" data-vincula><i>${IC.g}</i><span>Vincular con Google</span></button><small>Podrás entrar en esta misma cuenta con Google, sin escribir tu correo ni tu contraseña.</small>`;
   }
+  // Para borrar hay que confirmar que es su dueño: con la contraseña o entrando otra vez con Google
+  async function comoBorra() {
+    let cl = true, ya = false;
+    try { const m = await Q.metodos(); cl = m.clave; if (!cl) ya = await Q.reciente(); } catch (e) { if (vista !== 'borra') return; if (e.c === 'sesion' || e.c === 'cerrada') { pinta('entrar'); return avisa(Q.texto(e)); } avisa(Q.texto(e)); $('cbq').innerHTML = '<button class="btn" type="button" data-v="borra">Probar otra vez</button>'; return; }
+    const c = $('cbq'); if (!c || vista !== 'borra') return;
+    const si = '<button class="btn pink" type="button" id="ctok" data-borra>Borrar mi cuenta para siempre</button>';
+    c.innerHTML = cl ? `<div style="text-align:left">${F.clave(false)}</div>${si}` : ya ? si : `<p>Para saber que eres tú, entra otra vez con Google. Después podrás borrarla.</p><button class="btn cgo" type="button" data-gborra><i>${IC.g}</i><span>Entrar con Google</span></button>`;
+  }
+  async function borra() {
+    const con = !!$('ct-clave'), cl = val('clave');
+    if (con && !cl) { di('clave', 'Escribe tu contraseña'); g.sfx.error(); return $('ct-clave').focus(); }
+    ocupado = true; avisa(''); const b = $('ctok'); b.disabled = true; b.textContent = 'Borrando…'; document.activeElement?.blur?.();
+    try { await Q.borraCuenta(con ? cl : ''); ocupado = false; quita(); g.sfx.leave(); g.toast('Tu cuenta se ha borrado'); } catch (e) {
+      ocupado = false; if (!e.c) console.error(e); g.sfx.error();
+      if (!Q.sesion()) { pinta('entrar'); return avisa(Q.texto(e)); }
+      b.disabled = false; b.textContent = 'Borrar mi cuenta para siempre';
+      if (e.c === 'datos' && con) di('clave', 'La contraseña no es correcta'); else if (e.c === 'sesion') { pinta('borra'); } else avisa(e.c === 'config' ? 'Ahora mismo no se puede borrar. No se ha tocado nada; prueba más tarde.' : Q.texto(e));
+    }
+  }
   // ---------- Google ----------
   // La app de Android y el juego en la pantalla de inicio del iPhone abren Google en un navegador aparte y se quedan esperando
   const FUERA = !!window.PAApp || navigator.standalone === true;
   async function google(vin = false) {
     if (ocupado) return;
     ocupado = true; g.sfx.tap(); avisa('');
-    const b = box.querySelector(vin ? '[data-vincula]' : '[data-google]'); if (b) b.disabled = true;
+    const b = box.querySelector(vin ? '[data-vincula]' : '[data-google],[data-gborra]'); if (b) b.disabled = true;
     try {
       const p = await Q.googlePide(inv?.sala || '', vin);
       if (FUERA) { ocupado = false; pinta('espera'); }
@@ -201,7 +227,7 @@ export function monta(g) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'espera') espera(); });
   addEventListener('pageshow', (e) => { if (e.persisted && ocupado) { ocupado = false; if (vista) pinta(vista); } });   // vuelve atrás desde Google sin entrar
   const vinculada = () => { ocupado = false; quiereVin = false; pinta('dentro'); ov.classList.add('on'); avisa('¡Listo! Ya puedes entrar en esta cuenta con Google.', true); g.sfx.good(); };
-  const listo = (f) => { if (f?.vin) return vinculada(); if (f && quiereVin && !inv) { ocupado = false; if (f.perfil) g.adopta(f.perfil); quiereVin = false; g.sfx.good(); pinta('dentro'); avisa('Ya estás dentro. Ahora toca «Vincular con Google».', true); return; } if (f) { if (f.perfil) g.adopta(f.perfil); fin(`¡Hola, ${f.usuario}!`); } else { ocupado = false; pinta(); if (!ov.classList.contains('on')) ov.classList.add('on'); } };
+  const listo = (f) => { if (f?.vin) return vinculada(); if (Q.borraVuelve() && f) { ocupado = false; pinta('borra'); ov.classList.add('on'); return; } if (f && quiereVin && !inv) { ocupado = false; if (f.perfil) g.adopta(f.perfil); quiereVin = false; g.sfx.good(); pinta('dentro'); avisa('Ya estás dentro. Ahora toca «Vincular con Google».', true); return; } if (f) { if (f.perfil) g.adopta(f.perfil); fin(`¡Hola, ${f.usuario}!`); } else { ocupado = false; pinta(); if (!ov.classList.contains('on')) ov.classList.add('on'); } };
   function abre(v) { g.sfx.open(); pinta(v); ov.classList.add('on'); caja.scrollTop = 0; }
   const quita = () => { ov.classList.remove('on'); box.innerHTML = ''; vista = ''; clearTimeout(esperaT); };
   function cierra() { g.sfx.close(); if (vista === 'espera') Q.googleDeja(); quita(); const f = inv?.no; inv = null; f?.(); }
@@ -210,7 +236,7 @@ export function monta(g) {
 
   ov.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || ocupado) return;
-    if ('google' in b.dataset) google(); else if ('vincula' in b.dataset) google(true); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
+    if (b.dataset.legal) legal(b.dataset.legal, g.sfx); else if ('borra' in b.dataset) borra(); else if ('gborra' in b.dataset) { Q.borraPide(); google(); } else if ('google' in b.dataset) google(); else if ('vincula' in b.dataset) google(true); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
       const i = $('ct-' + b.dataset.ojo), ver = i.type === 'password', a = i.selectionStart;
       i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? IC.no : IC.ver; b.setAttribute('aria-pressed', ver); b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); g.sfx.tap();
       if (document.activeElement === i) try { i.setSelectionRange(a, a); } catch { /* */ }
@@ -297,6 +323,7 @@ export function monta(g) {
   const repasa = () => { if (Q.sesion()) Q.repasa(g.perfil()).then((p) => { if (p) g.adopta(p); }, (e) => { if (e.c === 'sesion' || e.c === 'cerrada') g.toast(Q.texto(e)); }); };
   const de = Q.deVuelta(), pend = Q.googlePend();
   if (de?.vin) vinculada();   // Google ya está vinculado a su cuenta
+  else if (de && Q.borraVuelve()) { pinta('borra'); ov.classList.add('on'); }   // ha vuelto de Google para borrar la cuenta
   else if (de) {   // acaba de volver de Google
     if (de.sala) inv = { ok: () => g.entra(de.sala) };
     const s = Q.sesion();

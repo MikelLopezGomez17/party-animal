@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Entrar con Google · Party Animal</title>
+<title>Entrar con Google · CoCo Party</title>
 <link rel="icon" href="./img/icon-192.png">
 <link rel="stylesheet" href="./fuentes/fuentes.css">
 <style>
@@ -41,14 +41,14 @@ history.replaceState(null, '', location.pathname);   // el código de Google no 
     try { const r = await Q.googleFin(url); Q.vengo({ sala: p.sala || '', vin: r?.vin || '' }); location.replace('./'); } catch (e) { di(p.vin ? 'No se ha podido vincular' : 'No se ha podido entrar', Q.texto(e)); }
     return;
   }
-  if (q.has('error') || !q.get('code')) return di('No has entrado', 'No has terminado de entrar con Google. Vuelve a Party Animal y prueba otra vez.');
-  di('¿Eres tú?', 'Vas a entrar en la app de Party Animal. Sigue solo si lo acabas de pedir tú y en la app sale este mismo número:', 'No he sido yo');
+  if (q.has('error') || !q.get('code')) return di('No has entrado', 'No has terminado de entrar con Google. Vuelve a CoCo Party y prueba otra vez.');
+  di('¿Eres tú?', 'Vas a entrar en la app de CoCo Party. Sigue solo si lo acabas de pedir tú y en la app sale este mismo número:', 'No he sido yo');
   $('num').textContent = await Q.numero(st); $('num').hidden = $('si').hidden = false;
   $('si').onclick = async () => {
     $('si').disabled = true;
     try {
       await Q.googleManda(url);
-      di('¡Listo!', 'Vuelve a la app de Party Animal: ya estás dentro.', /Android/.test(navigator.userAgent) ? 'Abrir Party Animal' : '');
+      di('¡Listo!', 'Vuelve a la app de CoCo Party: ya estás dentro.', /Android/.test(navigator.userAgent) ? 'Abrir CoCo Party' : '');
       $('no').href = 'intent://sala/0#Intent;scheme=partyanimal;package=com.partyanimal.juego;end';
     } catch (e) { $('si').disabled = false; $('p').textContent = Q.texto(e); }
   };

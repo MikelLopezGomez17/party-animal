@@ -18,13 +18,13 @@ const DROP = 1.3;         // altura de la calzada sobre el suelo
 const T = TRACK;
 // El volcán, al este de la isla: siempre a la misma distancia del punto de la pista que más se acerca
 const VOLC = (() => { let vx = -1e9; for (let i = 0; i < T.N; i++) vx = Math.max(vx, T.x[i]); return [vx + 45, -9]; })();
-const ITEM_NM = { banana: 'Plátanos', coco: 'Cocos', chili: 'Guindillas', shield: 'Escudo', gold: 'Cabrita dorada', milk: 'Botella de leche' };
+const ITEM_NM = { banana: 'Miel', coco: 'Cocos', chili: 'Guindillas', shield: 'Escudo', gold: 'Cabrita dorada', milk: 'Botella de leche' };
 // Lo que viaja a los móviles de cada kart: [puesto, vuelta, objeto, cuántos, avisos]
 const F = { stun: 1, out: 2, fast: 4, milk: 8, fin: 16, wrong: 32, shield: 64, gold: 128, drift: 256, charged: 512, roll: 1024, auto: 2048, n1: 4096, n2: 8192, dl: 16384, flat: 32768 };
 
 const S1 = 'stroke="#1d1b3a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
 export const ICON = {
-  banana: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5c-.6 7.6 4 13.2 12.5 12.3 1.1-.1 1.7 1.1.8 1.8-5.3 4.2-13.6 2.3-16-4.7C2.6 9.4 3.7 5.8 5 3.4c.4-.7 1.5-.6 1.5.1z" fill="#ffd23f" ${S1}/><path d="M5 3.4l1-1.5" ${S1} fill="none"/></svg>`,
+  banana: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h14c1.6 3.6 1.3 8.4-1.8 11.5H6.8C3.7 17.9 3.4 13.1 5 9.5z" fill="#d9743a" ${S1}/><path d="M4.5 13.5h15v4h-15z" fill="#fff0c8" ${S1}/><path d="M4.5 5.5h15v4c-1 0-1.2 3.5-2.5 3.5s-1-2.5-2.2-2.5-1 5-2.6 5-1.3-5-2.5-5-1 2-2.3 2S5.5 9.5 4.5 9.5z" fill="#ffb81c" ${S1}/><path d="M6.5 2.8h11v2.7h-11z" fill="#fff0c8" ${S1}/></svg>`,
   coco: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.5" r="8.5" fill="#8a5a2e" ${S1}/><path d="M5.5 9.5c3-3.5 9-4.5 13-1" fill="none" stroke="#b98347" stroke-width="2" stroke-linecap="round"/><circle cx="9.5" cy="13" r="1.2" fill="#1d1b3a"/><circle cx="14.5" cy="13" r="1.2" fill="#1d1b3a"/><circle cx="12" cy="16.5" r="1.2" fill="#1d1b3a"/></svg>`,
   chili: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6.5c5.5-1 10.5 2.5 10.5 8 0 4-3.5 7-9.5 6.5-2.5-.2-4.5-1.2-5.5-2.5 5 .5 7.5-1.5 7-4.5-.4-2.5-2.5-3.5-4.5-3.5-1 0-1.2-3.5 2-4z" fill="#ff3d3d" ${S1}/><path d="M7.5 6.5C7 4.5 8 3 10 2.5" fill="none" stroke="#2fae5a" stroke-width="2.4" stroke-linecap="round"/></svg>`,
   shield: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#7de3ff" fill-opacity=".75" ${S1}/><path d="M7 9.5c1-2.5 3-4 5.5-4.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/></svg>`,
@@ -59,9 +59,9 @@ body:not(.aqui) .ktv.v0 .nm{left:calc(max(10px,env(safe-area-inset-left)) + 60px
 .ktv .left.on{opacity:1}
 .ktv .drf{position:absolute;left:50%;bottom:10cqh;width:clamp(80px,24cqw,230px);height:clamp(9px,2.7cqh,18px);transform:translateX(-50%) scale(.7);background:rgba(29,27,58,.7);border:3px solid #1d1b3a;border-radius:99px;overflow:hidden;opacity:0;transition:opacity .18s,transform .18s}
 .ktv .drf.on{opacity:.92;transform:translateX(-50%) scale(1)}
-.ktv .drf i{position:absolute;inset:0;border-radius:99px;transform-origin:0 50%;transform:scaleX(0);background:#dff3ff}
-.ktv .drf.s1 i{background:#4fb4ff}.ktv .drf.s2 i{background:#ff9a2f}
-.ktv .drf.s3{border-color:#fff}.ktv .drf.s3 i{background:linear-gradient(#ff8a7a,#ff1f2f);animation:ktpulse .3s infinite alternate}
+.ktv .drf i{position:absolute;inset:0;border-radius:99px;transform-origin:0 50%;transform:scaleX(0);background:#a79fc0}
+.ktv .drf.s1 i{background:#3ed65a}.ktv .drf.s2 i{background:#ffd21f}
+.ktv .drf.s3{border-color:#fff}.ktv .drf.s3 i{background:linear-gradient(#fff,#fff1b8);animation:ktpulse .3s infinite alternate}
 .ktv .drf::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.3% - 1px),#1d1b3a calc(33.3% - 1px) calc(33.3% + 1px),transparent calc(33.3% + 1px) calc(66.6% - 1px),#1d1b3a calc(66.6% - 1px) calc(66.6% + 1px),transparent calc(66.6% + 1px))}
 .ktv .spd{--d:max(90cqw,90cqh);position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);opacity:0;transition:opacity .22s;will-change:transform;transform:scale(2);
  background:repeating-conic-gradient(rgba(255,255,255,0) 0 4.4deg,rgba(255,255,255,.95) 5deg 5.5deg,rgba(255,255,255,0) 6.1deg 10deg);
@@ -167,7 +167,7 @@ body:not(.aqui) .ktv.v0 .nm{left:calc(max(10px,env(safe-area-inset-left)) + 60px
 #cmg .ktd.lod i{animation:ktload var(--dt,3s) linear forwards}
 #cmg .ktd.chg i{display:none}
 @keyframes ktload{to{transform:scaleY(1)}}
-#cmg .ktd.n1{background:linear-gradient(#7fd0ff,#1f7bff)}#cmg .ktd.n2{background:linear-gradient(#ffc06a,#ff7a1a)}#cmg .ktd.chg{background:linear-gradient(#ff8a7a,#ff1f2f);animation:ktpulse .3s infinite alternate}#cmg .ktb.no{opacity:.28;filter:grayscale(1)}
+#cmg .ktd.n1{background:linear-gradient(#8ff09a,#1faa3e)}#cmg .ktd.n2{background:linear-gradient(#ffe95a,#e8a800)}#cmg .ktd.chg{background:linear-gradient(#fff,#ffe9a0);color:#1d1b3a;animation:ktpulse .3s infinite alternate}#cmg .ktb.no{opacity:.28;filter:grayscale(1)}
 #cmg .kti{grid-area:item;background:linear-gradient(#7d6fd8,#4a3aa8)}
 #cmg .kti.has{background:linear-gradient(#ffe680,#f0a81a)}
 #cmg .kti .ic{--s:clamp(38px,23cqmin,120px);width:max-content;height:var(--s);min-width:var(--s);display:flex;align-items:center;justify-content:center}
@@ -1433,63 +1433,32 @@ function starGeo() {
   g.translate(0, 0, -0.17);
   return g;
 }
-// Piel de plátano de dibujos: el rabo arriba y cuatro gajos abiertos que caen hasta el suelo, amarillos por fuera y crema por dentro
-// (se ve en las puntas, que se rizan hacia arriba, y en el gajo que ha quedado vuelto). Una sola pieza con el color en los vértices.
-function bananaGeo() {
-  const pos = [], col = [], A = [], NU = 9, NV = 4, th = 0.045;
-  const YEL = new THREE.Color('#ffcf1f'), YEL2 = new THREE.Color('#f0a80c'), CRE = new THREE.Color('#fff3c4'), CRE2 = new THREE.Color('#f2d98a'), BRO = new THREE.Color('#5a3518'), GRE = new THREE.Color('#b8c43a');
-  const vert = (p, c) => { pos.push(p[0], p[1], p[2]); col.push(c.r, c.g, c.b); };
-  const tri = (a, b, c) => { vert(a.p, a.c); vert(b.p, b.c); vert(c.p, c.c); };
-  // Cada gajo: [rumbo, largo, cuánto se riza la punta, vuelto]
-  for (const [ang, len, curl, over] of [[0.2, 1, 0.24, 0], [1.75, 0.92, 0.12, 0], [3.25, 1.06, 0.3, 0], [4.75, 0.9, 0.1, 1]]) {
-    const ca = Math.cos(ang), sa = Math.sin(ang), rows = [];
-    for (let i = 0; i <= NU; i++) {
-      const u = i / NU, r = 0.07 + 0.7 * len * (0.22 * u + 0.78 * u * u * (1.5 - 0.5 * u));
-      let y = 0.6 * (1 - u) ** 1.5 * (1 + 0.55 * u) + 0.075;
-      if (u > 0.72) y += curl * ((u - 0.72) / 0.28) ** 2;
-      const w = (0.085 + 0.2 * Math.sin(Math.PI * Math.min(1, u * 0.95 + 0.06)) ** 0.85) * (u > 0.97 ? 0.3 : 1), row = [];
-      for (let j = 0; j <= NV; j++) {
-        const v = j / NV * 2 - 1, bow = (1 - v * v) * w * 0.42 * (1 - 0.4 * u), tw = over * Math.max(0, u - 0.35) * 1.5;
-        const lx = v * w * Math.cos(tw), ly = v * w * Math.sin(tw) * 0.55;   // el gajo vuelto enseña un poco el lado de dentro
-        const X = r + bow * 0.25, Y = Math.max(0.03, y + bow + ly), out = [X * ca - lx * sa, Y, X * sa + lx * ca];
-        const edge = Math.abs(v) > 0.9, tip = u > 0.93, c = tip ? BRO : u < 0.08 ? GRE.clone().lerp(YEL, u / 0.08) : edge ? YEL2 : YEL.clone().lerp(YEL2, 0.45 * u * Math.abs(v));
-        // la cara de dentro va por debajo, un poco metida hacia el centro
-        const inn = [(X - th * 0.8) * ca - lx * 0.9 * sa, Math.max(0.012, Y - th * (1 - 0.3 * u) - (over ? 0.01 : 0)), (X - th * 0.8) * sa + lx * 0.9 * ca];
-        row.push([{ p: out, c }, { p: inn, c: tip ? BRO : CRE.clone().lerp(CRE2, 0.55 * (1 - Math.abs(v))) }]);
-      }
-      rows.push(row);
-    }
-    for (let i = 0; i < NU; i++) {
-      for (let j = 0; j < NV; j++) {
-        const a = rows[i][j], b = rows[i][j + 1], c = rows[i + 1][j + 1], d = rows[i + 1][j];
-        tri(a[0], b[0], c[0]); tri(a[0], c[0], d[0]); tri(a[1], c[1], b[1]); tri(a[1], d[1], c[1]);
-      }
-      for (const [j, k] of [[0, 1], [NV, 0]]) {   // cantos crema, que dibujan el borde de cada gajo
-        const a = rows[i][j], d = rows[i + 1][j], q = (x) => ({ p: x.p, c: i > NU - 2 ? BRO : CRE });
-        if (k) { tri(q(a[1]), q(a[0]), q(d[0])); tri(q(a[1]), q(d[0]), q(d[1])); } else { tri(q(a[0]), q(a[1]), q(d[1])); tri(q(a[0]), q(d[1]), q(d[0])); }
-      }
-    }
-    A.push(rows);
-  }
-  // Pintas marrones sobre los gajos
-  for (const [n, i, j] of [[0, 4, 1], [0, 6, 3], [1, 5, 2], [2, 4, 3], [2, 6, 1], [3, 3, 2]]) {
-    const o = A[n][i][j][0].p, u = A[n][i][Math.min(NV, j + 1)][0].p, w = A[n][i + 1][j][0].p, L = (a, k, b, m) => [o[0] + (u[0] - o[0]) * k + (w[0] - o[0]) * m, o[1] + (u[1] - o[1]) * k + (w[1] - o[1]) * m + 0.014, o[2] + (u[2] - o[2]) * k + (w[2] - o[2]) * m];
-    const Q = [[-0.3, 0], [0.05, 0.42], [0.42, 0.1], [0.1, -0.35]].map(([k, m]) => ({ p: L(o, k, u, m), c: BRO }));
-    tri(Q[0], Q[2], Q[1]); tri(Q[0], Q[3], Q[2]);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  // Normales suaves (las caras que comparten punto las comparten): sin aristas falsas y con el contorno cerrado
-  g.computeVertexNormals();
-  {
-    const N = g.attributes.normal, P = g.attributes.position, M = new Map(), k = (i) => `${P.getX(i).toFixed(3)},${P.getY(i).toFixed(3)},${P.getZ(i).toFixed(3)}`;
-    for (let i = 0; i < P.count; i++) { const v = M.get(k(i)) || M.set(k(i), new THREE.Vector3()).get(k(i)); v.x += N.getX(i); v.y += N.getY(i); v.z += N.getZ(i); }
-    for (let i = 0; i < P.count; i++) { const v = M.get(k(i)), l = v.length() || 1; N.setXYZ(i, v.x / l, v.y / l, v.z / l); }
-  }
-  const stem = new THREE.CylinderGeometry(0.055, 0.12, 0.3, 7), cap = new THREE.CylinderGeometry(0.07, 0.06, 0.07, 7);
-  const out = mergeVC([[g, null, () => '#ffffff'], [stem, M4(0.02, 0.74, 0, 1, 1, 1, 0, 0, -0.12), grad('#c9bf35', '#8a7a2a', (x, y) => y * 2.4 + 0.3)], [cap, M4(0.045, 0.9, 0, 1, 1, 1, 0, 0, -0.2), '#4a2c14']]);
-  out.attributes.color.array.set(col);   // el color de los gajos va por vértice
-  g.dispose(); stem.dispose(); cap.dispose();
+// Charco de miel: una mancha brillante de borde irregular con un tarro volcado encima, que se ve venir de lejos
+function mielGeo() {
+  const N = 26, R = [0, 0.5, 0.86, 1], Y = [0.12, 0.13, 0.1, 0.015], P = [], I = [], rad = (a) => 1.02 + 0.13 * Math.sin(a * 3 + 0.6) + 0.09 * Math.sin(a * 5 + 2);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = R[j] * rad(a); P.push(Math.cos(a) * r, Y[j], Math.sin(a) * r); }
+  for (let j = 0; j < 3; j++) for (let i = 0; i < N; i++) { const p = j * N + i, q = j * N + (i + 1) % N; I.push(p, q, p + N, q, q + N, p + N); }
+  const ch = new THREE.BufferGeometry(); ch.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ch.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); ch.setIndex(I); ch.computeVertexNormals();
+  const cu = new THREE.SphereGeometry(1, 16, 10), ci = new THREE.CylinderGeometry(1, 1, 1, 16), to = new THREE.TorusGeometry(1, 0.2, 7, 18), T = -1.2;   // T: lo tumbado que está el tarro
+  const en = (x, y, z, sx, sy, sz) => M4(x, y, z, sx, sy, sz, 0, 0, T);
+  const out = mergeVC([
+    [ch, null, grad('#ff9d0a', '#ffc72e', (x, y, z) => 1.2 - Math.hypot(x, z))],
+    [cu, M4(-0.42, 0.13, 0.34, 0.2, 0.03, 0.1), '#fff3b8'], [cu, M4(0.5, 0.12, -0.44, 0.12, 0.025, 0.07), '#fff3b8'], [cu, M4(-0.6, 0.12, -0.3, 0.1, 0.05, 0.1), '#ffd95a'],
+    [cu, en(-0.2, 0.42, 0, 0.4, 0.42, 0.4), '#d9743a'], [ci, en(0.12, 0.54, 0, 0.3, 0.16, 0.3), '#c4622c'], [to, M4(0.2, 0.57, 0, 0.31, 0.31, 0.34, 0, Math.PI / 2, 0), '#fff0c8'],
+    [ci, en(-0.2, 0.42, 0, 0.415, 0.16, 0.415), '#fff0c8'], [cu, M4(0.3, 0.44, 0, 0.26, 0.3, 0.24), '#ffb81c'], [cu, M4(0.42, 0.2, 0.02, 0.28, 0.16, 0.26), '#ffb81c'],
+  ]);
+  for (const g of [ch, cu, ci, to]) g.dispose();
+  return out;
+}
+// Cesta de fruta: lo que se coge en la pista para llevarse un objeto
+function cestaGeo() {
+  const cu = new THREE.SphereGeometry(1, 14, 9), ci = new THREE.CylinderGeometry(0.72, 0.5, 0.62, 18, 4), to = new THREE.TorusGeometry(1, 0.13, 7, 22), as = new THREE.TorusGeometry(0.62, 0.075, 7, 18, Math.PI), co = new THREE.ConeGeometry(1, 1, 6);
+  const mimbre = (x, y, z) => ((Math.floor((Math.atan2(z, x) + 7) * 2.87) + Math.floor((y + 1) * 6.4)) % 2 ? '#c98a3f' : '#e8b468');
+  const L = [[ci, M4(0, -0.34, 0), mimbre], [to, M4(0, -0.03, 0, 0.74, 0.74, 0.8, Math.PI / 2, 0, 0), '#a5642a'], [to, M4(0, -0.64, 0, 0.5, 0.5, 0.6, Math.PI / 2, 0, 0), '#a5642a'], [as, M4(0, -0.02, 0, 1.08, 1.25, 1.1), '#a5642a'],
+    [cu, M4(-0.33, 0.14, 0.26, 0.29, 0.28, 0.29), '#ff8a1f'], [cu, M4(0.32, 0.16, 0.24, 0.28, 0.27, 0.28), '#ff4056'], [cu, M4(0.02, 0.12, -0.36, 0.3, 0.29, 0.3), '#8fd63a'], [cu, M4(0, 0.36, 0.02, 0.27, 0.32, 0.27), '#ffc928'],
+    [cu, M4(-0.42, 0.16, -0.2, 0.2, 0.2, 0.2), '#9b4dff'], [cu, M4(0.42, 0.15, -0.18, 0.2, 0.2, 0.2), '#7a4a2a']];
+  for (let i = 0; i < 6; i++) L.push([co, M4(Math.cos(i * 1.05) * 0.08, 0.76, Math.sin(i * 1.05) * 0.08, 0.08, 0.4, 0.05, Math.sin(i * 1.05) * 0.5, 0, -Math.cos(i * 1.05) * 0.5), '#2fae5a']);
+  const out = mergeVC(L); for (const g of [cu, ci, to, as, co]) g.dispose();
   return out;
 }
 // Burbuja con brillo: borde más marcado, un reflejo arriba y una franja de luz que sube
@@ -1654,7 +1623,7 @@ function makeFx(world) {
 // el giro no son simétricas: un radio y una franja del dibujo van en otro color y el flanco lleva una marca clara.
 // Cada punto guarda, además de su color, el color medio de su anillo (cm) y cuánto se le notan las estelas (st: fuerza y cuántas por vuelta).
 // Colores de la carga del derrape por segundos: [chispa, brasa]
-const DRIFT_COL = [['#e2f9ff', '#8fb4e8'], ['#9fe4ff', '#1f7bff'], ['#ffd08a', '#ff8a1f'], ['#ff9a8a', '#ff1f2f']];
+const DRIFT_COL = [['#d9d2e6', '#8f86a8'], ['#c9ffb4', '#2fc94a'], ['#fff7a8', '#ffce14'], ['#ffffff', '#fff1cf']];   // derrape: sin turbo, verde, amarillo y blanco
 const WHEEL_R = 0.34, WHEEL_X = 0.82;   // radio y separación al centro del eje de delante; el de atrás es la misma pieza, más grande
 const REAR = [1.12, 1.18];              // cuánto más anchas y más altas son las de atrás
 function wheelsGeo(col, hi) {
@@ -1875,25 +1844,6 @@ function makeNight(stage, world, sky, skip) {
   };
 }
 
-function boxTexture() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-  const g = cv.getContext('2d');
-  const draw = (img) => {
-    const gr = g.createLinearGradient(0, 0, 128, 128);
-    gr.addColorStop(0, '#fff3a6'); gr.addColorStop(0.5, '#ffc928'); gr.addColorStop(1, '#f08a12');
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    g.strokeStyle = '#fff8cf'; g.lineWidth = 10; g.strokeRect(5, 5, 118, 118);
-    if (img) g.drawImage(img, 20, 20, 88, 88);
-    else { g.fillStyle = '#1d1b3a'; g.font = '84px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 70); }
-  };
-  draw(null);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const img = new Image();
-  img.onload = () => { draw(img); tex.needsUpdate = true; };
-  img.src = 'img/cabra.png';
-  return tex;
-}
-
 // ======================================================================
 // Tablet
 // ======================================================================
@@ -1943,12 +1893,12 @@ export async function play(stage, info) {
   const sh = {
     sph: lowSph(), cone: new THREE.ConeGeometry(1, 1, 8), disc: new THREE.CircleGeometry(1, 14),
     ball: new THREE.SphereGeometry(1, 14, 10), wheel: new THREE.CylinderGeometry(1, 1, 1, 12), spark: new THREE.IcosahedronGeometry(1, 0),
-    flameHot: flameGeo('#fff7c2', '#ff4a1c'), flameCool: flameGeo('#ffffff', '#3f8cff'), flameMid: flameGeo('#fff3b0', '#ff8a1f'), flameRed: flameGeo('#ffe0b0', '#ff1030'), flameM: noOutline(new THREE.MeshBasicMaterial({ vertexColors: true })),
+    flameHot: flameGeo('#fff7c2', '#ff4a1c'), flameMid: flameGeo('#fff3b0', '#ff8a1f'), flameVer: flameGeo('#efffd0', '#2fd04c'), flameAma: flameGeo('#ffffff', '#ffd21f'), flameBla: flameGeo('#ffffff', '#fff3d0'), flameM: noOutline(new THREE.MeshBasicMaterial({ vertexColors: true })),
     shield: bubbleMat('#7de3ff', 0.16, 0.75),
     starG: starGeo(), star: toon('#ffe14d'), shadow: flat('#0e0c24', { transparent: true, opacity: 0.28, depthWrite: false }),
     coco: toon('#8a5a2e'), banana: toon('#ffffff', { vc: true }), chili: toon('#ff3d3d'), stem: toon('#2fae5a', { outline: false }),
   };
-  const banG = bananaGeo();
+  const banG = mielGeo();
 
   // Parrilla: sale delante quien menos monedas tiene
   const teamed = teams.some((t) => t.ids.length > 1);
@@ -1967,11 +1917,10 @@ export async function play(stage, info) {
   const lv = mg.lv;
   let race = new Race(defs, { free: true, lv });
 
-  // Cajas de objetos
-  const boxM = noOutline(new THREE.MeshToonMaterial({ map: boxTexture() }));
-  const boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), boxM, T.boxes.length);
+  // Cestas de fruta con los objetos
+  const boxes = new THREE.InstancedMesh(cestaGeo(), toon('#ffffff', { vc: true, outline: false, fresh: true }), T.boxes.length);
   boxes.frustumCulled = false;
-  boxes.name = 'cajas';
+  boxes.name = 'cestas';
   world.add(boxes);
   const boxPop = T.boxes.map(() => 1), boxUp = T.boxes.map(() => 0), BOX_RISE = 2.7, O3 = new THREE.Object3D();
   // …y su sombra en el suelo, para que se vea que flotan
@@ -2261,7 +2210,7 @@ export async function play(stage, info) {
     for (const e of race.events) {
       const k = e.i >= 0 ? race.karts[e.i] : null, hm = e.i >= 0 && human(e.i), r = e.i >= 0 ? rig[e.i] : null;
       if (e.k === 'pick') {
-        // La caja sale disparada hacia arriba girando y, arriba del todo, revienta en astillas doradas (ver el dibujo de las cajas)
+        // La cesta sale disparada hacia arriba girando y, arriba del todo, revienta en confeti de fruta (ver el dibujo de las cestas)
         const b = race.boxes[e.b];
         boxPop[e.b] = 0; boxUp[e.b] = 1e-6;
         fx.sparks(b.x, b.y + 1.25, b.z, '#fff3a0', '#ffb020', 5, 4, 3, 0.3, 0.06);
@@ -2314,7 +2263,7 @@ export async function play(stage, info) {
         screenFx(e.i, 'hit');
         r.sq = -0.34; r.sqV = 0; r.bv = 3;
         if (e.kind === 'banana') {
-          fx.puff(k.x, k.y + 0.6, k.z, '#ffe14d', 10, 5, 5, 0.6, 0.18);
+          fx.puff(k.x, k.y + 0.6, k.z, '#ffb81c', 10, 5, 5, 0.6, 0.18);
           fx.conf(k.x, k.y + 0.4, k.z, ['#ffd23f', '#fff3a0', '#f2b518'], 7, 4, 6, 1, 0.3, 12, k.y + 0.04);
           fx.ring(k.x, k.y + 0.08, k.z, 0.5, 3, 0.4, '#ffe14d');
           sfx.kslip();
@@ -2327,7 +2276,7 @@ export async function play(stage, info) {
           sfx.kbonk();
         }
         r.flip = e.kind === 'banana' ? 0 : 1;
-        flash(e.i, e.kind === 'banana' ? '¡Plátano!' : '¡Cocazo!', 'bd', 1.1);
+        flash(e.i, e.kind === 'banana' ? '¡Pegajoso!' : '¡Cocazo!', 'bd', 1.1);
         if (e.by >= 0 && e.by !== e.i) { flash(e.by, `¡Le has dado a ${rig[e.i].p.nm}!`, 'gd', 1.3); rig[e.by].cheer = 1.1; }
         if (hm) sendLive(true);
       } else if (e.k === 'block') {
@@ -2516,11 +2465,11 @@ export async function play(stage, info) {
     u.rig.position.y += Math.max(0, r.by) * 1.7 + hopY * 0.35;
     const hitK = k.stun > 0 ? Math.sin(Math.min(1, stunP * 1.2) * Math.PI) : 0;
     r.a.scale.set(0.62 * (1 + hitK * 0.14), 0.62 * (1 - hitK * 0.45), 0.62 * (1 + hitK * 0.14));
-    // --- Llama de los escapes: naranja con la guindilla o la cabrita, azul con el miniturbo
+    // --- Llama de los escapes: naranja con la guindilla o la cabrita, verde, amarilla o blanca con el turbo del derrape
     r.flame.visible = fast && !falling;
     if (r.flame.visible) {
       const big = hot ? 1 : mn === 3 ? 0.95 : mn === 2 ? 0.8 : 0.66, fl = 0.86 + Math.sin(t * 43 + r.ph) * 0.13 + Math.sin(t * 71) * 0.09;
-      r.flame.geometry = k.gold > 0 ? sh.flameMid : hot ? sh.flameHot : mn === 3 ? sh.flameRed : mn === 2 ? sh.flameMid : sh.flameCool;
+      r.flame.geometry = k.gold > 0 ? sh.flameMid : hot ? sh.flameHot : mn === 3 ? sh.flameBla : mn === 2 ? sh.flameAma : sh.flameVer;
       r.flame.scale.set(big * (1.12 - fl * 0.14), big * (1.12 - fl * 0.14), big * 1.55 * fl);
     }
     r.bubble.visible = k.shield > 0 && (k.shield > 1.3 || Math.floor(t * 12) % 2 === 0);
@@ -2537,7 +2486,7 @@ export async function play(stage, info) {
     if (gone || air || k.fin && k.v < 1) return;
     // --- Lo que va soltando ---
     // Derrape: humo en las dos ruedas de atrás y chispas en la de fuera. El color dice cuánto lleva cargado: blancas el primer segundo,
-    // azules con el turbo corto, naranjas con el largo y rojas con el bueno; en cada paso, un aro de luz del color nuevo
+    // verdes con el turbo corto, amarillas con el largo y blancas con el bueno; en cada paso, un aro de luz del color nuevo
     if (k.drift && k.v > 6 && k.stun <= 0) {
       const ch = clamp(k.driftT / DRIFT_CHARGE, 0, 1), full = k.driftT >= DRIFT_CHARGE;
       const step = driftLevel(k.driftT);
@@ -2823,7 +2772,7 @@ export async function play(stage, info) {
           up = boxUp[i] = 0;
           const y = b.y + 1.25 + BOX_RISE;
           if (near(b.x, b.z, 60)) {
-            fx.conf(b.x, y, b.z, GOLDS, 12, 5, 5, 0.9, 0.3, 16, b.y + 0.05, 0.7);
+            fx.conf(b.x, y, b.z, ['#ff8a1f', '#ff4056', '#8fd63a', '#ffc928', '#9b4dff'], 12, 5, 5, 0.9, 0.3, 16, b.y + 0.05, 0.7);
             fx.sparks(b.x, y, b.z, '#fff3a0', '#ffb020', 9, 6, 5, 0.4, 0.07);
             fx.puff(b.x, y, b.z, '#fff3a0', 5, 2.5, 2, 0.35, 0.13, 3);
           }
@@ -2832,10 +2781,10 @@ export async function play(stage, info) {
       const pp = boxPop[i];
       if (up > 0) {
         const e2 = 1 - (1 - up) * (1 - up), s = up < 0.72 ? 1 + up * 0.3 : Math.max(0.001, (1 - up) / 0.28 * 1.22);
-        O3.position.set(b.x, b.y + 1.25 + e2 * BOX_RISE, b.z); O3.rotation.set(t * 0.9 + i, t * 1.3 + i * 0.7 + up * up * 15, 0); O3.scale.setScalar(s);
+        O3.position.set(b.x, b.y + 1.25 + e2 * BOX_RISE, b.z); O3.rotation.set(0.18, t * 1.3 + i * 0.7 + up * up * 15, 0); O3.scale.setScalar(s);
       } else {
-        const s = pp <= 0 ? 0.001 : pp * (1 + Math.sin(pp * Math.PI) * 0.45), tw = (1 - pp) * (1 - pp) * 7;
-        O3.position.set(b.x, b.y + 1.25 + Math.sin(t * 2.4 + i) * 0.14, b.z); O3.rotation.set(t * 0.9 + i, t * 1.3 + i * 0.7 + tw, 0); O3.scale.setScalar(s);
+        const s = pp <= 0 ? 0.001 : 1.12 * pp * (1 + Math.sin(pp * Math.PI) * 0.45), tw = (1 - pp) * (1 - pp) * 7;
+        O3.position.set(b.x, b.y + 1.25 + Math.sin(t * 2.4 + i) * 0.14, b.z); O3.rotation.set(Math.sin(t * 1.7 + i) * 0.16, t * 1.3 + i * 0.7 + tw, Math.cos(t * 1.4 + i) * 0.12); O3.scale.setScalar(s);
       }
       O3.updateMatrix();
       boxes.setMatrixAt(i, O3.matrix);
@@ -2843,7 +2792,7 @@ export async function play(stage, info) {
       boxSh.setMatrixAt(i, O3.matrix);
     });
     boxes.instanceMatrix.needsUpdate = true; boxSh.instanceMatrix.needsUpdate = true;
-    // Plátanos y guindillas del suelo
+    // Charcos de miel y guindillas del suelo
     for (const g of race.ground) {
       let o = gfx.get(g.id);
       if (!o) { o = groundMesh(g.k); o.position.set(g.x, g.y, g.z); o.rotation.y = Math.random() * 6; world.add(o); gfx.set(g.id, o); o.userData.t0 = t; }
@@ -2932,7 +2881,7 @@ export async function play(stage, info) {
     : mg.mode === '1vN' ? `${info.nmOf(mg.tm[0][0])} va solo: gana si queda ${mg.tm[1].length >= 3 ? '1.º o 2.º' : '1.º'}`
       : 'gana quien llegue antes';
   stage.big('Gran Premio Animal', 'pop'); stage.sub(`${LAPS} vueltas · ${rule}`);
-  stage.help(`◀ ▶ giran · DERRAPE + un lado para derrapar: 1 s, turbo azul; 2 s, naranja; 3 s, rojo · OBJETO usa lo que lleves`);
+  stage.help(`◀ ▶ giran · DERRAPE + un lado para derrapar: 1 s, turbo verde; 2 s, amarillo; 3 s, blanco · OBJETO usa lo que lleves`);
   sendLive(true);
   if (movie) {
     // Vuelo de presentación sobre el circuito: una pasada si después hay ensayo y dos si no
@@ -3121,7 +3070,7 @@ export function ctrl(c) {
               : has(F.wrong) ? '¡Vas al revés! Da la vuelta'
                 : has(F.milk) ? '¡Leche en tu pantalla!'
                   : has(F.auto) ? 'Piloto automático: toca un botón'
-                    : has(F.flat) ? '¡Aplastado!' : has(F.charged) ? '¡Turbo rojo a tope! Suelta' : has(F.n2) ? 'Turbo naranja… aguanta' : has(F.n1) ? 'Turbo azul… aguanta'
+                    : has(F.flat) ? '¡Aplastado!' : has(F.charged) ? '¡Turbo blanco a tope! Suelta' : has(F.n2) ? 'Turbo amarillo… aguanta' : has(F.n1) ? 'Turbo verde… aguanta'
                       : lv.el >= 0 ? `¡Corre! Quedan ${lv.el} s`
                         : lv.ph === 'prac' ? 'Prueba el kart: gira, derrapa y usa los objetos' : item ? `Llevas: ${ITEM_NM[item]}` : '';
   if (rise(F.stun)) vibrate([90, 40, 140]);

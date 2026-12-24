@@ -140,7 +140,7 @@ function gym(S, W, BZ, n, X0) {
     c.fillStyle = '#c22560'; for (let x = 0; x < w; x += 64) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 32, 0); c.lineTo(x + 16, h); c.lineTo(x - 16, h); c.fill(); }
     c.fillStyle = '#ffd23f'; c.fillRect(0, 0, w, 6); c.fillRect(0, h - 8, w, 4);
     c.font = '34px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let i = 0; i < 4; i++) { c.fillStyle = '#8c1745'; c.fillText(i % 2 ? '¡DALE FUERTE!' : 'CLUB DEL PUÑO', w * (i + 0.5) / 4 + 2, h / 2 + 5); c.fillStyle = '#fff3d6'; c.fillText(i % 2 ? '¡DALE FUERTE!' : 'CLUB DEL PUÑO', w * (i + 0.5) / 4, h / 2 + 2); }
+    for (let i = 0; i < 4; i++) { c.fillStyle = '#8c1745'; c.fillText(i % 2 ? '¡DALE FUERTE!' : 'GIMNASIO LA CABRA', w * (i + 0.5) / 4 + 2, h / 2 + 5, w / 4 - 26); c.fillStyle = '#fff3d6'; c.fillText(i % 2 ? '¡DALE FUERTE!' : 'GIMNASIO LA CABRA', w * (i + 0.5) / 4, h / 2 + 2, w / 4 - 26); }
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(40,5,40,.45)'); g.addColorStop(0.35, 'rgba(40,5,40,0)'); g.addColorStop(1, 'rgba(60,10,40,.3)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
   })));
   skirt.position.set(0, -0.24, DZ1 - 0.03);

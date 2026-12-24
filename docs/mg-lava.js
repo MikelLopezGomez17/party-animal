@@ -1,4 +1,4 @@
-// El suelo es lava: plataforma de columnas de basalto sobre la lava del volcán.
+// Baile volcánico: una pista de baile de piedras pintadas, cada una con su forma y su dibujo, sobre la lava del volcán.
 // Suena la música; cuando para, se encienden de 5 a 2 casillas seguras y hay unos segundos para subirse.
 // Te mueves libre con la joystick y saltas con el botón: parado saltas en el sitio y corriendo das un salto largo.
 // Si caes encima de otro, lo aturdes dos segundos. Las casillas que se van a hundir se agrietan, en el último medio segundo
@@ -94,7 +94,13 @@ class Soup {
 
 // Una losa de roca: contorno irregular con las esquinas matadas, partida en un trozo central y M trozos alrededor.
 // Devuelve la geometría de cada trozo (centrada en su centro, para que gire sobre sí mismo al caer) y la de las grietas.
-function tileVariant(seed, M) {
+// Formas de las piedras, por la distancia al borde en cada dirección: canto redondeado, de cinco lados, de tres lóbulos y de siete lados.
+const FORMAS = [
+  (a) => 1.1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 2.7) + Math.pow(Math.abs(Math.sin(a)), 2.7), 1 / 2.7) * 0.92,
+  (a) => lados(a, 5, 0.3, 0.97), (a) => 1.07 + 0.1 * Math.cos(3 * a + 0.5), (a) => lados(a, 7, 0.1, 1.01),
+];
+function lados(a, n, giro, r) { const p = TAU / n, k = (((a - giro) % p) + p) % p - p / 2; return Math.min(1.17, r / Math.cos(k)); }
+function tileVariant(seed, M, forma) {
   const rnd = seeded(seed), rr = (a, b) => a + (b - a) * rnd();
   const TOP = (CELL - 0.14) / 2 - 0.08;
   const shade = (x, z) => mix3(ROCK.top, ROCK.top2, clamp((Math.max(Math.abs(x), Math.abs(z)) / TOP - 0.35) / 0.65, 0, 1));
@@ -108,14 +114,10 @@ function tileVariant(seed, M) {
   };
   // Contorno de arriba, girando en sentido creciente del ángulo
   const B = [];
-  for (let s = 0; s < 4; s++) {
-    const a = (s * Math.PI) / 2, ca = Math.cos(a), sa = Math.sin(a);
-    for (const u of [-0.62, -0.2, 0.2, 0.62]) {
-      const d = TOP - (rnd() < 0.22 ? rr(0.06, 0.11) : rr(0, 0.04)), w = (u + rr(-0.07, 0.07)) * TOP;
-      B.push(vert(ca * d - sa * w, sa * d + ca * w, true));
-    }
-    const k = rr(0.82, 0.9) * TOP;
-    B.push(vert((ca - sa) * k, (sa + ca) * k, true));
+  for (let i = 0; i < 22; i++) {
+    const a = -Math.PI + ((i + rr(-0.18, 0.18)) / 22) * TAU, c = Math.cos(a), s = Math.sin(a), tope = 1 / Math.max(Math.abs(c), Math.abs(s));   // nunca se sale de su casilla
+    const d = TOP * Math.min(tope, forma(a)) - (rnd() < 0.2 ? rr(0.05, 0.09) : rr(0, 0.03));
+    B.push(vert(c * d, s * d, true));
   }
   // Trozo central y grietas que salen de sus esquinas hasta el borde, en zigzag
   const c0 = [rr(-0.1, 0.1), rr(-0.1, 0.1)], ph = rr(0, TAU), nb = B.length;
@@ -586,14 +588,15 @@ export async function play(stage, info) {
   const QI = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
   const put = (im, i, x, y, z, q, s) => { _p.set(x, y, z); _s.set(s, s, s); _m.compose(_p, q, _s); im.setMatrixAt(i, _m); };
   const rockMat = toon('#ffffff', { vc: true, outline: false, fresh: true });
-  const VAR = [tileVariant(11, 6), tileVariant(29, 5)];
+  const VAR = [tileVariant(11, 5, FORMAS[0]), tileVariant(29, 5, FORMAS[1]), tileVariant(47, 5, FORMAS[2]), tileVariant(83, 5, FORMAS[3])];
+  const TINTES = [[1.75, 1.02, 0.72], [0.66, 1.3, 1.62], [1.4, 0.86, 1.68], [0.84, 1.55, 0.74], [1.85, 1.45, 0.58]];   // piedras pintadas: barro, azul, malva, musgo y ocre
   const tiles = [];
   for (let c = 0; c < N; c++) {
-    const col = c % COLS, row = Math.floor(c / COLS), v = (col * 3 + row * 5 + ((col * row) % 3)) % VAR.length;
+    const col = c % COLS, row = Math.floor(c / COLS), v = (col * 3 + row * 2 + ((col * row) % 3)) % VAR.length, hu = TINTES[(col * 2 + row * 3 + ((col + row * 2) % 3)) % TINTES.length];
     const q = new THREE.Quaternion().setFromAxisAngle(UP, (((col * 7 + row * 3) % 4) * Math.PI) / 2);
     const home = VAR[v].chunks.map((ch) => { _p.set(ch.cen[0], 0, ch.cen[2]).applyQuaternion(q); return [_p.x, _p.z]; });
     tiles.push({
-      c, x: cx(c), z: cz(c), v, i: tiles.filter((o) => o.v === v).length, q, pq: new THREE.Quaternion().setFromAxisAngle(UP, rand(0, TAU)), home, dim: (col + row) % 2 ? 1 : 0.86,
+      c, x: cx(c), z: cz(c), v, i: tiles.filter((o) => o.v === v).length, q, pq: new THREE.Quaternion().setFromAxisAngle(UP, rand(0, TAU)), home, dim: 1, hu, dib: (col + row * 3) % 4,
       y: 0, vy: 0, state: 'up', shake: 0, vs: 'up', mode: '', tr: -1, tg: -1, tb: -1,
       ch: home.map(() => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, d: 0, wet: false, gone: false, sx: 0, sy: 0, sz: 0 })),
       pil: { y: 0, vy: 0, d: 0, tx: 0, tz: 0, gulp: false },
@@ -630,6 +633,28 @@ export async function play(stage, info) {
     glaze = new THREE.InstancedMesh(pg, noOutline(new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), N);
     glaze.frustumCulled = false; glaze.name = 'hielo'; world.add(glaze);
   }
+  // Dibujo tallado en cada piedra: huella, coco, sol o espiral. Una llamada de dibujo por figura
+  const tallas = [0, 1, 2, 3].map((k) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const q = cv.getContext('2d'); q.lineCap = q.lineJoin = 'round';
+    const figura = (dx, col) => {
+      q.save(); q.translate(64 + dx, 64 + dx); q.fillStyle = q.strokeStyle = col; q.lineWidth = 9;
+      const o = (x, y, a, b, g = 0) => { q.beginPath(); q.ellipse(x, y, a, b, g, 0, 7); q.fill(); };
+      if (k === 0) { o(0, 16, 24, 19); o(-30, -6, 9, 13, -0.5); o(-11, -26, 10, 14, -0.15); o(13, -26, 10, 14, 0.15); o(31, -6, 9, 13, 0.5); }
+      else if (k === 1) { q.beginPath(); q.arc(0, 0, 38, 0, 7); q.stroke(); o(-13, -8, 6, 7); o(13, -8, 6, 7); o(0, 14, 7, 8); }
+      else if (k === 2) { q.beginPath(); q.arc(0, 0, 19, 0, 7); q.stroke(); q.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; q.moveTo(Math.cos(a) * 31, Math.sin(a) * 31); q.lineTo(Math.cos(a) * 44, Math.sin(a) * 44); } q.stroke(); }
+      else { q.beginPath(); for (let i = 0; i <= 60; i++) { const a = i * 0.24, r = 4 + i * 0.64; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } q.stroke(); }
+      q.restore();
+    };
+    figura(2.5, 'rgba(255,255,255,.34)'); figura(0, 'rgba(24,18,34,.62)');
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const pg = new THREE.PlaneGeometry(1.24, 1.24); pg.rotateX(-Math.PI / 2);
+    const im = new THREE.InstancedMesh(pg, noOutline(new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), N);
+    im.frustumCulled = false; im.name = 'talla'; world.add(im);
+    for (let c = 0; c < N; c++) put(im, c, 0, -9, 0, QI, 0.0001);
+    return im;
+  });
+  const tallaSet = (tl, on) => { const im = tallas[tl.dib]; put(im, tl.c, tl.x, 0.01, tl.z, tl.gq || (tl.gq = new THREE.Quaternion().setFromAxisAngle(UP, ((tl.c * 7) % 5 - 2) * 0.22)), on ? 1 : 0.0001); im.instanceMatrix.needsUpdate = true; };
   const glazeSet = (tl, on) => {   // las verdes se dejan sin hielo encima, para que se vean bien
     put(glaze, tl.c, tl.x, 0.012, tl.z, QI, on ? 1 : 0.0001);
     glaze.instanceMatrix.needsUpdate = true;
@@ -743,6 +768,7 @@ export async function play(stage, info) {
     for (let i = 0; i < 2; i++) smoke.emit(tl.x + rand(-0.5, 0.5), -0.1, tl.z + rand(-0.5, 0.5), rand(-0.7, 0.7), rand(0.3, 1), rand(-0.7, 0.7), rand(0.6, 0.95), 0, rand(0.9, 1.4), 1);
     tint(tl, tl.dim * 1.25, tl.dim * 0.93, tl.dim * 0.82);
     if (glaze) glazeSet(tl, false);
+    tallaSet(tl, false);
     kick = 1;
   }
   function fall(tl, dt) {
@@ -778,13 +804,14 @@ export async function play(stage, info) {
     V.dirty = true;
     tl.mode = live ? 'fall' : 'sunk';
   }
+  const color = (tl) => tint(tl, tl.hu[0] * COLD[0], tl.hu[1] * COLD[1], tl.hu[2] * COLD[2]);
   function riseStart(tl) {
     tl.ch.forEach((ch, k) => {
       const h = tl.home[k];
       ch.sx = tl.x + h[0] * 1.7 + rand(-0.25, 0.25); ch.sy = LAVA_Y - 0.5 - rand(0, 0.5); ch.sz = tl.z + h[1] * 1.7 + rand(-0.25, 0.25);
       ch.rx = rand(-2.6, 2.6); ch.ry = rand(-1.5, 1.5); ch.rz = rand(-2.6, 2.6);
     });
-    tint(tl, tl.dim * COLD[0], tl.dim * COLD[1], tl.dim * COLD[2]);
+    color(tl);
     ringAt(tl.x, tl.z, 1.3, 0.8);
   }
   // Vuelve: sube la columna y los trozos salen de la lava y encajan uno tras otro
@@ -825,8 +852,9 @@ export async function play(stage, info) {
           if (tl.mode === 'crack') crackSet(tl, 0, 0, 0, 0);
           tl.mode = m;
           rest(tl);
-          if (isSafe) tint(tl, ice ? 0.4 : 0.62, ice ? 1.3 : 1.2, ice ? 0.6 : 0.8); else tint(tl, dim * COLD[0], dim * COLD[1], dim * COLD[2]);
+          if (isSafe) tint(tl, ice ? 0.4 : 0.62, ice ? 1.3 : 1.2, ice ? 0.6 : 0.8); else color(tl);
           if (glaze) glazeSet(tl, !isSafe);
+          tallaSet(tl, !isSafe);
         }
       }
     } else if (st === 'shake') {
@@ -843,7 +871,7 @@ export async function play(stage, info) {
       tint(tl, dim * (1.3 + 0.35 * f), dim * 0.9, dim * 0.78);
       if (Math.random() < dt * 5) hot.emit(tl.x + rand(-0.8, 0.8), 0.06, tl.z + rand(-0.8, 0.8), rand(-1, 1), rand(1.6, 3.6), rand(-1, 1), rand(0.35, 0.65), -9, rand(0.07, 0.12), 1);
       if (Math.random() < dt * 1.6) smoke.emit(tl.x + rand(-0.7, 0.7), 0.1, tl.z + rand(-0.7, 0.7), rand(-0.3, 0.3), rand(0.5, 1.1), rand(-0.3, 0.3), rand(0.5, 0.8), 0, rand(0.5, 0.9), 1);
-      anyShake = true; if (glaze && tl.mode !== 'shake') glazeSet(tl, false); tl.mode = 'shake';
+      anyShake = true; if (tl.mode !== 'shake') { if (glaze) glazeSet(tl, false); tallaSet(tl, false); } tl.mode = 'shake';
     } else if (st === 'down') {
       if (tl.mode !== 'sunk') fall(tl, dt);
     } else if (st === 'rise') rise(tl);
@@ -1179,7 +1207,7 @@ export async function play(stage, info) {
   // ---------- Rondas ----------
   drawHud();
   stage.help('Joystick para moverte · botón para saltar · corriendo, el salto es largo');
-  stage.big('El suelo es lava', 'pop'); stage.sub(ice ? 'Rocas heladas: ¡patinas y cuesta frenar!' : 'Cuando pare la música, ¡a una casilla verde!');
+  stage.big('Baile volcánico', 'pop'); stage.sub(ice ? 'Rocas heladas: ¡patinas y cuesta frenar!' : 'Cuando pare la música, ¡a una piedra verde!');
   phase = 'intro';
   sendLive(true);
   const liveT = setInterval(() => sendLive(), 200);
@@ -1214,7 +1242,7 @@ export async function play(stage, info) {
     phase = 'stop';
     const tw = roundTime(round);
     left = tw;
-    stage.big('¡STOP!', 'pop go'); stage.sub(`${k} ${k === 1 ? 'casilla' : 'casillas'} · ${tw} segundos`);
+    stage.big('¡STOP!', 'pop go'); stage.sub(`${k} ${k === 1 ? 'piedra' : 'piedras'} · ${tw} segundos`);
     sfx.go(); vibrate(80);
     drawHud(); sendLive(true);
     const s0 = performance.now();

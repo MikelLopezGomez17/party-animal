@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Party Animal</title>
+<title>CoCo Party</title>
 <meta name="claude:search" content="Juego de tablero tipo party game en 3D con animales meme en estilo cartoon. Una tablet muestra la isla con el tablero y los móviles se conectan con un código de sala como mandos. Se tira el dado, se avanza por una isla con playa, bosque y volcán, se compran objetos en la tienda y se reta a otros a minijuegos para ganar Monedas Doradas.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#7fd0ff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Party Animal">
+<meta name="apple-mobile-web-app-title" content="CoCo Party">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./img/icon-192.png">
 <link rel="apple-touch-icon" href="./img/icon-180.png">
@@ -313,7 +313,7 @@ input[type=range]:disabled{opacity:.4}
 .gearb{flex:none;width:42px;height:42px;border-radius:12px;border:3px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);padding:6px;display:grid;place-items:center}
 .gearb .ic{width:100%;height:100%}
 .olab2{display:grid;gap:1px;min-width:0}.olab2 b{font:400 19px "Lilita One",sans-serif}.olab2 small{font:800 12.5px/1.25 Nunito,sans-serif;color:#56577a}
-#opts:not([data-w=home]) .only-home{display:none}
+#opts:not([data-w=home]) .only-home{display:none}.lgbox{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lgbox .btn{padding-inline:8px;min-height:48px}.muder{margin:0;padding:9px 12px;border-radius:12px;background:#fff3c9;font:700 14px/1.35 Nunito,sans-serif}@media (max-width:380px){.lgbox{grid-template-columns:1fr}}@media (max-width:350px){#ogfx .chip{font-size:13px;padding-inline:4px}}
 #opts[data-w=home] .ocode,#opts[data-w=home] #bHelp{display:none}
 .gob{line-height:1.1}.gob .sub{font-size:12px}
 #bStart:disabled{opacity:1;background:#dfe0ea;color:var(--ink);box-shadow:none;font-size:clamp(17px,2.4vmin,23px);overflow-wrap:anywhere}
@@ -837,7 +837,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <canvas id="board" aria-label="Tablero 3D de la isla"></canvas>
 
 <section id="home" class="screen on">
-  <div class="brand"><img src="./img/cabra.png" alt="" width="520" height="520"><h1 class="logo">Party <b>Animal</b></h1></div>
+  <div class="brand"><img src="./img/cabra.png" alt="" width="520" height="520"><h1 class="logo">CoCo <b>Party</b></h1></div>
   <div class="card panel" id="hmain">
     <button class="btn pink hb hbig" id="bPlay"><span class="ic" data-ic="play"></span><span>Jugar<span class="sub" id="playsub" hidden></span></span></button>
     <button class="btn hb" id="bProf"><span class="ic" data-ic="fx"></span><span id="proftx">Perfil</span></button>
@@ -942,6 +942,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
       <div class="mupg" id="mupg" hidden><button class="btn small" id="muprev" aria-label="Página anterior">‹</button><span id="mupn" role="status"></span><button class="btn small" id="munext" aria-label="Página siguiente">›</button></div>
       <button class="btn green" id="muadd">＋ Añadir canciones</button>
       <small id="mumsg" role="status">MP3 de hasta 30 MB o WAV de hasta 80 MB</small>
+      <p class="muder"><b>Solo canciones que puedas usar.</b> Añade canciones tuyas o con permiso. Se quedan en este aparato: no se suben ni se comparten.</p>
       <input type="file" id="mufile" accept="audio/mpeg,audio/mp3,.mp3,audio/wav,audio/x-wav,audio/wave,.wav" multiple hidden>
     </div></div>
   <div class="orow vibrow only-home"><span class="olab"><span class="ic" data-ic="vib"></span>Vibración</span><div class="seg"><button class="chip" data-vib="0">Suave</button><button class="chip" data-vib="1">Normal</button><button class="chip" data-vib="2">Fuerte</button></div><button class="swt" role="switch" data-tog="vibOn" aria-label="Vibración"></button></div>
@@ -951,6 +952,8 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <div class="only-home appbox"><button class="btn" id="bApp" hidden></button></div>
   <button class="btn" id="bHelp">Ayuda: reglas, casillas y objetos</button>
   <div class="only-home appbox"><button class="btn" id="bUpd" hidden>Buscar actualizaciones</button></div>
+  <div class="only-home lgbox"><button class="btn small" type="button" data-legal="priv">Privacidad y condiciones</button><button class="btn small" type="button" data-legal="lic">Licencias</button></div>
+  <p class="muted only-home" style="margin:0;font-size:13px;text-align:center">© CoCo Party. Todos los derechos reservados.</p>
   </div>
 </div></div>
 <div class="over" id="cset"><div class="wrap panel optbox">

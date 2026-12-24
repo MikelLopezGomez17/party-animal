@@ -1,4 +1,4 @@
-// Reglas de Party Animal. Lógica pura: sin DOM ni Three.js.
+// Reglas de CoCo Party. Lógica pura: sin DOM ni Three.js.
 // La tablet (anfitriona) es la única que ejecuta estas funciones; los móviles solo reciben el estado.
 import { TILES, BRANCHES, MAIN_N, TIDE, flooded } from './board.js';
 
@@ -36,7 +36,7 @@ export const AWARD_COINS = 5;
 export const PARTY_EVERY = 2;
 export const AWARDS = {
   saco: { nm: 'Rey del saco', txt: 'Más puñetazos en «Dale al saco»', u: ['golpe', 'golpes'], st: 'pu' },
-  piso: { nm: 'Pisotón', txt: 'Más pisotones en «El suelo es lava»', u: ['pisotón', 'pisotones'], st: 'st' },
+  piso: { nm: 'Pisotón', txt: 'Más pisotones en «Baile volcánico»', u: ['pisotón', 'pisotones'], st: 'st' },
   manos: { nm: 'Manos largas', txt: 'Más monedas quitadas con Robo y Trampa', u: ['moneda', 'monedas'], st: 'rb' },
   trota: { nm: 'Trotamundos', txt: 'Más casillas recorridas', u: ['casilla', 'casillas'], st: 'tl' },
   gafe: { nm: 'Gafe', txt: 'Más monedas perdidas en casillas malas', u: ['moneda', 'monedas'], st: 'bd' },
@@ -70,10 +70,10 @@ export const MINIGAMES = [
     ph: 'Joystick para moverte (aparece donde toques) y un solo botón. Sin pelota, salta y roba. Con pelota, mantén pulsado y suelta en lo verde; cerca del aro o en el aire desde un trampolín, pulsa para hacer un mate. En equipo, un toque corto es un pase.',
   },
   {
-    id: 'lava', nm: 'El suelo es lava', pose: 'h', md: ['todos', '1v1'],
-    br: 'Baila y corre a la roca buena antes de que el suelo se rompa.',
+    id: 'lava', nm: 'Baile volcánico', pose: 'h', md: ['todos', '1v1'],
+    br: 'Baila y corre a la piedra buena antes de que las demás se rompan.',
     vr: { nm: 'Rocas heladas', txt: 'Las rocas están heladas: patinas y cuesta frenar. ¡Cuidado con los bordes!' },
-    txt: 'Estáis en una plataforma de rocas sobre la lava del volcán. Mientras suena la música, bailad. Cuando pare, se encienden de 5 a 2 casillas: corre a subirte a una. Las demás se agrietan, tiemblan medio segundo y se rompen todas a la vez: los trozos caen a la lava. Si saltas mientras corres das un salto largo, y si caes encima de otro lo dejas aturdido 2 segundos. En cada casilla cabéis los 4.',
+    txt: 'Estáis en una pista de baile de piedras pintadas sobre la lava del volcán. Mientras suena la música, bailad. Cuando pare, se encienden de 5 a 2 piedras: corre a subirte a una. Las demás se agrietan, tiemblan medio segundo y se rompen todas a la vez: los trozos caen a la lava. Si saltas mientras corres das un salto largo, y si caes encima de otro lo dejas aturdido 2 segundos. En cada piedra cabéis los 4.',
     ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
   },
   {
@@ -108,7 +108,7 @@ export const MINIGAMES = [
     id: 'karts', nm: 'Gran Premio Animal', pose: 'h', md: ['todos', '2v2', '1v1'],
     br: 'Carrera de 2 vueltas con derrapes, turbos y objetos.',
     vr: { nm: 'Carrera de noche', txt: 'Es de noche: solo se ve lo que alumbran los faros y las luces del circuito.' },
-    txt: 'Carrera de 2 vueltas a la isla: playa, lava, palmeral y puente. El kart acelera solo y tú giras con las flechas. Mantén DERRAPE con un lado pulsado: el kart da un saltito, se cruza y se va hacia ese lado, un poco más despacio, y hasta que no sueltes no puedes girar al contrario. Al soltar sales con turbo: con 1 segundo, azul y muy corto; con 2, naranja y más largo; con 3, rojo y el mejor. Las placas azules con flechas del suelo también dan turbo. Pasa por las cajas doradas para llevarte un objeto y úsalo con OBJETO: plátanos, cocos, escudo, botella de leche, guindillas o cabrita dorada, que te vuelve de oro, invencible y aplasta a quien toques. Cuanto más atrás vas, mejores objetos te tocan. Si te sales de la pista, reapareces parado y pierdes los objetos y lo que llevaras puesto; en el puente y en varias curvas hay quitamiedos y ahí solo rozas y pierdes velocidad. Sale delante quien menos monedas tiene y, cuando llega el primero, los demás tienen 20 segundos. Por parejas, el primero da 3 puntos a su equipo, el segundo 2, el tercero 1 y el último 0: gana el equipo que más sume, y puede haber empate.',
+    txt: 'Carrera de 2 vueltas a la isla: playa, lava, palmeral y puente. El kart acelera solo y tú giras con las flechas. Mantén DERRAPE con un lado pulsado: el kart da un saltito, se cruza y se va hacia ese lado, un poco más despacio, y hasta que no sueltes no puedes girar al contrario. Al soltar sales con turbo: con 1 segundo, verde y muy corto; con 2, amarillo y más largo; con 3, blanco y el mejor. Las placas azules con flechas del suelo también dan turbo. Pasa por las cestas de fruta para llevarte un objeto y úsalo con OBJETO: charcos de miel, cocos, escudo, botella de leche, guindillas o cabrita dorada, que te vuelve de oro, invencible y aplasta a quien toques. Cuanto más atrás vas, mejores objetos te tocan. Si te sales de la pista, reapareces parado y pierdes los objetos y lo que llevaras puesto; en el puente y en varias curvas hay quitamiedos y ahí solo rozas y pierdes velocidad. Sale delante quien menos monedas tiene y, cuando llega el primero, los demás tienen 20 segundos. Por parejas, el primero da 3 puntos a su equipo, el segundo 2, el tercero 1 y el último 0: gana el equipo que más sume, y puede haber empate.',
     ph: 'Gira con las flechas, mantén DERRAPE con un lado pulsado y suéltalo para salir con turbo. OBJETO usa lo que lleves.',
   },
   // Con wip: true un minijuego queda «en obras»: no entra en el sorteo ni sale en la ayuda hasta que esté probado.
@@ -123,7 +123,7 @@ export const MINIGAMES = [
     id: 'flechas', nm: 'Flechas Temporales', pose: 'any', md: ['todos', '1v1'],
     br: 'Memoriza las flechas y repítelas en orden.',
     vr: { nm: 'Al revés', txt: 'Hay que pulsar la flecha contraria: si señala arriba, pulsa abajo.' },
-    txt: 'Juego de memoria. En la pantalla una mano señala hacia arriba, abajo, izquierda o derecha. Cuando termine, pulsa en tu móvil esas flechas en el mismo orden. Son 6 rondas: empieza con 2 flechas y cada ronda repite las de antes, en el mismo orden, y añade 2 nuevas al final. Tienes 30 segundos por ronda como mucho (si acabáis todos antes, se sigue). Cada flecha acertada es un punto; si fallas una, te quedas con los puntos que lleves y esperas a la ronda siguiente. Gana quien acierte más flechas entre todas las rondas; si hay empate, quien haya tardado menos.',
+    txt: 'Juego de memoria. En la pantalla una pata de piedra señala hacia arriba, abajo, izquierda o derecha. Cuando termine, pulsa en tu móvil esas flechas en el mismo orden. Son 6 rondas: empieza con 2 flechas y cada ronda repite las de antes, en el mismo orden, y añade 2 nuevas al final. Tienes 30 segundos por ronda como mucho (si acabáis todos antes, se sigue). Cada flecha acertada es un punto; si fallas una, te quedas con los puntos que lleves y esperas a la ronda siguiente. Gana quien acierte más flechas entre todas las rondas; si hay empate, quien haya tardado menos.',
     ph: 'Memoriza las flechas y púlsalas en orden. Cada acierto es un punto; si fallas, esperas a la siguiente ronda.',
   },
   {
@@ -163,9 +163,9 @@ export const MINIGAMES = [
   },
   {
     id: 'sierra', nm: 'Sierra de dos', pose: 'any', md: ['2v2'],
-    br: 'Por turnos, parad la flecha en el centro para cortar el tronco.',
-    vr: { nm: 'Tronco legendario', txt: 'El tronco tiene trozos de madera dorada, repartidos al azar e iguales para las dos parejas. Los dorados valen 2 puntos.' },
-    txt: 'Cada pareja corta un tronco con una sierra larga, por turnos. Encima de quien le toca sale una barra con una flecha que va y viene: púlsalo cuando pase por el centro. En rojo no cortas nada, en amarillo cortas un 10 % y en verde un 20 %; luego le toca a tu pareja. Al llegar al 100 % cae un trozo, que vale un punto. Cuanto mejor lo haces, más rápida va tu flecha (hasta 2,5 veces más); si fallas, se frena un poco. Gana la pareja que más trozos corte en un minuto.',
+    br: 'Por turnos, parad la flecha en el centro para cortar el queso.',
+    vr: { nm: 'Queso legendario', txt: 'El queso tiene trozos dorados, repartidos al azar e iguales para las dos parejas. Los dorados valen 2 puntos.' },
+    txt: 'En la feria del pueblo, cada pareja corta un queso gigante con una sierra larga, por turnos. Encima de quien le toca sale una barra con una flecha que va y viene: púlsalo cuando pase por el centro. En rojo no cortas nada, en amarillo cortas un 10 % y en verde un 20 %; luego le toca a tu pareja. Al llegar al 100 % cae un trozo, que vale un punto. Cuanto mejor lo haces, más rápida va tu flecha (hasta 2,5 veces más); si fallas, se frena un poco. Gana la pareja que más trozos corte en un minuto.',
     ph: 'Mira la barra que sale encima de tu animal y pulsa CORTA cuando la flecha esté en el centro.',
   },
   {
@@ -185,10 +185,10 @@ const RISK = { muelle: 'hay tiburones', lago: 'hay arenas movedizas', valle: 'ha
 
 export const SQ = {
   S: { nm: 'Salida', col: '#ffffff', txt: `Cada vez que pasas por aquí ganas ${PASS_BONUS} monedas.` },
-  L: { nm: 'Monedas', col: '#3fa9ff', txt: 'Ganas 3 monedas.' },
+  L: { nm: 'Trébol', col: '#a6dc3c', txt: 'Te da suerte: ganas 4 monedas.' },
   G: { nm: 'Bolsa de monedas', col: '#ffc531', txt: 'Ganas 6 monedas.' },
   N: { nm: 'Tranquila', col: '#c3c8d6', txt: 'No pasa nada.' },
-  P: { nm: 'Penalización', col: '#ff4d5e', txt: 'Pierdes 3 o 5 monedas, o una carta.' },
+  P: { nm: 'Cactus', col: '#f4b183', txt: 'Te pinchas: pierdes 4 monedas. A veces, una gaviota te quita una carta.' },
   J: { nm: 'Tiburón', col: '#3d5a80', txt: 'Un tiburón te muerde: pierdes 8 monedas.' },
   Q: { nm: 'Arenas movedizas', col: '#c99a4b', txt: 'Retrocedes 4 casillas y pierdes 3 monedas.' },
   E: { nm: 'Desprendimiento', col: '#8d6e63', txt: 'Te caen piedras encima: pierdes 10 monedas.' },
@@ -732,7 +732,7 @@ function landOn(st) {
     case 'N': return say(st, 'Casilla tranquila', 'Aquí no pasa nada. Respira.', 'end', T.short, p.id);
     case 'X': return say(st, 'Cruce de caminos', 'Al salir de aquí eliges por dónde seguir.', 'end', T.short, p.id);
     case 'Z': return say(st, 'Cima del volcán', 'Al salir de aquí puedes bajar andando o en tirolina.', 'end', T.short, p.id);
-    case 'L': gain(p, 3); return say(st, '+3 monedas', `${p.nm} encuentra 3 Monedas Doradas.`, 'end', T.short, p.id, 1);
+    case 'L': gain(p, 4); return say(st, '+4 monedas', `${p.nm} encuentra un trébol de la suerte: 4 Monedas Doradas.`, 'end', T.short, p.id, 1);
     case 'G': gain(p, 6); return say(st, 'Bolsa de monedas: +6', `¡${p.nm} se lleva la bolsa!`, 'end', T.msg, p.id, 1);
     case 'P': return penalty(st, p);
     case 'C': return chaos(st, p);
@@ -810,11 +810,10 @@ function penalty(st, p) {
     p.cd.splice(p.cd.indexOf(c), 1);
     return say(st, '¡Gaviota ladrona!', `Una gaviota le quita a ${p.nm} su carta ${CARDS[c].nm}.`, 'end', T.msg, p.id, -1);
   }
-  const n = r < 0.75 ? 3 : 5;
+  const n = 4;
   const got = loseToPot(st, p, n);
-  if (got < 0) return say(st, '¡Escudo!', `El escudo de ${p.nm} para la penalización.`, 'end', T.msg, p.id, 1);
-  const why = n === 3 ? 'Pisa un cangrejo y se le caen las monedas.' : '¡Tropezón monumental!';
-  return say(st, `−${n} monedas`, `${why} ${p.nm} pierde ${got}.`, 'end', T.msg, p.id, -1);
+  if (got < 0) return say(st, '¡Escudo!', `El escudo de ${p.nm} para los pinchos.`, 'end', T.msg, p.id, 1);
+  return say(st, `−${n} monedas`, `¡Ay! ${p.nm} se pincha con un cactus y pierde ${got}.`, 'end', T.msg, p.id, -1);
 }
 
 function chaos(st, p) {
@@ -1224,7 +1223,7 @@ export function botAct(st) {
       return { v: 'roll' };
     }
     case 'truc': {
-      const score = (i) => (st.chest?.pos === i ? 9 : tileT(st, i) === 'O' ? st.pot.v : { G: 6, L: 3, Y: 3, D: 3, A: 2, T: 1, P: -4, V: -6, U: -6, B: -3, J: -8, E: -10, Q: -5 }[tileT(st, i)] || 0);
+      const score = (i) => (st.chest?.pos === i ? 9 : tileT(st, i) === 'O' ? st.pot.v : { G: 6, L: 4, Y: 3, D: 3, A: 2, T: 1, P: -4, V: -6, U: -6, B: -3, J: -8, E: -10, Q: -5 }[tileT(st, i)] || 0);
       let best = 1, bs = -99, acc = 0;
       for (const n of [1, 2, 3]) {
         const i = ahead(st, p.pos, n);

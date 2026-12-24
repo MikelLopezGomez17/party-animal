@@ -33,7 +33,7 @@ const LANE = HALF - 1.1, LANE0 = HALF * 0.52;   // bots: hasta dónde se abren y
 const SKILL = [[0.75, 0.06, 0.1, 0.03], [0.835, 0.07, 0.08, 0.05], [0.907, 0.05, 0.06, 0.06]];
 const BOOST_K = 1.35, GOLD_K = 1.34, PAD_K = 1.24, FLAT_K = 0.72;
 export const BOOST_T = 3, GOLD_T = 6, SHIELD_T = 6, MILK_T = 6, MILK_FULL = 2;
-// Turbo del derrape: con 1 s sale uno muy corto (azul), con 2 s uno más largo (naranja) y con 3 s el bueno (rojo)
+// Turbo del derrape: con 1 s sale uno muy corto (verde), con 2 s uno más largo (amarillo) y con 3 s el bueno (blanco)
 export const DRIFT_CHARGE = 3;
 export const driftLevel = (t) => Math.min(3, Math.floor(t + 1e-6));
 const MINI_T = [0, 0.55, 1.25, 2.8], MINI_K = [1, 1.18, 1.22, 1.28];
@@ -45,7 +45,7 @@ export const END_AFTER = 20;      // segundos que tienen los demás desde que ll
 
 export const ITEMS = ['banana', 'coco', 'chili', 'shield', 'gold', 'milk'];
 export const ITEM_N = { banana: 2, coco: 2, chili: 2, shield: 1, gold: 1, milk: 1 };
-// Probabilidad de cada objeto según el puesto (1.º, 2.º, 3.º y 4.º), en %. De mejor a peor: cabrita, guindillas, leche, escudo, plátanos y cocos.
+// Probabilidad de cada objeto según el puesto (1.º, 2.º, 3.º y 4.º), en %. De mejor a peor: cabrita, guindillas, leche, escudo, miel y cocos.
 // El primero recibe sobre todo lo peor y el último, sobre todo lo mejor.
 export const ODDS = {
   coco: [34, 26, 11, 4], banana: [28, 23, 13, 6], shield: [19, 19, 16, 11],
@@ -98,7 +98,7 @@ const rampOf = (i) => (i === RAMP_BIG.i ? RAMP_BIG : { in: RAMP_IN, out: RAMP_OU
 // Placas de turbo: [metros desde la meta, distancia al centro]. Una en cada parte de la pista y siempre a un lado: hay que ir a por ellas.
 export const PADS = [[70, 3], [212, -2.8], [611, 2.6], [1106, -2.6]];
 export const PAD_W = 2.6, PAD_L = 3.6;
-// Filas de cajas de objetos (metros desde la meta): siempre en recta o casi
+// Filas de cestas con objetos (metros desde la meta): siempre en recta o casi
 const BOX_ROWS = [118, 408, 800, 1190];
 // B-spline cúbica: pasa cerca de los puntos (no justo por ellos) y las curvas salen redondas, sin tirones de volante
 const cr = (a, b, c, d, t) => ((1 - t) ** 3 * a + (3 * t ** 3 - 6 * t * t + 4) * b + (-3 * t ** 3 + 3 * t * t + 3 * t + 1) * c + t ** 3 * d) / 6;
@@ -229,7 +229,7 @@ export class Race {
     this.endAt = 0;
     this.events = [];
     this.cocos = [];
-    this.ground = [];         // plátanos y guindillas en el suelo
+    this.ground = [];         // charcos de miel y guindillas en el suelo
     this.gid = 1;
     this.boxes = T.boxes.map((b) => ({ ...b, t: 0 }));
     this.karts = defs.map((def, i) => {
@@ -608,7 +608,7 @@ export class Race {
     // Trazada: por dentro de la curva que viene
     const kA = T.k[(k.idx + 9) % N];
     let lane = a.lane0 * 0.5 - clamp(kA * 55, -1, 1) * (k.drift ? 1.5 : 2.1);
-    // Esquivar plátanos (no siempre los ve) y karts más lentos
+    // Esquivar la miel (no siempre los ve) y karts más lentos
     for (const g of this.ground) {
       if (g.k !== 'banana' || (g.team === k.team && g.own !== k.i)) continue;
       if (a.seen[g.id] === undefined) a.seen[g.id] = Math.random() < a.see;

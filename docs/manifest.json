@@ -1,6 +1,6 @@
 {
-  "name": "Party Animal",
-  "short_name": "Party Animal",
+  "name": "CoCo Party",
+  "short_name": "CoCo Party",
   "description": "Juego de tablero con minijuegos: una pantalla grande hace de tablero y cada móvil es un mando.",
   "lang": "es",
   "start_url": "./",

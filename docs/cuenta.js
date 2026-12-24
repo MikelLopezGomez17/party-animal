@@ -1,4 +1,4 @@
-// Party Animal: cuentas de jugador (correo y contraseña, o Google).
+// CoCo Party: cuentas de jugador (correo y contraseña, o Google).
 // - La contraseña solo viaja, cifrada, a Firebase Authentication, que es quien la guarda (ni nosotros ni la base de datos la vemos).
 // - En la base de datos cada cuenta tiene una ficha, siempre con la misma forma:
 //     usuarios/<id> = { correo, usuario, nacimiento: 'AAAA-MM-DD', alta: <ms>, perfil: { nm, an, co, h, e, n } }
@@ -72,7 +72,7 @@ export function quisoDecir(v) {
   return c[0] === 1 || (c[0] === 2 && d.length > 8) ? s.slice(0, i + 1) + c[1] : '';
 }
 
-const RESERVADOS = new Set(['admin', 'administrador', 'moderador', 'soporte', 'sistema', 'partyanimal', 'party_animal', 'oficial', 'invitado', 'anonimo', 'null', 'undefined', 'bot']);
+const RESERVADOS = new Set(['admin', 'administrador', 'moderador', 'soporte', 'sistema', 'partyanimal', 'party_animal', 'cocoparty', 'coco_party', 'coco', 'oficial', 'invitado', 'anonimo', 'null', 'undefined', 'bot']);
 export function vUsuario(v) {
   const s = limpia(v);
   if (!s) return 'Elige un usuario';
@@ -160,7 +160,7 @@ export const TEXTOS = {
   sesion: 'Tu sesión ha caducado. Entra otra vez.',
   usuario: 'Ese usuario ya está cogido.',
   otra: 'Ese correo ya tiene una cuenta con contraseña. Entra con ella y, en «Mi cuenta», toca «Vincular con Google».',
-  cogida: 'Esa cuenta de Google ya está en otra cuenta de Party Animal. Elige otra.',
+  cogida: 'Esa cuenta de Google ya está en otra cuenta de CoCo Party. Elige otra.',
   google: 'No se ha podido entrar con Google. Prueba otra vez.',
   cancelado: 'No has terminado de entrar con Google.',
   config: 'Las cuentas no están disponibles ahora mismo. Prueba más tarde.',
@@ -331,6 +331,34 @@ export async function googleMira() {
 const KV = 'pa.vengo';
 export const vengo = (v) => { try { localStorage.setItem(KV, JSON.stringify({ ...v, t: Date.now() })); } catch { /* */ } };
 export function deVuelta() { try { const v = JSON.parse(localStorage.getItem(KV)); localStorage.removeItem(KV); return v && Date.now() - v.t < DURA ? v : null; } catch { return null; } }
+
+// ---------- Borrar la cuenta ----------
+// Por seguridad hay que acabar de entrar: con contraseña se pide otra vez y con Google se vuelve a pasar por Google.
+const KB = 'pa.borra';
+export const borraPide = () => { try { localStorage.setItem(KB, JSON.stringify({ uid: ses.uid, t: Date.now() })); } catch { /* */ } };
+/** ¿Se fue a Google para confirmar que quiere borrar esta cuenta? Solo se contesta una vez. */
+export function borraVuelve() { try { const v = JSON.parse(localStorage.getItem(KB)); localStorage.removeItem(KB); return !!v && !!ses && v.uid === ses.uid && Date.now() - v.t < DURA; } catch { return false; } }
+/** ¿Ha entrado hace menos de 4 minutos? */
+export async function reciente() { try { const x = JSON.parse(atob((await pase()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return Date.now() / 1000 - x.auth_time < 240; } catch (e) { if (e.c) throw e; return false; } }
+/** Borra para siempre la ficha, el usuario y la cuenta. Con `clave`, entra otra vez antes para confirmar que es su dueño. */
+export async function borraCuenta(clave) {
+  if (!ses) throw new Fallo('sesion');
+  if (clave) {
+    const u = await llama('signInWithPassword', { email: ses.correo, password: limpiaClave(clave), returnSecureToken: true });
+    if (u.localId !== ses.uid) throw new Fallo('datos');
+    abre(u); pon({ ...ses, rt: u.refreshToken });
+  }
+  const uid = ses.uid, f = await ficha();   // si se cortó a medias en un intento anterior, la ficha ya no está
+  if (f) try { await base('PATCH', '', { ['nombres/' + f.usuario.toLowerCase()]: null, ['cartera/' + uid]: null, ['usuarios/' + uid]: null }); } catch (e) {
+    if (e.c !== 'denegado') throw e;
+    console.warn('Cuentas: la base de datos no deja borrar la ficha. ¿Están puestas las reglas nuevas?', e.message);
+    throw new Fallo('config');
+  }
+  pon({ ...ses, falta: 1 });
+  await llama('delete', { idToken: await pase() });
+  try { localStorage.removeItem(POR); } catch { /* */ }
+  salir();
+}
 
 export function salir() { idt = ''; caduca = 0; pon(null); }
 

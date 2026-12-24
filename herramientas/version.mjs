@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 const D = new URL('../docs/', import.meta.url).pathname, F = join(D, 'version.json'), args = process.argv.slice(2);
-const FUERA = (p) => p === 'version.json' || p === 'sw.js' || p === '.nojekyll' || p.endsWith('.apk');
+const FUERA = (p) => p.startsWith('anteriores/') || p === 'version.json' || p === 'sw.js' || p === '.nojekyll' || p.endsWith('.apk');
 const lista = (d) => readdirSync(d).sort().flatMap((n) => { const f = join(d, n); return statSync(f).isDirectory() ? lista(f) : [relative(D, f)]; }).filter((p) => !FUERA(p));
 const archivos = Object.fromEntries(lista(D).map((p) => [p, createHash('sha256').update(readFileSync(join(D, p))).digest('hex')]));
 for (const p of Object.keys(archivos)) if (!/^[\w./-]+$/.test(p) || p.includes('..')) throw new Error('Nombre de archivo no válido: ' + p);

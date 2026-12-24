@@ -1,4 +1,4 @@
-// Party Animal: la sala que une la tablet con los móviles.
+// CoCo Party: la sala que une la tablet con los móviles.
 // - Dentro de Claude se usa la sala de la página (capacidad «room»), como siempre.
 // - Fuera de Claude (web propia, iPhone o app de Android) se usa la sala de este archivo:
 //     · los aparatos se encuentran en la base de datos del juego (Firebase Realtime Database, Bélgica). Todo lo que pasa

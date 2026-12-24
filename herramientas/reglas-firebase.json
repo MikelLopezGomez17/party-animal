@@ -18,14 +18,14 @@
     "nombres": {
       "$clave": {
         ".read": true,
-        ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)",
+        ".write": "auth != null && ((newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)) || (!newData.exists() && data.val() === auth.uid && !newData.parent().parent().child('usuarios').child(auth.uid).exists()))",
         ".validate": "$clave.length >= 3 && $clave.length <= 14 && $clave.matches(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/) && newData.parent().parent().child('usuarios').child(auth.uid).child('usuario').val().toLowerCase() === $clave"
       }
     },
     "usuarios": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".write": "auth != null && auth.uid === $uid && (newData.exists() || (data.exists() && !newData.parent().parent().child('nombres').child(data.child('usuario').val().toLowerCase()).exists()))",
         ".validate": "newData.hasChildren(['correo', 'usuario', 'nacimiento', 'alta', 'perfil'])",
         "correo": { ".validate": "newData.isString() && newData.val() === auth.token.email" },
         "usuario": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]+$/) && newData.parent().parent().parent().child('nombres').child(newData.val().toLowerCase()).val() === $uid && (!data.exists() || data.val() === newData.val())" },
@@ -35,7 +35,22 @@
           ".validate": "newData.hasChildren(['nm', 'an', 'co', 'h', 'e', 'n'])",
           "nm": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
           "co": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)" },
-          "$prenda": { ".validate": "$prenda.matches(/^(an|h|e|n)$/) && newData.isString() && newData.val().matches(/^[a-z0-9]+$/) && newData.val().length <= 20" }
+          "$prenda": { ".validate": "$prenda.matches(/^(an|h|e|n|ro|au|po|ma|ba|ti)$/) && newData.isString() && newData.val().matches(/^[a-z0-9_]+$/) && newData.val().length <= 24" }
+        },
+        "$otro": { ".validate": false }
+      }
+    },
+    "cartera": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (newData.exists() || !newData.parent().parent().child('usuarios').child($uid).exists())",
+        ".validate": "newData.hasChildren(['v', 'm', 't']) && newData.parent().parent().child('usuarios').child($uid).exists()",
+        "v": { ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1)" },
+        "m": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 999999 && newData.val() <= (data.exists() ? data.val() : 0) + 600" },
+        "t": { ".validate": "newData.val() === now" },
+        "prog": { ".validate": "newData.isString() && newData.val().length <= 6000" },
+        "inv": {
+          "$cosa": { ".validate": "newData.val() === true && $cosa.length <= 24 && $cosa.matches(/^[cregl]_[a-z0-9]+$/) && (data.exists() || $cosa.beginsWith('g_') || newData.parent().parent().child('m').val() <= data.parent().parent().child('m').val() - ($cosa.beginsWith('c_') ? 150 : $cosa.beginsWith('r_') ? 400 : $cosa.beginsWith('e_') ? 900 : 2000))" }
         },
         "$otro": { ".validate": false }
       }

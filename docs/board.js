@@ -1,4 +1,4 @@
-// Tablero de Party Animal: forma de la isla, alturas y grafo de casillas.
+// Tablero de CoCo Party: forma de la isla, alturas y grafo de casillas.
 // Lógica pura (sin DOM ni Three.js): la usan las reglas y la escena 3D.
 
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

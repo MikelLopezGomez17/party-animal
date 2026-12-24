@@ -1,4 +1,4 @@
-// Flechas Temporales: juego de memoria. En el templo, una mano enguantada sale del altar y señala un patrón de
+// Flechas Temporales: juego de memoria. En el templo, una pata de piedra sale del altar y señala un patrón de
 // flechas (arriba, derecha, abajo, izquierda). Después cada jugador lo repite en su móvil, en el mismo orden.
 // Se empieza con dos flechas y cada ronda es la anterior entera con dos flechas nuevas al final.
 // Un punto por cada flecha acertada, sumando todas las rondas. Al primer fallo se conserva lo acertado y se espera a la ronda siguiente.
@@ -127,7 +127,7 @@ function decor(S, night, spots) {
     for (const q of [-0.2, 0, 0.2]) Q.add(D.box, STL, [x + q, 1.67, -4.5], [0.1, 0.13, 0.04]); Q.add(D.box, '#a79a74', [x, 1.93, -4.52], [0.17, 0.24, 0.09]);
   }
   for (const x of [-4.9, 4.9]) { B.add(D.cyl, GOLD, [x, 4.2, -4.92], [0.42, 0.1, 0.42], [Math.PI / 2, 0, 0]); Q.add(D.cyl, '#d98f1e', [x, 4.2, -4.86], [0.26, 0.05, 0.26], [Math.PI / 2, 0, 0]); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; B.add(D.cone, GOLD, [x + Math.cos(a) * 0.55, 4.2 + Math.sin(a) * 0.55, -4.92], [0.1, 0.24, 0.05], [0, 0, a - Math.PI / 2]); } }
-  // Portal oscuro (para que destaque la mano blanca): dentro, un remolino apagado y polvo de estrellas
+  // Portal oscuro (para que destaque la pata): dentro, un remolino apagado y polvo de estrellas
   const gate = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 6.9), skin(paint(368, 552, (c, w, h) => {
     const g = c.createRadialGradient(w / 2, h * 0.36, 20, w / 2, h * 0.42, h * 0.62); g.addColorStop(0, '#372a6a'); g.addColorStop(0.5, '#261d4a'); g.addColorStop(1, '#130d2a'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const r = 60 + i * 9, a = i * 1.1; c.strokeStyle = i % 3 ? 'rgba(140,110,230,.12)' : 'rgba(90,200,220,.13)'; c.lineWidth = 3 + (i % 4) * 2; c.beginPath(); c.ellipse(w / 2, h * 0.36, r, r * 1.08, 0, a, a + 1.5); c.stroke(); }
@@ -275,24 +275,26 @@ function makeFx(S, fires) {
   };
 }
 
-// La mano: guante blanco con brazalete dorado. Señala con el índice hacia +Y; gira sobre la palma.
+// La pata de piedra: una garra tallada del templo, con almohadillas de barro y un brazalete de hiedra. Señala con el dedo largo
+// hacia +Y; gira sobre la palma.
 function buildHand() {
   const root = new THREE.Group(), hand = new THREE.Group();
   root.add(hand);
-  const W = toon('#fffaf0', { thick: 0.006 }), GOLD = toon('#ffc93a'), SPH = new THREE.SphereGeometry(1, 18, 12);
+  const W = toon('#b9b2a4', { thick: 0.006 }), W2 = toon('#9a9388', { thick: 0.006 }), PAD = toon('#e0825c', { outline: false }), UNA = toon('#fff1cf'), VER = toon('#5fae55'), SPH = new THREE.SphereGeometry(1, 14, 10), LOSA = new THREE.IcosahedronGeometry(1, 1);
   const add = (geo, mat, p, s, r) => hand.add(mesh(geo, mat, p, s, r));
-  add(G.sphere, W, [0, 0, 0], [0.8, 0.84, 0.46]);                            // palma
-  add(SPH, W, [0.08, 0.66, 0.1], [0.23, 0.27, 0.3]);                    // dedos recogidos
-  add(SPH, W, [0.38, 0.57, 0.1], [0.22, 0.26, 0.29]);
-  add(SPH, W, [0.63, 0.4, 0.08], [0.19, 0.23, 0.26]);
-  add(SPH, W, [-0.8, 0.0, 0.08], [0.22, 0.4, 0.26], [0, 0, 0.55]);      // pulgar
-  add(G.cyl, W, [0, -0.93, 0], [0.55, 0.3, 0.36]);                           // puño del guante
-  add(SPH, W, [0, -1.12, 0], [0.62, 0.2, 0.42]);
-  add(G.cyl, GOLD, [0, -0.8, 0], [0.62, 0.15, 0.42]);                        // brazalete
-  const fing = new THREE.Group();                                             // índice: se estira al señalar
-  fing.position.set(-0.3, 0.5, 0.02);
-  fing.add(mesh(G.cyl, W, [0, 0.625, 0], [0.25, 1.25, 0.25]));
-  fing.add(mesh(SPH, W, [0, 1.25, 0], 0.25));
+  add(LOSA, W, [0, -0.02, 0], [0.86, 0.84, 0.46]);                                    // palma, de piedra sin pulir
+  add(SPH, PAD, [0.04, -0.12, 0.4], [0.42, 0.33, 0.12]); add(SPH, PAD, [-0.16, 0.06, 0.4], [0.2, 0.2, 0.11]); add(SPH, PAD, [0.24, 0.06, 0.4], [0.2, 0.2, 0.11]);   // almohadilla grande
+  for (const [x, y, r] of [[0.1, 0.72, 0.27], [0.5, 0.58, 0.26], [0.8, 0.26, 0.23]]) {   // tres dedos recogidos, con su almohadilla y su garra
+    add(LOSA, W, [x, y, 0.06], [r, r * 1.12, 0.32]); add(SPH, PAD, [x, y - 0.02, 0.34], [r * 0.56, r * 0.6, 0.08]); add(G.cone, UNA, [x * 1.06, y + r * 1.15, 0.2], [0.075, 0.22, 0.075], [0.5, 0, -x * 0.5]);
+  }
+  add(LOSA, W2, [0, -0.98, 0], [0.56, 0.36, 0.4]); add(G.cyl, W, [0, -1.24, 0], [0.62, 0.2, 0.44]);   // muñeca y base
+  for (const [x, y, z, r] of [[-0.62, -0.34, 0.24, 0.13], [0.66, -0.46, 0.2, 0.11], [-0.44, -1.16, 0.36, 0.14]]) add(SPH, VER, [x, y, z], [r * 1.3, r * 0.7, r * 0.7]);   // musgo
+  add(G.cyl, VER, [0, -0.8, 0], [0.63, 0.12, 0.45]);
+  for (let i = 0; i < 7; i++) { const x = -0.54 + i * 0.18, z = 0.42 * Math.sqrt(Math.max(0, 1 - (x / 0.66) ** 2)) + 0.05; if (i !== 3) add(SPH, toon(i % 2 ? '#7cc96a' : '#ffd23f'), [x, -0.8 + (i % 2) * 0.05, z], [0.1, 0.08, 0.05]); }   // hiedra con florecillas
+  const fing = new THREE.Group();                                             // dedo largo: se estira al señalar
+  fing.position.set(-0.36, 0.42, 0.02);
+  fing.add(mesh(G.cyl, W, [0, 0.55, 0], [0.24, 1.1, 0.26]), mesh(G.cyl, W2, [0, 0.38, 0], [0.265, 0.05, 0.28]), mesh(G.cyl, W2, [0, 0.76, 0], [0.265, 0.05, 0.28]));
+  fing.add(mesh(LOSA, W, [0, 1.14, 0], [0.29, 0.28, 0.3]), mesh(SPH, PAD, [0, 1.12, 0.25], [0.16, 0.17, 0.08]), mesh(G.cone, UNA, [0, 1.5, 0.04], [0.12, 0.4, 0.12]));
   hand.add(fing);
   const gemMat = toon('#ffd23f', { fresh: true, emissive: '#000000' });
   const gem = mesh(SPH, gemMat, [0, -0.8, 0.42], [0.18, 0.15, 0.1]);
@@ -713,7 +715,7 @@ export async function play(stage, info) {
   // ---------- Partida ----------
   drawHud();
   stage.big('Flechas Temporales', 'pop'); stage.sub(REV ? '¡Al revés! Pulsad la contraria: si señala arriba, abajo' : 'Memorizad las flechas y repetidlas en el móvil');
-  stage.help(REV ? '¡Al revés! La mano señala y vosotros pulsáis la flecha contraria. Un punto por acierto; si fallas, esperas a la siguiente ronda' : 'Un punto por cada flecha acertada. Si fallas, esperas a la siguiente ronda');
+  stage.help(REV ? '¡Al revés! La pata señala y vosotros pulsáis la flecha contraria. Un punto por acierto; si fallas, esperas a la siguiente ronda' : 'Un punto por cada flecha acertada. Si fallas, esperas a la siguiente ronda');
   push();
   await wait(2400);
   stage.sub('');

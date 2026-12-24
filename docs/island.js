@@ -1,4 +1,4 @@
-// La isla de Party Animal en 3D: terreno, agua, casillas por bioma y decorado.
+// La isla de CoCo Party en 3D: terreno, agua, casillas por bioma y decorado.
 // Todo lo que no se mueve se fusiona por material y zona para que rinda bien en tablets y móviles.
 import * as THREE from 'three';
 import {
@@ -15,8 +15,8 @@ const FONT = '"Lilita One", "Arial Black", Arial, sans-serif';
 
 export const TILE_R = 1.18;
 export const TYPE = {
-  S: { c: '#ffffff', g: 'SALIDA' }, L: { c: '#3fa9ff', g: 'coin' }, G: { c: '#ffc531', g: 'bag' }, N: { c: '#c3c8d6', g: 'dot' },
-  P: { c: '#ff4d5e', g: '!' }, C: { c: '#9b5cff', g: '?' }, R: { c: '#ff8a1f', g: 'VS' }, A: { c: '#2fcf76', g: '»' }, B: { c: '#d6457a', g: '«' },
+  S: { c: '#ffffff', g: 'SALIDA' }, L: { c: '#a6dc3c', g: 'trebol' }, G: { c: '#ffc531', g: 'bag' }, N: { c: '#c3c8d6', g: 'dot' },
+  P: { c: '#f4b183', g: 'cactus' }, C: { c: '#9b5cff', g: '?' }, R: { c: '#ff8a1f', g: 'VS' }, A: { c: '#2fcf76', g: '»' }, B: { c: '#d6457a', g: '«' },
   T: { c: '#ffd84a', g: 'shop' }, W: { c: '#22c2e0', g: 'wave' }, K: { c: '#b8652a', g: 'acorn' }, Y: { c: '#8fe6ff', g: 'geyser' },
   V: { c: '#ff5a1f', g: 'flame' }, D: { c: '#8a7dff', g: 'slide' }, X: { c: '#ffffff', g: 'fork' }, Z: { c: '#ffffff', g: 'zip' },
   F: { c: '#ff5fd2', g: 'party' }, O: { c: '#ffe14d', g: 'pile' }, J: { c: '#3d5a80', g: 'fin' }, Q: { c: '#c99a4b', g: 'swirl' }, E: { c: '#8d6e63', g: 'rocks' }, M: { c: '#2f8fe0', g: 'wave' }, U: { c: '#1c6fd0', g: 'whirl' },
@@ -41,10 +41,23 @@ function glyph(x, t) {
   const fillStroke = (w = 12, f = white) => { x.lineWidth = w; x.strokeStyle = ink; x.stroke(); x.fillStyle = f; x.fill(); };
   const text = (s, size, y = 128, f = white, lw = 14) => { x.font = `${size}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = lw; x.strokeStyle = ink; x.strokeText(s, 128, y); x.fillStyle = f; x.fillText(s, 128, y); };
   const g = TYPE[t].g;
-  if (g === 'coin') {
-    x.beginPath(); x.arc(128, 128, 78, 0, 7); fillStroke(12, '#ffc21f');
-    x.beginPath(); x.arc(128, 128, 60, 0, 7); x.lineWidth = 7; x.strokeStyle = '#e39a12'; x.stroke();
-    text('+3', 76, 133, white, 12);
+  if (g === 'trebol') {
+    // Trébol de cuatro hojas (cada hoja, un corazón) con lo que da
+    x.beginPath(); x.moveTo(134, 140); x.quadraticCurveTo(150, 190, 184, 216); x.lineWidth = 30; x.strokeStyle = ink; x.stroke(); x.lineWidth = 13; x.strokeStyle = '#1f8f46'; x.stroke();
+    for (const pase of [0, 1]) for (let k = 0; k < 4; k++) {
+      x.save(); x.translate(128, 122); x.rotate(k * Math.PI / 2 + Math.PI / 4);
+      x.beginPath(); x.moveTo(0, -4); x.bezierCurveTo(-34, -26, -56, -58, -38, -80); x.bezierCurveTo(-24, -96, -6, -90, 0, -76); x.bezierCurveTo(6, -90, 24, -96, 38, -80); x.bezierCurveTo(56, -58, 34, -26, 0, -4); x.closePath();
+      if (!pase) { x.lineWidth = 22; x.strokeStyle = ink; x.stroke(); } else { x.fillStyle = '#2bb35a'; x.fill(); x.beginPath(); x.moveTo(0, -18); x.lineTo(0, -58); x.lineWidth = 6; x.strokeStyle = '#8be0a2'; x.stroke(); }
+      x.restore();
+    }
+    text('+4', 84, 128, white, 16);
+  } else if (g === 'cactus') {
+    // Cactus con dos brazos, pinchos y una flor
+    const cu = () => { x.beginPath(); x.moveTo(128, 206); x.lineTo(128, 82); x.moveTo(128, 158); x.lineTo(80, 158); x.lineTo(80, 116); x.moveTo(128, 140); x.lineTo(176, 140); x.lineTo(176, 100); };
+    cu(); x.lineWidth = 62; x.strokeStyle = ink; x.stroke(); cu(); x.lineWidth = 40; x.strokeStyle = '#2f9e57'; x.stroke();
+    x.lineWidth = 6; x.strokeStyle = '#d8ffcf'; x.beginPath(); for (const [a, b] of [[116, 104], [140, 118], [116, 178], [140, 190], [80, 122], [176, 108]]) { x.moveTo(a, b - 7); x.lineTo(a, b + 7); } x.stroke();
+    x.fillStyle = '#ff5fa2'; x.strokeStyle = ink; x.lineWidth = 7; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(128 + Math.cos(k * 1.257 - 1.57) * 15, 52 + Math.sin(k * 1.257 - 1.57) * 15, 12, 0, 7); x.stroke(); x.fill(); } x.beginPath(); x.arc(128, 52, 10, 0, 7); x.fillStyle = '#ffe14d'; x.fill();
+    text('−4', 84, 176, white, 16);
   } else if (g === 'bag') {
     x.beginPath(); x.moveTo(98, 78); x.bezierCurveTo(30, 130, 44, 214, 128, 214); x.bezierCurveTo(212, 214, 226, 130, 158, 78); x.closePath(); fillStroke(12, '#b9793a');
     x.beginPath(); x.moveTo(92, 52); x.lineTo(164, 52); x.lineTo(150, 82); x.lineTo(106, 82); x.closePath(); fillStroke(10, '#d79a55');

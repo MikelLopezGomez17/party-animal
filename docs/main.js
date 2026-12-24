@@ -1,4 +1,4 @@
-// Party Animal: pantallas, partida en la tablet (anfitriona) y mando del móvil.
+// CoCo Party: pantallas, partida en la tablet (anfitriona) y mando del móvil.
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
 import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
@@ -10,6 +10,7 @@ import { TILES } from './board.js';
 import { monta as montaEntreno } from './entreno.js';
 import { drawIcon } from './island.js';
 import { roomNs, ownNet, hasNet } from './net.js';
+import { abre as abreLegal } from './legal.js';
 import { hayCuentas, sesion, alCambiar } from './cuenta.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
 
@@ -1519,6 +1520,7 @@ $('optX').onclick = () => { sfx.close(); $('opts').classList.remove('on'); };
 $('opts').onclick = (e) => { if (e.target === $('opts')) $('opts').classList.remove('on'); };
 $('bHelp').onclick = () => { $('opts').classList.remove('on'); openHelp(); };
 $('bHelpHome').onclick = () => openHelp();
+$('opts').addEventListener('click', (e) => { const b = e.target.closest('[data-legal]'); if (b) abreLegal(b.dataset.legal, sfx); });
 
 // ---------- Ayuda: casillas, objetos y reglas ----------
 // Ayuda (la usan la tablet y la pestaña Ayuda del móvil)
@@ -1833,7 +1835,7 @@ async function openScan() {
   if (!el.classList.contains('on')) return;
   escM.abre($('escanv'), {
     listo: () => { el.classList.add('lista'); say('Apunta al código QR de la pantalla grande'); },
-    otro: () => say('Ese QR no es de una sala de Party Animal'),
+    otro: () => say('Ese QR no es de una sala de CoCo Party'),
     fallo: (t) => say(t, true),
     sala: (c) => { haptic([40, 40, 90]); closeScan(); quickJoin(c); },
   });

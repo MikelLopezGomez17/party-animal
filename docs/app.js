@@ -1,4 +1,4 @@
-// Party Animal fuera de Claude: instalar como app y actualizar. Lo comparten la web, el iPhone (pantalla de inicio) y la
+// CoCo Party fuera de Claude: instalar como app y actualizar. Lo comparten la web, el iPhone (pantalla de inicio) y la
 // app de Android (que guarda el juego dentro y expone PAApp). Dentro de Claude no hace nada.
 //
 // Al abrir el juego se mira version.json en internet. Si hay una versión nueva sale el aviso; al aceptar se descargan

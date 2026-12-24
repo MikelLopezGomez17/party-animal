@@ -1,4 +1,4 @@
-# Party Animal
+# CoCo Party
 
 Juego de mesa de fiesta para 2 a 4 personas. Una pantalla (tablet, móvil u ordenador) hace de tablero y cada jugador usa su móvil como mando.
 
@@ -27,7 +27,10 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `docs/google.html`: la página a la que vuelve Google al entrar con él.
 - `docs/app.js` y `docs/sw.js`: instalar, avisar y actualizar.
 - `android/`: la app de Android, que abre el juego a pantalla completa.
+- `docs/legal.js` y `docs/privacidad.html`: privacidad, condiciones y licencias. El correo de contacto se pone en `CONTACTO`, en `docs/legal.js`.
+- `docs/anteriores/`: copias jugables de las dos versiones anteriores. Están en [la web del juego, en `anteriores/`](https://mikellopezgomez17.github.io/party-animal/anteriores/).
 - `herramientas/version.mjs`: prepara una versión nueva.
+- `herramientas/guarda.mjs`: guarda la copia de una versión que ya salió y borra la más antigua.
 - `herramientas/reglas-firebase.json`: las reglas de seguridad de la base de datos (salas y cuentas).
 
 ### Cómo van las salas
@@ -42,6 +45,8 @@ Se crean con correo, usuario, contraseña y fecha de nacimiento. La contraseña 
 
 La clave web está en `docs/cuenta.js` (`CUENTAS.key`). Tampoco es un secreto: solo dice de qué proyecto se trata. Si está vacía, el botón de la cuenta no sale.
 
+Para crear una cuenta hay que tener 14 años. Se borra desde «Mi cuenta», después de confirmar la contraseña o de volver a entrar con Google: desaparecen la ficha, el nombre reservado y la cuenta de Firebase.
+
 Sin cuenta se juega como invitado: solo se pone el nombre, y el animal y la ropa salen al azar en cada sala.
 
 Quien ya tiene una cuenta con correo puede vincularle Google desde «Mi cuenta» y, a partir de ahí, entrar de las dos formas en la misma cuenta. Si entra directamente con un Google que tiene ese mismo correo, Firebase lo lleva a la misma cuenta, pero quita la contraseña si el correo no estaba verificado.
@@ -50,14 +55,20 @@ Para entrar con Google (`CUENTAS.google`) hace falta activar Google en Firebase 
 
 ### Sacar una versión nueva
 
-1. Cambia lo que haga falta en `docs/`.
-2. Apunta la versión y las novedades que verán los jugadores:
+1. Guarda la copia de la versión que hay ahora, con su número y su commit:
+
+   ```bash
+   node herramientas/guarda.mjs 1.0 abc1234
+   ```
+
+2. Cambia lo que haga falta en `docs/`.
+3. Apunta la versión y las novedades que verán los jugadores:
 
    ```bash
    node herramientas/version.mjs 1.1 "Primera novedad" "Segunda novedad"
    ```
 
-3. Sube los cambios a `main`. A los pocos minutos sale el aviso en todos los dispositivos.
+4. Sube los cambios a `main`. A los pocos minutos sale el aviso en todos los dispositivos.
 
 ### Compilar la app de Android
 
@@ -73,6 +84,10 @@ cp android/app/build/outputs/apk/release/app-release.apk docs/PartyAnimal.apk
 
 Instalar la app nueva es opcional: las que ya están instaladas siguen actualizando el juego desde dentro. Lo que necesite la app nueva se ofrece en el propio juego. Solo si el juego dejara de funcionar en las antiguas se obligaría a descargarla, con `--app N --obligatoria`.
 
+## Derechos
+
+© CoCo Party. Todos los derechos reservados. El código está a la vista para que el juego se pueda abrir desde la web, pero no se puede copiar, vender ni publicar como propio.
+
 ## Licencias de terceros
 
-Three.js (MIT, `docs/vendor/LICENCIA-three.txt`), Firebase (Apache 2.0, `docs/vendor/LICENCIA-firebase.txt`), QR Code Generator de Kazuhiko Arase (MIT, en su propio archivo), qr de Paul Miller (MIT, `docs/vendor/LICENCIA-lectorqr.txt`), y las tipografías Lilita One y Nunito (SIL Open Font License, `docs/fuentes/`).
+Three.js (MIT, `docs/vendor/LICENCIA-three.txt`), Firebase (Apache 2.0, `docs/vendor/LICENCIA-firebase.txt`), QR Code Generator de Kazuhiko Arase (MIT, `docs/vendor/LICENCIA-qrcode.txt`), qr de Paul Miller (MIT, `docs/vendor/LICENCIA-lectorqr.txt`), y las tipografías Lilita One y Nunito (SIL Open Font License, `docs/fuentes/`).

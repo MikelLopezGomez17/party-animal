@@ -1,4 +1,4 @@
-// Minijuegos de Party Animal: arranque de cada minijuego en la tablet y armazón del mando del móvil.
+// Minijuegos de CoCo Party: arranque de cada minijuego en la tablet y armazón del mando del móvil.
 // Cada minijuego vive en su mg-*.js y ofrece play(stage, info) para la tablet y ctrl(c) para el móvil.
 // La tablet dibuja el minijuego en 3D y manda; los móviles son el mando.
 import { haptic, sfx } from './sfx.js';
