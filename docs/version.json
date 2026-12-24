@@ -1,6 +1,6 @@
 {
- "v": 20,
- "nombre": "2.5",
+ "v": 21,
+ "nombre": "2.5.1",
  "fecha": "2026-12-24",
  "app": 1,
  "notas": [
@@ -10,7 +10,7 @@
   "El suelo es lava ahora es Baile volcánico, con piedras pintadas de formas distintas",
   "Gran Premio Animal: cestas de fruta, charcos de miel y turbo verde, amarillo y blanco",
   "Flechas Temporales: las señala una pata de piedra",
-  "En Opciones están la privacidad, las condiciones y las licencias",
+  "En Opciones están la privacidad, las condiciones, las licencias y el correo del juego",
   "Puedes borrar tu cuenta desde Mi cuenta"
  ],
  "archivos": {
@@ -62,7 +62,7 @@
   "index.html": "35c30e1ecf320cb1c8f8fcbf0c532670370eda512f8a3a3b5db479bf5d07d75e",
   "island.js": "801c801ffa249014b9a9dcc91f794d5ff3db30db2e2d95a132ebeb55f2e92d29",
   "kartsim.js": "1f508b7dd569769b5a9c60e4118df196b9e10fd8baa708459bd4e4179dfd6c57",
-  "legal.js": "089c070cc7d541d0a2f383fc262d2eec474c98b275276e40298fb1252a930c17",
+  "legal.js": "21992a9aaef5e5888eab50041347fb194ce4ec60ada26e3f03d79b4a2249f2a2",
   "main.js": "34d431edfcd647135d06fec58e31367b6d26590ec163fb05480364820c2589ae",
   "manifest.json": "a7afc00aed46c293bf0097844f0e4fe1feeb48593a1581f5bc1a30394e0f9110",
   "mg-baile.js": "298bf6fa656441fc97d091359c1c1b7cda1830e797592fee3fedb974035f33b1",

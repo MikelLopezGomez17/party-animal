@@ -1,6 +1,6 @@
 // CoCo Party: privacidad, condiciones y licencias. Lo enseñan las Opciones, la ventana de las cuentas y privacidad.html.
-// El correo de contacto. Vacío = todavía no hay: se dice que el juego está en pruebas. Antes de abrirlo al público hay que ponerlo.
-export const CONTACTO = '';
+// El correo de contacto del juego. Si se deja vacío, se dice que el juego está en pruebas.
+export const CONTACTO = 'cocopartygame@gmail.com';
 export const FECHA = '24 de diciembre de 2026';
 const escribe = () => (CONTACTO ? `escribe a <a href="mailto:${CONTACTO}">${CONTACTO}</a>` : 'habla con el creador del juego');
 const S = (t, ...p) => `<h3>${t}</h3>${p.map((x) => (Array.isArray(x) ? `<ul>${x.map((y) => `<li>${y}</li>`).join('')}</ul>` : `<p>${x}</p>`)).join('')}`;
