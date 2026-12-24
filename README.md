@@ -84,6 +84,16 @@ cp android/app/build/outputs/apk/release/app-release.apk docs/PartyAnimal.apk
 
 Instalar la app nueva es opcional: las que ya están instaladas siguen actualizando el juego desde dentro. Lo que necesite la app nueva se ofrece en el propio juego. Solo si el juego dejara de funcionar en las antiguas se obligaría a descargarla, con `--app N --obligatoria`.
 
+### El Taller
+
+`taller/` es una app aparte, solo para revisar el juego: enseña todos los objetos, misiones, minijuegos y casillas y deja apuntar cambios. El juego no la usa ni la enlaza. Se rehace con cada versión:
+
+```bash
+node herramientas/taller.mjs "Qué hay de nuevo" --cambia ma:lava,mg:saco
+```
+
+Para quitarla basta con borrar `taller/`, `docs/taller/` y `herramientas/taller.mjs`.
+
 ## Derechos
 
 © CoCo Party. Todos los derechos reservados. El código está a la vista para que el juego se pueda abrir desde la web, pero no se puede copiar, vender ni publicar como propio.

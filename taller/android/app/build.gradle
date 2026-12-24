@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+
+// La misma firma que el juego, guardada fuera del repositorio (ver android/app/build.gradle)
+def firma = new Properties()
+def rutaFirma = System.getenv('PA_FIRMA')
+if (rutaFirma && new File(rutaFirma).exists()) new File(rutaFirma).withInputStream { firma.load(it) }
+
+android {
+    namespace 'com.cocoparty.taller'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.cocoparty.taller'
+        minSdk 26
+        targetSdk 35
+        // Es el «app» de docs/taller/version.json: solo sube si cambia la app en sí, no lo que enseña
+        versionCode 1
+        versionName '1.0'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (firma.almacen) mia { storeFile new File(new File(rutaFirma).parentFile, firma.almacen); storePassword firma.clave; keyAlias firma.alias; keyPassword firma.claveAlias }
+    }
+    buildTypes { release { minifyEnabled false; if (firma.almacen) signingConfig signingConfigs.mia } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
