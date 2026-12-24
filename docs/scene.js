@@ -5,6 +5,7 @@ import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
 import { buildIsland } from './island.js';
 import { TileFx } from './efectos.js';
 import { PELO, cabeza, cola, viste, gorro, gafas, cuello, ancho, aura, quieta } from './ropa.js';
+import { pedestal, baila, quieto, esBaile, DURA } from './podio.js';
 
 // ---------- Catálogo de personajes ----------
 export const ANIMALS = [
@@ -594,24 +595,12 @@ const ZIP_HANG = 2.45;
 export const ROUTE_COL = ['#36c9ff', '#ffb020', '#ff5fa2'];
 // Orden final: el ganador primero y luego por monedas.
 export function finalOrder(st) { return [...st.pl].sort((a, b) => (b.id === st.win) - (a.id === st.win) || b.mo - a.mo); }
-const PODIUM = [[0, 2.2, 0], [-2.05, 1.55, 0.3], [2.05, 1.1, 0.3], [3.75, 0.22, 1.35]];
+const PODIUM = [[0, 2.2, 0], [-2.45, 1.6, 0.25], [2.45, 1.15, 0.25], [4.85, 0.62, 0.7]];
 const emojiCache = new Map();
-// Podio final: tres columnas hexagonales con filo dorado sobre una tarima, arco de globos, focos y corona
+// Podio final: una tarima con arco de globos, focos y corona. Encima va el podio de cada uno, a la altura de su puesto (ponPodios)
 function buildPodium() {
-  const g = new THREE.Group(), hex = new THREE.CylinderGeometry(1, 1, 1, 6), hexC = new THREE.CylinderGeometry(0.9, 1, 1, 6), gold = toon('#ffd23f'), u = g.userData;
-  const cols = [['#ffd23f', '#ffe98a', '#f0a818'], ['#d5dbe8', '#f2f5fb', '#9aa3b8'], ['#e39a5a', '#f5bf8a', '#b56c32']];
-  g.add(mesh(hex, toon('#ff3d7f'), [0.3, -0.12, 0.35], [5.4, 0.5, 3.1], [0, Math.PI / 6, 0]), mesh(hex, toon('#ffe9f1'), [0.3, 0.14, 0.35], [5.1, 0.08, 2.85], [0, Math.PI / 6, 0]), mesh(hex, gold, [0.3, 0.06, 0.35], [5.48, 0.1, 3.16], [0, Math.PI / 6, 0]));
-  PODIUM.slice(0, 3).forEach(([x, h, z], i) => {
-    const [c, hi, lo] = cols[i], r = i ? 1.12 : 1.24;
-    g.add(mesh(hexC, toon(lo), [x, 0.32, z], [r * 1.16, 0.3, r * 1.16], [0, Math.PI / 6, 0]), mesh(hex, toon('#ffffff'), [x, h / 2, z], [r, h, r], [0, Math.PI / 6, 0]), mesh(hex, toon(c), [x, h - 0.1, z], [r * 1.09, 0.22, r * 1.09], [0, Math.PI / 6, 0]), mesh(hex, toon(hi), [x, h + 0.01, z], [r * 0.93, 0.03, r * 0.93], [0, Math.PI / 6, 0]));
-    for (const s of [-1, 1]) g.add(mesh(G.box, toon(c), [x + s * r * 0.5, h / 2, z + r * 0.86], [0.12, h - 0.35, 0.08]));
-    // Escudo con el puesto
-    const n = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(192, 192, (q, w) => { q.lineJoin = 'round'; q.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; q[k ? 'lineTo' : 'moveTo'](96 + Math.sin(a) * 82, 96 - Math.cos(a) * 82); } q.closePath(); q.fillStyle = c; q.fill(); q.lineWidth = 12; q.strokeStyle = '#1d1b3a'; q.stroke(); q.font = `112px ${FONT}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 16; q.strokeText(String(i + 1), 96, 104); q.fillStyle = '#ffffff'; q.fillText(String(i + 1), 96, 104); }) }));
-    n.material.userData.outlineParameters = { visible: false };
-    n.position.set(x, i === 2 ? 0.6 : h * 0.47, z + r * 1.01 + 0.08); n.scale.setScalar([1.05, 0.9, 0.72][i]);
-    g.add(n);
-  });
-  g.add(mesh(hex, toon('#8fb3ff'), [PODIUM[3][0], 0.16, PODIUM[3][2]], [0.86, 0.12, 0.86], [0, Math.PI / 6, 0]));
+  const g = new THREE.Group(), hex = new THREE.CylinderGeometry(1, 1, 1, 6), gold = toon('#ffd23f'), u = g.userData;
+  g.add(mesh(hex, toon('#ff3d7f'), [1.1, -0.12, 0.35], [6.3, 0.5, 3.1], [0, Math.PI / 6, 0]), mesh(hex, toon('#ffe9f1'), [1.1, 0.14, 0.35], [6, 0.08, 2.85], [0, Math.PI / 6, 0]), mesh(hex, gold, [1.1, 0.06, 0.35], [6.38, 0.1, 3.16], [0, Math.PI / 6, 0]));
   // Arco de globos con estrellas
   const bc = ['#ff3d7f', '#ffd23f', '#36c9ff', '#2fcf76', '#b06bff', '#ffffff'];
   for (let k = 0; k <= 26; k++) { const a = Math.PI * (k / 26), x = Math.cos(a) * 4.7, y = Math.sin(a) * 5.7; for (const e of [0, 1]) g.add(mesh(G.sphere, toon(bc[(k + e * 3) % 6]), [x + (e ? 0.22 : -0.1) * Math.cos(a * 3), y + (e ? 0.16 : -0.1), -2 + (e ? 0.36 : 0) + 0.1 * Math.sin(k * 5)], 0.4 - e * 0.1 + 0.05 * Math.sin(k * 7))); }
@@ -626,6 +615,14 @@ function buildPodium() {
   const cr = new THREE.Group(); cr.add(mesh(G.cyl, gold, [0, 0, 0], [0.42, 0.24, 0.42])); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; cr.add(mesh(G.cone, gold, [Math.sin(a) * 0.34, 0.28, Math.cos(a) * 0.34], [0.14, 0.42, 0.14]), mesh(G.sphere, toon(k % 2 ? '#ff3d7f' : '#36c9ff'), [Math.sin(a) * 0.34, 0.52, Math.cos(a) * 0.34], 0.075)); }
   g.add(cr); u.crown = cr; u.next = 1.2;
   return g;
+}
+// Escudo con el puesto, para la parte de delante de cada podio
+const escudos = new Map();
+function escudo(i) {
+  if (!escudos.has(i)) { const c = ['#ffc21f', '#b9c2d6', '#dd8f4c', '#8fb3ff'][i], t = canvasTex(192, 192, (q) => { q.lineJoin = 'round'; q.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; q[k ? 'lineTo' : 'moveTo'](96 + Math.sin(a) * 82, 96 - Math.cos(a) * 82); } q.closePath(); q.fillStyle = c; q.fill(); q.lineWidth = 12; q.strokeStyle = '#1d1b3a'; q.stroke(); q.font = `112px ${FONT}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 16; q.strokeText(String(i + 1), 96, 104); q.fillStyle = '#ffffff'; q.fillText(String(i + 1), 96, 104); }); t.userData.keep = true; escudos.set(i, t); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, map: escudos.get(i) }));
+  m.material.userData.outlineParameters = { visible: false };
+  return m;
 }
 function emojiTex(e) {
   if (!emojiCache.has(e)) {
@@ -1016,6 +1013,22 @@ export class BoardView {
     }
     this.podium.visible = true;
     this.confetti.visible = true;
+    this.ponPodios(st);
+  }
+  // El podio de cada uno, donde le toca. Solo se rehace si cambia algo
+  ponPodios(st) {
+    const o = finalOrder(st).slice(0, 4), k = o.map((p) => [p.id, p.po, p.co].join()).join('|'), P = this.podium;
+    if (P.userData.k === k) return;
+    P.userData.k = k;
+    if (P.userData.de) { P.remove(P.userData.de); freeObject(P.userData.de); }
+    const g = P.userData.de = new THREE.Group();
+    P.userData.tics = o.map((p, i) => {
+      const [x, y, z] = PODIUM[i], q = pedestal(p.po, y - 0.12, p.co), n = escudo(i);
+      q.position.set(x, 0.14, z); g.add(q);
+      n.position.set(x, Math.max(0.5, y * 0.44), z + 1.3); n.scale.setScalar([1.05, 0.9, 0.76, 0.6][i]); n.rotation.x = -0.05; g.add(n);
+      return q.userData.tic;
+    });
+    P.add(g);
   }
   updateConfetti(dt) {
     if (!this.confetti?.visible) return;
@@ -1023,11 +1036,15 @@ export class BoardView {
     u.beams.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (0.42 + 0.3 * Math.sin(t * 0.9 + i)); b.rotation.x = 0.12 * Math.sin(t * 0.7 + i * 2); });
     u.bulbs.forEach((b, i) => { b.scale.setScalar(0.13 * (0.8 + 0.45 * Math.max(0, Math.sin(t * 6 - i * 0.7)))); });
     u.stars.forEach((q, i) => { q.rotation.y = t * 1.4 + i; });
+    for (const f of u.tics || []) f(t);
     if (w) {
-      // La corona flota sobre el ganador, que no para de bailar; el resto aplaude
+      // La corona flota sobre el ganador
       u.crown.position.set(0, PODIUM[0][1] + 2.45 + w.a.userData.rig.position.y * 0.8 + Math.sin(t * 2.6) * 0.09, 0); u.crown.rotation.y = t * 1.3;
-      if (!w.emo && w.hop === 0 && !w.queue.length) w.emo = { k: ['baile', 'salto', 'baile', 'giro'][Math.floor(t / 2.4) % 4], t: 0 };
-      for (const [id, tk] of this.tokens) if (id !== this.st.win && tk.hop === 0) { tk.mood = 1; tk.moodT = 0.3; }
+      // Quien tiene baile propio lo hace quede como quede; si no, el que gana brinca y los demás aplauden
+      for (const p of this.st.pl) {
+        const tk = this.tokens.get(p.id); if (!tk || tk.hop !== 0 || tk.queue.length) continue;
+        if (esBaile(p.ba)) { if (!tk.emo) tk.emo = { k: 'baile', b: p.ba, t: 0 }; } else if (tk === w) { if (!w.emo) w.emo = { k: ['baile', 'salto', 'baile', 'giro'][Math.floor(t / 2.4) % 4], t: 0 }; } else { tk.mood = 1; tk.moodT = 0.3; }
+      }
       // Fuegos artificiales detrás
       if ((u.next -= dt) < 0) { u.next = 0.7 + Math.random() * 0.8; const p = new THREE.Vector3((Math.random() - 0.5) * 9, 6 + Math.random() * 2.6, -3.5 - Math.random() * 2).applyMatrix4(this.podiumFrame().m), c = ['#ff3d7f', '#ffd23f', '#36c9ff', '#2fcf76', '#b06bff'][Math.floor(Math.random() * 5)]; for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, e = (Math.random() - 0.3) * 1.6, q = mesh(G.sphere, flat(i % 3 ? c : '#ffffff'), [p.x, p.y, p.z], 0.12); q.castShadow = false; this.scene.add(q); this.rings.push({ m: q, t: 0, v: new THREE.Vector3(Math.cos(a) * 4.6 * Math.cos(e), 3 + Math.sin(e) * 4.6, Math.sin(a) * 4.6 * Math.cos(e)) }); } }
     }
@@ -1401,12 +1418,14 @@ export class BoardView {
     const tk = this.tokens.get(pid);
     if (!tk || !['baile', 'saludo', 'salto', 'giro'].includes(k)) return;
     if (tk.emo && tk.emo.k === 'entrada') return;
-    tk.emo = { k, t: 0 };
+    if (tk.emo) quieto(tk.a);
+    tk.emo = { k, t: 0, b: this.st?.pl.find((p) => p.id === pid)?.ba };
   }
   emoteStep(tk, dt) {
-    const e = tk.emo, u = tk.a.userData, D = e.k === 'entrada' ? e.d : e.k === 'baile' ? 2.4 : 1.6;
+    const e = tk.emo, u = tk.a.userData, suyo = e.k === 'baile' && esBaile(e.b), D = e.k === 'entrada' ? e.d : suyo ? DURA[e.b] : e.k === 'baile' ? 2.4 : 1.6;
     e.t += dt;
     const x = e.t;
+    if (suyo) { if (x < D) baila(tk.a, e.b, x, tk.face); else { quieto(tk.a); tk.emo = null; tk.a.rotation.y = tk.face; } return; }
     if (e.k === 'entrada') {
       // Salto de presentación: se agacha, salta dando una vuelta entera y cae aplastándose un poco
       const v = Math.min(1, x / D), A = 0.2, B = 0.78, rig = u.rig;
@@ -1993,8 +2012,10 @@ export class Preview {
     const sun = new THREE.DirectionalLight('#fff6e0', 2);
     sun.position.set(-3, 6, 5);
     this.scene.add(sun);
-    const base = mesh(G.cyl, toon('#ffffff'), [0, -0.1, 0], [1.1, 0.2, 1.1]);
-    this.scene.add(base);
+    this.base = mesh(G.cyl, toon('#ffffff'), [0, -0.1, 0], [1.1, 0.2, 1.1]);
+    this.scene.add(this.base);
+    this.podio = null; this.lejos = 0;   // lejos: 0 solo el animal · 1 el podio entero
+    this.baile = ''; this.bt = 0;
     this.animal = null;
     this.key = '';
     this.t = 0;
@@ -2020,12 +2041,29 @@ export class Preview {
         this.animal.rotation.y = Math.sin(this.t * 0.7) * 0.6;
         if (this.cheer > 0) this.cheer -= dt;
         animateAnimal(this.animal, this.t, this.cheer > 0 ? (this.cheer % 0.5) * 2 : 0, this.cheer > 0 ? 1 : 0, 0.5);
+        if (this.baile) { this.bt += dt; baila(this.animal, this.baile, this.bt, Math.sin(this.t * 0.7) * 0.25); }
       }
+      this.podio?.userData.tic(this.t);
+      const lj = this.podio && this.ver ? 1 : 0;
+      if (lj !== this.lejos) { this.lejos += Math.sign(lj - this.lejos) * Math.min(Math.abs(lj - this.lejos), dt * 3); const k = this.lejos; this.camera.position.set(0, 1.75 + 0.35 * k, 7.5 + 2.1 * k); this.camera.lookAt(0, 1.42 - 0.42 * k, 0); }
       this.effect.render(this.scene, this.camera);
     };
     requestAnimationFrame(loop);
   }
+  /** baile: que lo haga sin parar ('' no baila) · podio: alejarse para verlo entero */
+  modo(baile = '', podio = false) {
+    const b = esBaile(baile) ? baile : '';
+    if (b !== this.baile) { this.baile = b; this.bt = 0; if (this.animal) quieto(this.animal); }
+    this.ver = podio;
+  }
   setProfile(p) {
+    const pk = p.po ? p.po + p.co : '';
+    if (pk !== this.pk) {
+      this.pk = pk;
+      if (this.podio) { this.scene.remove(this.podio); freeObject(this.podio); this.podio = null; }
+      if (pk) { this.podio = pedestal(p.po, 1, p.co); this.podio.position.y = -1; this.scene.add(this.podio); }
+      this.base.visible = !pk;
+    }
     const key = aspecto(p);
     if (key === this.key) return;
     this.key = key;
@@ -2042,7 +2080,9 @@ const portraitCache = new Map();
 let portraitR = null, portraitTimer = 0;
 // wide: encuadre más abierto, para que se vea entera cualquier prenda (editor del perfil y sala de espera); 2: de cuerpo entero y con el aura (tienda).
 export function portrait(p, wide = false) {
-  const key = aspecto({ ...p, au: wide === 2 ? p.au : 0 }) + (wide ? '|w' + wide : '');
+  if (wide === 'ba') return portrait({ ...p, au: 'no' }, 'ba:' + (p.ba || ''));
+  const baile = String(wide).startsWith('ba:') && wide.slice(3), pod = wide === 'po';
+  const key = aspecto({ ...p, au: wide === 2 ? p.au : 0 }) + (wide ? '|w' + wide : '') + (pod ? `|${p.po}` : '');
   if (portraitCache.has(key)) return portraitCache.get(key);
   let url = '';
   try {
@@ -2058,12 +2098,16 @@ export function portrait(p, wide = false) {
     }
     const P = portraitR, a = buildAnimal({ ...p, au: wide === 2 ? p.au : 0 });   // el aura solo sale en los dibujos de cuerpo entero
     a.rotation.y = -0.25;
+    if (baile !== false) { a.userData.phase = 0; animateAnimal(a, 0, 0, esBaile(baile) ? 0 : 1); baila(a, baile, { ola: 0.42, cangrejo: 0.5, palmera: 0.62, robot: 0.6, peonza: 0.62, voltereta: 0.6 }[baile] || 0, -0.25); if (baile === 'voltereta') a.position.y = -1; }
+    const pe = pod && pedestal(p.po, 1, p.co);
+    if (pe) { P.scene.add(pe); a.position.y = 1; }
     P.scene.add(a);
-    if (wide === 2) { P.cam.position.set(0.3, 1.9, 6.6); P.cam.lookAt(0, 1.17, 0); } else if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
+    if (pe) { P.cam.position.set(0.5, 3.1, 9.2); P.cam.lookAt(0, 1.72, 0); } else if (baile !== false) { P.cam.position.set(0.2, 1.9, 7.6); P.cam.lookAt(0, 1.3, 0); } else if (wide === 2) { P.cam.position.set(0.3, 1.9, 6.6); P.cam.lookAt(0, 1.17, 0); } else if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
     quieta(() => P.fx.render(P.scene, P.cam));
     url = P.cv.toDataURL('image/png');
     P.scene.remove(a);
     freeObject(a);
+    if (pe) { P.scene.remove(pe); freeObject(pe); }
     // El motor de los retratos se suelta al poco de usarse: cada motor gráfico abierto de más le quita memoria al tablero
     clearTimeout(portraitTimer);
     portraitTimer = setTimeout(() => { const R = portraitR; portraitR = null; try { R.r.dispose(); R.r.forceContextLoss(); } catch { /* */ } }, 2500);
@@ -2093,7 +2137,7 @@ export class LobbyStage {
       const glow = mesh(G.cyl, flat('#ffffff', { transparent: true, opacity: 0, depthWrite: false }), [0, 0, 0], [1.05, 0.02, 1.05]);
       g.add(col, cap, foot, glow);
       this.scene.add(g);
-      this.slots.push({ g, col, cap, glow, h: 0.7, a: null, key: '', p: null, t: 0, out: null, wave: 2 + Math.random() * 5 });
+      this.slots.push({ g, col, cap, foot, glow, ped: null, h: 0.7, a: null, key: '', p: null, t: 0, out: null, wave: 2 + Math.random() * 5 });
     }
     this.parts = [];
     this.beach();
@@ -2152,7 +2196,16 @@ export class LobbyStage {
     b.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     this.scene.add(b);
   }
-  emote(i, k) { const s = this.slots[i]; if (s && s.a && s.t > 0.5) s.emo = { k, t: 0 }; }
+  emote(i, k) { const s = this.slots[i]; if (s && s.a && s.t > 0.5) { if (s.emo) quieto(s.a); s.emo = { k, t: 0, b: s.p?.ba }; } }
+  // El podio propio, en lugar del pedestal blanco. La altura depende de cómo quepan en la pantalla
+  podio(s) {
+    const k = s.p?.po ? [s.p.po, s.p.co, s.h].join() : '';
+    if (k === (s.pk || '')) return;
+    s.pk = k;
+    if (s.ped) { s.g.remove(s.ped); freeObject(s.ped); s.ped = null; }
+    if (k) { s.ped = pedestal(s.p.po, s.h + 0.1, s.p.co); s.g.add(s.ped); }
+    s.col.visible = s.cap.visible = s.foot.visible = !k;
+  }
 
   // En fila si el hueco es apaisado; en dos alturas (dos detrás, más altos) si es estrecho.
   fit() {
@@ -2172,6 +2225,7 @@ export class LobbyStage {
       s.col.scale.set(1.02, h, 1.02); s.col.position.y = h / 2;
       s.cap.position.y = h; s.glow.position.y = h + 0.12;
       if (s.a) s.a.position.set(x, h + 0.1, z);
+      this.podio(s);
     });
     const W = row ? 9.9 : 6.2, H = row ? 5.1 : 8.6, cy = row ? 2.05 : 3.9;
     const tan = Math.tan(rad(this.camera.fov) / 2);
@@ -2195,10 +2249,10 @@ export class LobbyStage {
   set(players) {
     this.slots.forEach((s, i) => {
       const p = players[i] || null;
-      const key = p ? p.id + '|' + aspecto(p) : '';
-      if (key === s.key) return;
-      const same = p && s.p && s.p.id === p.id;
-      s.key = key; s.p = p;
+      const key = p ? p.id + '|' + aspecto(p) : '', same = p && s.p && s.p.id === p.id;
+      if (key === s.key) { if (p) { s.p = p; this.podio(s); } return; }
+      s.key = key; s.p = p; s.emo = null;
+      this.podio(s);
       if (s.out) { this.scene.remove(s.out); freeObject(s.out); s.out = null; }
       if (s.a) { if (!p) { s.out = s.a; s.outT = 0; } else { this.scene.remove(s.a); freeObject(s.a); } s.a = null; }
       s.cap.material.color.set(p ? p.co : '#dfe3f5');
@@ -2231,6 +2285,7 @@ export class LobbyStage {
     for (const c of this.clouds) { c.position.x += dt * 0.5; if (c.position.x > 34) c.position.x = -34; }
     this.ball.position.y = 0.5 + Math.abs(Math.sin(t * 1.7)) * 0.9; this.ball.rotation.z = -t * 1.5;
     for (const s of this.slots) {
+      s.ped?.userData.tic(t);
       if (s.out) {
         s.outT += dt * 4;
         const k = Math.max(0, 1 - s.outT);
