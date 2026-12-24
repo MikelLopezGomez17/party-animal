@@ -146,7 +146,7 @@ export function monta(g) {
     if (v === 'invitado') {
       VISTAS.invitado.b = inv.b || 'Guardar';
       $('ctat').textContent = inv.t || 'Jugar como invitado';
-      box.innerHTML = `<form novalidate><p class="muted">${inv.solo ? 'Tu animal es al azar. Con una cuenta lo eliges tú.' : 'Solo pones tu nombre y te toca un animal al azar en cada sala.'}</p>${F.nombre()}<div class="cavi" id="cavi" role="alert"></div><button class="btn pink" type="submit" id="ctok">${VISTAS.invitado.b}</button>${inv.solo ? '' : `<div class="cdiv">o con una cuenta</div><p class="muted">Eliges tu animal y su ropa, y se guardan.</p>${s ? '<button class="btn" type="button" data-v="falta">Terminar mi cuenta</button>' : `${conGoogle('')}<div class="cdos"><button class="btn" type="button" data-v="entrar">Entrar</button><button class="btn" type="button" data-v="crear">Crear cuenta</button></div>`}`}</form>`;
+      box.innerHTML = `<form novalidate><p class="muted">${inv.solo ? 'Tu animal es al azar. Con una cuenta lo eliges tú y ganas Cocotazos con las misiones.' : 'Solo pones tu nombre y te toca un animal al azar en cada sala.'}</p>${F.nombre()}<div class="cavi" id="cavi" role="alert"></div><button class="btn pink" type="submit" id="ctok">${VISTAS.invitado.b}</button>${inv.solo ? '' : `<div class="cdiv">o con una cuenta</div><p class="muted">Eliges tu animal y su ropa, y se guardan.</p>${s ? '<button class="btn" type="button" data-v="falta">Terminar mi cuenta</button>' : `${conGoogle('')}<div class="cdos"><button class="btn" type="button" data-v="entrar">Entrar</button><button class="btn" type="button" data-v="crear">Crear cuenta</button></div>`}`}</form>`;
       box.querySelector('form').onsubmit = (e) => { e.preventDefault(); envia(); };
     } else if (v === 'espera') {
       const p = Q.googlePend(); if (!p) return pinta('entrar');
@@ -155,7 +155,7 @@ export function monta(g) {
       espera();
     } else if (v === 'borra') {
       $('ctat').textContent = 'Borrar mi cuenta';
-      box.innerHTML = `<div class="cdent"><p>Vas a borrar para siempre la cuenta de <b>${g.esc(s.usuario)}</b>. No se puede deshacer.</p><ul class="cbor"><li>Se borran tu correo, tu usuario y tu fecha de nacimiento.</li><li>Pierdes tu animal, su ropa y todo lo que tengas en la cuenta.</li><li>Tu usuario queda libre para otra persona.</li></ul><div class="cgv" id="cbq"><p class="muted">Un momento…</p></div><div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-v="dentro">No, volver</button></div>`;
+      box.innerHTML = `<div class="cdent"><p>Vas a borrar para siempre la cuenta de <b>${g.esc(s.usuario)}</b>. No se puede deshacer.</p><ul class="cbor"><li>Se borran tu correo, tu usuario y tu fecha de nacimiento.</li><li>Pierdes tu animal, su ropa, tus Cocotazos y tus misiones.</li><li>Tu usuario queda libre para otra persona.</li></ul><div class="cgv" id="cbq"><p class="muted">Un momento…</p></div><div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-v="dentro">No, volver</button></div>`;
       comoBorra();
     } else if (v === 'dentro') {
       const gv = Q.hayGoogle() ? '<div class="cgv" id="cgv"></div>' : '';

@@ -12,6 +12,9 @@ import { drawIcon } from './island.js';
 import { roomNs, ownNet, hasNet } from './net.js';
 import { abre as abreLegal } from './legal.js';
 import { hayCuentas, sesion, alCambiar } from './cuenta.js';
+import { monta as montaPerfil, COCO } from './perfil.js';
+import { juega as cuentaMis, cartera, alMover } from './cartera.js';
+import { cocos } from './misiones.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
 
 const $ = (id) => document.getElementById(id);
@@ -129,7 +132,9 @@ if (store.get('pa.cid') !== cid) store.set('pa.cid', cid);
 const esInvitado = () => hayCuentas() && (!sesion() || sesion().falta);
 const viejoProf = () => store.get('pa.prof') || store.get('fm.prof');
 const alAzar = (nm) => cleanProfile({ ...randomProfile(nm), co: pick(COLORS) });
-const cargaProf = () => cleanProfile(esInvitado() ? store.get('pa.inv') || alAzar(viejoProf()?.nm || 'Invitado') : viejoProf() || alAzar('Yo'));
+// Los invitados llevan un animal de los básicos con ropa sencilla; elegir animal y ropa es cosa de las cuentas.
+const deInvitado = (nm) => cleanProfile({ nm, an: pick(['perro', 'gato', 'rana', 'pato']), co: pick(COLORS), h: pick(['no', 'gorra', 'gorro']), e: 'no', n: 'no' });
+const cargaProf = () => cleanProfile(esInvitado() ? store.get('pa.inv') || deInvitado(viejoProf()?.nm || 'Invitado') : viejoProf() || alAzar('Yo'));
 let myProf = cargaProf(), eraInv = esInvitado();
 
 function ensureBoard() {
@@ -214,6 +219,8 @@ function keepProf(p) { myProf = p; store.set('pa.prof', p); renderHomeProf(); }
 function saveProf(p) { keepProf(p); CTA?.perfil(p); }
 // Cuentas (solo fuera de Claude): el botón de arriba a la derecha y su ventana. Sin cuenta se juega igual.
 let CTA = null;
+// El Perfil de las cuentas: tu animal, los Cocotazos y las misiones
+const PF = montaPerfil({ esc, sfx, retrato: (p) => portrait(p), perfil: () => myProf, usuario: () => sesion()?.usuario || '', edita: (v) => openEditor(myProf, 'Mi animal', (p) => { saveProf(p); v(); }, v) });
 const ctaP = !hayCuentas() ? Promise.resolve() : import('./cuentaui.js').then((m) => { CTA = m.monta({ esc, sfx, toast, retrato: (p) => portrait(p), perfil: () => myProf, adopta: (p) => keepProf(cleanProfile(p)),
   // El primer animal de una cuenta nueva: el que ya tuviera en este móvil o, si no, el que le ha tocado de invitado
   nuevo: (us) => { const v = viejoProf(); return cleanProfile(v ? { ...v, nm: store.get('pa.inv')?.nm || v.nm } : { ...myProf, nm: us }); },
@@ -242,17 +249,19 @@ function sorteaInvitado(code) {
   if (!esInvitado()) return;
   const v = store.get('pa.inv');
   if (v?.sala === code) { myProf = cleanProfile(v); return; }
-  myProf = alAzar(myProf.nm);
+  myProf = deInvitado(myProf.nm);
   store.set('pa.inv', { ...myProf, sala: code });
 }
 function renderHomeProf() {
   if (esInvitado()) { $('proftx').innerHTML = `Perfil<span class="sub">${hasProf() ? `Invitado · ${esc(myProf.nm)}` : 'Pon tu nombre'}</span>`; return; }
   const an = ANIMALS.find((a) => a.id === myProf.an);
   $('proftx').innerHTML = hasProf()
-    ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${esc(myProf.nm)} · ${esc(an ? an.nm : '')}</span>`
+    ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${PF.linea() || `${esc(myProf.nm)} · ${esc(an ? an.nm : '')}`}</span>`
     : 'Perfil<span class="sub">Pon tu nombre y elige tu animal</span>';
 }
-$('bProf').onclick = () => { unlockAudio(); sfx.tap(); quienSoy({ t: 'Perfil de invitado' }); };
+$('bProf').onclick = () => { unlockAudio(); if (hasProf() && PF.abre()) { sfx.open(); return; } sfx.tap(); quienSoy({ t: 'Perfil de invitado' }); };
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-mis]')) { unlockAudio(); if (PF.abre(true)) sfx.open(); } });
+alMover(() => { renderHomeProf(); if (S.mode === 'ctrl') renderCtrl(); });
 // Volver a entrar de un toque: la sala abierta que haya ahora mismo o, si no se ve ninguna, la última en la que estuvo este móvil
 function lastRoom() {
   const c = store.get('pa.ctrl');
@@ -751,11 +760,13 @@ function pushLive(l) {
   TR.live();
 }
 
+// Lo de las misiones solo viaja si hay cuentas
+function paraMoviles(st) { const s = publicState(st); if (!hayCuentas()) delete s.cu; return s; }
 function pushPresence() {
   dirSay();
   if (!hostRoom) return;
   const pres = S.mode === 'game' && S.st
-    ? { r: 'h', code: S.code, s: publicState(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, pau: S.pau, tr: S.st.tr ? 1 : 0 }
+    ? { r: 'h', code: S.code, s: paraMoviles(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, pau: S.pau, tr: S.st.tr ? 1 : 0 }
     : { r: 'h', code: S.code, s: null, lob: S.lob.map((p) => ({ nm: p.nm, co: p.co, cl: p.cl, an: p.an, h: p.h, e: p.e, n: p.n, cid: p.cid || null, b: p.ty === 'bot' ? 1 : 0, rd: p.rdy ? 1 : 0 })), gl: S.goal,
       no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, pau: S.pau, tr: S.mode === 'train' ? 1 : 0 };
   // Se manda al momento (sin esperas) y solo lo que ha cambiado desde el último envío.
@@ -1554,6 +1565,11 @@ function helpPart(t) {
         <li>Cada jugador tiene una misión que solo aparece en su móvil. Al cumplirla cobra de 5 a 8 ${COIN} y se anuncia en la pantalla grande; al acabar la ronda recibe otra.</li>
         <li>Si alguien mira tu móvil, toca la misión para taparla.</li>
       </ul>
+      ${hayCuentas() ? `<h3>Misiones de tu cuenta</h3>
+      <ul class="rules">
+        <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en Perfil y dan Cocotazos ${COCO}, que se guardan en tu cuenta y pronto servirán en la tienda.</li>
+        <li>Cuentan en las partidas, también con bots. En el entrenamiento, no.</li>
+      </ul>` : ''}
       <h3>Eventos de la isla</h3>
       <ul class="rules">
         <li><b>Erupción:</b> caen bolas de lava y esas casillas arden durante ${ISLE.volcan.rounds} rondas.</li>
@@ -1794,6 +1810,7 @@ function lobbyHtml(h, lob) {
     <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!<span class="sub">${!C.rdy ? 'Sin ti no se puede empezar' : lob.every((p) => !p || p.b || p.rd) ? 'Ya podéis empezar en la pantalla grande' : 'Esperando al resto · toca para quitarlo'}</span></button>
     <div class="lbpl">${cards}</div>
     <div class="lbemo">${EMOTES.map((e) => `<button data-emo="${e.k}"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>
+    ${PF.boton()}
     <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
 }
 const cleanLook = (p) => ({ ...cleanProfile(p), co: COLORS.includes(p.co) ? p.co : COLORS[0], cl: COLORS.includes(p.cl) ? p.cl : undefined });
@@ -1930,6 +1947,10 @@ function renderCtrl() {
   }
   $('cview').hidden = !s;
   $('cview').textContent = 'Ver tablero';
+  if (mine) {
+    const g = cuentaMis(s, mine), v = g.reduce((a, x) => a + x.v, 0), n = g.filter((x) => x.q === 'dia' || x.q === 'sem').length;
+    if (n) { toast(`${n > 1 ? `¡${n} misiones hechas!` : '¡Misión hecha!'} +${cocos(v)}`, 4200); setTimeout(() => { sfx.kgold(); haptic([50, 40, 50, 40, 160]); }, 350); }
+  }
   let html = '';
   if (C.err) html = `<h2>No se puede conectar</h2><p class="muted" style="margin:0">${esc(C.err)}</p><button class="btn" id="cleave">Volver</button>`;
   else if (!h) html = `<h2>Buscando ${C.tr ? 'el otro dispositivo' : 'la tablet'}…</h2><p class="muted" style="margin:0">Código ${esc(C.code)}. ${C.tr ? 'El otro dispositivo tiene que estar enseñando este código.' : 'La tablet tiene que tener abierta la partida con este código.'}</p><button class="btn small" id="cleave">Cambiar código</button>`;
@@ -2051,7 +2072,7 @@ function renderTab(s, mine) {
     html = `<h2>Clasificación</h2><div class="muted" style="font-size:14px">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
       const pos = 1 + rk.filter((q) => Number(q.mo) > Number(p.mo)).length, nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p);
       return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img src="${pic}" alt="" style="background:${esc(p.co)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${esc(p.nm)}<br><small>${nc} ${nc === 1 ? 'objeto' : 'objetos'}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${PF.boton()}`;
   } else if (C.tab === 'fx') {
     const sub = C.fxTab;
     const body = sub === 'emo' ? `<div class="emo">${REACTS.map((e, i) => `<button data-re="${i}" aria-label="Reacción ${i + 1}">${e}</button>`).join('')}</div>`
@@ -2168,7 +2189,7 @@ function ctrlGameHtml(s, mine) {
   const nm = (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?';
   if (s.ph === 'over') {
     const won = (s.aw && Array.isArray(s.aw.list) ? s.aw.list : []).filter((a) => a && Array.isArray(a.ids) && a.ids.includes(mine.id)).map((a) => (AWARDS[a.k] || AWARDS.trota).nm);
-    return `<h2>${s.win === mine.id ? '¡Has ganado!' : `Gana ${esc(nm(s.win))}`}</h2><p class="muted" style="margin:0">Terminas con ${Number(mine.mo) || 0} ${COIN}.${won.length ? ` Te llevas ${won.length > 1 ? 'los premios' : 'el premio'} ${esc(won.join(' y '))}.` : ''} La revancha se elige en la tablet.</p><button class="btn small" id="cleave">Salir</button>`;
+    return `<h2>${s.win === mine.id ? '¡Has ganado!' : `Gana ${esc(nm(s.win))}`}</h2><p class="muted" style="margin:0">Terminas con ${Number(mine.mo) || 0} ${COIN}.${won.length ? ` Te llevas ${won.length > 1 ? 'los premios' : 'el premio'} ${esc(won.join(' y '))}.` : ''} La revancha se elige en la tablet.</p>${PF.resumen(s.gid) || (hayCuentas() && esInvitado() ? '<p class="muted" style="margin:0">Con una cuenta gratis, tus partidas cumplen misiones y ganas Cocotazos.</p>' : '')}<button class="btn small" id="cleave">Salir</button>`;
   }
   const aw = s.ph === 'award' && s.aw && Array.isArray(s.aw.list) ? s.aw.list[s.aw.i] : null;
   if (aw && Array.isArray(aw.ids)) {

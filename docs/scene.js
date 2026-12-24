@@ -371,7 +371,7 @@ function hat(kind, a) {
     g.add(mesh(G.sphere, toon('#ffffff'), [0, y + 0.2, -0.02], 0.045));
     g.add(mesh(G.box, toon('#ffffff'), [0, y + 0.02, 0.38], [0.14, 0.12, 0.02], [-0.35, 0, 0]));
   } else if (kind === 'atras') {
-    // Gorra hacia atrás, turquesa y con una huella delante: la de la cabra del logo
+    // Gorra hacia atrás, turquesa y con una huella delante: la del coco del logo
     const tq = toon('#14b8ae'), tqD = toon('#0c8a86'), hu = toon('#fff6dc', { outline: false });
     g.add(mesh(G.half, tq, [0, y - 0.15, 0.0], [0.46, 0.33, 0.46]));
     g.add(mesh(G.cyl, tq, [0, y - 0.06, -0.42], [0.29, 0.035, 0.27], [-0.45, 0, 0]));

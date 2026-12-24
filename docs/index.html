@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* Inicio */
 #home{align-items:center;justify-content:safe center;flex-direction:column;gap:14px;padding:18px;text-align:center;overflow:auto}
 .brand{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
-.brand img{width:clamp(120px,24vh,210px);height:auto;margin:-18px -14px -22px;filter:drop-shadow(0 6px 0 rgba(29,27,58,.28))}
+.brand img{width:clamp(150px,29vh,256px);height:auto;margin:-10px 0 -10px;filter:drop-shadow(0 6px 0 rgba(29,27,58,.28))}
 #home .card{padding:22px;display:grid;gap:14px;width:min(460px,100%)}
 #home p{margin:0}
 
@@ -99,7 +99,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .stepr{gap:6px;flex:none}.stepr .btn.small{min-width:44px!important}.stepr b{min-width:22px}
   .gopt .len span{font-size:16px}
 }
-.byeb{padding:24px;display:grid;justify-items:center;gap:12px;text-align:center;width:min(420px,100%)}.byeb img{width:150px;height:auto}
+.byeb{padding:24px;display:grid;justify-items:center;gap:12px;text-align:center;width:min(420px,100%)}.byeb img{width:190px;height:auto}
 #bye{z-index:60;background:linear-gradient(#7fd0ff,#dff6ff 70%)}
 .appbox .btn{width:100%}.appbox:not(:has(.btn:not([hidden]))){display:none!important}
 .ocode .qrbox{width:clamp(96px,22vmin,150px);justify-self:center;margin:0 auto}
@@ -785,7 +785,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 @media (max-height:520px) and (orientation:landscape){
   #home{flex-direction:row;gap:clamp(10px,3vw,28px);padding:10px 16px}
   #home .brand{flex:0 1 36%;flex-direction:column;gap:0}
-  #home .brand img{width:min(40vh,170px);margin:-8px 0 -14px}
+  #home .brand img{width:min(48vh,205px);margin:-4px 0 -8px}
   #home .logo{font-size:clamp(30px,13vh,58px);-webkit-text-stroke-width:3px;text-shadow:0 4px 0 var(--ink)}
   #home .card{padding:12px 16px;gap:8px;width:min(440px,58%);max-height:100%;overflow:auto}
   #home .card p{font-size:14px}
@@ -837,7 +837,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <canvas id="board" aria-label="Tablero 3D de la isla"></canvas>
 
 <section id="home" class="screen on">
-  <div class="brand"><img src="./img/cabra.png" alt="" width="520" height="520"><h1 class="logo">CoCo <b>Party</b></h1></div>
+  <div class="brand"><img src="./img/cocos.png" alt="" width="520" height="384"><h1 class="logo">CoCo <b>Party</b></h1></div>
   <div class="card panel" id="hmain">
     <button class="btn pink hb hbig" id="bPlay"><span class="ic" data-ic="play"></span><span>Jugar<span class="sub" id="playsub" hidden></span></span></button>
     <button class="btn hb" id="bProf"><span class="ic" data-ic="fx"></span><span id="proftx">Perfil</span></button>
@@ -926,7 +926,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <div class="over" id="donde"><div class="wrap panel byeb"><h2>Entrar en la sala</h2><b id="dondec"></b><p id="dondet" style="margin:0"></p>
   <button class="btn green" id="dondea">Abrir en el juego<span class="sub">La app que tienes instalada</span></button><a class="btn yellow" id="dondeb" href="./PartyAnimal.apk" hidden>Descargar el juego</a><button class="btn" id="donden">Seguir en el navegador</button></div></div>
 <div class="over" id="qrz"><div class="wrap panel qrzb"><div class="qrbox" id="qrzq"></div><b id="qrzc"></b><p class="muted" style="margin:0">Apunta con la cámara del móvil</p><button class="btn small" id="qrzX">Cerrar</button></div></div>
-<div class="over" id="bye"><div class="wrap panel byeb"><img src="./img/cabra.png" alt="" width="520" height="520"><h2>¡Hasta la próxima!</h2><p id="byetx" style="margin:0"></p><button class="btn" id="byeX">Volver al juego</button></div></div>
+<div class="over" id="bye"><div class="wrap panel byeb"><img src="./img/cocos.png" alt="" width="520" height="384"><h2>¡Hasta la próxima!</h2><p id="byetx" style="margin:0"></p><button class="btn" id="byeX">Volver al juego</button></div></div>
 <div class="over" id="cnet"><div class="wrap panel optbox"><div class="hhead"><h2>Conexión</h2><button class="btn small" id="cnetX">Cerrar</button></div><div id="cnetb"></div></div></div>
 <div class="over" id="opts"><div class="wrap panel optbox">
   <div class="hhead"><h2>Opciones</h2><button class="btn small" id="optX">Cerrar</button></div>

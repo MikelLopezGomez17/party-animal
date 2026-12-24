@@ -3,6 +3,7 @@
 // - En la base de datos cada cuenta tiene una ficha, siempre con la misma forma:
 //     usuarios/<id> = { correo, usuario, nacimiento: 'AAAA-MM-DD', alta: <ms>, perfil: { nm, an, co, h, e, n } }
 //     nombres/<usuario en minúsculas> = <id>      (para que no haya dos usuarios iguales)
+//     cartera/<id> = { v, m: Cocotazos, t, prog: misiones }   (la lleva cartera.js)
 //   Las dos se escriben a la vez: o quedan bien las dos o no queda ninguna. Lo vigilan herramientas/reglas-firebase.json.
 import { NET, ownNet, makeBox } from './net.js';
 
@@ -356,11 +357,15 @@ export async function borraCuenta(clave) {
   }
   pon({ ...ses, falta: 1 });
   await llama('delete', { idToken: await pase() });
-  try { localStorage.removeItem(POR); } catch { /* */ }
+  try { localStorage.removeItem(POR); localStorage.removeItem('pa.cart.' + uid); } catch { /* */ }
   salir();
 }
 
 export function salir() { idt = ''; caduca = 0; pon(null); }
+
+// Los Cocotazos y las misiones (cartera.js). Solo los puede leer y escribir su dueño.
+export const carteraLee = (uid) => base('GET', 'cartera/' + uid);
+export const carteraPon = (uid, x) => base('PATCH', 'cartera/' + uid, { ...x, t: { '.sv': 'timestamp' } });
 
 // El animal y la ropa van con la cuenta: así salen iguales en cualquier móvil
 const POR = 'pa.cuenta.perfil';   // cambio hecho sin conexión, por subir
