@@ -1,11 +1,12 @@
 {
- "v": 1,
- "dir": "v1",
- "juego": "2.7",
+ "v": 2,
+ "dir": "v2",
+ "juego": "2.8, en pruebas",
  "fecha": "2026-12-24",
  "app": 1,
  "notas": [
-  "Primera versión del Taller"
+  "La 2.8 en pruebas: seis bailes, podio propio (base, color, adorno y luces), 16 logros y títulos",
+  "Botón «En el final»: tu animal en el podio con otros tres"
  ],
  "cambian": []
 }

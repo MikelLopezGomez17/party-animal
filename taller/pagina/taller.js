@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { COLORS, G, mesh, toon, buildAnimal, animateAnimal, freeObject, portrait, aspecto, BoardView } from './scene.js';
-import { RAREZA, deHueco, deTienda, lleva } from './catalogo.js';
+import { RAREZA, FIJAS, LIBRES, deHueco, deTienda, juntaPo, lleva } from './catalogo.js';
+import { LOGROS, loDa } from './logros.js';
+import { pedestal, baila, quieto, esBaile } from './podio.js';
 import { marco, pinta } from './marcos.js';
 import * as M from './misiones.js';
 import * as R from './rules.js';
@@ -26,10 +28,12 @@ pinta();
 // Cada cosa: { k: clave fija, sec: apartado, f: [[qué es, lo que pone ahora], …] }. El primer campo es su nombre.
 const TODO = new Map(), SEC = [];
 const apunta = (sec, k, f) => { if (!SEC.includes(sec)) SEC.push(sec); TODO.set(k, { k, sec, f, nm: f[0][1] }); return k; };
-const CAT = [['an', 'Animal', 'Animales'], ['co', 'Color', 'Colores'], ['ro', 'Ropa', 'Ropa'], ['h', 'Cabeza', 'Cabeza'], ['e', 'Gafas', 'Gafas'], ['n', 'Cuello', 'Cuello'], ['au', 'Aura', 'Auras'], ['ma', 'Marco', 'Marcos']];
-const lista = (k) => (k === 'co' ? COLORS.map((c, i) => ({ id: c, nm: COLOR_NM[i] || c })) : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k)]);
-const precio = (x) => (x.v ? `${RAREZA[x.r].nm} · ${x.v}` : 'Gratis');
-for (const [k, , sec] of CAT) for (const x of lista(k)) if (x.id !== 'no' || k === 'ro') apunta(sec, `${k}:${x.id}`, k === 'co' ? [['Nombre', x.nm]] : [['Nombre', x.nm], ['Precio', precio(x)]]);
+const CAT = [['an', 'Animal', 'Animales'], ['co', 'Color', 'Colores'], ['ro', 'Ropa', 'Ropa'], ['h', 'Cabeza', 'Cabeza'], ['e', 'Gafas', 'Gafas'], ['n', 'Cuello', 'Cuello'], ['au', 'Aura', 'Auras'], ['ma', 'Marco', 'Marcos'],
+  ['ba', 'Baile', 'Bailes'], ['pb', 'Podio', 'Podios'], ['pc', 'Color del podio', ''], ['pa', 'Adorno', 'Adornos del podio'], ['pl', 'Luces', 'Luces del podio']];
+const PODIO = ['pb', 'pc', 'pa', 'pl'];
+const lista = (k) => (k === 'pc' ? [{ id: 'x', nm: 'Como el animal' }, ...COLORS.map((c, i) => ({ id: String(i), nm: COLOR_NM[i] || c }))] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k)] : k === 'co' ? COLORS.map((c, i) => ({ id: c, nm: COLOR_NM[i] || c })) : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k)]);
+const precio = (x) => (x.r === 'g' ? `No se vende: ${loDa(x.id)?.x || 'logro'}` : x.v ? `${RAREZA[x.r].nm} · ${x.v}` : 'Gratis');
+for (const [k, , sec] of CAT) if (sec) for (const x of lista(k)) if (x.id !== 'no' || k === 'ro' || k === 'ba') apunta(sec, `${k}:${x.id}`, k === 'co' ? [['Nombre', x.nm]] : [['Nombre', x.nm], ['Precio', precio(x)]]);
 
 const V = M.VALE, GRUPOS = [
   ['FACIL', 'Misiones del día · fáciles', V.dia[0]], ['NORMAL', 'Misiones del día · normales', V.dia[1]], ['DIFICIL', 'Misiones del día · difíciles', V.dia[2]],
@@ -38,6 +42,8 @@ const V = M.VALE, GRUPOS = [
 const MIS = GRUPOS.map(([g, sec, v]) => ({ g, sec, v, l: (typeof g === 'number' ? M.LISTAS.SEMANA[g] : M.LISTAS[g]).map(([k, n, x]) => apunta(sec, `mi:${g}:${k}:${n}`, [['Texto', x], ['Premio', v ? M.cocos(v) : 'El de la misión que se cambia']])) }));
 const SECRETAS = Object.entries(R.MISSIONS).map(([k, m]) => apunta('Misiones secretas', 'ms:' + k, [['Texto', m.txt('Leo')], ['Premio', `${m.v} Monedas Doradas`]]));
 const GANA = [['cofre', 'Hacer las tres del día', V.cofre], ['racha3', 'Tres días seguidos', V.racha3], ['racha7', 'Siete días seguidos', V.racha7]].filter((x) => x[2]).map(([k, n, v]) => apunta('Premios extra', 'va:' + k, [['Qué es', n], ['Premio', M.cocos(v)]]));
+
+const LOGS = LOGROS.map((l) => apunta('Logros y títulos', 'lo:' + l.id, [['Nombre', l.nm], ['Reto', l.x], ['Título que da', l.ti], ...(l.da ? [['Premio', l.da.nm]] : [])]));
 
 const JUEGOS = R.MINIGAMES.filter((g) => !g.wip);
 for (const g of JUEGOS) apunta('Minijuegos', 'mg:' + g.id, [['Nombre', g.nm], ['Frase corta', g.br], ['Explicación', g.txt], ['Lo que dice el móvil', g.ph], ...(g.vr ? [['Nombre de la sorpresa', g.vr.nm], ['La sorpresa', g.vr.txt]] : [])]);
@@ -124,15 +130,16 @@ function saca() { const x = cola.shift(); if (!x) { andando = false; return; } i
 const NADA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 // ---------- Probador ----------
-const BASE = { an: 'perro', co: COLORS[0], h: 'no', e: 'no', n: 'no', ro: 'no', au: 'no', ma: 'no' };
+const BASE = { an: 'perro', co: COLORS[0], h: 'no', e: 'no', n: 'no', ro: 'no', au: 'no', ma: 'no', ba: 'no', pb: 'clasico', pc: 'x', pa: 'no', pl: 'no' };
 let P = { ...BASE, ...lee('puesto', {}) }, CATA = 'an', MODO = '3d', SEL = 'an:' + P.an;
 for (const [k] of CAT) if (!lista(k).some((x) => x.id === P[k])) P[k] = BASE[k];
-const vestido = (o = {}) => { const q = { ...P, ...o }; return { ...q, cl: q.co }; };
+const viste = (q) => ({ ...q, cl: q.co, po: juntaPo({ pb: q.pb, c: q.pc, pa: q.pa, pl: q.pl }) });
+const vestido = (o = {}) => viste({ ...P, ...o });
 class Visor {
   constructor(cv) {
     this.cv = cv; this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.fx = new OutlineEffect(this.r, { defaultThickness: 0.005, defaultColor: [0.11, 0.1, 0.23] }); this.s = new THREE.Scene(); this.c = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-    this.s.add(new THREE.HemisphereLight('#ffffff', '#9ab8d0', 1.8)); this.sol = new THREE.DirectionalLight('#fff6e0', 2); this.s.add(this.sol, mesh(G.cyl, toon('#ffffff'), [0, -0.1, 0], [1.1, 0.2, 1.1]));
+    this.s.add(new THREE.HemisphereLight('#ffffff', '#9ab8d0', 1.8)); this.sol = new THREE.DirectionalLight('#fff6e0', 2); this.base = mesh(G.cyl, toon('#ffffff'), [0, -0.1, 0], [1.1, 0.2, 1.1]); this.s.add(this.sol, this.base); this.lej = 0; this.bt = 0;
     this.az = 0.3; this.el = 0.05; this.d = 7.6; this.t = 0; this.salto = 0; this.cara = 0; this.vivo = true; this.dedos = new Map(); this.gira();
     let u = performance.now(); const f = (a) => { if (!this.vivo) return; requestAnimationFrame(f); const dt = Math.min(0.05, (a - u) / 1000); u = a; if (document.hidden || !cv.getClientRects().length) return; this.paso(dt); }; requestAnimationFrame(f);
   }
@@ -148,16 +155,23 @@ class Visor {
     };
     cv.onwheel = (e) => { e.preventDefault(); this.d = Math.max(2.6, Math.min(11, this.d * (1 + e.deltaY * 0.001))); };
   }
-  viste(p) { const k = aspecto(p); if (k === this.k) return; this.k = k; if (this.a) { this.s.remove(this.a); freeObject(this.a); } this.a = buildAnimal(p); this.s.add(this.a); }
+  // El podio propio debajo, el baile si toca y la cámara más lejos cuando se está eligiendo el podio
+  modo(p) {
+    const pod = PODIO.includes(CATA), po = p.po || (pod ? 'clasico_x_no_no' : ''), k = po && po + p.co; this.pod = pod;
+    if (k !== this.pk) { this.pk = k; if (this.pe) { this.s.remove(this.pe); freeObject(this.pe); this.pe = null; } if (k) { this.pe = pedestal(po, 1, p.co); this.pe.position.y = -1; this.s.add(this.pe); } this.base.visible = !k; }
+    const b = CATA === 'ba' && esBaile(p.ba) ? p.ba : ''; if (b !== this.ba) { if (this.a) quieto(this.a); this.ba = b; this.bt = 0; if (b) this.cara = 0; }
+  }
+  viste(p) { this.modo(p); const k = aspecto(p); if (k === this.k) return; this.k = k; if (this.a) { this.s.remove(this.a); freeObject(this.a); } this.a = buildAnimal(p); this.s.add(this.a); }
   paso(dt) {
     const b = this.cv.getBoundingClientRect(); if (!b.width) return; if (this.w !== b.width || this.h !== b.height) { this.w = b.width; this.h = b.height; this.r.setSize(b.width, b.height, false); }
     this.t += dt; if (this.salto > 0) this.salto = Math.max(0, this.salto - dt * 1.6);
-    if (this.a) animateAnimal(this.a, this.t, this.cara === 1 ? (this.t * 1.8) % 1 : this.salto, this.cara, 0.55);
-    const asp = b.width / b.height, y = 1.38 + (7.6 - this.d) * 0.05, d = this.d; this.c.aspect = asp; this.c.fov = asp < 0.85 ? 30 * 0.85 / asp : 30; this.c.updateProjectionMatrix();
+    if (this.a) animateAnimal(this.a, this.t, this.cara === 1 ? (this.t * 1.8) % 1 : this.salto, this.cara, 0.55); if (this.a && this.ba && !this.cara && !this.salto) { this.bt += dt; baila(this.a, this.ba, this.bt); }
+    this.pe?.userData.tic(this.t); this.lej += ((this.pod ? 1 : 0) - this.lej) * Math.min(1, dt * 5);
+    const asp = b.width / b.height, y = 1.38 + (7.6 - this.d) * 0.05 - 0.4 * this.lej, d = this.d + 2.4 * this.lej; this.c.aspect = asp; this.c.fov = asp < 0.85 ? 30 * 0.85 / asp : 30; this.c.updateProjectionMatrix();
     this.c.position.set(Math.sin(this.az) * Math.cos(this.el) * d, y + Math.sin(this.el) * d + 0.1, Math.cos(this.az) * Math.cos(this.el) * d); this.c.lookAt(0, y, 0);
     this.sol.position.set(Math.sin(this.az - 0.5) * 6, 6, Math.cos(this.az - 0.5) * 6); this.fx.render(this.s, this.c);
   }
-  fin() { this.vivo = false; try { if (this.a) freeObject(this.a); this.r.dispose(); this.r.forceContextLoss(); } catch { /* */ } }
+  fin() { this.vivo = false; try { if (this.a) freeObject(this.a); if (this.pe) freeObject(this.pe); this.r.dispose(); this.r.forceContextLoss(); } catch { /* */ } }
 }
 let visor = null;
 function retratos() {
@@ -168,14 +182,14 @@ function escena() {
   const ret = MODO === 'ret'; $('pCv').hidden = ret; $('pRet').hidden = !ret; document.querySelector('.abajo').hidden = ret; $('pMod').textContent = ret ? 'Ver en 3D' : 'Ver retrato';
   if (ret) retratos(); else visor.viste(vestido());
 }
-const ancho = (k) => (['ro', 'au', 'n', 'an'].includes(k) ? 2 : k !== 'ma');
+const ancho = (k) => (k === 'ba' ? 'ba' : PODIO.includes(k) ? 'po' : ['ro', 'au', 'n', 'an'].includes(k) ? 2 : k !== 'ma');
 function rejilla() {
   const k = CATA; cola.length = 0;
   $('pRej').innerHTML = lista(k).map((x) => {
-    const id = `${k}:${x.id}`, on = P[k] === x.id, hay = TODO.has(id), p = vestido({ [k]: x.id }), m = marco(p);
-    return `<button class="it${on ? ' on' : ''}" data-it="${esc(x.id)}" aria-pressed="${on}">${k === 'co' ? `<i style="background:${esc(x.id)};border:3px solid var(--ink)"></i>` : `<img alt="" src="${NADA}" class="${k === 'ma' ? m.c : ''}"${k === 'ma' ? ` style="${m.s}"` : ''}>`}<span>${esc(x.nm)}</span>${k === 'co' ? '' : `<small>${x.v ? x.v : hay ? 'Gratis' : ''}</small>`}${hay ? st(id) + nv(id) : ''}</button>`;
+    const id = `${k}:${x.id}`, on = P[k] === x.id, hay = TODO.has(id), p = vestido({ [k]: x.id }), m = marco(p), liso = k === 'co' ? x.id : k === 'pc' ? COLORS[x.id] || P.co : '';
+    return `<button class="it${on ? ' on' : ''}" data-it="${esc(x.id)}" aria-pressed="${on}">${liso ? `<i style="background:${esc(liso)};border:3px solid var(--ink)"></i>` : `<img alt="" src="${NADA}" class="${k === 'ma' ? m.c : ''}"${k === 'ma' ? ` style="${m.s}"` : ''}>`}<span>${esc(x.nm)}</span>${liso ? '' : `<small>${x.v ? x.v : x.r === 'g' ? 'Logro' : hay ? 'Gratis' : ''}</small>`}${hay ? st(id) + nv(id) : ''}</button>`;
   }).join('');
-  if (k !== 'co') [...$('pRej').children].forEach((b) => pideFoto(b.querySelector('img'), vestido({ [k]: b.dataset.it }), ancho(k)));
+  if (k !== 'co' && k !== 'pc') [...$('pRej').children].forEach((b) => pideFoto(b.querySelector('img'), ((v) => (ancho(k) === 'po' && !v.po ? { ...v, po: 'clasico_x_no_no' } : v))(vestido({ [k]: b.dataset.it })), ancho(k)));
 }
 function detalle() {
   const c = TODO.get(SEL); $('pDt').innerHTML = c ? `<span><b>${esc(c.nm)}</b><small>${esc(c.f[1] ? c.f[1][1] : c.sec)}</small></span>${st(SEL)}<button class="p" data-op="${esc(SEL)}">Opinar</button>` : '<span><b>Sin nada</b><small>Toca algo para ponérselo</small></span>';
@@ -184,11 +198,11 @@ const pestañas = () => { $('pCat').innerHTML = CAT.map(([k, n]) => `<button dat
 function probador() {
   $('pag').innerHTML = `<div class="esc"><canvas id="pCv" aria-label="Tu animal en 3D"></canvas><div class="ret" id="pRet" hidden></div>
     <div class="lado"><button id="pMod">Ver retrato</button><button id="pTodos">En todos</button><button id="pAzar">Al azar</button><button id="pNada">Quitar todo</button></div>
-    <div class="abajo"><button data-ani="1">Celebrar</button><button data-ani="s">Saltar</button><button data-ani="-1">Triste</button></div></div>
+    <div class="abajo"><button data-ani="1">Celebrar</button><button data-ani="s">Saltar</button><button data-ani="-1">Triste</button><button id="pFin">En el final</button></div></div>
     <div class="dt" id="pDt"></div><div class="pbt"><div class="chips" id="pCat"></div></div><div class="rej" id="pRej"></div>`;
   visor = new Visor($('pCv')); pestañas(); escena(); detalle(); rejilla();
   $('pMod').onclick = () => { MODO = MODO === '3d' ? 'ret' : '3d'; sfx.tap(); escena(); };
-  $('pTodos').onclick = enTodos;
+  $('pTodos').onclick = enTodos; $('pFin').onclick = alFinal;
   $('pAzar').onclick = () => { for (const [k] of CAT) P[k] = pick(lista(k)).id; pon(); };
   $('pNada').onclick = () => { P = { ...BASE, an: P.an, co: P.co }; pon(); };
 }
@@ -206,10 +220,12 @@ let MT = 'dia';
 function misiones() {
   const ex = { RECAMBIO: 'La que sale cuando cambias una del día por otra. Paga lo mismo que la que quitas.' };
   const L = MT === 'dia' ? MIS.filter((g) => typeof g.g === 'string') : MIS.filter((g) => typeof g.g === 'number');
-  $('pag').innerHTML = `<div class="chips" style="margin-bottom:16px">${[['dia', 'Del día'], ['sem', 'De la semana'], ['sec', 'Secretas'], ['ext', 'Premios extra']].map(([k, n]) => `<button data-mt="${k}" class="${k === MT ? 'on' : ''}">${n}</button>`).join('')}</div>`
+  $('pag').innerHTML = `<div class="chips" style="margin-bottom:16px">${[['dia', 'Del día'], ['sem', 'De la semana'], ['log', 'Logros'], ['sec', 'Secretas'], ['ext', 'Premios extra']].map(([k, n]) => `<button data-mt="${k}" class="${k === MT ? 'on' : ''}">${n}</button>`).join('')}</div>`
     + (MT === 'sec' ? sec('Misiones secretas', 'Salen en el móvil durante la partida. Pagan Monedas Doradas. «Leo» es el rival que toque.', SECRETAS.map((k) => corta(k, `${TODO.get(k).f[1][1].split(' ')[0]} ${COIN}`)).join(''))
+      : MT === 'log' ? sec('Logros y títulos', 'Retos largos de cada cuenta. Todos dan un título para poner bajo el nombre y cinco, además, algo que no se vende.', LOGS.map((k) => { const l = LOGROS.find((x) => 'lo:' + x.id === k); return `<button class="fila" data-op="${k}">${l.da ? `<img alt="" src="${NADA}" data-lo="${l.id}">` : ''}<span>${nv(k)}<b>${esc(l.nm)}</b><small>${esc(l.x)}<br>Título: «${esc(l.ti)}»${l.da ? `<br>Premio: ${esc(l.da.nm)}` : ''}</small></span>${st(k)}</button>`; }).join(''))
       : MT === 'ext' ? sec('Premios extra', 'Cocotazos que se ganan además de los de las misiones.', GANA.map((k) => corta(k, `${TODO.get(k).f[1][1].split(' ')[0]} ${COCO}`)).join(''))
         : L.map((g) => sec(g.sec.replace(/^Misiones /, '').replace(/^./, (c) => c.toUpperCase()), ex[g.g] || '', g.l.map((k) => corta(k, g.v ? `${g.v} ${COCO}` : '')).join(''))).join(''));
+  cola.length = 0; document.querySelectorAll('[data-lo]').forEach((im) => { const d = LOGROS.find((l) => l.id === im.dataset.lo).da; pideFoto(im, vestido({ [d.k]: d.id }), d.k === 'ba' ? 'ba' : 'po'); });
 }
 function minijuegos() {
   $('pag').innerHTML = `<div class="juegos">${JUEGOS.map((g) => `<button class="jg" data-mg="${g.id}"><img src="./img/mini/${g.id}.png" alt="" loading="lazy"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small>${st('mg:' + g.id)}${nv('mg:' + g.id)}</button>`).join('')}</div>`;
@@ -231,7 +247,7 @@ function ficha(id) {
 // ---------- Un minijuego en marcha, solo con bots ----------
 let paraDemo = null;
 const NOM = ['Tú', 'Ana', 'Leo', 'Eva'];
-const gente = () => { const l = [{ ...vestido() }]; const usados = [P.co]; for (let i = 1; i < 4; i++) { const p = {}; for (const [k] of CAT) p[k] = pick(lista(k)).id; p.co = pick(COLORS.filter((c) => !usados.includes(c))); usados.push(p.co); l.push({ ...p, cl: p.co }); } return l.map((p, i) => ({ id: 'p' + i, nm: NOM[i], ...lleva(p), ty: 'bot', bot: true, pad: false })); };
+const gente = () => { const l = [{ ...vestido() }]; const usados = [P.co]; for (let i = 1; i < 4; i++) { const p = {}; for (const [k] of CAT) p[k] = pick(lista(k)).id; p.co = pick(COLORS.filter((c) => !usados.includes(c))); usados.push(p.co); l.push(viste(p)); } return l.map((p, i) => ({ id: 'p' + i, nm: NOM[i], ...lleva(p), ty: 'bot', bot: true, pad: false })); };
 function marcha(id, mode, vr) {
   if (paraDemo) return; unlockAudio(); sfx.go(); cola.length = 0; visor?.fin(); visor = null; MGDBG.noprac = 1;
   let pl = gente(); if (mode === '1v1') pl = pl.slice(0, 2);
@@ -252,6 +268,16 @@ function tablero() {
     + sec('Sucesos de la isla', 'Cada 3 o 4 rondas pasa uno.', SUCESOS.map((k) => fila(k)).join('')) + sec('Premios del final', '', PREMIOS.map((k) => fila(k)).join(''))
     + sec('Duración de la partida', '', DURA.map((k) => fila(k)).join('')) + sec('Gestos', 'Lo que puede hacer tu animal desde el móvil.', GESTOS.map((k) => fila(k, '', `<span class="ic" style="flex:none">${ICONS[k.slice(3)] || ''}</span>`)).join(''));
   $('tIsla').onclick = isla;
+}
+// El final con cuatro animales: el tuyo y tres al azar, cada uno con su baile y su podio
+function alFinal() {
+  sfx.win(); visor?.fin(); visor = null; const pl = gente();
+  capa('El final', '<div class="isla"><canvas id="iCv"></canvas></div><div class="isb"><div class="chips"><button id="iOtro">Otros tres rivales</button><button id="iPue">Cambiar los puestos</button></div></div>', () => { try { bv.dispose?.(); } catch { /* */ } if (TAB === 'probador') probador(); });
+  const bv = new BoardView($('iCv'), {}); bv.solo = true; let l = pl, s = null;
+  const pon1 = () => { s = R.newGame(l, R.GOALS[1], {}); s.pl.forEach((q, i) => { q.mo = 90 - i * 20; }); s.ph = 'over'; s.win = s.pl[0].id; s.gid = 'f' + Math.random(); bv.setState(s); };
+  $('iOtro').onclick = () => { sfx.pop(); const g = gente(); l = l.map((p) => (p.id === 'p0' ? p : g.find((q) => q.id === p.id))); pon1(); };
+  $('iPue').onclick = () => { sfx.tap(); l = [...l.slice(1), l[0]]; pon1(); };
+  pon1();
 }
 function isla() {
   sfx.open(); const pl = gente();
@@ -275,7 +301,7 @@ const dia = (d) => new Date(d * 864e5).toLocaleDateString('es-ES', { timeZone: '
 let suena = '';
 function mas() {
   const w = M.semDe(M.diaDe(Date.now()));
-  $('pag').innerHTML = sec('Lo que venderá la tienda', 'Los ocho objetos de cada semana. Empieza cada lunes.', Array.from({ length: 6 }, (_, i) => `<div class="fila"><span><b>${i ? `Del ${dia((w + i) * 7 - 3)} al ${dia((w + i) * 7 + 3)}` : 'Esta semana'}</b><small>${deTienda(w + i).map((x) => `${esc(x.nm)} (${x.v})`).join(' · ')}</small></span></div>`).join(''))
+  $('pag').innerHTML = sec('Lo que venderá la tienda', 'Los ocho objetos de cada semana. Empieza cada lunes.', Array.from({ length: 6 }, (_, i) => `<div class="fila"><span><b>${i ? `Del ${dia((w + i) * 7 - 3)} al ${dia((w + i) * 7 + 3)}` : 'Esta semana'}</b><small>${deTienda(w + i).map((x) => `${esc(x.nm)} (${x.v})`).join(' · ')}</small></span></div>`).join('') + `<div class="fila"><span><b>Siempre a la venta</b><small>${FIJAS.map((x) => `${esc(x.nm)} (${x.v})`).join(' · ')}</small></span></div>`)
     + sec('Logos y monedas', '', DIBUJOS.map((k) => fila(k, '', `<img alt="" src="./img/${k.slice(3)}.png">`)).join(''))
     + sec('Textos del juego', '', `<div class="bts">${TEXTOS.map(([k, n]) => `<button data-tx="${k}">${n}</button>`).join('')}</div>`)
     + sec('Música', 'Toca para oírla y vuelve a tocar para pararla.', MUSICA.map((k) => `<div class="fila"><button data-mu="${k.slice(3)}">Oír</button><span>${nv(k)}<b>${esc(TODO.get(k).nm)}</b></span><button data-op="${k}">Opinar</button>${st(k)}</div>`).join(''))

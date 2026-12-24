@@ -2,7 +2,7 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":1,"dir":"v1","juego":"2.7","fecha":"2026-12-24","app":1,"notas":["Primera versión del Taller"],"cambian":[]};
+export const VER = {"v":2,"dir":"v2","juego":"2.8, en pruebas","fecha":"2026-12-24","app":1,"notas":["La 2.8 en pruebas: seis bailes, podio propio (base, color, adorno y luces), 16 logros y títulos","Botón «En el final»: tu animal en el podio con otros tres"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';
@@ -52,7 +52,8 @@ function helpPart(t) {
       ${hayCuentas() ? `<h3>Misiones de tu cuenta</h3>
       <ul class="rules">
         <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en Perfil y dan Cocotazos ${COCO}, que se guardan en tu cuenta.</li>
-        <li>En la tienda de tu Perfil los cambias por animales, ropa, auras y marcos. Hay ocho cosas a la vez y cada lunes cambian. Es solo para lucir: no da ventaja en la partida.</li>
+        <li>En la tienda de tu Perfil los cambias por animales, ropa, auras y marcos: hay ocho cosas a la vez y cada lunes cambian. Los bailes y las piezas de tu podio están siempre. Es solo para lucir: no da ventaja en la partida.</li>
+        <li>Los logros son retos largos. Cada uno te da un título para poner bajo tu nombre y algunos, además, algo que no se vende.</li>
         <li>Cuentan en las partidas, también con bots. En el entrenamiento, no.</li>
       </ul>` : ''}
       <h3>Eventos de la isla</h3>
