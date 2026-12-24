@@ -1,113 +1,14 @@
-// CoCo Party: los dibujos 3D de lo que vende la tienda (animales, ropa, cabeza, cuello, gafas y auras).
+// CoCo Party: los dibujos 3D de lo que vende la tienda (ropa, cabeza, cuello, gafas y auras). Los animales están en animales.js.
 // La ropa siempre deja ver bien el color de cada jugador (cl): en los minijuegos es lo que dice quién es quién.
 import * as THREE from 'three';
 import { toon, flat, mesh, G } from './scene.js';
+import { choca } from './animales.js';
 
 const PI = Math.PI, TINTA = '#1d1b3a';
 const lisa = (c) => toon(c, { outline: false });
 const mezcla = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const osc = (c, k = 0.3) => mezcla(c, '#14122b', k), cla = (c, k = 0.35) => mezcla(c, '#ffffff', k);
 
-// ---------- Animales ----------
-export const PELO = {
-  zorro: { fur: '#f0762e', lite: '#fff3e2', dark: '#3a211c', mano: '#3a211c' },
-  panda: { fur: '#fbfbf8', lite: '#ffffff', dark: '#262833', mano: '#262833' },
-  mono: { fur: '#8f5c3a', lite: '#f3cda2', dark: '#3b2417', mano: '#f3cda2' },
-  tiburon: { fur: '#5d8db3', lite: '#f1f7fb', dark: '#22384a' },
-  dragon: { fur: '#22a384', lite: '#ffdf94', dark: '#0f4a3f', horn: '#fff1c9' },
-  cabraoro: { fur: '#ffcb3d', lite: '#ffe7a3', dark: '#6b420a', horn: '#fff6d6', beard: '#ffe9ad' },
-};
-/** Cabeza de los animales de la tienda. Devuelve dónde se enganchan gorros y gafas. */
-export function cabeza(an, h, c, eye, cheeks) {
-  const fur = toon(c.fur), lite = toon(c.lite), dark = toon(c.dark), S = G.sphere;
-  const par = (f) => { for (const s of [-1, 1]) f(s); };
-  if (an === 'zorro') {
-    h.add(mesh(S, fur, [0, 0, 0], [0.62, 0.53, 0.54]));
-    par((s) => {
-      h.add(mesh(S, lite, [s * 0.32, -0.15, 0.24], [0.28, 0.22, 0.27], [0, s * 0.3, s * 0.35]));
-      h.add(mesh(G.cone, fur, [s * 0.37, 0.53, -0.02], [0.2, 0.46, 0.12], [0, 0, -s * 0.3]));
-      h.add(mesh(G.cone, dark, [s * 0.4, 0.66, -0.02], [0.115, 0.23, 0.085], [0, 0, -s * 0.3]));
-      h.add(mesh(G.cone, lite, [s * 0.355, 0.48, 0.05], [0.11, 0.27, 0.06], [0, 0, -s * 0.3]));
-    });
-    h.add(mesh(S, fur, [0, -0.05, 0.42], [0.2, 0.16, 0.24])); h.add(mesh(S, lite, [0, -0.13, 0.47], [0.17, 0.1, 0.22]));
-    h.add(mesh(S, dark, [0, -0.04, 0.68], [0.065, 0.055, 0.05]));
-    eye(h, -0.2, 0.09, 0.48); eye(h, 0.2, 0.09, 0.48);
-    return { top: 0.5, eyeY: 0.09, eyeZ: 0.52, eyeX: 0.2, r: 0.62 };
-  }
-  if (an === 'panda') {
-    h.add(mesh(S, fur, [0, 0, 0], [0.67, 0.57, 0.57]));
-    par((s) => {
-      h.add(mesh(S, dark, [s * 0.46, 0.43, -0.03], [0.18, 0.18, 0.1]));
-      h.add(mesh(S, dark, [s * 0.23, 0.05, 0.43], [0.15, 0.19, 0.12], [0, s * 0.3, s * 0.45]));
-      h.add(mesh(S, flat('#ffffff'), [s * 0.21, 0.08, 0.545], [0.066, 0.075, 0.03])); h.add(mesh(S, flat('#16161e'), [s * 0.205, 0.075, 0.565], [0.042, 0.052, 0.025]));
-      h.add(mesh(S, flat('#ffffff'), [s * 0.205 + 0.017, 0.1, 0.588], 0.016));
-    });
-    h.add(mesh(S, lite, [0, -0.16, 0.44], [0.2, 0.14, 0.16])); h.add(mesh(S, dark, [0, -0.09, 0.59], [0.065, 0.045, 0.04]));
-    cheeks(h, -0.13, 0.42, 0.4);
-    return { top: 0.53, eyeY: 0.07, eyeZ: 0.55, eyeX: 0.21, r: 0.67 };
-  }
-  if (an === 'mono') {
-    h.add(mesh(S, fur, [0, 0, 0], [0.58, 0.55, 0.54]));
-    par((s) => {
-      h.add(mesh(S, fur, [s * 0.6, 0, -0.04], [0.2, 0.21, 0.08], [0, s * 0.35, 0])); h.add(mesh(S, lite, [s * 0.615, -0.005, 0.02], [0.13, 0.14, 0.05], [0, s * 0.35, 0]));
-      h.add(mesh(S, lite, [s * 0.155, 0.09, 0.36], [0.205, 0.215, 0.18]));
-      h.add(mesh(S, dark, [s * 0.045, -0.06, 0.635], [0.018, 0.026, 0.015]));
-    });
-    h.add(mesh(S, lite, [0, -0.16, 0.38], [0.33, 0.22, 0.25]));
-    { const k = [-0.17, -0.1, 0, 0.1, 0.17].map((x) => { const y = -0.225 + 0.07 * (x / 0.17) ** 2; return new THREE.Vector3(x, y, 0.38 + 0.25 * Math.sqrt(1 - (x / 0.33) ** 2 - ((y + 0.16) / 0.22) ** 2) + 0.004); }); h.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(k), 14, 0.014, 6), lisa('#7a2f2b'))); }   // sonrisa
-    h.add(mesh(G.cone, fur, [0.03, 0.62, 0.05], [0.07, 0.2, 0.07], [0.35, 0, -0.35])); h.add(mesh(G.cone, fur, [-0.06, 0.6, 0.05], [0.06, 0.17, 0.06], [0.35, 0, 0.4]));
-    eye(h, -0.17, 0.1, 0.51); eye(h, 0.17, 0.1, 0.51);
-    return { top: 0.53, eyeY: 0.1, eyeZ: 0.53, eyeX: 0.17, r: 0.58 };
-  }
-  if (an === 'tiburon') {
-    h.add(mesh(S, fur, [0, 0.03, 0], [0.62, 0.53, 0.58])); h.add(mesh(S, lite, [0, -0.17, 0.1], [0.55, 0.35, 0.53]));
-    h.add(mesh(S, fur, [0, 0.02, 0.38], [0.36, 0.21, 0.36], [0.12, 0, 0]));
-    const boca = lisa('#7c2436'); h.add(mesh(S, boca, [0, -0.2, 0.53], [0.27, 0.085, 0.12]));
-    for (let i = -3; i <= 3; i++) h.add(mesh(G.cone, lisa('#ffffff'), [i * 0.07, -0.155, 0.645 - Math.abs(i) * 0.022], [0.033, 0.075, 0.03], [PI, 0, 0]));
-    par((s) => {
-      for (let i = 0; i < 3; i++) h.add(mesh(G.box, dark, [s * (0.6 - i * 0.012), -0.02 - i * 0.004, 0.09 - i * 0.1], [0.03, 0.17, 0.022], [0, 0, s * 0.18]));
-      h.add(mesh(S, dark, [s * 0.08, 0.1, 0.71], [0.02, 0.016, 0.012]));
-    });
-    h.add(mesh(G.cone, fur, [0, 0.6, -0.34], [0.075, 0.56, 0.27], [-0.6, 0, 0]));   // aleta, detrás para no tapar el gorro
-    eye(h, -0.27, 0.23, 0.49); eye(h, 0.27, 0.23, 0.49);
-    return { top: 0.55, eyeY: 0.23, eyeZ: 0.53, eyeX: 0.26, r: 0.62 };
-  }
-  if (an === 'dragon') {
-    const cu = toon(c.horn), oro = toon(c.lite);
-    h.add(mesh(S, fur, [0, 0, 0], [0.6, 0.54, 0.54])); h.add(mesh(S, fur, [0, -0.08, 0.42], [0.33, 0.21, 0.29])); h.add(mesh(S, oro, [0, -0.2, 0.38], [0.29, 0.15, 0.26]));
-    par((s) => {
-      h.add(mesh(S, dark, [s * 0.1, -0.01, 0.685], [0.032, 0.026, 0.02]));
-      h.add(mesh(S, fur, [s * 0.12, 0.0, 0.62], [0.085, 0.065, 0.075]));
-      for (let i = 0; i < 6; i++) { const t = i / 5; h.add(mesh(anillo(), cu, [s * (0.27 + t * 0.12), 0.43 + t * 0.34, -0.12 - t * t * 0.2], 0.1 * (1 - t * 0.72))); }
-      for (let i = 0; i < 3; i++) h.add(mesh(G.cone, oro, [s * (0.58 + i * 0.01), 0.02 - i * 0.15, -0.1], [0.07, 0.26 - i * 0.05, 0.05], [0, 0, -s * (1.15 + i * 0.35)]));
-      h.add(mesh(G.box, dark, [s * 0.21, 0.255, 0.47], [0.17, 0.035, 0.04], [0, 0, s * 0.3]));
-      h.add(mesh(G.cone, lisa('#ffffff'), [s * 0.16, -0.2, 0.62], [0.03, 0.08, 0.03], [PI, 0, 0]));
-    });
-    for (let i = 0; i < 4; i++) { const a = 0.25 + i * 0.5; h.add(mesh(G.cone, oro, [0, Math.cos(a) * 0.56, -Math.sin(a) * 0.55], [0.055, 0.2 - i * 0.02, 0.1], [-a, 0, 0])); }
-    eye(h, -0.21, 0.12, 0.47); eye(h, 0.21, 0.12, 0.47);
-    return { top: 0.52, eyeY: 0.12, eyeZ: 0.5, eyeX: 0.21, r: 0.6 };
-  }
-  return null;
-}
-/** Cola, alas y demás. Van detrás del cuerpo. */
-export function cola(an, rig, c) {
-  const fur = toon(c.fur), lite = toon(c.lite), S = G.sphere;
-  if (an === 'zorro') { for (const [y, z, r] of [[0.32, -0.46, 0.13], [0.4, -0.62, 0.18], [0.55, -0.74, 0.21], [0.74, -0.79, 0.19]]) rig.add(mesh(S, fur, [0, y, z], r)); rig.add(mesh(S, lite, [0, 0.93, -0.77], [0.14, 0.18, 0.14])); }
-  if (an === 'panda') rig.add(mesh(S, fur, [0, 0.32, -0.45], 0.12));
-  if (an === 'mono') { const k = new THREE.CatmullRomCurve3([[0, 0.3, -0.38], [0, 0.32, -0.7], [0.02, 0.7, -0.88], [0.1, 1.0, -0.75], [0.16, 0.9, -0.58], [0.12, 0.78, -0.66]].map((p) => new THREE.Vector3(...p))); rig.add(mesh(new THREE.TubeGeometry(k, 22, 0.05, 7), fur)); }
-  if (an === 'tiburon') { rig.add(mesh(G.cone, fur, [0, 0.36, -0.52], [0.13, 0.36, 0.13], [-1.75, 0, 0])); rig.add(mesh(G.cone, fur, [0, 0.55, -0.78], [0.05, 0.42, 0.15], [-0.45, 0, 0])); rig.add(mesh(G.cone, fur, [0, 0.2, -0.76], [0.045, 0.28, 0.12], [-2.6, 0, 0])); }
-  if (an === 'dragon') {
-    for (let i = 0; i < 6; i++) rig.add(mesh(S, fur, [0, 0.28 + (i > 3 ? (i - 3) * 0.09 : 0), -0.4 - i * 0.12], 0.17 - i * 0.022));
-    rig.add(mesh(G.cone, lite, [0, 0.56, -1.1], [0.1, 0.22, 0.05], [-0.7, 0, 0]));
-    for (const s of [-1, 1]) {
-      const a = new THREE.Group(); a.position.set(s * 0.16, 0.86, -0.38); a.rotation.set(0.1, s * 0.55, s * 0.12);
-      for (const [g, l, x] of [[-0.35, 0.62, 0.12], [-0.95, 0.6, 0.18], [-1.5, 0.48, 0.18]]) a.add(mesh(G.cone, lite, [s * (Math.sin(-g) * l * 0.42), Math.cos(g) * l * 0.42 + 0.02, 0], [x * 1.15, l, 0.025], [0, 0, s * g]));
-      a.add(mesh(G.cyl, fur, [s * 0.2, 0.2, 0.012], [0.032, 0.58, 0.032], [0, 0, -s * 0.72])); a.add(mesh(S, fur, [s * 0.4, 0.42, 0.012], 0.05));
-      rig.add(a);
-    }
-  }
-  if (an === 'cabraoro') { rig.add(mesh(G.cone, fur, [0, 0.55, -0.46], [0.09, 0.2, 0.07], [-0.9, 0, 0])); destello(rig, [[-0.6, 1.9, 0.3, 0.12], [0.62, 1.2, 0.36, 0.1], [-0.52, 0.45, 0.38, 0.085]]); }
-}
 // Brillos de cuatro puntas
 let ROMBO = null;
 function destello(g, l, col = '#ffffff') {
@@ -129,8 +30,10 @@ function pega(o, fi, th, k = 1.01, gira = 0) {
 }
 const cuello0 = (mat, r = 0.3, g = 0.6, y = 0.95, z = -0.12, inc = 0.25) => mesh(G.torus, mat, [0, y, z], [r, r, g], [PI / 2 - inc, 0, 0]);
 const solapas = (rig, mat, y = 0.93, x = 0.15) => { for (const s of [-1, 1]) rig.add(mesh(G.cone, mat, [s * x, y, 0.29], [0.11, 0.24, 0.05], [0.55, 0, s * 2.35])); };
-const manga = (arm, mat, r = 0.11, l = 0.34) => arm.add(mesh(G.cyl, mat, [0, -l / 2, 0], [r, l, r]));
-const corta = (arm, mat, piel, fr) => { arm.add(mesh(G.cyl, piel, [0, -0.2, 0], [0.085, 0.3, 0.085])); arm.add(mesh(G.cyl, mat, [0, -0.09, 0], [0.135, 0.19, 0.135])); if (fr) arm.add(mesh(G.cyl, fr, [0, -0.175, 0], [0.14, 0.035, 0.14])); };
+// La manga acaba en un hombro redondo que se funde con el cuerpo
+export const manga = (arm, mat, r = 0.112, l = 0.36) => arm.add(mesh(G.sphere, mat, [0, 0, 0], [r * 1.12, r * 1.12, r * 1.12]), mesh(HOMBRO(), mat, [0, 0, 0], [r, l, r]));
+let _ho = null; const HOMBRO = () => { if (!_ho) { _ho = new THREE.CylinderGeometry(1.1, 0.98, 1, 16); _ho.translate(0, -0.5, 0); _ho.userData.keep = true; } return _ho; };
+const corta = (arm, mat, piel, fr) => { arm.add(mesh(G.cyl, piel, [0, -0.2, 0], [0.085, 0.32, 0.085])); arm.add(mesh(G.sphere, mat, [0, 0, 0], 0.135)); arm.add(mesh(G.cyl, mat, [0, -0.09, 0], [0.135, 0.19, 0.135])); if (fr) arm.add(mesh(G.cyl, fr, [0, -0.175, 0], [0.14, 0.035, 0.14])); };
 /** Un coco con carita (o dorado entero) mirando hacia +z. */
 function coco(g, x, y, z, r, oro) {
   const a = lisa(oro ? '#ffd23f' : '#8a5328'), b = lisa(oro ? '#ffefa8' : '#ffedcf'), n = flat(oro ? '#a86a08' : '#33180a');
@@ -182,7 +85,7 @@ const ROPA = {
     for (const s of [-1, 1]) rig.add(mesh(G.box, C, [s * 0.26, 0.42, 0.435], [0.18, 0.05, 0.05], [0, s * 0.45, 0]));
     for (const a of arms) { manga(a, P, 0.125); a.add(mesh(G.cyl, pl, [0, -0.25, 0], [0.13, 0.04, 0.13])); }
   },
-  vaquera(rig, arms, cl) {
+  vaquera(rig, arms, cl, piel, an) {
     const d = toon('#4f7fc0'), D = toon('#3a629b'), hi = lisa('#ffc861'), P = lisa(cl);
     rig.add(bola(d)); rig.add(bola(P, 1.014, 0, 2.6, 0.42)); rig.add(cuello0(toon(cl), 0.26, 0.5, 0.96, -0.08)); solapas(rig, toon('#6f9bd4'), 0.9, 0.2);
     for (const s of [-1, 1]) {
@@ -190,7 +93,7 @@ const ROPA = {
       for (const t of [1.2, 1.6, 2.0]) rig.add(pega(mesh(G.sphere, hi, [0, 0, 0], [0.024, 0.024, 0.014]), s * 0.53, t, 1.015));
     }
     rig.add(bola(D, 1.016, 2.2, 2.5, PI - 0.45, -PI / 2));
-    const e = new THREE.Group(); e.add(mesh(G.cyl, P, [0, 0, 0], [0.19, 0.025, 0.19], [PI / 2, 0, 0])); e.add(mesh(ESTR(), lisa('#ffffff'), [0, 0, 0.018], 0.14)); rig.add(pega(e, PI, 1.35, 1.01));
+    const e = new THREE.Group(); e.add(mesh(G.cyl, P, [0, 0, 0], [0.19, 0.025, 0.19], [PI / 2, 0, 0])); e.add(mesh(ESTR(), lisa('#ffffff'), [0, 0, 0.018], 0.14)); if (an === 'dragon') e.scale.setScalar(0.8); rig.add(pega(e, PI, an === 'dragon' ? 1.58 : 1.2, 1.01));
     for (const a of arms) { manga(a, d, 0.118); a.add(mesh(G.cyl, D, [0, -0.29, 0], [0.13, 0.075, 0.13])); a.add(mesh(G.cyl, lisa(cl), [0, -0.335, 0], [0.12, 0.03, 0.12])); }
   },
   plumas(rig, arms, cl) {
@@ -199,17 +102,17 @@ const ROPA = {
     rig.add(cuello0(P, 0.29, 1.7, 1.01, -0.01, 0.1)); rig.add(mesh(G.box, z, [0, 0.56, 0.485], [0.035, 0.62, 0.03], [-0.03, 0, 0])); rig.add(mesh(G.box, lisa('#ffd23f'), [0, 0.82, 0.41], [0.05, 0.08, 0.04]));
     for (const a of arms) { for (let i = 0; i < 3; i++) a.add(mesh(G.sphere, i === 1 ? C : P, [0, -0.04 - i * 0.115, 0], [0.155 - i * 0.008, 0.085, 0.155 - i * 0.008])); a.add(mesh(G.cyl, toon(osc(cl)), [0, -0.31, 0], [0.105, 0.04, 0.105])); }
   },
-  cuero(rig, arms, cl) {
+  cuero(rig, arms, cl, piel, an) {
     const k = toon('#2c2b36'), K = toon('#3f3e4d'), pl = lisa('#dfe4ee'), P = lisa(cl);
     rig.add(bola(k)); rig.add(bola(P, 1.014, 0, 2.55, 0.36)); rig.add(cuello0(toon(cl), 0.26, 0.5, 0.96, -0.08)); solapas(rig, K, 0.86, 0.21); solapas(rig, k, 0.95, 0.24);
     for (const s of [-1, 1]) { rig.add(bola(pl, 1.022, 0.55, 2.5, 0.022, PI / 2 + s * 0.38)); rig.add(pega(mesh(G.box, pl, [0, 0, 0], [0.15, 0.018, 0.02]), s * 0.9, 1.75, 1.012, s * 0.5)); }
     rig.add(bola(P, 1.02, 2.15, 2.4, PI - 0.4, -PI / 2)); rig.add(pega(mesh(G.box, pl, [0, 0, 0], [0.09, 0.075, 0.03]), 0.5, 2.28, 1.02));
-    const e = new THREE.Group(); e.add(mesh(G.cyl, P, [0, 0, 0], [0.2, 0.025, 0.2], [PI / 2, 0, 0])); const c = dosCocos(0.085); c.position.z = 0.03; e.add(c); rig.add(pega(e, PI, 1.38, 1.01));
+    const e = new THREE.Group(); e.add(mesh(G.cyl, P, [0, 0, 0], [0.2, 0.025, 0.2], [PI / 2, 0, 0])); const c = dosCocos(0.085); c.position.z = 0.03; e.add(c); if (an === 'dragon') e.scale.setScalar(0.8); rig.add(pega(e, PI, an === 'dragon' ? 1.58 : 1.2, 1.01));
     for (const a of arms) { manga(a, k, 0.12); a.add(mesh(G.cyl, P, [0, -0.13, 0], [0.126, 0.055, 0.126])); a.add(mesh(G.cyl, K, [0, -0.31, 0], [0.126, 0.05, 0.126])); a.add(mesh(G.sphere, K, [0, 0, 0], [0.14, 0.1, 0.14])); }
   },
   esmoquin(rig, arms, cl) {
     const n = toon('#23222e'), bl = lisa('#ffffff'), P = lisa(cl), Pt = toon(cl);
-    rig.add(bola(n)); rig.add(bola(bl, 1.012, 0, 2.0, 0.36)); rig.add(bola(P, 1.022, 1.72, 2.12));   // fajín
+    rig.add(bola(n)); rig.add(bola(bl, 1.012, 0, 2.0, 0.36)); rig.add(bola(P, 1.022, 1.72, 2.12, 1.9));   // fajín, solo por delante: la espalda es del frac
     for (const s of [-1, 1]) { rig.add(bola(P, 1.026, 0.35, 1.72, 0.12, PI / 2 + s * 0.42)); rig.add(mesh(G.cone, n, [s * 0.13, 0.17, -0.41], [0.13, 0.4, 0.05], [PI - 0.35, 0, s * 0.1])); }
     rig.add(cuello0(toon('#ffffff'), 0.25, 0.8, 0.98, -0.03, 0.12));
     for (const t of [1.12, 1.4, 1.66]) rig.add(pega(mesh(G.sphere, lisa('#23222e'), [0, 0, 0], [0.024, 0.024, 0.012]), 0, t, 1.022));
@@ -224,15 +127,18 @@ const ROPA = {
     t.add(mesh(G.box, flat('#5ff0c0'), [-0.09, 0.035, 0.05], [0.07, 0.018, 0.01])); t.add(mesh(G.box, flat('#5ff0c0'), [-0.075, 0.008, 0.05], [0.1, 0.012, 0.01]));
     for (const [x, y, c] of [[0.06, 0.05, '#ff3d7f'], [0.12, 0.05, '#ffd23f'], [0.06, -0.01, '#3f8cff'], [0.12, -0.01, '#2fcf76']]) t.add(mesh(G.sphere, flat(c), [x, y, 0.04], [0.023, 0.023, 0.014]));
     t.add(mesh(G.box, P, [0, -0.075, 0.037], [0.28, 0.03, 0.012])); rig.add(pega(t, 0, 1.38, 1.07));
-    rig.add(mesh(G.box, b, [0, 0.68, -0.52], [0.5, 0.56, 0.2])); rig.add(mesh(G.box, Pt, [0, 0.8, -0.63], [0.34, 0.1, 0.03]));
-    for (const s of [-1, 1]) { rig.add(mesh(G.cyl, g, [s * 0.15, 0.36, -0.53], [0.085, 0.12, 0.085])); rig.add(mesh(G.cyl, flat('#ff9a3d'), [s * 0.15, 0.29, -0.53], [0.06, 0.03, 0.06])); rig.add(mesh(G.cyl, b, [s * 0.2, 0.1, 0.06], [0.175, 0.16, 0.21])); rig.add(mesh(G.cyl, P, [s * 0.2, 0.155, 0.06], [0.18, 0.035, 0.215])); rig.add(mesh(G.cyl, g, [s * 0.2, 0.025, 0.07], [0.185, 0.05, 0.235])); }
+    // Dos cohetes a los lados: por el medio cabe cualquier cola
+    rig.add(mesh(G.box, g, [0, 0.62, -0.45], [0.42, 0.07, 0.06]));
+    for (const s of [-1, 1]) { rig.add(mesh(G.cyl, b, [s * 0.29, 0.62, -0.45], [0.115, 0.36, 0.115])); rig.add(mesh(G.half, Pt, [s * 0.29, 0.8, -0.45], [0.115, 0.13, 0.115])); rig.add(mesh(G.cyl, P, [s * 0.29, 0.52, -0.45], [0.12, 0.05, 0.12])); rig.add(mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.1, 14), g, [s * 0.29, 0.39, -0.45])); rig.add(mesh(G.cyl, flat('#ff9a3d'), [s * 0.29, 0.335, -0.45], [0.075, 0.02, 0.075])); rig.add(mesh(G.cyl, b, [s * 0.2, 0.1, 0.06], [0.175, 0.16, 0.21])); rig.add(mesh(G.cyl, P, [s * 0.2, 0.155, 0.06], [0.18, 0.035, 0.215])); rig.add(mesh(G.cyl, g, [s * 0.2, 0.025, 0.07], [0.185, 0.05, 0.235])); }
     for (const a of arms) { manga(a, b, 0.14, 0.32); a.add(mesh(G.sphere, b, [0, 0, 0], 0.16)); a.add(mesh(G.cyl, P, [0, -0.13, 0], [0.146, 0.05, 0.146])); a.add(mesh(G.cyl, g, [0, -0.29, 0], [0.145, 0.045, 0.145])); a.add(mesh(G.sphere, toon('#e4e8f2'), [0, -0.37, 0], 0.125)); }
   },
 };
 let _es = null;
 function ESTR() { if (!_es) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, r = i % 2 ? 0.45 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } _es = new THREE.ShapeGeometry(s); _es.userData.keep = true; } return _es; }
 /** Viste el cuerpo. Devuelve false si esa ropa no existe (y entonces lleva la sudadera de siempre). */
-export function viste(ro, rig, arms, cl, piel) { const f = Object.hasOwn(ROPA, ro || '') && ROPA[ro]; if (!f) return false; f(rig, arms, cl, piel); return true; }
+export function viste(ro, rig, arms, cl, piel, an) { const f = Object.hasOwn(ROPA, ro || '') && ROPA[ro]; if (!f) return false; f(rig, arms, cl, piel, an); return true; }
+/** De qué color va el ribete del agujero de la cola en cada prenda. */
+export const ribete = (ro, cl) => ({ rayas: '#ffffff', vaquera: '#ffc861', cuero: '#dfe4ee', esmoquin: '#ffffff', astro: '#b9c2d6', chandal: '#ffd23f' })[ro] || cla(cl, 0.45);
 const GORDA = { plumas: 1.1, chubasquero: 1.04, astro: 1.13 };   // con esta ropa, lo del cuello va un poco más fuera
 
 // ---------- Cabeza ----------
@@ -250,11 +156,11 @@ const GORROS = {
     for (const s of [-1, 1]) g.add(mesh(G.sphere, m, [s * 0.62, y - 0.03, 0], [0.15, 0.045, 0.4], [0, 0, s * 0.9]));
     g.add(mesh(ESTR(), lisa('#ffd23f'), [0, y - 0.02, 0.385], 0.085, [-0.2, 0, 0]));
   },
-  corflor(g, y) {
+  corflor(g, y, a0) {
     const C = ['#ff6fa5', '#ffffff', '#ffb020', '#c79bff', '#ff6a3d', '#7fd6ff'];
     g.add(mesh(new THREE.TorusGeometry(0.44, 0.04, 7, 28), toon('#3f9a45'), [0, y - 0.07, 0], [1, 1, 1], [PI / 2 + 0.12, 0, 0]));
-    for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * PI, f = flor(g, toon(C[i % 6]), i % 2 ? 0.12 : 0.145, [Math.sin(a) * 0.46, y - 0.05 - Math.cos(a) * 0.05, Math.cos(a) * 0.46], i % 6 === 2 ? '#fff3c4' : '#ffd23f'); f.rotation.set(-0.45, a, 0, 'YXZ'); }
-    for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * 2 * PI; g.add(mesh(petal(), toon('#58b85c'), [Math.sin(a) * 0.47, y - 0.02, Math.cos(a) * 0.47], [0.05, 0.11, 0.03], [0, a, 0.7])); }
+    for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * PI; if (choca(a0, new THREE.Vector3(Math.sin(a) * 0.46, y - 0.05, Math.cos(a) * 0.46), 0.07)) continue; const f = flor(g, toon(C[i % 6]), i % 2 ? 0.12 : 0.145, [Math.sin(a) * 0.46, y - 0.05 - Math.cos(a) * 0.05, Math.cos(a) * 0.46], i % 6 === 2 ? '#fff3c4' : '#ffd23f'); f.rotation.set(-0.45, a, 0, 'YXZ'); }
+    for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * 2 * PI; if (!choca(a0, new THREE.Vector3(Math.sin(a) * 0.47, y, Math.cos(a) * 0.47), 0.07)) g.add(mesh(petal(), toon('#58b85c'), [Math.sin(a) * 0.47, y - 0.02, Math.cos(a) * 0.47], [0.05, 0.11, 0.03], [0, a, 0.7])); }
   },
   mediococo(g, y) {
     g.add(mesh(G.half, toon('#8a5328'), [0, y - 0.16, 0], [0.53, 0.44, 0.53])); g.add(mesh(new THREE.TorusGeometry(0.515, 0.045, 8, 30), toon('#fff3dc'), [0, y - 0.155, 0], [1, 1, 1], [PI / 2, 0, 0]));
@@ -277,11 +183,15 @@ const GORROS = {
     const c = new THREE.Group(); c.position.set(0, y + 0.13, 0.36); c.rotation.x = -0.22; for (const k of [-1, 1]) { c.add(mesh(G.cyl, lisa('#fffaf0'), [0, -0.035, 0.02], [0.022, 0.36, 0.022], [0, 0, k * 1.05])); for (const q of [-1, 1]) c.add(mesh(G.sphere, lisa('#fffaf0'), [k * q * 0.155, q * 0.09 - 0.035, 0.02], 0.036)); }
     coco(c, 0, 0, 0.05, 0.115); g.add(c);
   },
-  vikingo(g, y) {
+  vikingo(g, y, a) {
     const p = toon('#b4bfce'), o = toon('#e8b13a'), cu = toon('#fff1d6');
     g.add(mesh(G.half, p, [0, y - 0.17, 0], [0.51, 0.46, 0.51])); g.add(mesh(new THREE.CylinderGeometry(0.525, 0.535, 0.12, 28), o, [0, y - 0.13, 0])); g.add(mesh(G.torus, o, [0, y - 0.15, 0], [0.485, 0.42, 0.42], [0, PI / 2, 0])); g.add(mesh(G.sphere, o, [0, y + 0.29, 0], 0.06));
-    for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI + 0.39; g.add(mesh(petal(), lisa('#fff1b8'), [Math.sin(a) * 0.535, y - 0.13, Math.cos(a) * 0.535], 0.027)); }
-    for (const s of [-1, 1]) { g.add(mesh(G.cyl, o, [s * 0.5, y + 0.0, 0], [0.12, 0.07, 0.12], [0, 0, s * -1.1])); for (let i = 0; i < 7; i++) { const t = i / 6; g.add(mesh(anillo(), cu, [s * (0.55 + Math.sin(t * 1.7) * 0.2), y + 0.02 + t * 0.44, 0], 0.105 * (1 - t * 0.74))); } }
+    for (let i = 0; i < 8; i++) { const w = i / 8 * 2 * PI + 0.39; g.add(mesh(petal(), lisa('#fff1b8'), [Math.sin(w) * 0.535, y - 0.13, Math.cos(w) * 0.535], 0.027)); }
+    // Quien ya tiene cuernos no necesita los del casco; a quien le chocan con las orejas, se le adelantan
+    if (!a.sale.some((q) => q.pts)) for (const s of [-1, 1]) {
+      const w = new THREE.Group(), pon = (m) => { m.userData.adorno = 1; w.add(m); }; if (choca(a, new THREE.Vector3(s * 0.62, y + 0.1, 0), 0.08)) w.rotation.y = -s * 0.62; g.add(w);
+      pon(mesh(G.cyl, o, [s * 0.5, y + 0.0, 0], [0.12, 0.07, 0.12], [0, 0, s * -1.1])); for (let i = 0; i < 7; i++) { const t = i / 6; pon(mesh(anillo(), cu, [s * (0.55 + Math.sin(t * 1.7) * 0.2), y + 0.02 + t * 0.44, 0], 0.105 * (1 - t * 0.74))); }
+    }
   },
   mago(g, y) {
     const m = toon('#5b3fd6'), M = toon('#ffd23f'), e = lisa('#ffe27a');
@@ -294,28 +204,42 @@ const GORROS = {
 export function gorro(id, a) { const f = Object.hasOwn(GORROS, id) && GORROS[id]; if (!f) return null; const g = new THREE.Group(); f(g, a.top, a); return g; }
 
 // ---------- Gafas ----------
+/** Patillas (o la goma de esquiar): una tira que rodea la cabeza a la altura de los ojos desde (x0, z0) hasta el ángulo fin. */
+export function tira(g, a, mat, x0, z0, alto, fin = 1.8, dy = 0.02) {
+  const [, cy, cz, rx, ry, rz] = a.cr, y = a.eyeY + dy, f = Math.sqrt(Math.max(0.3, 1 - ((y - cy) / ry) ** 2)), ex = rx * f + 0.022, ez = rz * f + 0.022, f0 = Math.atan2(x0 / ex, Math.max(0.05, z0 - cz) / ez) + 0.22, N = 14;
+  for (const s of [-1, 1]) {
+    const cu = new THREE.CatmullRomCurve3([[x0, z0], ...Array.from({ length: 8 }, (_, i) => { const q = f0 + (Math.max(f0 + 0.2, fin) - f0) * i / 7; return [ex * Math.sin(q), cz + ez * Math.cos(q)]; })].map(([x, z]) => new THREE.Vector3(s * x, y, z)));
+    const P = [], I = [], nn = [], p = new THREE.Vector3(), t = new THREE.Vector3();
+    for (let i = 0; i <= N; i++) { cu.getPointAt(i / N, p); cu.getTangentAt(i / N, t); const h = alto / 2; for (const k of [1, -1]) { P.push(p.x, p.y + k * h, p.z); nn.push(-t.z * -s, 0, t.x * -s); } if (i < N) { const b = i * 2; I.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
+    if (s > 0) for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]];
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); geo.setIndex(I); g.add(mesh(geo, mat));
+  }
+}
+const DOS = { side: THREE.DoubleSide };
 const GAFAS = {
-  corazon(g, x, y, z) {
+  corazon(g, x, y, z, a) {
     const m = toon('#ff2f6d'), b = flat('#ffb3cc');
     for (const s of [-1, 1]) { const c = new THREE.Group(); c.position.set(s * Math.max(x, 0.17), y, z + 0.05); c.rotation.y = s * 0.12; for (const k of [-1, 1]) c.add(mesh(G.cyl, m, [k * 0.062, 0.04, 0], [0.083, 0.045, 0.083], [PI / 2, 0, 0])); c.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.045, 4), m, [0, -0.026, 0], [1.32, 1, 1.32], [PI / 2, 0, 0])); c.add(mesh(G.sphere, b, [-0.065, 0.06, 0.028], [0.026, 0.02, 0.008], [0, 0, 0.6])); g.add(c); }
-    g.add(mesh(G.box, m, [0, y + 0.03, z + 0.05], [0.12, 0.03, 0.03]));
+    g.add(mesh(G.box, m, [0, y + 0.03, z + 0.05], [0.12, 0.03, 0.03])); tira(g, a, toon('#ff2f6d', DOS), Math.max(x, 0.17) + 0.12, z + 0.04, 0.045);
   },
-  tresd(g, x, y, z) {
+  tresd(g, x, y, z, a) {
     const b = toon('#fdfcf6'), w = Math.max(x, 0.17);
     g.add(mesh(G.box, b, [0, y, z + 0.055], [w * 2 + 0.34, 0.25, 0.03]));
     g.add(mesh(G.box, flat('#ff3b4a'), [-w, y, z + 0.075], [0.235, 0.155, 0.012])); g.add(mesh(G.box, flat('#27b6ff'), [w, y, z + 0.075], [0.235, 0.155, 0.012]));
-    for (const s of [-1, 1]) { g.add(mesh(G.box, flat('#ffffff'), [s * w - 0.05, y + 0.02, z + 0.084], [0.022, 0.09, 0.004], [0, 0, -0.4])); g.add(mesh(G.box, b, [s * (w + 0.18), y + 0.03, z - 0.12], [0.03, 0.11, 0.36], [0, -s * 0.12, 0])); }
+    for (const s of [-1, 1]) { g.add(mesh(G.box, flat('#ffffff'), [s * w - 0.05, y + 0.02, z + 0.084], [0.022, 0.09, 0.004], [0, 0, -0.4])); }
+    tira(g, a, toon('#fdfcf6', DOS), w + 0.165, z + 0.05, 0.1, 1.7, 0.03);
   },
-  aviador(g, x, y, z) {
+  aviador(g, x, y, z, a) {
     const o = toon('#ffc93c', { thick: 0.003 }), l = flat('#3a5a78'), w = Math.max(x, 0.17);
-    for (const s of [-1, 1]) { g.add(mesh(G.torus, o, [s * w, y - 0.015, z + 0.055], [0.142, 0.135, 0.16], [0, 0, 0])); g.add(mesh(G.sphere, l, [s * w, y - 0.015, z + 0.05], [0.135, 0.128, 0.022])); g.add(mesh(G.box, flat('#a9cfe8'), [s * w - 0.04, y + 0.03, z + 0.073], [0.028, 0.12, 0.004], [0, 0, -0.55])); g.add(mesh(G.cyl, o, [s * (w + 0.17), y + 0.04, z - 0.1], [0.014, 0.34, 0.014], [PI / 2, 0, -s * 0.2])); }
+    for (const s of [-1, 1]) { g.add(mesh(G.torus, o, [s * w, y - 0.015, z + 0.055], [0.142, 0.135, 0.16], [0, 0, 0])); g.add(mesh(G.sphere, l, [s * w, y - 0.015, z + 0.05], [0.135, 0.128, 0.022])); g.add(mesh(G.box, flat('#a9cfe8'), [s * w - 0.04, y + 0.03, z + 0.073], [0.028, 0.12, 0.004], [0, 0, -0.55])); }
+    tira(g, a, toon('#ffc93c', DOS), w + 0.14, z + 0.05, 0.03, 1.8, 0.03);
     g.add(mesh(G.cyl, o, [0, y + 0.07, z + 0.06], [0.014, w * 1.5, 0.014], [0, 0, PI / 2])); g.add(mesh(G.cyl, o, [0, y + 0.01, z + 0.06], [0.013, 0.11, 0.013], [0, 0, PI / 2]));
   },
   esqui(g, x, y, z, a) {
     const R = Math.max(a.r * 1.0, z + 0.05), D = { side: THREE.DoubleSide }, fr = toon('#ffffff', D), ci = toon('#ff6a3d', D);
     const ban = (r, h, m, a0, l, dy = 0) => g.add(mesh(new THREE.CylinderGeometry(r, r, h, 30, 1, true, a0, l), m, [0, y + dy, 0]));
     ban(R, 0.3, fr, -0.86, 1.72); ban(R + 0.012, 0.22, flat('#ff8a2b'), -0.79, 1.58); ban(R + 0.016, 0.075, flat('#ffc24a'), -0.79, 1.58, 0.06); ban(R + 0.02, 0.2, flat('#fff1c9'), 0.3, 0.09); ban(R + 0.02, 0.2, flat('#fff1c9'), 0.46, 0.04);
-    ban(a.r * 1.02, 0.12, ci, 0.8, 2 * PI - 1.6);
+    tira(g, a, ci, R * Math.sin(0.84), R * Math.cos(0.84), 0.13, PI + 0.02, 0);
   },
 };
 export function gafas(id, a) { const f = Object.hasOwn(GAFAS, id) && GAFAS[id]; if (!f) return null; const g = new THREE.Group(); f(g, a.eyeX, a.eyeY, a.eyeZ, a); return g; }

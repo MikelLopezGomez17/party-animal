@@ -4,7 +4,8 @@ import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
 import { buildIsland } from './island.js';
 import { TileFx } from './efectos.js';
-import { PELO, cabeza, cola, viste, gorro, gafas, cuello, ancho, aura, quieta } from './ropa.js';
+import { PELO, cabeza, cola, encaja, ojales } from './animales.js';
+import { viste, gorro, gafas, cuello, ancho, aura, quieta, manga, destello, ribete, tira } from './ropa.js';
 import { pedestal, baila, quieto, esBaile, DURA } from './podio.js';
 
 // ---------- Catálogo de personajes ----------
@@ -234,139 +235,7 @@ export function freeObject(root) {
 // ---------- Animales ----------
 /** Todo lo que cambia el dibujo de un animal, en una clave. */
 export const aspecto = (p) => [p.an, p.co, p.cl, p.h, p.e, p.n, p.ro, p.au].map((x) => (x && x !== 'no' ? x : '')).join('|');
-const FUR = {
-  __proto__: PELO,   // los de la tienda
-  perro: { fur: '#eba04c', lite: '#fff0d9', dark: '#2a1d14' },
-  gato: { fur: '#9ba3ae', lite: '#f4f5f7', dark: '#2b2e35' },
-  rana: { fur: '#6cc24a', lite: '#cdf29a', dark: '#203018' },
-  pato: { fur: '#fbfbf4', lite: '#ffffff', dark: '#2b2b2b', beak: '#ff9f1c' },
-  mapache: { fur: '#8d949c', lite: '#eef0f3', dark: '#2b2f37' },
-  capibara: { fur: '#a97b52', lite: '#c99d73', dark: '#5e4027' },
-  cabra: { fur: '#f4ecdc', lite: '#e6d3bd', dark: '#2a2430', horn: '#cdb48d', beard: '#d9cdb8' },
-};
-
-function eye(g, x, y, z, sy = 1, r = 0.085) {
-  g.add(mesh(G.sphere, toon('#16161e', { outline: false }), [x, y, z], [r, r * 1.25 * sy, r * 0.6]));
-  g.add(mesh(G.sphere, flat('#ffffff'), [x + r * 0.3, y + r * 0.45 * sy, z + r * 0.5], r * 0.32));
-}
-
-function cheeks(g, y, z, x = 0.34) {
-  const m = flat('#ff9db5', { transparent: true, opacity: 0.75 });
-  g.add(mesh(G.sphere, m, [-x, y, z], [0.085, 0.05, 0.03], [0, -0.5, 0]));
-  g.add(mesh(G.sphere, m, [x, y, z], [0.085, 0.05, 0.03], [0, 0.5, 0]));
-}
-
-// Devuelve la cabeza (grupo) y los puntos de enganche de accesorios.
-function buildHead(an) {
-  const c = FUR[an] || FUR.perro;
-  const h = new THREE.Group();
-  const deTienda = PELO[an] && cabeza(an, h, c, eye, cheeks); if (deTienda) return { h, anchor: deTienda };
-  const fur = toon(c.fur), lite = toon(c.lite), dark = toon(c.dark);
-  let anchor = { top: 0.55, eyeY: 0.08, eyeZ: 0.5, eyeX: 0.2, r: 0.6 };
-  if (an === 'perro') {
-    h.add(mesh(G.sphere, fur, [0, 0, 0], [0.62, 0.56, 0.56]));
-    h.add(mesh(G.sphere, lite, [0, -0.13, 0.4], [0.3, 0.2, 0.22]));
-    h.add(mesh(G.sphere, dark, [0, -0.06, 0.6], [0.075, 0.06, 0.06]));
-    for (const s of [-1, 1]) {
-      h.add(mesh(G.cone, fur, [s * 0.33, 0.5, -0.02], [0.17, 0.36, 0.12], [0, 0, -s * 0.38]));
-      h.add(mesh(G.cone, lite, [s * 0.32, 0.47, 0.03], [0.1, 0.24, 0.06], [0, 0, -s * 0.38]));
-      h.add(mesh(G.sphere, lite, [s * 0.17, 0.22, 0.49], 0.045));
-    }
-    eye(h, -0.19, 0.07, 0.5); eye(h, 0.19, 0.07, 0.5);
-    cheeks(h, -0.08, 0.42);
-    anchor = { top: 0.52, eyeY: 0.07, eyeZ: 0.53, eyeX: 0.19, r: 0.62 };
-  } else if (an === 'gato') {
-    h.add(mesh(G.sphere, fur, [0, 0, 0], [0.66, 0.54, 0.56]));
-    h.add(mesh(G.sphere, lite, [-0.09, -0.14, 0.45], [0.14, 0.11, 0.12]));
-    h.add(mesh(G.sphere, lite, [0.09, -0.14, 0.45], [0.14, 0.11, 0.12]));
-    h.add(mesh(G.sphere, toon('#ff8fa8'), [0, -0.06, 0.55], [0.05, 0.04, 0.04]));
-    for (const s of [-1, 1]) {
-      h.add(mesh(G.cone, fur, [s * 0.36, 0.48, 0], [0.2, 0.34, 0.12], [0, 0, -s * 0.32]));
-      h.add(mesh(G.cone, toon('#ffc2cf'), [s * 0.35, 0.45, 0.05], [0.11, 0.22, 0.05], [0, 0, -s * 0.32]));
-      h.add(mesh(G.box, dark, [s * 0.2, 0.2, 0.5], [0.17, 0.035, 0.04], [0, 0, s * 0.35]));
-    }
-    eye(h, -0.2, 0.07, 0.5, 0.55); eye(h, 0.2, 0.07, 0.5, 0.55);
-    anchor = { top: 0.5, eyeY: 0.07, eyeZ: 0.53, eyeX: 0.2, r: 0.66 };
-  } else if (an === 'rana') {
-    h.add(mesh(G.sphere, fur, [0, -0.04, 0], [0.72, 0.46, 0.58]));
-    for (const s of [-1, 1]) {
-      h.add(mesh(G.sphere, fur, [s * 0.3, 0.34, 0.12], 0.22));
-      h.add(mesh(G.sphere, toon('#ffffff'), [s * 0.3, 0.38, 0.27], [0.15, 0.15, 0.1]));
-      eye(h, s * 0.3, 0.38, 0.35, 1, 0.075);
-    }
-    h.add(mesh(G.torus, toon('#7a1f2b', { outline: false }), [0, -0.12, 0.47], [0.32, 0.22, 0.3], [0.25, 0, Math.PI]));
-    cheeks(h, -0.12, 0.45, 0.44);
-    anchor = { top: 0.56, eyeY: 0.38, eyeZ: 0.4, eyeX: 0.3, r: 0.72 };
-  } else if (an === 'pato') {
-    h.add(mesh(G.sphere, fur, [0, 0, 0], [0.56, 0.56, 0.54]));
-    h.add(mesh(G.sphere, toon(c.beak), [0, -0.1, 0.52], [0.25, 0.09, 0.2]));
-    h.add(mesh(G.sphere, toon(c.beak), [0, -0.17, 0.48], [0.21, 0.07, 0.17]));
-    h.add(mesh(G.cone, fur, [0.02, 0.6, 0], [0.08, 0.2, 0.08], [0, 0, -0.3]));
-    eye(h, -0.18, 0.12, 0.47); eye(h, 0.18, 0.12, 0.47);
-    cheeks(h, -0.02, 0.43, 0.3);
-    anchor = { top: 0.54, eyeY: 0.12, eyeZ: 0.5, eyeX: 0.18, r: 0.56 };
-  } else if (an === 'mapache') {
-    h.add(mesh(G.sphere, fur, [0, 0, 0], [0.64, 0.55, 0.56]));
-    h.add(mesh(G.sphere, dark, [0, 0.07, 0.34], [0.46, 0.14, 0.26]));
-    h.add(mesh(G.sphere, lite, [0, -0.14, 0.42], [0.22, 0.16, 0.2]));
-    h.add(mesh(G.sphere, dark, [0, -0.09, 0.6], [0.06, 0.05, 0.05]));
-    for (const s of [-1, 1]) {
-      h.add(mesh(G.sphere, fur, [s * 0.36, 0.45, -0.04], [0.16, 0.16, 0.07]));
-      h.add(mesh(G.sphere, dark, [s * 0.36, 0.45, 0.0], [0.09, 0.09, 0.05]));
-      h.add(mesh(G.sphere, lite, [s * 0.18, 0.24, 0.48], [0.11, 0.04, 0.04]));
-    }
-    eye(h, -0.19, 0.08, 0.55); eye(h, 0.19, 0.08, 0.55);
-    anchor = { top: 0.52, eyeY: 0.08, eyeZ: 0.58, eyeX: 0.19, r: 0.64 };
-  } else if (an === 'capibara') {
-    h.add(mesh(G.sphere, fur, [0, 0, 0.05], [0.56, 0.5, 0.64]));
-    h.add(mesh(G.sphere, lite, [0, -0.1, 0.5], [0.36, 0.28, 0.3]));
-    h.add(mesh(G.sphere, dark, [-0.09, -0.04, 0.78], [0.035, 0.05, 0.03]));
-    h.add(mesh(G.sphere, dark, [0.09, -0.04, 0.78], [0.035, 0.05, 0.03]));
-    for (const s of [-1, 1]) h.add(mesh(G.sphere, fur, [s * 0.32, 0.42, -0.12], [0.1, 0.1, 0.06]));
-    eye(h, -0.25, 0.17, 0.55, 0.6); eye(h, 0.25, 0.17, 0.55, 0.6);
-    anchor = { top: 0.48, eyeY: 0.17, eyeZ: 0.645, eyeX: 0.25, r: 0.6 };
-  } else if (an === 'cabra' || an === 'cabraoro') {
-    // Cabra: hocico largo hacia abajo, orejas caídas, cuernos grandes curvados hacia atrás y perilla.
-    h.add(mesh(G.sphere, fur, [0, 0.06, -0.04], [0.48, 0.48, 0.47]));
-    const snout = new THREE.Group();
-    snout.position.set(0, -0.16, 0.3);
-    snout.rotation.x = 0.42;
-    snout.add(mesh(G.sphere, fur, [0, 0, 0.04], [0.25, 0.24, 0.34]));
-    snout.add(mesh(G.sphere, lite, [0, -0.02, 0.26], [0.2, 0.17, 0.14]));
-    snout.add(mesh(G.cone, dark, [0, 0.07, 0.37], [0.065, 0.05, 0.03], [Math.PI / 2 + 0.1, 0, Math.PI]));
-    snout.add(mesh(G.box, dark, [0, -0.06, 0.38], [0.018, 0.07, 0.018]));
-    snout.add(mesh(new THREE.TorusGeometry(0.075, 0.013, 6, 14, Math.PI * 0.75), dark, [0.02, -0.06, 0.375], 1, [0, 0, Math.PI + 0.55]));
-    h.add(snout);
-    const hornM = toon(c.horn), hornD = toon(an === 'cabra' ? '#9c7f55' : '#e0a31c');
-    for (const s of [-1, 1]) {
-      const ear = new THREE.Group();
-      ear.position.set(s * 0.4, 0.04, 0.02);
-      ear.rotation.set(0, s * -0.3, s * -0.5);
-      ear.add(mesh(G.sphere, fur, [s * 0.18, 0, 0], [0.26, 0.08, 0.12]));
-      ear.add(mesh(G.sphere, toon('#f4b6c2'), [s * 0.2, -0.004, 0.04], [0.17, 0.05, 0.075]));
-      h.add(ear);
-      // Cuerno en anillos: sale por los lados de la cabeza, sube y se curva hacia atrás y abajo
-      const N = 12;
-      for (let i = 0; i < N; i++) {
-        const t = i / (N - 1);
-        const a = t * 2.6;
-        h.add(mesh(G.sphere, i % 2 ? hornD : hornM,
-          [s * (0.27 + t * 0.2), 0.36 + Math.sin(a) * 0.34, 0.1 - (1 - Math.cos(a)) * 0.3],
-          0.13 * (1 - t * 0.7)));
-      }
-    }
-    // Perilla de tres mechones
-    const beard = toon(c.beard);
-    h.add(mesh(G.cone, beard, [0, -0.56, 0.5], [0.1, 0.3, 0.09], [Math.PI - 0.5, 0, 0]));
-    h.add(mesh(G.cone, beard, [-0.06, -0.52, 0.46], [0.06, 0.22, 0.06], [Math.PI - 0.5, 0, -0.35]));
-    h.add(mesh(G.cone, beard, [0.06, -0.52, 0.46], [0.06, 0.22, 0.06], [Math.PI - 0.5, 0, 0.35]));
-    eye(h, -0.18, 0.12, 0.41); eye(h, 0.18, 0.12, 0.41);
-    cheeks(h, -0.02, 0.4, 0.32);
-    anchor = { top: 0.52, eyeY: 0.12, eyeZ: 0.44, eyeX: 0.18, r: 0.5 };
-  }
-  return { h, anchor };
-}
-
+const FUR = PELO;
 function hat(kind, a) {
   const t = gorro(kind, a); if (t) return t;
   const g = new THREE.Group();
@@ -418,6 +287,7 @@ function glasses(kind, a) {
     const R = Math.max(a.r * 0.96, z + 0.02);
     g.add(mesh(new THREE.CylinderGeometry(R, R, 0.17, 32, 1, true, -1.0, 2.0), black, [0, y + 0.01, 0]));
     g.add(mesh(new THREE.CylinderGeometry(R + 0.005, R + 0.005, 0.04, 32, 1, true, -0.85, 0.6), flat('#59d4ff'), [0, y + 0.04, 0]));
+    tira(g, a, black, R * Math.sin(0.97), R * Math.cos(0.97), 0.1, 1.8, 0.01);
   } else if (kind === 'pixel') {
     const black = toon('#101014', { outline: false });
     const px = 0.072;
@@ -428,10 +298,11 @@ function glasses(kind, a) {
       for (let i = 0; i < 3; i++) g.add(mesh(G.box, black, [s * x + (i - 1) * px - s * 0.0, y - px, zz], [px, px, px * 0.6]));
       g.add(mesh(G.box, flat('#ffffff'), [s * x - 0.5 * px, y, zz + 0.01], [px * 0.9, px * 0.9, px * 0.3]));
     }
+    tira(g, a, toon('#101014', { side: THREE.DoubleSide }), px * 5.4, zz, px, 1.8, px);
   } else if (kind === 'redondas') {
     const m = toon('#2b2b33', { outline: false });
     for (const s of [-1, 1]) g.add(mesh(G.torus, m, [s * x, y, z + 0.04], [0.12, 0.12, 0.2]));
-    g.add(mesh(G.box, m, [0, y + 0.02, z + 0.05], [x * 2 - 0.24, 0.025, 0.025]));
+    g.add(mesh(G.box, m, [0, y + 0.02, z + 0.05], [x * 2 - 0.24, 0.025, 0.025])); tira(g, a, toon('#2b2b33', { side: THREE.DoubleSide }), x + 0.115, z + 0.04, 0.03);
   }
   if (kind === 'trapero') g.position.z = 0.075;   // que no asome el brillo de los ojos
   return g;
@@ -462,15 +333,16 @@ function neck(kind, yNeck, ro) {
   return g;
 }
 
-// Solo la cabeza con sus accesorios (para el logo y el relieve de la moneda).
-export function buildHeadGear(p) {
-  const g = new THREE.Group();
-  const { h, anchor } = buildHead(FUR[p.an] ? p.an : 'perro');
+// La cabeza con su gorro y sus gafas, colgada de g
+function ponCabeza(g, an, p) {
+  const id = p.h && p.h !== 'no' ? p.h : '', { h, a } = cabeza(an, id);
   g.add(h);
-  if (p.h && p.h !== 'no') g.add(hat(p.h, anchor));
-  if (p.e && p.e !== 'no') g.add(glasses(p.e, anchor));
+  if (id) encaja(g, hat(id, a), id, a);
+  if (p.e && p.e !== 'no') g.add(glasses(p.e, a));
   return g;
 }
+// Solo la cabeza con sus accesorios (para el logo y el relieve de la moneda).
+export const buildHeadGear = (p) => ponCabeza(new THREE.Group(), FUR[p.an] ? p.an : 'perro', p);
 
 // Construye un animal chibi completo con su ropa. Mide unas 2 unidades de alto.
 // detail < 1: versión ligera, para cuando el animal se va a ver pequeño (los karts). El resto del juego usa la normal.
@@ -486,53 +358,45 @@ function buildAnimalFull(p) {
   root.add(rig);
   const fur = toon(c.fur), jacket = toon(p.cl || p.co || '#ff3d7f');   // la ropa, del color que eligió en su perfil
   // Pies
-  const footM = an === 'pato' ? toon(c.beak) : c.mano ? toon(c.mano) : fur, piel = c.mano && an !== 'mono' ? toon(c.mano) : fur;
+  const footM = an === 'pato' ? toon(c.beak) : c.mano ? toon(c.mano) : fur, piel = c.mano && !c.brazo ? toon(c.mano) : fur;
   rig.add(mesh(G.sphere, footM, [-0.2, 0.09, 0.08], [0.16, 0.1, 0.22]));
   rig.add(mesh(G.sphere, footM, [0.2, 0.09, 0.08], [0.16, 0.1, 0.22]));
-  // Brazos: la mano aquí; la manga la pone la ropa
+  // Brazos: el hombro queda dentro del cuerpo. La mano va aquí; la manga la pone la ropa
   const arms = [];
   for (const s of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(s * 0.43, 0.82, 0.02);
-    arm.add(mesh(G.sphere, c.mano ? toon(c.mano) : fur, [0, -0.36, 0], 0.11));
+    arm.position.set(s * 0.375, 0.83, 0.01);
+    arm.add(mesh(G.sphere, c.mano ? toon(c.mano) : fur, [0, -0.38, 0], 0.112));
     arm.rotation.z = s * 0.5;
     rig.add(arm);
     arms.push(arm);
   }
-  if (!viste(p.ro, rig, arms, p.cl || p.co || '#ff3d7f', piel)) {
+  const tela = new THREE.Group(), cl = p.cl || p.co || '#ff3d7f';
+  if (!viste(p.ro, tela, arms, cl, piel, an)) {
     // La sudadera de siempre, del color del jugador
-    rig.add(mesh(G.sphere, jacket, [0, 0.58, 0], [0.48, 0.52, 0.44]));
-    rig.add(mesh(G.box, toon('#ffffff', { outline: false }), [0, 0.6, 0.43], [0.035, 0.5, 0.02], [-0.08, 0, 0]));
-    rig.add(mesh(G.torus, jacket, [0, 0.95, -0.12], [0.3, 0.3, 0.6], [Math.PI / 2 - 0.25, 0, 0]));
-    for (const arm of arms) arm.add(mesh(G.cyl, jacket, [0, -0.17, 0], [0.11, 0.34, 0.11]));
+    tela.add(mesh(G.sphere, jacket, [0, 0.58, 0], [0.48, 0.52, 0.44]));
+    tela.add(mesh(G.box, toon('#ffffff', { outline: false }), [0, 0.6, 0.43], [0.035, 0.5, 0.02], [-0.08, 0, 0]));
+    tela.add(mesh(G.torus, jacket, [0, 0.95, -0.12], [0.3, 0.3, 0.6], [Math.PI / 2 - 0.25, 0, 0]));
+    for (const arm of arms) manga(arm, jacket);
   }
-  // Cola
-  if (PELO[an]) cola(an, rig, c);
-  if (an === 'perro') rig.add(mesh(new THREE.TorusGeometry(0.15, 0.065, 8, 16, Math.PI * 1.5), fur, [0, 0.62, -0.46], 1, [0, Math.PI / 2, 0.6]));
-  if (an === 'gato') {
-    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.35, -0.35), new THREE.Vector3(0, 0.45, -0.7), new THREE.Vector3(0.05, 0.9, -0.8), new THREE.Vector3(0.15, 1.1, -0.65)]);
-    rig.add(mesh(new THREE.TubeGeometry(curve, 16, 0.06, 8), fur));
-  }
-  if (an === 'mapache') {
-    for (let i = 0; i < 4; i++) rig.add(mesh(G.sphere, i % 2 ? toon(c.dark) : fur, [0, 0.35 + i * 0.12, -0.45 - i * 0.12], [0.14, 0.14, 0.12]));
-  }
-  if (an === 'capibara') rig.add(mesh(G.sphere, fur, [0, 0.3, -0.38], [0.36, 0.3, 0.2]));
-  if (an === 'pato') rig.add(mesh(G.cone, fur, [0, 0.55, -0.46], [0.16, 0.26, 0.1], [-1.2, 0, 0]));
+  // Cola y alas, cada una con su agujero en la ropa
+  const { sale, alas } = cola(an, rig);
+  if (sale.length) ojales(rig, sale, tela, ribete(p.ro, cl));
+  rig.add(tela);
+  if (an === 'cabraoro') destello(rig, [[-0.6, 1.9, 0.3, 0.12], [0.62, 1.2, 0.36, 0.1], [-0.52, 0.45, 0.38, 0.085]]);
   // Cabeza
   const headG = new THREE.Group();
   headG.position.set(0, 1.42, 0);
-  const { h, anchor } = buildHead(an);
-  headG.add(h);
-  if (p.h && p.h !== 'no') headG.add(hat(p.h, anchor));
-  if (p.e && p.e !== 'no') headG.add(glasses(p.e, anchor));
+  ponCabeza(headG, an, p);
   rig.add(headG);
   if (p.n && p.n !== 'no') rig.add(neck(p.n, 0.98, p.ro));
   // Se funde por huesos: cuerpo, cabeza y cada brazo siguen moviéndose por separado
   for (const arm of arms) fuse(arm);
   fuse(headG);
-  fuse(rig, [headG, ...arms]);
+  for (const a of alas) fuse(a);
+  fuse(rig, [headG, ...arms, ...alas]);
   const au = p.au && p.au !== 'no' && aura(p.au); if (au) rig.add(au);
-  root.userData = { rig, head: headG, arms, phase: Math.random() * 10 };
+  root.userData = { rig, head: headG, arms, alas, phase: Math.random() * 10 };
   return root;
 }
 
@@ -549,6 +413,7 @@ export function animateAnimal(a, t, hop = 0, mood = 0, lift = 0.9) {
   const wave = mood === 2 ? 2.4 : mood > 0 ? Math.sin(t * 12) * 0.6 + 1.6 : 0;
   u.arms[0].rotation.z = -0.5 - (mood > 0 ? wave : b * 0.08);
   u.arms[1].rotation.z = 0.5 + (mood > 0 ? wave : b * 0.08);
+  for (const al of u.alas || []) al.rotation.y = al.userData.s * (0.42 + (hop > 0 || mood > 0 ? Math.sin(t * 15) * 0.42 : Math.sin(t * 2.4 + u.phase) * 0.13));   // el dragón aletea
 }
 
 // ---------- Textos, moneda y dado ----------
