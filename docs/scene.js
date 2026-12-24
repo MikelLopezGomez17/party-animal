@@ -1017,13 +1017,13 @@ export class BoardView {
   }
   // El podio de cada uno, donde le toca. Solo se rehace si cambia algo
   ponPodios(st) {
-    const o = finalOrder(st).slice(0, 4), k = o.map((p) => [p.id, p.po, p.co].join()).join('|'), P = this.podium;
+    const o = finalOrder(st).slice(0, 4), k = o.map((p) => [p.id, p.po, p.cl || p.co].join()).join('|'), P = this.podium;
     if (P.userData.k === k) return;
     P.userData.k = k;
     if (P.userData.de) { P.remove(P.userData.de); freeObject(P.userData.de); }
     const g = P.userData.de = new THREE.Group();
     P.userData.tics = o.map((p, i) => {
-      const [x, y, z] = PODIUM[i], q = pedestal(p.po, y - 0.12, p.co), n = escudo(i);
+      const [x, y, z] = PODIUM[i], q = pedestal(p.po, y - 0.12, p.cl || p.co), n = escudo(i);
       q.position.set(x, 0.14, z); g.add(q);
       n.position.set(x, Math.max(0.5, y * 0.44), z + 1.3); n.scale.setScalar([1.05, 0.9, 0.76, 0.6][i]); n.rotation.x = -0.05; g.add(n);
       return q.userData.tic;
@@ -1928,10 +1928,10 @@ export class BoardView {
       if (this.lobbyClose) { target = this.tilePos(0).add(new THREE.Vector3(0, 1, 1)); dist = 15; az = Math.sin(t * 0.25) * 0.3; el = rad(32); }
     } else if (st.ph === 'over' && st.win && this.island.podium) {
       // Apaisado: el podio a la izquierda y sitio para la clasificación a la derecha. En vertical, el podio arriba y la clasificación debajo.
-      const P = this.island.podium, half = tanV * asp;
+      const P = this.island.podium, half = tanV * asp, c4 = st.pl.length > 3 ? 1.2 : 0;   // con cuatro, el último podio va más a la derecha
       az = P.ry + Math.sin(t * 0.25) * (portrait ? 0.3 : 0.16); el = rad(13); speed = 1.6;
-      dist = portrait ? Math.max(15, 5.6 / half) / 1.3 : Math.max(15.5, 10.2 / half);
-      const side = portrait ? 0 : dist * half * 0.47;
+      dist = portrait ? Math.max(15, (c4 ? 6.1 : 5.6) / half) / 1.3 : Math.max(15.5, (c4 ? 10.8 : 10.2) / half);
+      const side = c4 + (portrait ? 0 : dist * half * 0.47);
       target = new THREE.Vector3(P.x + Math.cos(az) * side, ground(P.x, P.z) + (portrait ? 2.3 - dist * 1.3 * tanV * 0.42 : 2.5), P.z - Math.sin(az) * side);
     } else if (st.ph === 'msg' && st.msg && st.msg.k === 'isle') {
       // Evento de la isla: la cámara enseña lo que está pasando
@@ -2057,11 +2057,11 @@ export class Preview {
     this.ver = podio;
   }
   setProfile(p) {
-    const pk = p.po ? p.po + p.co : '';
+    const pk = p.po ? p.po + (p.cl || p.co) : '';
     if (pk !== this.pk) {
       this.pk = pk;
       if (this.podio) { this.scene.remove(this.podio); freeObject(this.podio); this.podio = null; }
-      if (pk) { this.podio = pedestal(p.po, 1, p.co); this.podio.position.y = -1; this.scene.add(this.podio); }
+      if (pk) { this.podio = pedestal(p.po, 1, p.cl || p.co); this.podio.position.y = -1; this.scene.add(this.podio); }
       this.base.visible = !pk;
     }
     const key = aspecto(p);
@@ -2099,7 +2099,7 @@ export function portrait(p, wide = false) {
     const P = portraitR, a = buildAnimal({ ...p, au: wide === 2 ? p.au : 0 });   // el aura solo sale en los dibujos de cuerpo entero
     a.rotation.y = -0.25;
     if (baile !== false) { a.userData.phase = 0; animateAnimal(a, 0, 0, esBaile(baile) ? 0 : 1); baila(a, baile, { ola: 0.42, cangrejo: 0.5, palmera: 0.62, robot: 0.6, peonza: 0.62, voltereta: 0.6 }[baile] || 0, -0.25); if (baile === 'voltereta') a.position.y = -1; }
-    const pe = pod && pedestal(p.po, 1, p.co);
+    const pe = pod && pedestal(p.po, 1, p.cl || p.co);
     if (pe) { P.scene.add(pe); a.position.y = 1; }
     P.scene.add(a);
     if (pe) { P.cam.position.set(0.5, 3.1, 9.2); P.cam.lookAt(0, 1.72, 0); } else if (baile !== false) { P.cam.position.set(0.2, 1.9, 7.6); P.cam.lookAt(0, 1.3, 0); } else if (wide === 2) { P.cam.position.set(0.3, 1.9, 6.6); P.cam.lookAt(0, 1.17, 0); } else if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
@@ -2199,11 +2199,11 @@ export class LobbyStage {
   emote(i, k) { const s = this.slots[i]; if (s && s.a && s.t > 0.5) { if (s.emo) quieto(s.a); s.emo = { k, t: 0, b: s.p?.ba }; } }
   // El podio propio, en lugar del pedestal blanco. La altura depende de cómo quepan en la pantalla
   podio(s) {
-    const k = s.p?.po ? [s.p.po, s.p.co, s.h].join() : '';
+    const k = s.p?.po ? [s.p.po, s.p.cl || s.p.co, s.h].join() : '';
     if (k === (s.pk || '')) return;
     s.pk = k;
     if (s.ped) { s.g.remove(s.ped); freeObject(s.ped); s.ped = null; }
-    if (k) { s.ped = pedestal(s.p.po, s.h + 0.1, s.p.co); s.g.add(s.ped); }
+    if (k) { s.ped = pedestal(s.p.po, s.h + 0.1, s.p.cl || s.p.co); s.g.add(s.ped); }
     s.col.visible = s.cap.visible = s.foot.visible = !k;
   }
 

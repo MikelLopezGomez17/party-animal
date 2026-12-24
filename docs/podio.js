@@ -218,6 +218,6 @@ const BAILE = {
 /** Segundos que dura cada baile antes de volver a empezar: se corta siempre en un buen sitio. */
 export const DURA = { ola: 4 * PI / 4.2, cangrejo: 8 / 3, palmera: 2 * PI / 2.5, robot: 3.36, peonza: 3.4, voltereta: 4 };
 export const esBaile = (k) => Object.hasOwn(BAILE, k || '');
-export function baila(a, k, x, cara = 0) { if (esBaile(k)) BAILE[k](a, a.userData, x, cara); }
+export function baila(a, k, x, cara = 0) { if (esBaile(k)) BAILE[k](a, a.userData, Math.max(0, x), cara); }
 /** Deja al animal como estaba: hay que llamarla al acabar un baile. */
 export function quieto(a) { const u = a.userData; u.rig.rotation.set(0, 0, 0); u.rig.position.x = u.rig.position.z = 0; u.head.rotation.y = 0; for (const b of u.arms) b.rotation.x = 0; }
