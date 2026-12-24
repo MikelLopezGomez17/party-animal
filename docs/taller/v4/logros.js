@@ -6,7 +6,7 @@ import { cosa } from './catalogo.js';
 const L = `
 estreno|Primera partida|parti|1|Termina una partida|Con ganas de más
 imparable|Imparable|gana|50|Gana 50 minijuegos|Máquina de ganar|peonza
-todos|Los he probado todos|dist|17|Juega a 17 minijuegos distintos|Todoterreno|voltereta
+todos|Buen catador|dist|17|Juega a 17 minijuegos distintos|Todoterreno|voltereta
 campeon|Diez coronas|victo|10|Gana 10 partidas|Leyenda de la isla|copa
 tesoro|Manos de oro|tesoro|10|Abre el cofre del tesoro o llévate el Botín 10 veces|Cazatesoros|oro
 amigos|Mejor con gente|amigo|10|Termina 10 partidas con otra persona|Buena compañía|arco

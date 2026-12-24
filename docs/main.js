@@ -19,7 +19,7 @@ import { cosa, deHueco, lleva, LIBRES, FIJAS, partesPo, juntaPo } from './catalo
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
-import { guiaMovil, guiaMesa, guiaBoton, guiaPon, guiaOn } from './guia.js';
+import { guiaMovil, guiaMesa, guiaBoton, guiaPon, guiaOn, guiaInicio } from './guia.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,6 +54,7 @@ const live = {
     } catch { return null; }
   },
 };
+guiaInicio();
 store.del('pa.live');   // (las versiones anteriores lo guardaban también en el dispositivo)
 const validSave = (sv) => !!(sv && sv.v === 2 && sv.st && sv.st.v === 3 && Array.isArray(sv.st.pl) && sv.st.ph !== 'over');
 

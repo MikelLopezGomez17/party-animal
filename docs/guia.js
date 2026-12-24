@@ -4,7 +4,8 @@ import { MAX_CARDS, PARTY_EVERY } from './rules.js';
 
 const K = 'pa.guia', lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, guarda = (v) => { try { localStorage.setItem(K, JSON.stringify(v)); } catch { /* sin sitio */ } };
 // v: consejos ya vistos; fin: 1 = no salen más. Quien ya había jugado antes de que existieran no los ve, salvo que los pida
-let G = lee(K); if (!G || !Array.isArray(G.v)) { G = { v: [], fin: ['pa.prof', 'pa.inv', 'pa.cuenta', 'pa.ctrl', 'pa.save', 'pa.goal', 'fm.prof'].some((k) => lee(k)) ? 1 : 0 }; guarda(G); }
+let G = lee(K); if (!G || !Array.isArray(G.v)) { G = { v: [], fin: ['pa.prof', 'pa.inv', 'pa.cuenta', 'pa.ctrl', 'pa.save', 'pa.goal', 'fm.prof'].some((k) => lee(k)) ? 1 : 0, sin: 1 }; }
+export const guiaInicio = () => { if (G.sin) { delete G.sin; guarda(G); } };   // se decide la primera vez que se abre el juego
 export const guiaOn = () => !G.fin;
 export function guiaPon(on) { G = { v: [], fin: on ? 0 : 1 }; guarda(G); AC.m = AC.t = null; }
 const visto = (k) => G.v.includes(k), apunta = (k) => { if (!visto(k)) { G.v.push(k); guarda(G); } };
@@ -29,6 +30,7 @@ const MESA = [
   { k: 'T2', si: (x) => x.s.ph === 'ask' && x.s.pr?.k === 'branch', t: 'Un cruce', b: 'El camino corto ahorra casillas, pero tiene más peligros.' },
   { k: 'T3', si: (x) => x.s.ph === 'ask' && x.s.rd >= 2, t: `Cada ${PARTY_EVERY} rondas hay Fiesta`, b: 'Es un minijuego para todos y reparte muchas monedas.' },
 ];
+export const CONSEJOS = { movil: MOVIL.map(({ k, t, b }) => ({ k, t, b })), mesa: MESA.map(({ k, t, b }) => ({ k, t, b })) };   // (para el Taller)
 const AC = { m: null, t: null, t0: 0, mg: 0 };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pinta = (el, c, botones) => { const h = c ? c.k : ''; if (el.dataset.k === h) return; el.dataset.k = h; el.hidden = !c; if (c) { el.innerHTML = `<i aria-hidden="true">!</i><div><b>${esc(c.t)}</b><span>${esc(c.b)}</span>${botones ? '<p><button type="button" data-gu="ok">Vale</button><button type="button" data-gu="no">Sin consejos</button></p>' : ''}</div>`; el.classList.remove('sale'); void el.offsetWidth; el.classList.add('sale'); } };
