@@ -14,7 +14,7 @@ export const CUENTAS = {
   db: NET.db,
   q: '',
   // Entrar con Google: se enciende cuando está activado en Firebase y esta dirección está dada de alta en Google
-  google: false,
+  google: true,
   vuelta: 'https://mikellopezgomez17.github.io/party-animal/google.html',
   gHost: 'accounts.google.com',
 };
@@ -141,13 +141,13 @@ function pon(s) {
   for (const f of oyen) f(ses);
 }
 /** La cuenta con la que se está dentro: { uid, correo, usuario, falta } o null. `falta` = la cuenta existe pero no llegó a guardarse su ficha. */
-export const sesion = () => ses && { uid: ses.uid, correo: ses.correo, usuario: ses.usuario || '', falta: !!ses.falta };
+export const sesion = () => ses && { uid: ses.uid, correo: ses.correo, usuario: ses.usuario || '', falta: !!ses.falta, goo: !!ses.goo };
 
 class Fallo extends Error { constructor(c, m) { super(m || c); this.c = c; } }
 const CODS = {
   EMAIL_EXISTS: 'existe', EMAIL_NOT_FOUND: 'datos', INVALID_PASSWORD: 'datos', INVALID_LOGIN_CREDENTIALS: 'datos', INVALID_EMAIL: 'correo', MISSING_EMAIL: 'correo',
   WEAK_PASSWORD: 'clave', PASSWORD_DOES_NOT_MEET_REQUIREMENTS: 'clave', MISSING_PASSWORD: 'clave', TOO_MANY_ATTEMPTS_TRY_LATER: 'muchos', QUOTA_EXCEEDED: 'muchos', RESET_PASSWORD_EXCEED_LIMIT: 'muchos', USER_DISABLED: 'cerrada',
-  TOKEN_EXPIRED: 'sesion', USER_NOT_FOUND: 'sesion', INVALID_REFRESH_TOKEN: 'sesion', INVALID_ID_TOKEN: 'sesion',
+  FEDERATED_USER_ID_ALREADY_LINKED: 'cogida', CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'sesion', TOKEN_EXPIRED: 'sesion', USER_NOT_FOUND: 'sesion', INVALID_REFRESH_TOKEN: 'sesion', INVALID_ID_TOKEN: 'sesion',
 };
 export const TEXTOS = {
   red: 'No hay conexión. Comprueba internet y prueba otra vez.',
@@ -159,7 +159,8 @@ export const TEXTOS = {
   cerrada: 'Esta cuenta está desactivada.',
   sesion: 'Tu sesión ha caducado. Entra otra vez.',
   usuario: 'Ese usuario ya está cogido.',
-  otra: 'Ese correo ya tiene una cuenta con contraseña. Entra con ella.',
+  otra: 'Ese correo ya tiene una cuenta con contraseña. Entra con ella y, en «Mi cuenta», toca «Vincular con Google».',
+  cogida: 'Esa cuenta de Google ya está en otra cuenta de Party Animal. Elige otra.',
   google: 'No se ha podido entrar con Google. Prueba otra vez.',
   cancelado: 'No has terminado de entrar con Google.',
   config: 'Las cuentas no están disponibles ahora mismo. Prueba más tarde.',
@@ -210,7 +211,7 @@ export async function libre(usuario) {
   try { const v = await base('GET', 'nombres/' + limpia(usuario).toLowerCase(), undefined, false); return v === null || v === ses?.uid; } catch { return null; }
 }
 const ficha = () => base('GET', 'usuarios/' + ses.uid);
-const dentro = (f) => { const { falta, ...s } = ses; pon({ ...s, usuario: f.usuario }); return f; };
+const dentro = (f) => { const { falta, goo, ...s } = ses; pon({ ...s, usuario: f.usuario }); return f; };
 
 /** Crea la cuenta y su ficha. Si la cuenta se crea pero la ficha no, se queda dentro con `falta` y basta con repetir completa(). */
 export async function crear({ correo, clave, ...datos }) {
@@ -263,28 +264,54 @@ export function entroFuera() { try { return !ses && !!localStorage.getItem('pa.c
 export function googleDeja() { try { localStorage.removeItem(KG); } catch { /* */ } }
 /** Dos cifras que salen a la vez en la app y en el navegador, para saber que se habla de lo mismo. */
 export async function numero(st) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pa-num|' + st))); return 10 + (h[0] * 256 + h[1]) % 90; }
-export async function googlePide(sala = '') {
+// vin: no es para entrar, sino para vincular Google a la cuenta con la que ya se está dentro (después se puede entrar de las dos formas)
+export async function googlePide(sala = '', vin = false) {
+  if (vin) await pase();   // si la sesión ya no vale, mejor saberlo antes de ir a Google
   const c = cfg(), r = await llama('createAuthUri', { providerId: 'google.com', continueUri: c.vuelta, authFlowType: 'CODE_FLOW', customParameter: { prompt: 'select_account', hl: 'es' } });
   let u, st = ''; try { u = new URL(r.authUri); st = u.searchParams.get('state') || ''; } catch { /* */ }
   if (!u || u.host !== c.gHost || !st || !r.sessionId) throw new Fallo('google');
-  const p = { st, sid: r.sessionId, url: r.authUri, sala, num: await numero(st), t: Date.now() };
+  const p = { st, sid: r.sessionId, url: r.authUri, sala, num: await numero(st), t: Date.now(), ...(vin ? { vin: ses.uid } : null) };
   localStorage.setItem(KG, JSON.stringify(p));
   return p;
 }
-/** Termina de entrar con la dirección a la que ha vuelto Google. Devuelve la ficha, o null si la cuenta es nueva y falta completarla. */
+/** Termina de entrar con la dirección a la que ha vuelto Google. Devuelve la ficha, o null si la cuenta es nueva y falta completarla.
+ *  Si era para vincularlo a la cuenta en la que ya se está, devuelve { vin: correo de Google }. */
 export async function googleFin(vuelta) {
   const p = googlePend(), u = new URL(vuelta), q = u.searchParams;
   if (!p) throw new Fallo('google');
   if (q.get('state') !== p.st) throw new Fallo('google');
   if (q.has('error') || !q.get('code')) { googleDeja(); throw new Fallo(q.get('error') === 'access_denied' ? 'cancelado' : 'google'); }
+  if (p.vin && ses?.uid !== p.vin) { googleDeja(); throw new Fallo('sesion'); }
   let r;
-  try { r = await llama('signInWithIdp', { requestUri: u.origin + u.pathname + u.search, sessionId: p.sid, returnSecureToken: true, returnIdpCredential: true }); } catch (e) { if (e.c !== 'red') googleDeja(); throw e.c === 'config' ? new Fallo('google', e.message) : e; }
+  try { r = await llama('signInWithIdp', { requestUri: u.origin + u.pathname + u.search, sessionId: p.sid, returnSecureToken: true, returnIdpCredential: true, ...(p.vin ? { idToken: await pase() } : null) }); } catch (e) {
+    if (e.c !== 'red') googleDeja();
+    throw p.vin && e.c === 'existe' ? new Fallo('cogida') : e.c === 'config' ? new Fallo('google', e.message) : e;
+  }
   googleDeja();
+  // Firebase contesta «bien» aunque no haya podido, y dice por qué en errorMessage
+  const mal = r.errorMessage ? CODS[String(r.errorMessage).split(/[ :]/)[0]] || 'google' : '';
+  if (mal && mal !== 'existe') throw new Fallo(mal, r.errorMessage);
+  if (p.vin) {
+    if (mal || r.needConfirmation || (r.localId && r.localId !== p.vin)) throw new Fallo('cogida');
+    if (r.idToken) abre(r);
+    if (r.refreshToken) pon({ ...ses, rt: r.refreshToken });
+    return { vin: r.email || true };
+  }
   if (r.needConfirmation || !r.idToken || !r.refreshToken) throw new Fallo('otra');
-  abre(r); pon({ uid: r.localId, rt: r.refreshToken, correo: r.email, falta: 1 });
+  abre(r); pon({ uid: r.localId, rt: r.refreshToken, correo: r.email, falta: 1, goo: 1 });
   let f = null;
   try { f = await ficha(); } catch (e) { salir(); throw e; }
   return f ? dentro(f) : null;
+}
+/** Con qué se puede entrar en esta cuenta: { google: correo de Google o '', clave: si tiene contraseña }. */
+export async function metodos() {
+  const r = await llama('lookup', { idToken: await pase() }), l = r?.users?.[0]?.providerUserInfo || [], go = l.find((x) => x.providerId === 'google.com');
+  return { google: go ? go.email || ses?.correo || 'Google' : '', clave: l.some((x) => x.providerId === 'password') };
+}
+/** Ha entrado con Google y le ha salido una cuenta nueva, pero ya tenía otra: se quita la nueva, que está vacía, para poder vincular ese Google a la suya. */
+export async function dejaVacia() {
+  if (ses?.falta && ses.goo) try { if (!await ficha()) await llama('delete', { idToken: await pase() }); } catch (e) { console.warn('Cuentas:', e.message); }
+  salir();
 }
 /** En el navegador: le deja a la app la dirección de vuelta. */
 export async function googleManda(vuelta) {

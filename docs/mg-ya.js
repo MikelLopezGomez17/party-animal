@@ -7,6 +7,7 @@ import { buildAnimal, animateAnimal, toon, flat, mesh, fuse, G } from './scene.j
 import { bag, cbox, turned, glows, motes, rng, D } from './mg-mates.js';
 import { sfx, haptic, tone, hiss } from './sfx.js';
 import { wait, rand, clamp, lerp, ease, gauss, fmtS, scoreHud, podium, rankBy, liveSender, practice, MGDBG, clockOk, hostNow, toLocal, nowMs } from './mgkit.js';
+import { performance, setTimeout, clearTimeout, sello } from './reloj.js';
 
 const PRESS_STYLES = ['cabeza', 'culo', 'salto', 'puno'];
 const FONT = '"Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';
@@ -39,13 +40,16 @@ function yaCss() {
 @keyframes yadk{0%{opacity:.9}14%{opacity:.15}30%{opacity:1}46%{opacity:.35}58%{opacity:1}74%{opacity:.7}100%{opacity:1}}
 .mgx .yaeye{position:absolute;left:0;top:0;display:flex;gap:7px;opacity:0;will-change:transform}
 .mgx .yadk.on .yaeye{opacity:1}
+.mgx .yaob{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.4vh;padding:1.6vh 4vw 2vh;border-radius:22px;border:3px solid #35508f;background:#0a1236;box-shadow:0 0 60px 8px rgba(80,140,255,.28),inset 0 0 40px rgba(80,140,255,.2);color:#9fd4ff;font:400 clamp(16px,3.4vh,34px)/1.1 "Lilita One",sans-serif;white-space:nowrap}
+.mgx .yaob b{font-weight:400;font-size:clamp(46px,13vh,130px);line-height:1;color:#ffd23f;text-shadow:0 0 24px rgba(255,210,63,.45)}
 .mgx .yaeye i{width:clamp(9px,1.15vw,17px);aspect-ratio:.82;border-radius:50%;background:#fff radial-gradient(circle at 58% 55%,#14122c 0 42%,transparent 46%);animation:yaeye 2.6s infinite}
 @keyframes yaeye{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
 #cmg .yadk{position:absolute;inset:0;pointer-events:none;background:#04040f;opacity:0}
 #cmg .yadk.on{opacity:1;animation:yadk .42s steps(1) 1}
 #cmg .yadk~:not(.yafx){position:relative}
 #cmg .yadk.on~.yast{color:#8f8bd0}
-#cmg .yadk.on~#cmres{visibility:hidden}
+#cmg .yadk.on~#cmres{color:#9fd4ff}
+#cmg .yadk.on~#cmres b{color:#ffd23f;font-size:1.5em}
 #cmg .yadk.on~.yab:not(.off){background:radial-gradient(circle at 35% 30%,#8a2430,#4d0a12 62%,#2a0509);border-color:#6a2a38;box-shadow:0 12px 0 #000,0 0 7cqmin 1cqmin rgba(255,40,60,.35)}
 #cmg .yafx{position:absolute;inset:0;pointer-events:none;opacity:0}
 `;
@@ -166,6 +170,8 @@ export async function play(stage, info) {
   let dkMs = 0, dark = false;
   const darkDiv = document.createElement('div');
   darkDiv.className = 'yadk';
+  // A oscuras se queda encendido el tiempo al que hay que llegar, por si alguien no se acuerda
+  const obDiv = darkDiv.appendChild(Object.assign(document.createElement('div'), { className: 'yaob' }));
   if (DARK) stage.el.insertBefore(darkDiv, stage.hud);
   const S = stage.scene;
   S.background = new THREE.Color('#150f3d');
@@ -507,6 +513,7 @@ export async function play(stage, info) {
     dark = on;
     darkDiv.classList.toggle('on', on);
     if (on) {
+      obDiv.innerHTML = `HAY QUE PARAR EN<b>${fmtS(target)} s</b>`;
       delete tvS.run; tvS.mode0 = tvS.mode; tvS.mode = 'off'; tvPaint();
       tone(420, 0.5, 'sawtooth', 0.09, 0, -380); hiss(0.18, 0.2, 'highpass', 2600); tone(90, 0.35, 'square', 0.08, 0.05, -40);
       stage.big(''); stage.sub('');
@@ -995,7 +1002,7 @@ export function ctrl(c) {
       e.preventDefault();
       if (!g.goAt || g.pressed === g.round) return;
       // La hora del toque es la del propio toque (no la de cuando el navegador llega a atenderlo)
-      const pn = performance.now(), ts = e.timeStamp > 0 && e.timeStamp <= pn + 2 && pn - e.timeStamp < 150 ? e.timeStamp : pn;
+      const pn = performance.now(), ts = sello(e) > 0 && sello(e) <= pn + 2 && pn - sello(e) < 150 ? sello(e) : pn;
       const t = Math.max(0, Math.round(ts - g.goAt));
       g.pressed = g.round;
       haptic(45);                                             // lo primero, que el dedo lo note

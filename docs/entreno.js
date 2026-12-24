@@ -26,7 +26,7 @@ const CSS = `
 .trres b{font:400 26px/1.1 "Lilita One",sans-serif}.trres small{font:800 14px Nunito,sans-serif}
 .trdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trdos .btn{padding-inline:8px}
 #trsal{position:fixed;z-index:45;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));display:none;min-height:34px;padding:2px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;font:400 15px "Lilita One",sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
-body.entre #trsal{display:block}
+body.entre #trsal{display:block}#trsal i{display:inline-block;width:11px;height:12px;margin-right:6px;vertical-align:-1px;border:solid var(--ink);border-width:0 4px}
 body.entre #ginfo,body.entre #gcorner,body.entre #rside,body.entre #msg,body.entre #cinefx{display:none!important}
 /* Un solo aparato: el juego y el mando se reparten la pantalla */
 body.aqui{--mdo:44%}
@@ -42,7 +42,7 @@ body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font
   body.aqui #trsal{top:7px;left:auto;right:calc(var(--mdo) - 98px)}
 }
 @media (max-width:760px),(max-height:520px){body.entre .mgx .hud{zoom:.74}}
-/* Solo el juego en un móvil de pie: «Dejarlo» va abajo para no tapar el marcador */
+/* Solo el juego en un móvil de pie: «Pausa» va abajo para no tapar el marcador */
 @media (max-width:760px) and (orientation:portrait){
   body.entre:not(.aqui) #trsal{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
   body.entre:not(.aqui) .mgx .help{white-space:normal;width:max-content;max-width:94%;text-align:center;font-size:13px;line-height:1.2;bottom:56px}
@@ -72,7 +72,7 @@ export function monta(g) {
   document.body.append(sec);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'trd';
   ov.innerHTML = '<div class="wrap panel optbox trdb" role="dialog" aria-modal="true" aria-labelledby="trnm"></div>';
-  const sal = document.createElement('button'); sal.id = 'trsal'; sal.type = 'button'; sal.textContent = '← Dejarlo';
+  const sal = document.createElement('button'); sal.id = 'trsal'; sal.type = 'button'; sal.innerHTML = '<i></i>Pausa';
   document.body.append(ov, sal);
   const box = ov.firstElementChild, L = MINIGAMES.filter((m) => !m.wip);
   const sv = store.get('pa.tr') || {}, T = { paso: 'modo', mv: 0, cod: '', ab: false, lv: [0, 1, 2].includes(sv.lv) ? sv.lv : 1, vr: 0, id: '', rol: '', res: null, pub: null, yo: '', q: 0, n: 0, ya: false };
@@ -195,6 +195,8 @@ export function monta(g) {
     if ('x' in b.dataset) quita(); else if ('sig' in b.dataset) { sfx.tap(); elige(L[(L.indexOf(M()) + 1) % L.length].id); } else if (b.id === 'trgo') empieza();
     else if (b.dataset.rol) { T.rol = b.dataset.rol; sfx.toggle(true); ficha(); } else if (b.dataset.lv) { T.lv = +b.dataset.lv; guarda(); sfx.toggle(true); ficha(); } else if (b.dataset.vr) { T.vr = +b.dataset.vr; sfx.toggle(!!T.vr); ficha(); }
   };
-  sal.onclick = () => { if (!S.st?.tr || T.ya) return; T.ya = true; sfx.close(); g.wipe(() => { T.ya = false; const m = g.mg(); if (m) m.stop(); else if (S.st?.tr) fin(S.st, null); }); };
-  return { abre, cierra, pinta, live, fin };
+  sal.onclick = () => { if (S.st?.tr && !T.ya) { g.unlockAudio(); g.pausa(); } };
+  /** Dejarlo a medias (desde el menú de pausa). */
+  const deja = () => { if (!S.st?.tr || T.ya) return; T.ya = true; sfx.close(); g.wipe(() => { T.ya = false; const m = g.mg(); if (m) m.stop(); else if (S.st?.tr) fin(S.st, null); }); };
+  return { abre, cierra, pinta, live, fin, deja };
 }

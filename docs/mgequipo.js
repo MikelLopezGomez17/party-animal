@@ -5,6 +5,7 @@ import { D } from './mg-mates.js';
 import { flat, mesh } from './scene.js';
 import { sfx } from './sfx.js';
 import { wait, rand, clamp, vibrate, dpad, holdBtn, MGDBG } from './mgkit.js';
+import { performance, setTimeout, clearTimeout } from './reloj.js';
 
 export function css() {
   if (document.getElementById('pqcss')) return;

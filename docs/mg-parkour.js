@@ -9,6 +9,7 @@ import { sfx, tone, hiss } from './sfx.js';
 import { MGDBG, wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, nameTag, practice, dpad, holdBtn } from './mgkit.js';
 import { buildCanon, slabGeo, slabMat } from './pkmundo.js';
 import { P, makeCourse, newGame, newBrain, step, fanOn, LVS } from './pksim.js';
+import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
 
 const AN = 0.6;                       // tamaño de los animales
 const COL = { fix: ['#c9b6b4', '#b7a4ab'], br: '#d9a56c', lat: '#4fd0e8', ver: '#ffc04d', pad: '#8a6bc4' };

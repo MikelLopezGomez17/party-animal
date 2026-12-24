@@ -21,6 +21,7 @@ import * as Pulpo from './mg-pulpo.js';
 import * as Sierra from './mg-sierra.js';
 import * as Tarta from './mg-tarta.js';
 import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG } from './mgkit.js';
+import { performance, setInterval, clearInterval } from './reloj.js';
 export { fmtS, MGDBG, teamName, modeLine } from './mgkit.js';
 
 const MODS = { ya: Ya, mates: Mates, lava: Lava, comba: Comba, saco: Saco, equilibrio: Equilibrio, canoas: Canoas, karts: Karts, parkour: Parkour, baile: Baile, flechas: Flechas, chef: Chef, remo: Remo, museo: Museo, pulpo: Pulpo, sierra: Sierra, tarta: Tarta };
@@ -137,6 +138,7 @@ addEventListener('resize', () => { if (CM.el) applyRot(); });
 
 const ROT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg>';
 const SIDE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h15"/><path d="M14 4l4 4-4 4"/><path d="M21 16H6"/><path d="M10 12l-4 4 4 4"/></svg>';
+const EXIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h7M10 12h10M16.500 8l4 4-4 4"/></svg>';
 const PING_SVG = '<svg viewBox="0 0 14 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5.5" y="4" width="3" height="8" rx="1"/><rect x="11" y="0" width="3" height="12" rx="1"/></svg>';
 const POSE_TXT = { h: 'Mejor con el móvil tumbado', v: 'Mejor con el móvil de pie', any: 'Como prefieras: de pie o tumbado' };
 
@@ -153,11 +155,13 @@ export function ctrlMinigame(s, mine, live, send, sendSkip) {
   if (!CM.el) {
     CM.el = document.createElement('div');
     CM.el.id = 'cmg';
-    CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><div class="tt" id="cmtt"></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span></div>
+    CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><button class="rotb" id="cmsal" aria-label="Salir de la partida">${EXIT_ICON}<span>Salir</span></button><div class="tt" id="cmtt"></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span></div>
       <div class="cmgp" id="cmgp"><span id="cmgpt">ENSAYO</span><small>no cuenta</small><button id="cmskip">Saltar</button></div><div class="cmgc" id="cmgc"></div></div>`;
     document.body.appendChild(CM.el);
     CM.el.querySelector('#cmrot').addEventListener('click', toggleRot);
     CM.el.querySelector('#cmside').addEventListener('click', () => { setCtlSide(ctlSide() === 'r' ? 'l' : 'r'); haptic(15); sfx.tap(); });
+    CM.el.querySelector('#cmsal').hidden = !!CM.aqui;   // (en el entrenamiento con un solo aparato se sale desde la pausa)
+    CM.el.querySelector('#cmsal').addEventListener('click', () => dispatchEvent(new Event('pa-salir')));
     CM.el.querySelector('#cmskip').addEventListener('click', () => {
       if (!CM.mgN || CM.skipped === CM.mgN) return;
       CM.skipped = CM.mgN;

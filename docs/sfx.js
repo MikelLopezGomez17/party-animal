@@ -14,7 +14,7 @@ const applyVol = () => {
   if (!ctx) return;
   const t = ctx.currentTime;
   if (sfxOut) sfxOut.gain.setTargetAtTime(cfg.sfxOn ? cfg.sfxVol * 1.25 : 0, t, 0.03);
-  if (musOut) musOut.gain.setTargetAtTime(cfg.musOn || forced ? cfg.musVol * 1.45 : 0, t, 0.08);
+  if (musOut && !base) musOut.gain.setTargetAtTime(cfg.musOn || forced ? cfg.musVol * 1.45 : 0, t, 0.08);
 };
 export function unlockAudio() {
   try {
@@ -26,6 +26,27 @@ export function unlockAudio() {
     }
     if (ctx.state === 'suspended') ctx.resume();
   } catch (e) { ctx = null; }
+}
+// Pausa en mitad de un minijuego: su música y sus sonidos se quedan donde estaban, y los del menú de pausa suenan por otro lado.
+let base = null, menuA = null;   // base: el sonido del juego, parado; menuA: el del menú
+export function pausaAudio(on) {
+  if (!!base === !!on) return;
+  if (on) {
+    if (!ctx) return;
+    try {
+      if (!menuA) { const c = new ctx.constructor(), g = c.createGain(); g.connect(c.destination); menuA = { ctx: c, out: g }; }
+      base = { ctx, sfxOut };
+      base.ctx.suspend().catch(() => {});
+      ctx = menuA.ctx; sfxOut = menuA.out;
+      ctx.resume().catch(() => {});
+    } catch { base = null; return; }
+  } else {
+    ctx = base.ctx; sfxOut = base.sfxOut; base = null;
+    ctx.resume().catch(() => {});
+    menuA.ctx.suspend().catch(() => {});
+    if (mus.want || mus.cur) setMusic(mus.want, forced);
+  }
+  applyVol();
 }
 export const getAudio = () => ({ ...cfg });
 export function setAudio(patch) {
@@ -252,7 +273,7 @@ function conga(t, f, vol) {
   o.connect(g); o.start(t); o.stop(t + 0.2);
 }
 function schedule() {
-  if (!ctx || !mus.gain) return;
+  if (!ctx || base || !mus.gain) return;
   const now = ctx.currentTime, G = mus.gain.gain;
   // Cambio de canción: se apaga la que suena y entra la nueva poco a poco
   if (mus.cur !== mus.want && !mus.fade) {
@@ -297,7 +318,7 @@ function schedule() {
 // zone: 'playa' | 'bosque' | 'volcan' | 'bajada' | 'valle' | null (silencio)
 export function setMusic(zone, force = false) {
   mus.want = (cfg.musOn || force) && zone && SONGS[zone] ? zone : null;
-  if (!ctx) return;
+  if (!ctx || base) return;   // en pausa solo se apunta; suena al seguir
   // La música que forma parte del juego (El suelo es lava) suena aunque la de fondo esté quitada
   if (forced !== (!!force && !!mus.want)) { forced = !!force && !!mus.want; applyVol(); }
   if (!mus.gain) { mus.gain = ctx.createGain(); mus.gain.gain.value = 0.0001; mus.gain.connect(musOut || ctx.destination); }
@@ -336,7 +357,7 @@ export function isMusicOn() { return cfg.musOn; }
 // Corta la música de golpe (para "El suelo es lava").
 export function musicCut() {
   mus.want = null;
-  if (!ctx || !mus.gain) { mus.cur = null; return; }
+  if (!ctx || base || !mus.gain) { mus.cur = null; return; }
   const now = ctx.currentTime, G = mus.gain.gain;
   G.cancelScheduledValues(now); G.setValueAtTime(0.0001, now);
   mus.cur = null; mus.fade = 0;

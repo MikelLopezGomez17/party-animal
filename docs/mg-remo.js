@@ -11,6 +11,7 @@ import { splats } from './mgequipo.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, seeded, holdBtn, nowMs, hostNow, toLocal, clockOk, MGDBG } from './mgkit.js';
+import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
 const LEN = 190, CW = 4.1, CX = 6.3, TMAX = 110;              // largo de la carrera, media anchura del canal y centro de cada canal
 const SYNC = 190, REST = 400, WAITS = 340;                     // ms: margen para «a la vez», descanso entre remadas y espera antes de darla por suelta
@@ -405,7 +406,7 @@ export function ctrl(c) {
     Object.assign(g, { seq: Date.now() % 1e9, syn: 0, solo: 0, base: 0, last: 0 });
     const btn = el.querySelector('#rmb'), ring = el.querySelector('#rmr');
     holdBtn(btn, (e) => {
-      const pn = performance.now(), at = e && e.timeStamp > 0 && pn - e.timeStamp >= 0 && pn - e.timeStamp < 250 ? pn - e.timeStamp : 0;
+      const pn = performance.now(), at = e && sello(e) > 0 && pn - sello(e) >= 0 && pn - sello(e) < 250 ? pn - sello(e) : 0;
       send({ g: mg.n, k: 'rm', s: ++g.seq, t: clockOk() ? Math.round(hostNow() - at) : 0 }, true); vibrate(14);
     });
     // El aro se cierra en cada golpe del tambor (con la hora de la tablet, así los dos móviles laten a la vez)

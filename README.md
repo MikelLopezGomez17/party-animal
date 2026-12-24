@@ -22,6 +22,7 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `docs/version.json`: la versión actual y la huella de cada archivo.
 - `docs/net.js`: la sala que une la pantalla grande con los móviles.
 - `docs/entreno.js`: el modo entrenamiento, para probar un minijuego suelto con bots.
+- `docs/reloj.js`: el reloj de los minijuegos, que se puede parar. Todo lo que va por tiempo en un minijuego lo usa en lugar del reloj del navegador, y así la pausa lo para todo a la vez en la tablet y en los móviles.
 - `docs/cuenta.js` y `docs/cuentaui.js`: las cuentas de los jugadores y su ventana.
 - `docs/google.html`: la página a la que vuelve Google al entrar con él.
 - `docs/app.js` y `docs/sw.js`: instalar, avisar y actualizar.
@@ -42,6 +43,8 @@ Se crean con correo, usuario, contraseña y fecha de nacimiento. La contraseña 
 La clave web está en `docs/cuenta.js` (`CUENTAS.key`). Tampoco es un secreto: solo dice de qué proyecto se trata. Si está vacía, el botón de la cuenta no sale.
 
 Sin cuenta se juega como invitado: solo se pone el nombre, y el animal y la ropa salen al azar en cada sala.
+
+Quien ya tiene una cuenta con correo puede vincularle Google desde «Mi cuenta» y, a partir de ahí, entrar de las dos formas en la misma cuenta. Si entra directamente con un Google que tiene ese mismo correo, Firebase lo lleva a la misma cuenta, pero quita la contraseña si el correo no estaba verificado.
 
 Para entrar con Google (`CUENTAS.google`) hace falta activar Google en Firebase Authentication, añadir la dirección de la web en «Dominios autorizados» y poner `CUENTAS.vuelta` como URI de redireccionamiento en el cliente web de Google Cloud. Google no deja entrar desde dentro de una app: la de Android abre el navegador, y `docs/google.html` le devuelve el permiso cifrado y de un solo uso por la base de datos.
 

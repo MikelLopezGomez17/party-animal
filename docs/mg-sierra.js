@@ -13,6 +13,7 @@ import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, holdBtn, nowMs, hostNow, clockOk, rankBy, MGDBG } from './mgkit.js';
 import { css, splats, cuenta } from './mgequipo.js';
+import { performance, setTimeout, setInterval, clearInterval, sello } from './reloj.js';
 
 const TIME = 60, TX = 4.3, TH = 0.74, RT = 0.92, LY = 1.3, NV = 6;                     // duración, sitio de cada pareja, largo y radio de un trozo, altura del tronco, trozos a la vista
 const GEN = 0.15, BIEN = 0.47, CORTE = [0, 0.1, 0.2], SW = 1150, VMAX = 2.5, MAX = 6500;   // media anchura de cada zona (0 a 1), lo que corta cada una, ms que tarda la flecha en cruzar al empezar, velocidad máxima (la inicial, que es la mínima, es 1) y tope por turno
@@ -208,7 +209,7 @@ export function ctrl(c) {
     const [a, b] = ti ? ['#ff8fb4', '#e0246a'] : ['#8cc0ff', '#2468e0'];
     el.innerHTML = `<div class="pqw"><div class="pqst" id="pqst">¡Mira la tablet!</div><button class="pqbig wt sibt" id="pqbig" style="--a:${a};--b:${b}">${SAW}<span id="sitx">¡CORTA!</span><small>Estás a la ${k ? 'derecha' : 'izquierda'}</small></button></div>`;
     Object.assign(g, { seq: Date.now() % 1e9, ev: 0, last: 0, q: -1, my: false });
-    holdBtn(el.querySelector('#pqbig'), (e) => { const pn = performance.now(), ago = e && e.timeStamp > 0 && pn - e.timeStamp >= 0 && pn - e.timeStamp < 250 ? pn - e.timeStamp : 0; send({ g: mg.n, k: 'si', s: ++g.seq, t: clockOk() ? Math.round(hostNow() - ago) : 0 }, true); vibrate(14); });
+    holdBtn(el.querySelector('#pqbig'), (e) => { const pn = performance.now(), ago = e && sello(e) > 0 && pn - sello(e) >= 0 && pn - sello(e) < 250 ? pn - sello(e) : 0; send({ g: mg.n, k: 'si', s: ++g.seq, t: clockOk() ? Math.round(hostNow() - ago) : 0 }, true); vibrate(14); });
   }
   if (!lv) return; const m = Array.isArray(lv.tm) ? lv.tm[ti] : null, on = lv.ph === 'go' || lv.ph === 'prac', bt = el.querySelector('#pqbig'), tx = el.querySelector('#sitx'), n = nowMs();
   if (m && on) { if (m[2] > g.ev && m[4] === k) { g.q = m[3]; g.last = n; vibrate([[60, 40, 60], 25, [20, 30, 50]][m[3]] || 20); } g.ev = m[2]; }

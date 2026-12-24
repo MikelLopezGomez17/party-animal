@@ -3,8 +3,9 @@
 import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
-import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowMs } from './mgkit.js';
-import { sfx, unlockAudio, setMusic, getAudio, setAudio, haptic, canVibrate } from './sfx.js';
+import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowReal } from './mgkit.js';
+import * as RJ from './reloj.js';
+import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, canVibrate } from './sfx.js';
 import { TILES } from './board.js';
 import { monta as montaEntreno } from './entreno.js';
 import { drawIcon } from './island.js';
@@ -100,19 +101,20 @@ function randomProfile(nm, used = []) {
 }
 
 // ---------- Estado de esta pantalla ----------
-const S = { mode: 'home', lob: [], goal: GOALS[1], op: cleanOpts(store.get('pa.op')), code: '', st: null, pause: 0 };
+const S = { mode: 'home', lob: [], goal: GOALS[1], op: cleanOpts(store.get('pa.op')), code: '', st: null, pause: 0, pau: null };
 const C = { code: '', joined: false, view: false, host: null, live: false, sent: 0, sentAt: 0, err: '', bad: false, jn: 0, lastPr: 0, rdy: false, slow: false };
 let board = null;
 let hostRoom = null, ctrlRoom = null;
 let online = new Set();
 // Desde cuándo está desconectado cada móvil: si tarda en volver, un bot juega por él
-const offAt = new Map();
+const offAt = new Map(), byeC = new Set();   // byeC: móviles que se han despedido con «Salir»
 let viewAt = Date.now();
 const ABSENT_MS = 8000;
 function absent(p) {
   if (!p || p.ty === 'bot') return false;
   if (p.ty !== 'remote') return true; // jugadores sin móvil (partidas antiguas)
   if (online.has(p.cid)) return false;
+  if (byeC.has(p.cid)) return true;   // ha pulsado «Salir»
   return Date.now() - Math.max(viewAt, offAt.get(p.cid) || 0) > ABSENT_MS;
 }
 const lastA = new Map();
@@ -144,6 +146,7 @@ function show(mode) {
   $('rside').hidden = !inGame;
   if (!inGame) for (const id of ['roul', 'mgi', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
   if (!inGame && MG) { MG.stop(); MG = null; }
+  if (!inGame) { $('mpau').hidden = true; document.body.classList.remove('conmg'); }
   if (!inGame) board?.sleep(mode === 'train');
   if ($('escan').classList.contains('on')) closeScan();
   if (mode !== 'setup') dropLobStage();
@@ -151,7 +154,7 @@ function show(mode) {
   document.body.classList.toggle('ctrlmode', mode === 'ctrl');
   if (mode !== 'ctrl') { C.view = false; document.body.classList.remove('view'); $('cvbar').hidden = true; $('cvhint').hidden = true; }
   $('board').style.display = (mode === 'ctrl' && !C.view) || mode === 'setup' || mode === 'train' ? 'none' : '';
-  if (!inGame && S.pause) { S.pause = 0; $('pausa').classList.remove('on'); }
+  if (!inGame && S.pause) finPausa(false);
   dirSync();
 }
 
@@ -557,7 +560,7 @@ async function openHostRoom() {
     r.on('pg', (m) => {
       const d = m && m.data;
       if (hostRoom !== r || !d || typeof d !== 'object' || typeof d.c !== 'string' || typeof d.n !== 'number' || !/^[a-z0-9]{8,16}$/.test(d.c)) return;
-      const h = Math.round(nowMs()), was = pgSeen.get(d.c);
+      const h = Math.round(nowReal()), was = pgSeen.get(d.c);
       if (!was || was[0] !== d.n) pgSeen.set(d.c, [d.n, h]);
       r.emit('pe', { c: d.c, n: d.n, h }).catch(() => {});
     }, () => {});
@@ -637,13 +640,19 @@ function onHostPeers(peers) {
   const was = online;
   online = new Set(ctrls.map((p) => p.presence.cid));
   for (const c of was) if (!online.has(c)) offAt.set(c, Date.now());
-  for (const c of online) offAt.delete(c);
+  for (const c of online) { offAt.delete(c); byeC.delete(c); }
+  // Quien pulsa «Salir» en su móvil se despide: no se le espera, un bot sigue por él desde ya (y puede volver con el mismo código)
+  for (const p of all) if (p.presence.bye && !online.has(p.presence.cid) && !byeC.has(p.presence.cid)) {
+    byeC.add(p.presence.cid);
+    const q = S.mode === 'game' && S.st && !S.st.tr && S.st.ph !== 'over' && S.st.pl.find((x) => x.cid === p.presence.cid);
+    if (q) { toast(`${q.nm} se ha salido: sigue un bot en su sitio`); sfx.leave(); }
+  }
   // Eco del ping: cada móvil manda una marca y la tablet se la devuelve; así mide la ida y vuelta.
   // Junto a la marca va la hora de la tablet en ese instante: con las dos, el móvil pone su reloj en hora con el de la tablet.
   const pe = {};
   for (const c of ctrls) if (typeof c.presence.pg === 'number') {
     const id = c.presence.cid, was = pgSeen.get(id);
-    if (!was || was[0] !== c.presence.pg) pgSeen.set(id, [c.presence.pg, Math.round(nowMs())]);
+    if (!was || was[0] !== c.presence.pg) pgSeen.set(id, [c.presence.pg, Math.round(nowReal())]);
     pe[id] = pgSeen.get(id);
   }
   for (const id of pgSeen.keys()) if (!pe[id]) pgSeen.delete(id);
@@ -745,9 +754,9 @@ function pushPresence() {
   dirSay();
   if (!hostRoom) return;
   const pres = S.mode === 'game' && S.st
-    ? { r: 'h', code: S.code, s: publicState(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, tr: S.st.tr ? 1 : 0 }
+    ? { r: 'h', code: S.code, s: publicState(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, pau: S.pau, tr: S.st.tr ? 1 : 0 }
     : { r: 'h', code: S.code, s: null, lob: S.lob.map((p) => ({ nm: p.nm, co: p.co, cl: p.cl, an: p.an, h: p.h, e: p.e, n: p.n, cid: p.cid || null, b: p.ty === 'bot' ? 1 : 0, rd: p.rdy ? 1 : 0 })), gl: S.goal,
-      no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, tr: S.mode === 'train' ? 1 : 0 };
+      no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, pau: S.pau, tr: S.mode === 'train' ? 1 : 0 };
   // Se manda al momento (sin esperas) y solo lo que ha cambiado desde el último envío.
   const patch = {};
   let n = 0;
@@ -797,32 +806,71 @@ function hostLoop() {
   if (ch) onState();
 }
 
-// Pausa: el juego se queda quieto donde está. En mitad de un minijuego se apunta y entra al acabarlo.
+// Pausa: el juego se queda quieto donde está, también en mitad de un minijuego (ahí se para su reloj: reloj.js). Al reanudar hay una
+// cuenta atrás de 3 segundos, a la vez en la tablet y en los móviles. S.pau es lo que se les cuenta a ellos:
+// a: a qué hora de la tablet se paró (0: no hay pausa) · r: a qué hora sigue (0: aún no se sabe) · m: en un minijuego · o: lo parado en total
+const PAU_MS = 3000;
+let pauT = 0;
+function dicePausa(p) { S.pau = { z: stamp(), ...p }; hostEmit({ pau: S.pau }); pushPresence(); }
 function setPause(on) {
   const st = S.st;
-  if (!st || S.mode !== 'game' || st.ph === 'over') return;
-  if (on && st.ph === 'mg') { S.pauseNext = !S.pauseNext; toast(S.pauseNext ? 'La pausa entrará al acabar el minijuego' : 'Pausa cancelada'); return; }
-  if (on === !!S.pause) return;
-  if (on) { S.pause = Date.now(); setMusic(null); sfx.close(); } else {
-    const d = Date.now() - S.pause;
-    S.pause = 0;
+  if (!st || S.mode !== 'game' || st.ph === 'over' || (st.ph === 'mg' && !MG)) return;
+  if (!on) return reanuda();
+  if (S.pause) return;
+  const m = MG ? 1 : 0, a = Math.round(nowReal());
+  S.pause = Date.now();
+  if (m) { RJ.para(a - (nowReal() - performance.now())); pausaAudio(true); } else setMusic(null);
+  sfx.close();
+  $('pausa').classList.remove('cta'); $('pausa').classList.add('on');
+  $('pausm').hidden = false; $('pausn').hidden = true;
+  $('pauSal').textContent = st.tr ? 'Salir del entrenamiento' : 'Salir de la partida';
+  dicePausa({ a, r: 0, m, o: Math.round(RJ.desfase()) });
+}
+// Reanudar: 3, 2, 1 y sigue
+function reanuda() {
+  if (!S.pause || !S.pau || S.pau.r) return;
+  const r = Math.round(nowReal()) + PAU_MS;
+  $('pausa').classList.add('cta'); $('pausm').hidden = true; $('pausn').hidden = false;
+  dicePausa({ ...S.pau, z: stamp(), r });
+  cuentaPausa($('pausn'), () => r - nowReal(), () => finPausa(true));
+}
+/** Cuenta atrás en grande dentro de el; falta() dice cuántos ms quedan. */
+function cuentaPausa(el, falta, fin) {
+  let n = -1;
+  clearInterval(pauT);
+  const paso = () => {
+    const f = falta();
+    if (f <= 0) { clearInterval(pauT); pauT = 0; fin(); return; }
+    const k = Math.min(3, Math.ceil(f / 1000));
+    if (k !== n) { n = k; el.textContent = k; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); sfx.count(); haptic(35); }
+  };
+  pauT = setInterval(paso, 30); paso();
+}
+// Se acaba la pausa: porque sigue el juego (bien) o porque se sale de él
+function finPausa(bien) {
+  const st = S.st, d = Date.now() - S.pause, p = S.pau;
+  S.pause = 0; clearInterval(pauT); pauT = 0;
+  $('pausa').classList.remove('on', 'cta');
+  if (p?.m) { RJ.sigue(bien ? p.o + p.r - p.a : undefined); pausaAudio(false); }
+  if (bien && st) {
     if (st.until) st.until += d;
     if (st.botAt) st.botAt += d;
-    sfx.go(); music(st);
+    for (const q of mgPl || []) { if (q.back) q.back += d; if (q.gone) q.gone += d; }
+    sfx.go(); if (!MG) music(st);
   }
-  S.pauseNext = false;
-  $('pausa').classList.toggle('on', on);
-  pushPresence();
+  if (st && S.mode === 'game') dicePausa({ a: 0, r: 0, m: 0, o: Math.round(RJ.desfase()) }); else S.pau = { z: stamp(), a: 0, r: 0, m: 0, o: Math.round(RJ.desfase()) };
 }
-$('bPause').onclick = () => setPause(true);
+$('bPause').onclick = $('mpau').onclick = () => { unlockAudio(); setPause(true); };
 $('bResume').onclick = () => setPause(false);
+$('pauOp').onclick = () => openOpts();
+$('pauSal').onclick = () => { if (S.st?.tr) { finPausa(false); TR.deja(); } else { sfx.open(); $('quit').classList.add('on'); } };
 
 // Los sitios del minijuego en marcha: si un móvil se cae, al poco sigue un bot por él; cuando vuelve, sale una cuenta
 // atrás de 3 segundos en su pantalla y, al terminar, recupera el mando (el bot deja de jugar en ese mismo instante).
 const AWAY_MS = 2500, BACK_MS = 3000;
 let mgPl = null;
 function mgSeats() {
-  if (!MG || !mgPl) return;
+  if (!MG || !mgPl || S.pause) return;
   const now = performance.now();
   let ch = false;
   for (const p of mgPl) {
@@ -831,7 +879,7 @@ function mgSeats() {
       if (p.back) { p.back = 0; ch = true; }
       if (p.bot) continue;
       if (!p.gone) p.gone = now;
-      else if (now - p.gone > AWAY_MS) { p.gone = 0; p.bot = p.away = true; MG.seat(p.id, true); }
+      if (byeC.has(p.cid) || now - p.gone > AWAY_MS) { p.gone = 0; p.bot = p.away = true; MG.seat(p.id, true); }
       continue;
     }
     p.gone = 0;
@@ -875,13 +923,14 @@ async function runMinigame() {
   if (S.st !== st || st.ph !== 'mg' || st.mg !== mg) return;
   // El tablero deja de dibujarse y suelta su lienzo mientras dura el minijuego; vuelve con la cortina de salida echada.
   board?.sleep(true);
+  $('mpau').hidden = !!st.tr; document.body.classList.add('conmg');
   try {
     MG = playMinigame({ id: mg.id, mg, pl, prizes, onLive: pushLive, leave: () => new Promise((r) => wipe(r)) });
     mgPl = pl;
     stats = MG.stats;
     rank = await MG.done;
   } catch (e) { console.error(e); }
-  MG = null; S.mgl = null; mgPl = null;
+  MG = null; S.mgl = null; mgPl = null; $('mpau').hidden = true; document.body.classList.remove('conmg');
   if (st.tr) { TR.fin(st, rank); return; }
   board?.sleep(false);
   if (rank && S.st === st && st.ph === 'mg' && st.mg === mg) {
@@ -899,7 +948,6 @@ function onState() {
   renderPrompt();
   effects(st);
   music(st);
-  if (S.pauseNext && st.ph !== 'mg') setPause(true);
   if (st.ph !== 'over') {
     store.set('pa.save', { v: 2, t: Date.now(), code: S.code, goal: S.goal, lob: S.lob, st });
     live.set('h');
@@ -1352,6 +1400,7 @@ const optSync = () => {
   const q = store.get('pa.gfx') || 'auto';
   $('ogfx').querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
   $('ocode').textContent = S.code || '····';
+  $('ocode').parentElement.hidden = !S.code;
   drawQr($('oqr'), S.code);
   audioSync();
   diagSync();
@@ -1545,7 +1594,7 @@ $('helpX').onclick = () => { sfx.close(); $('help').classList.remove('on'); };
 $('help').onclick = (e) => { if (e.target === $('help')) $('help').classList.remove('on'); };
 $('bMenu').onclick = () => { sfx.open(); $('quit').classList.add('on'); };
 $('bQuitNo').onclick = () => { sfx.close(); $('quit').classList.remove('on'); };
-$('bQuitYes').onclick = () => { $('quit').classList.remove('on'); wipe(exitGame); };
+$('bQuitYes').onclick = () => { $('quit').classList.remove('on'); wipe(() => { exitGame(); }); };
 $('bHome').onclick = () => { store.del('pa.save'); exitGame(); };
 $('bAgain').onclick = () => {
   sfx.go();
@@ -1570,6 +1619,7 @@ $('bLobby').onclick = () => {
 };
 function exitGame() {
   clearInterval(loopId);
+  mgRunning = 0;   // si se sale en mitad de un minijuego, al continuar la partida ese minijuego vuelve a empezar
   S.st = null;
   leaveHostRoom();
   S.code = '';
@@ -1857,11 +1907,12 @@ function renderCtrl() {
   const pic = portrait(prof);
   const meH = `${pic ? `<img class="pic" src="${pic}" alt="" style="background:${esc(prof.co)}">` : `<span class="dot" style="background:${esc(prof.co)}"></span>`}
     <span class="nmb"><span class="nm">${esc(prof.nm)}</span>${mine ? `<span class="rkb">${place}.º de ${s.pl.length}</span>` : ''}</span>
-    ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button>`;
+    ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button><button class="gearb" id="cexit" aria-label="Salir de la partida"><span class="ic">${ICONS.salir}</span></button>`;
   if (me.dataset.h !== meH) { me.dataset.h = meH; me.innerHTML = meH; }
   // Aviso de conexión: el móvil vuelve a entrar solo, sin tocar nada.
   const lostHost = !!h && !C.live;
   const pz = !!(h && h.pz && s);
+  $('cpau').style.visibility = C.live ? '' : 'hidden';   // sin la tablet, lo que importa es el aviso de la conexión
   conn.hidden = !(C.bad || lostHost || pz || C.slow) || !!C.err;
   conn.className = 'status panel' + (pz && !C.bad && !lostHost ? ' pz' : C.slow && !C.bad && !lostHost ? ' slow' : '');
   conn.querySelector('span').textContent = C.bad ? 'Sin conexión. Reconectando…' : lostHost ? 'Esperando a la tablet… Volverás a entrar automáticamente.' : pz ? 'Partida en pausa. Se reanuda desde la tablet.' : 'La conexión va mala. Toca aquí para ver cómo mejorarla.';
@@ -1964,6 +2015,7 @@ const ICONS = {
   meta: SV('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 11.5v1" stroke-width="3.2"/>'),
   rondas: SV('<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><path d="M4 20v-4.5h4.5"/>'),
   gear: SV('<circle cx="12" cy="12" r="3.1"/><path d="M10.3 3h3.4l.5 2.6 1.9.8 2.2-1.500 2.400 2.400-1.500 2.200.800 1.900 2.600.500v3.400l-2.600.500-.800 1.900 1.500 2.200-2.400 2.400-2.200-1.500-1.900.800-.500 2.600h-3.400l-.500-2.600-1.900-.800-2.200 1.500-2.400-2.400 1.500-2.200-.800-1.900-2.600-.500v-3.400l2.600-.500.800-1.900-1.500-2.200 2.400-2.400 2.200 1.500 1.900-.800z" transform="translate(12 12) scale(.93) translate(-12 -12)" stroke-width="2"/>'),
+  salir: SV('<path d="M13 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h7M10 12h10M16.500 8l4 4-4 4"/>'),
   pausa: SV('<path d="M8.500 5v14M15.500 5v14" stroke-width="4"/>'),
   vol: SV('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
   mus: SV('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
@@ -2039,11 +2091,11 @@ $('ctab').addEventListener('click', (e) => {
 });
 $('cview').onclick = () => { sfx.tap(); toggleView(); };
 // Ajustes del móvil: sonidos, vibración y salir de la partida
-$('cme').addEventListener('click', (e) => { if (e.target.closest('#cgear')) { unlockAudio(); sfx.open(); audioSync(); sizeSync(); $('cset').classList.add('on'); } });
+$('cme').addEventListener('click', (e) => { if (e.target.closest('#cexit')) { unlockAudio(); pideSalir(); } else if (e.target.closest('#cgear')) { unlockAudio(); sfx.open(); audioSync(); sizeSync(); $('cset').classList.add('on'); } });
 $('csetX').onclick = () => { sfx.close(); $('cset').classList.remove('on'); };
 $('cset').onclick = (e) => { if (e.target === $('cset')) $('cset').classList.remove('on'); };
 $('ctest').onclick = () => { unlockAudio(); sfx.mine(); haptic([90, 60, 90, 60, 160], true); };
-$('cquit').onclick = () => { $('cset').classList.remove('on'); leaveCtrl(); };
+$('cquit').onclick = () => pideSalir();
 
 // Aviso a pantalla completa en el móvil
 function youFx(txt) {
@@ -2277,6 +2329,41 @@ function ctrlLive() {
   if (!mine) return;
   try { ctrlMinigame(s, mine, h.mgl, sendMi, sendSkip); } catch (e) { console.warn(e); }
 }
+// Pausa vista desde el móvil: el mando se para y sigue a la misma hora que la tablet (ver setPause). Lo que dice la tablet va en C.host.pau
+const CP = { z: 0, a: 0, r: 0, t: 0 };
+function ctrlPausa() {
+  const h = C.host, p = S.mode === 'ctrl' && C.joined && h && h.pau && typeof h.pau === 'object' && typeof h.pau.z === 'number' ? h.pau : null;
+  if (!p || p.z === CP.z) return;
+  CP.z = p.z;
+  const o = Number(p.o) || 0, a = Number(p.a) || 0, r = Number(p.r) || 0, m = p.m === 1;
+  // De la hora de la tablet a la de este móvil; si los relojes aún no están en hora, se cuenta desde que llega el aviso
+  const ya = () => performance.now(), local = (x, si) => (CLOCK.off === null ? si : x - CLOCK.off - (nowReal() - ya()));
+  if (!a) { quitaPausa(o); return; }
+  if (a !== CP.a) { CP.a = a; CP.r = 0; if (m) { RJ.pon(o); RJ.para(Math.min(ya(), local(a, ya()))); } haptic(40); }
+  const el = $('cpau');
+  el.classList.toggle('on', m || !!r); el.classList.toggle('cta', !!r);
+  $('cpaut').hidden = !!r; $('cpaun').hidden = !r;
+  if (r && r !== CP.r) {
+    CP.r = r;
+    const fin = local(r, ya() + PAU_MS);
+    cuentaPausa($('cpaun'), () => fin - ya(), () => quitaPausa(o + (m ? r - a : 0)));
+  }
+}
+function quitaPausa(o) {
+  clearInterval(pauT); pauT = 0; CP.a = CP.r = 0;
+  RJ.sigue(o); $('cpau').classList.remove('on', 'cta');
+}
+// Salir de la partida solo yo: se pregunta antes, porque el botón está a mano en mitad del juego
+function pideSalir() {
+  sfx.open(); haptic(15);
+  const s = C.host?.s, juego = !!s && s.ph !== 'over' && Array.isArray(s.pl) && s.pl.some((q) => q && q.cid === cid);
+  $('csalt').textContent = juego && !C.host.tr ? `Los demás siguen jugando y un bot ocupa tu sitio. Puedes volver cuando quieras con el código ${C.code}.` : 'Los demás se quedan en la sala.';
+  $('csal').classList.add('on');
+}
+$('csalno').onclick = () => { sfx.close(); $('csal').classList.remove('on'); };
+$('csal').onclick = (e) => { if (e.target === $('csal')) $('csal').classList.remove('on'); };
+$('csalsi').onclick = () => { $('csal').classList.remove('on'); $('cset').classList.remove('on'); leaveCtrl(); };
+addEventListener('pa-salir', pideSalir);
 // Reloj común: cada eco trae la hora de la tablet. Suponiendo que la ida y la vuelta tardan parecido, la hora de la tablet
 // en mitad del viaje es la que trae el eco; el error es como mucho media ida y vuelta, así que manda la muestra más rápida.
 const CLK = { s: [] };
@@ -2298,7 +2385,7 @@ function pingEcho() {
 function pingGot(e, hostAt) {
   if (!PING.n || e !== PING.n || PING.got === PING.n) return;
   PING.got = PING.n;
-  const t4 = nowMs();
+  const t4 = nowReal();
   const one = Math.max(1, Math.round(performance.now() - PING.at));
   PING.okAt = performance.now();
   PING.h = [...(PING.h || []), one].slice(-8);
@@ -2317,7 +2404,7 @@ function pingTick() {
   const every = CLK.s.length < 6 ? 450 : document.body.classList.contains('inmg') ? 900 : 1800;
   if (ctrlRoom && !document.hidden && (!PING.at || performance.now() - PING.at >= every - 40)) {
     if (!PING.at) PING.t0 = performance.now();
-    PING.n = Date.now(); PING.at = performance.now(); PING.t1 = nowMs();
+    PING.n = Date.now(); PING.at = performance.now(); PING.t1 = nowReal();
     fastEmit('pg', { c: cid, n: PING.n });
     // Por la presencia, solo si la vía rápida no contesta: cada respuesta por ahí obliga a la tablet a reenviar la partida entera
     if (!FAST.ok || performance.now() - (PING.okAt || PING.t0) > 5000) ctrlRoom.presence({ pg: PING.n }).catch(() => {});
@@ -2348,6 +2435,7 @@ clockReset(true);
 let ctrlJoin = 0, ctrlRetryT = 0, ctrlTries = 0, badT = 0, ctrlBusy = 0;   // ctrlBusy: hay una entrada a la sala en marcha
 function enterCtrl(code) {
   sorteaInvitado(code);
+  CP.z = 0; quitaPausa(0);
   C.code = code; C.joined = true; C.rdy = false; C.host = null; C.live = false; C.err = ''; C.bad = false; C.jn = Date.now();
   store.set('pa.ctrl', { code, t: Date.now() });
   live.set('c');
@@ -2388,11 +2476,13 @@ async function joinCtrlRoom() {
       // Lo que ya llegó por la vía rápida y es más nuevo que esta copia, se queda
       if (was && was.code === h.code) {
         const oldS = was.zs > (h.zs || 0) && was.zs - (h.zs || 0) < 15000, zl = (h.mgl && h.mgl.zq) || 0, oldL = was.mgl && was.mgl.zq > zl && (!zl || was.mgl.zq - zl < 15000);
-        C.host = oldS || oldL ? { ...h, ...(oldS ? { s: was.s, zs: was.zs } : null), ...(oldL ? { mgl: was.mgl } : null) } : h;
+        const oldP = was.pau && h.pau && was.pau.z > h.pau.z;
+        C.host = oldS || oldL || oldP ? { ...h, ...(oldP ? { pau: was.pau, pz: was.pz } : null), ...(oldS ? { s: was.s, zs: was.zs } : null), ...(oldL ? { mgl: was.mgl } : null) } : h;
       } else C.host = h;
     }
     pingEcho();
     live.set('c');
+    ctrlPausa();
     renderCtrl();
   }, lost);
   if (typeof r.on === 'function') r.on('pe', (m) => {
@@ -2401,8 +2491,9 @@ async function joinCtrlRoom() {
     if (d.c === cid) pingGot(d.n, d.h);
     const h = C.host;
     if (!h) return;
+    if (d.pau && typeof d.pau === 'object' && d.pau.z > (h.pau?.z || 0)) { C.host = { ...h, pau: d.pau, pz: d.pau.a ? 1 : 0 }; ctrlPausa(); renderCtrl(); }
     if (d.l && typeof d.l === 'object' && typeof d.l.zq === 'number' && !(h.mgl && h.mgl.zq >= d.l.zq && h.mgl.zq - d.l.zq < 15000)) {
-      C.host = { ...h, mgl: d.l };
+      C.host = { ...C.host, mgl: d.l };
       if (document.body.classList.contains('inmg')) ctrlLive(); else renderCtrl();
     }
     if (d.s && typeof d.s === 'object' && typeof d.zs === 'number' && !(h.zs >= d.zs && h.zs - d.zs < 15000)) { C.host = { ...C.host, s: d.s, zs: d.zs }; renderCtrl(); }
@@ -2425,6 +2516,8 @@ function leaveCtrl() {
   clearTimeout(ctrlRetryT); clearTimeout(badT);
   live.del('c');
   if (C.view) toggleView();
+  CP.z = 0; quitaPausa(0); $('csal').classList.remove('on');
+  ctrlMinigame(null);   // el mando del minijuego, si estaba puesto
   const r = ctrlRoom;
   ctrlRoom = null;
   // Se despide para que la tablet lo quite de la lista en vez de esperarle.
@@ -2625,7 +2718,7 @@ window.claude?.hot?.snapshot?.(() => ({
 // ======================================================================
 const TR = montaEntreno({
   $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS, MD_NM,
-  yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, corre: runMinigame, sitios: mgSeats,
+  yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, pausa: () => setPause(true), corre: runMinigame, sitios: mgSeats,
   abreSala: (c) => { S.code = c || makeCode(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
   mando: () => { unlockAudio(); if (hasProf()) goJoin(true); else quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado' }, () => goJoin(true)); },
   limpia: () => { S.st = null; clearInterval(loopId); }, bucle: () => { clearInterval(loopId); loopId = setInterval(mgSeats, 100); },

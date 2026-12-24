@@ -12,6 +12,7 @@ import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.j
 import { sfx } from './sfx.js';
 import { splats, separa, cuenta } from './mgequipo.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, dpad, holdBtn, relXY, MGDBG } from './mgkit.js';
+import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
 
 const TRAMO = 2.8, TRAMOS = 5, TIME = 45, BL = (TRAMO * TRAMOS) / 2, BW = 3.5;   // la cinta: 5 tramos, de z = −BL (chef) a z = BL (olla) y de x = −BW a BW
 const RUN = 4.5, FWD = 3.5, GRAV = 21, JUMP = 7.6, RR = 0.42;                    // velocidad de los corredores, salto y radio

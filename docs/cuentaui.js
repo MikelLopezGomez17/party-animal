@@ -46,6 +46,7 @@ const CSS = `
 .cdent b.us{font:400 32px/1.1 "Lilita One",sans-serif;overflow-wrap:anywhere}.cdent .btn{width:100%}
 
 .cgo{display:flex;gap:10px}.cgo i{width:22px;height:22px;flex:none}.cgo svg{display:block;width:100%;height:100%}
+.cgv{width:100%;display:grid;gap:6px}.cgv small{font:700 14px/1.3 Nunito,sans-serif;color:#56577a}.cgsi{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 12px;border-radius:12px;background:#d3f8e1;border:3px solid #12703a;color:#0d4f29;font:800 15px/1.25 Nunito,sans-serif;overflow-wrap:anywhere}.cgsi svg{width:20px;height:20px;flex:none}
 .cdiv{display:flex;align-items:center;gap:10px;font:800 14px Nunito,sans-serif;color:#56577a}.cdiv::before,.cdiv::after{content:"";flex:1;border-top:2px dashed #d5d6ea}
 .cdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cdos .btn{padding-inline:8px}
 .cnum{font:400 64px/1 "Lilita One",sans-serif;background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:10px 26px}
@@ -62,7 +63,7 @@ export function monta(g) {
   ov.innerHTML = '<div class="wrap panel optbox ctab" role="dialog" aria-modal="true" aria-labelledby="ctat"><div class="hhead"><h2 id="ctat"></h2><button class="btn small" id="ctaX" type="button">Cerrar</button></div><div class="seg" id="ctas"><button class="chip" type="button" data-v="entrar">Entrar</button><button class="chip" type="button" data-v="crear">Crear cuenta</button></div><div id="ctaB"></div></div>';
   document.body.append(ov);
   const $ = (id) => document.getElementById(id), caja = ov.firstElementChild, box = $('ctaB');
-  let vista = '', correo = '', inv = null, esperaT = 0, ocupado = false, tocado = new Set(), nLibre = 0, tLibre = 0;
+  let vista = '', correo = '', inv = null, esperaT = 0, ocupado = false, tocado = new Set(), nLibre = 0, tLibre = 0, quiereVin = false;
 
   const chip = () => { const s = Q.sesion(); bt.classList.toggle('si', !!s); bt.innerHTML = `<i>${IC.yo}</i><span>${s ? (s.falta ? 'Termina tu cuenta' : g.esc(s.usuario)) : 'Mi cuenta'}</span>`; bt.setAttribute('aria-label', s ? 'Mi cuenta' : 'Entrar o crear una cuenta'); };
   Q.alCambiar(chip); chip();
@@ -150,11 +151,13 @@ export function monta(g) {
       box.innerHTML = `<div class="cdent"><p>Te hemos abierto el navegador. Entra allí con Google y vuelve aquí.</p><b class="cnum">${p.num}</b><p class="muted">En el navegador tiene que salir este mismo número.</p><div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-otra>Abrir el navegador otra vez</button><button class="clk" type="button" data-cancela>Cancelar</button></div>`;
       espera();
     } else if (v === 'dentro') {
+      const gv = Q.hayGoogle() ? '<div class="cgv" id="cgv"></div>' : '';
       const p = g.perfil(), im = g.retrato(p);
       $('ctat').textContent = 'Mi cuenta';
-      box.innerHTML = `<div class="cdent">${im ? `<img src="${im}" alt="" style="background:${g.esc(p.co)}">` : ''}<b class="us">${g.esc(s.usuario)}</b><p class="muted" style="overflow-wrap:anywhere">${g.esc(s.correo)}</p><p>Tu animal y su ropa se guardan con la cuenta: entra en otro móvil y saldrán igual.</p><button class="btn" type="button" data-salir>Cerrar sesión</button></div>`;
+      box.innerHTML = `<div class="cdent">${im ? `<img src="${im}" alt="" style="background:${g.esc(p.co)}">` : ''}<b class="us">${g.esc(s.usuario)}</b><p class="muted" style="overflow-wrap:anywhere">${g.esc(s.correo)}</p><p>Tu animal y su ropa se guardan con la cuenta: entra en otro móvil y saldrán igual.</p>${gv}<div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-salir>Cerrar sesión</button></div>`;
+      if (gv) mirarGoogle();
     } else {
-      const d = VISTAS[v];
+      const d = v === 'falta' && s?.goo ? { ...VISTAS.falta, tras: '<p class="muted">¿Ya tenías una cuenta con otro correo?</p><button class="clk" type="button" data-salir>Entrar con ella y vincularla con Google</button>' } : VISTAS[v];
       $('ctat').textContent = d.t;
       box.innerHTML = `<form novalidate>${v === 'entrar' || v === 'crear' ? conGoogle('<div class="cdiv">o con tu correo</div>') : ''}${d.pre || ''}${d.c.map((c) => F[c](v === 'crear') + (c === 'clave' && v === 'crear' ? '<ul class="clis" id="clis" aria-label="Lo que tiene que llevar la contraseña"></ul>' : '')).join('')}<div class="cavi" id="cavi" role="alert"></div><button class="btn pink" type="submit" id="ctok">${d.b}</button>${d.tras || ''}</form>`;
       // La lista va dentro del campo, debajo de la casilla
@@ -163,15 +166,23 @@ export function monta(g) {
     }
     caja.scrollTop = 0;
   }
+  // En «Mi cuenta»: si Google ya está vinculado se dice, y si no, está el botón
+  async function mirarGoogle() {
+    let m = null;
+    try { m = await Q.metodos(); } catch (e) { if (e.c === 'sesion' || e.c === 'cerrada') { if (vista === 'dentro') { pinta('entrar'); avisa(Q.texto(e)); } return; } }
+    const c = $('cgv'); if (!c || vista !== 'dentro') return;
+    c.innerHTML = m?.google ? `<div class="cgsi">${IC.g}<span>${m.clave ? 'Vinculada con Google' : 'Entras con Google'} · ${g.esc(m.google)}</span></div>`
+      : `<button class="btn cgo" type="button" data-vincula><i>${IC.g}</i><span>Vincular con Google</span></button><small>Podrás entrar en esta misma cuenta con Google, sin escribir tu correo ni tu contraseña.</small>`;
+  }
   // ---------- Google ----------
   // La app de Android y el juego en la pantalla de inicio del iPhone abren Google en un navegador aparte y se quedan esperando
   const FUERA = !!window.PAApp || navigator.standalone === true;
-  async function google() {
+  async function google(vin = false) {
     if (ocupado) return;
     ocupado = true; g.sfx.tap(); avisa('');
-    const b = box.querySelector('[data-google]'); if (b) b.disabled = true;
+    const b = box.querySelector(vin ? '[data-vincula]' : '[data-google]'); if (b) b.disabled = true;
     try {
-      const p = await Q.googlePide(inv?.sala || '');
+      const p = await Q.googlePide(inv?.sala || '', vin);
       if (FUERA) { ocupado = false; pinta('espera'); }
       location.href = p.url;
     } catch (e) { ocupado = false; if (!e.c) console.error(e); g.sfx.error(); if (b) b.disabled = false; avisa(Q.texto(e)); }
@@ -189,7 +200,8 @@ export function monta(g) {
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'espera') espera(); });
   addEventListener('pageshow', (e) => { if (e.persisted && ocupado) { ocupado = false; if (vista) pinta(vista); } });   // vuelve atrás desde Google sin entrar
-  const listo = (f) => { if (f) { if (f.perfil) g.adopta(f.perfil); fin(`¡Hola, ${f.usuario}!`); } else { ocupado = false; pinta(); if (!ov.classList.contains('on')) ov.classList.add('on'); } };
+  const vinculada = () => { ocupado = false; quiereVin = false; pinta('dentro'); ov.classList.add('on'); avisa('¡Listo! Ya puedes entrar en esta cuenta con Google.', true); g.sfx.good(); };
+  const listo = (f) => { if (f?.vin) return vinculada(); if (f && quiereVin && !inv) { ocupado = false; if (f.perfil) g.adopta(f.perfil); quiereVin = false; g.sfx.good(); pinta('dentro'); avisa('Ya estás dentro. Ahora toca «Vincular con Google».', true); return; } if (f) { if (f.perfil) g.adopta(f.perfil); fin(`¡Hola, ${f.usuario}!`); } else { ocupado = false; pinta(); if (!ov.classList.contains('on')) ov.classList.add('on'); } };
   function abre(v) { g.sfx.open(); pinta(v); ov.classList.add('on'); caja.scrollTop = 0; }
   const quita = () => { ov.classList.remove('on'); box.innerHTML = ''; vista = ''; clearTimeout(esperaT); };
   function cierra() { g.sfx.close(); if (vista === 'espera') Q.googleDeja(); quita(); const f = inv?.no; inv = null; f?.(); }
@@ -198,11 +210,11 @@ export function monta(g) {
 
   ov.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || ocupado) return;
-    if ('google' in b.dataset) google(); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
+    if ('google' in b.dataset) google(); else if ('vincula' in b.dataset) google(true); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
       const i = $('ct-' + b.dataset.ojo), ver = i.type === 'password', a = i.selectionStart;
       i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? IC.no : IC.ver; b.setAttribute('aria-pressed', ver); b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); g.sfx.tap();
       if (document.activeElement === i) try { i.setSelectionRange(a, a); } catch { /* */ }
-    } else if ('salir' in b.dataset) { g.sfx.leave(); const era = vista; Q.salir(); if (era === 'dentro') { cierra(); g.toast('Has cerrado la sesión'); } else pinta('entrar'); }
+    } else if ('salir' in b.dataset) { g.sfx.leave(); const era = vista; if (Q.sesion()?.goo && era === 'falta') { ocupado = true; b.disabled = true; Q.dejaVacia().then(() => { ocupado = false; quiereVin = true; pinta('entrar'); avisa('Entra con tu cuenta de siempre y la vinculas con Google en un toque.', true); }); return; } Q.salir(); if (era === 'dentro') { cierra(); g.toast('Has cerrado la sesión'); } else pinta('entrar'); }
   });
   const deQuien = (e) => e.target.closest('[data-c]')?.dataset.c;
   box.addEventListener('input', (e) => {
@@ -284,7 +296,8 @@ export function monta(g) {
   // Al abrir el juego se comprueba la sesión y se trae el animal por si se cambió en otro móvil
   const repasa = () => { if (Q.sesion()) Q.repasa(g.perfil()).then((p) => { if (p) g.adopta(p); }, (e) => { if (e.c === 'sesion' || e.c === 'cerrada') g.toast(Q.texto(e)); }); };
   const de = Q.deVuelta(), pend = Q.googlePend();
-  if (de) {   // acaba de volver de Google
+  if (de?.vin) vinculada();   // Google ya está vinculado a su cuenta
+  else if (de) {   // acaba de volver de Google
     if (de.sala) inv = { ok: () => g.entra(de.sala) };
     const s = Q.sesion();
     if (s?.falta) Q.repasa(g.perfil()).then((p) => { if (Q.sesion()?.falta) return listo(null); if (p) g.adopta(p); fin(`¡Hola, ${Q.sesion().usuario}!`); }, () => listo(null));

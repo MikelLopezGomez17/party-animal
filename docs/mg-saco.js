@@ -8,6 +8,7 @@ import { bag, cbox, turned, tube, lump, frond, palmTree, glows, motes, crowd, se
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, rankBy, fmtV, liveSender, vibrate, practice, MGDBG } from './mgkit.js';
+import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from './reloj.js';
 
 const TIME = 30, PRAC = 10, LANE = 2.9, YAW = 1.12, REACH = 1.22, TOP = 3.05, BAG_Y = 1.02, BAG_R = 0.4;
 const GLOVE_COL = ['#e8202f', '#2f7dff'];   // izquierdo rojo y derecho azul, como los botones del móvil

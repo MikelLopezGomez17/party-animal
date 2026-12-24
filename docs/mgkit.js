@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat } from './scene.js';
 import { sfx, haptic } from './sfx.js';
+import { performance, setTimeout, clearTimeout, requestAnimationFrame, enPausa, desfase } from './reloj.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -250,14 +251,19 @@ export class Stage {
     if (gopt === 'baja') q0 = 3;
     else if (Q.auto) { try { q0 = clamp(Math.round(Number(localStorage.getItem(qKey)) || 0), 0, 4); } catch { /* */ } }
     if (q0) setQ(q0);
-    let last = performance.now();
-    const loop = (now) => {
+    let last = null;
+    // El dibujo no se para con la pausa (por si cambia el tamaño de la pantalla), pero no avanza nada
+    const loop = (t) => {
       if (!this.alive) return;
-      requestAnimationFrame(loop);
+      window.requestAnimationFrame(loop);
+      const quieto = enPausa();
+      if (quieto && this.canvas.clientWidth === this.w && this.canvas.clientHeight === this.h) return;
+      if (last === null) last = t - desfase();
+      const now = quieto ? last : Math.max(last, t - desfase());
       const raw = (now - last) / 1000;
       const dt = Math.min(0.05, raw); last = now;
       this.t += dt;
-      if (Q.auto && !this.draw && raw < 0.4) {
+      if (Q.auto && !this.draw && !quieto && raw < 0.4) {
         if (Q.warm > 0) Q.warm -= raw;
         else {
           Q.n++; Q.acc += raw;
@@ -292,11 +298,11 @@ export class Stage {
         this.camera.lookAt(g.cur);
       }
       MGDBG.frames++;
-      try { if (this.frame) this.frame(dt, this.t); } catch (e) { console.error(e); }
+      try { if (this.frame && !quieto) this.frame(dt, this.t); } catch (e) { console.error(e); }
       if (MGDBG.norender || !this.w) return;
       try { if (this.draw) this.draw(dt, this.t); else if (Q.lvl >= 3) this.renderer.render(this.scene, this.camera); else this.effect.render(this.scene, this.camera); } catch (e) { console.error(e); }
     };
-    requestAnimationFrame(loop);
+    window.requestAnimationFrame(loop);
   }
   setCam(pos, look) {
     this.camera.position.copy(pos);
@@ -545,6 +551,8 @@ export const LAG = { rtt: null };
 // toLocal(h) convierte una hora de la tablet a la de nowMs() de este dispositivo.
 export const CLOCK = { off: null, rtt: null, n: 0 };
 export const nowMs = () => performance.timeOrigin + performance.now() + (MGDBG.skew || 0);
+/** La hora de verdad, sin descontar las pausas: solo para poner los relojes en hora y para la propia pausa. */
+export const nowReal = () => window.performance.timeOrigin + window.performance.now() + (MGDBG.skew || 0);
 export const clockOk = () => CLOCK.off !== null;
 export const hostNow = () => nowMs() + (CLOCK.off || 0);
 export const toLocal = (hostMs) => hostMs - (CLOCK.off || 0);

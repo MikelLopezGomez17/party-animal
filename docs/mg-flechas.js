@@ -10,6 +10,7 @@ import { bag, cbox, turned, tube, lump, frond, glows, beams, motes, crowd, paint
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, tone, hiss, seq } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, ease, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, vibrate, seeded, liveSender, practice, MGDBG } from './mgkit.js';
+import { performance, setInterval, clearInterval } from './reloj.js';
 
 const ROUNDS = 6;          // rondas: 2, 4, 6, 8, 10 y 12 flechas
 const NEW = 2;             // flechas nuevas en cada ronda

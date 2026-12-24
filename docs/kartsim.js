@@ -10,14 +10,16 @@ export const SHOULDER = 1.6;      // arcén: se puede pisar, pero frena
 export const EDGE = HALF + SHOULDER;
 export const VMAX = 30;           // velocidad punta (antes 23, con el circuito corto)
 const ACC = 12.5;
-// Dirección: TURN es el giro a tope del volante (rad/s) y TURN_D el del derrape. Quien conduce con el móvil no tiene ninguna ayuda:
-// la curva la hace él entera. Los bots sí siguen solos una parte de la curva (FOLLOW), y por eso ellos giran menos con el volante.
-const TURN = 0.85, TURN_D = 0.98, FOLLOW = 0.5, TURN_H = 1.42, TURN_DH = 1.62;
+// Dirección: TURN es el giro a tope del volante (rad/s) y TURN_D el del derrape. Los bots siguen solos
+// una parte de la curva (FOLLOW), y por eso giran menos con el volante. Quien conduce con el móvil hace la curva casi entera: solo
+// tiene una ayuda pequeña, que sigue un poco la pista (FOLLOW_H) y lo endereza un pelín si se está yendo por el borde (ASSIST_K, rad/s).
+const TURN = 0.85, TURN_D = 0.98, FOLLOW = 0.5, TURN_H = 1.32, TURN_DH = 1.56;
+const FOLLOW_H = 0.2, ASSIST_W = 1.9, ASSIST_K = 0.42;
 const SCRUB = 0.18;               // con el volante a tope se pierde esta parte de la punta: por eso en las horquillas compensa derrapar
 // Derrape: al empezar elige un lado y no lo suelta. Sin tocar nada el kart se va poco a poco hacia ese lado (DRIFT_B, rad/s), girando
 // hacia ahí se cierra más, y el lado contrario no hace nada hasta soltar el botón. Mientras tanto se pierde algo de velocidad.
 const DRIFT_B = 0.16, DRIFT_V = 0.91, DRIFT_SC = 0.07;
-const SLIDE0 = 0.2, SLIDE_S = 0.12, SLIDE_W = 5;   // lo que se cruza la carrocería (radianes) por ir derrapando y por el volante, y lo suave que entra
+const SLIDE0 = 0.26, SLIDE_S = 0.16, SLIDE_W = 5.5;   // lo que se cruza la carrocería (radianes) por ir derrapando y por el volante, y lo suave que entra
 // El volante entra despacio (algo más de un tercio de segundo hasta el tope) y vuelve al centro más deprisa: un toque corto mueve poco
 const STEER_IN = 2.8, STEER_OUT = 7;
 // Quitamiedos: en esos tramos el kart no se cae; roza la barrera, pierde velocidad y sigue
@@ -329,13 +331,21 @@ export class Race {
         if (n) { k.mini = MINI_T[n]; k.miniL = n; this.ev('mini', k.i, { n }); }
         this.ev('undrift', k.i, { n }); k.drift = 0; k.driftT = 0;
       }
-      let turn = k.steer * (me ? TURN_H : TURN), yaw = me ? 0 : FOLLOW * T.k[k.idx] * k.v * Math.max(0, Math.cos(wrapA(k.h - T.hd[k.idx])));
+      let turn = k.steer * (me ? TURN_H : TURN), yaw = (me ? FOLLOW_H : FOLLOW) * T.k[k.idx] * k.v * Math.max(0, Math.cos(wrapA(k.h - T.hd[k.idx])));
       if (k.drift) {
         const was = driftLevel(k.driftT);
         if (!(k.rail > 0)) k.driftT += dt;   // rozando un quitamiedos el turbo no se carga
         const n = driftLevel(k.driftT); if (n > was) this.ev('charged', k.i, { n });
         // El lado contrario no cuenta hasta soltar el derrape
         turn = k.drift * (DRIFT_B + ((me ? TURN_DH : TURN_D) - DRIFT_B) * Math.max(0, k.steer * k.drift));
+      }
+      // Ayuda del borde: si el kart se va hacia fuera, se le endereza un poco. No conduce sola: sin girar, en una curva te sales igual
+      if (me) {
+        const over = Math.abs(k.d) - (HALF - ASSIST_W), side = Math.sign(k.d);
+        if (over > 0 && (Math.sin(k.h) * T.rx[k.idx] + Math.cos(k.h) * T.rz[k.idx]) * side > -0.04) {
+          const fade = Math.abs(k.d) <= HALF ? 1 : Math.max(0, 1 - (Math.abs(k.d) - HALF) / SHOULDER);
+          turn -= side * ASSIST_K * Math.min(1, over / ASSIST_W) * fade * (k.steer * side > 0.3 ? 0.3 : 1);
+        }
       }
       // Muy cruzado (tras un golpe o un trompo), volver a ponerse derecho cuesta menos
       const rel = wrapA(k.h - T.hd[k.idx]);
@@ -377,6 +387,8 @@ export class Race {
     if (Math.abs(k.d) > EDGE) {
       k.out = OUT_T; k.outSide = Math.sign(k.d) || 1; k.fall = 0;
       k.drift = 0; k.driftT = 0; k.boost = 0; k.mini = 0; k.pad = 0;
+      // Al caerse se pierde todo: los objetos que llevaba y lo que tuviera puesto (escudo, cabrita dorada…)
+      k.item = null; k.shield = 0; k.gold = 0; k.milk = 0; k.flat = 0;
       this.ev('out', k.i);
     }
   }

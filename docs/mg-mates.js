@@ -5,6 +5,7 @@ import { buildAnimal, animateAnimal, toon, flat, textSprite } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { MGDBG, wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, fmtV, liveSender, vibrate, nameTag, practice, dpad, holdBtn } from './mgkit.js';
 import { P, PADS, BP, BC, BN, barAt, greenHalf, judge, newGame, place, spawn, step, press, release, hoopX, hoopD, canDunk, setBot, inFlight, LVS, LV_AWAY } from './bksim.js';
+import { performance, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from './reloj.js';
 
 const AN = 0.82;                      // tamaño de los animales
 const FONT = '"Lilita One", sans-serif';

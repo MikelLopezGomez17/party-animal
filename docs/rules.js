@@ -58,7 +58,7 @@ export const MINIGAMES = [
   {
     id: 'ya', nm: '¡YA!', pose: 'any', md: ['todos', '1v1'],
     br: 'Cuenta en tu cabeza y para el reloj justo a tiempo.',
-    vr: { nm: 'Apagón', txt: 'La tele enseña el tiempo que corre, pero a mitad de la cuenta se va la luz: sigue contando y páralo a oscuras.' },
+    vr: { nm: 'Apagón', txt: 'La tele enseña el tiempo que corre, pero a mitad de la cuenta se va la luz: sigue contando y páralo a oscuras. El tiempo al que hay que llegar se queda encendido.' },
     txt: 'Sale un tiempo, por ejemplo 3,45 s. Cuando aparezca ¡YA! cuenta en tu cabeza y pulsa el botón rojo cuando creas que ha pasado ese tiempo. Gana la ronda quien más se acerque. Al mejor de 5: quien gane 3, gana.',
     ph: 'Cuenta desde que veas ¡YA! en tu móvil y pulsa el botón rojo.',
   },
@@ -73,14 +73,14 @@ export const MINIGAMES = [
     id: 'lava', nm: 'El suelo es lava', pose: 'h', md: ['todos', '1v1'],
     br: 'Baila y corre a la roca buena antes de que el suelo se rompa.',
     vr: { nm: 'Rocas heladas', txt: 'Las rocas están heladas: patinas y cuesta frenar. ¡Cuidado con los bordes!' },
-    txt: 'Estáis en una plataforma de rocas sobre la lava del volcán. Mientras suena la música, bailad. Cuando pare, se encienden de 5 a 2 casillas: corre a subirte a una. Las demás se agrietan, tiemblan medio segundo y se rompen todas a la vez: los trozos caen a la lava. Si saltas mientras corres das un salto largo, y si caes encima de otro lo dejas aturdido 1 segundo. En cada casilla cabéis los 4.',
+    txt: 'Estáis en una plataforma de rocas sobre la lava del volcán. Mientras suena la música, bailad. Cuando pare, se encienden de 5 a 2 casillas: corre a subirte a una. Las demás se agrietan, tiemblan medio segundo y se rompen todas a la vez: los trozos caen a la lava. Si saltas mientras corres das un salto largo, y si caes encima de otro lo dejas aturdido 2 segundos. En cada casilla cabéis los 4.',
     ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
   },
   {
     id: 'comba', nm: 'Salto a la comba', pose: 'any', md: ['todos', '1v1'],
     br: 'Salta cuando pase la cuerda. Gana quien aguante más.',
     vr: { nm: 'Dos cuerdas', txt: 'Las cabras dan a dos cuerdas a la vez: hay que saltar el doble de veces.' },
-    txt: 'Dos cabras doradas dan a la comba y tu animal salta cuando pulsas SALTA: tiene que estar en el aire cuando la cuerda pase por sus pies, así que pulsa un pelín antes. La cuerda va acelerando y desde la ronda 3 hay dobles saltos. Tienes 3 vidas: si te da, pierdes una y parpadeas 3 segundos sin que te pueda dar. Gana quien aguante más.',
+    txt: 'Dos cabras doradas dan a la comba y tu animal salta cuando pulsas SALTA: tiene que estar en el aire cuando la cuerda pase por sus pies, así que pulsa un pelín antes. Hasta que no toques el suelo no puedes volver a saltar. La cuerda va acelerando y desde la ronda 3 hay dobles saltos. Tienes 3 vidas: si te toca, pierdes una y parpadeas 3 segundos como un fantasma, sin que te pueda dar. Gana quien aguante más.',
     ph: 'Pulsa SALTA un pelín antes de que la cuerda llegue a tus pies.',
   },
   {
@@ -108,7 +108,7 @@ export const MINIGAMES = [
     id: 'karts', nm: 'Gran Premio Animal', pose: 'h', md: ['todos', '2v2', '1v1'],
     br: 'Carrera de 2 vueltas con derrapes, turbos y objetos.',
     vr: { nm: 'Carrera de noche', txt: 'Es de noche: solo se ve lo que alumbran los faros y las luces del circuito.' },
-    txt: 'Carrera de 2 vueltas a la isla: playa, lava, palmeral y puente. El kart acelera solo y tú giras con las flechas. Mantén DERRAPE con un lado pulsado: el kart da un saltito, se cruza y se va hacia ese lado, un poco más despacio, y hasta que no sueltes no puedes girar al contrario. Al soltar sales con turbo: con 1 segundo, azul y muy corto; con 2, naranja y más largo; con 3, rojo y el mejor. Las placas azules con flechas del suelo también dan turbo. Pasa por las cajas doradas para llevarte un objeto y úsalo con OBJETO: plátanos, cocos, escudo, botella de leche, guindillas o cabrita dorada, que te vuelve de oro, invencible y aplasta a quien toques. Cuanto más atrás vas, mejores objetos te tocan. Si te sales de la pista, reapareces parado; en el puente y en varias curvas hay quitamiedos y ahí solo rozas y pierdes velocidad. Sale delante quien menos monedas tiene y, cuando llega el primero, los demás tienen 20 segundos. Por parejas, el primero da 3 puntos a su equipo, el segundo 2, el tercero 1 y el último 0: gana el equipo que más sume, y puede haber empate.',
+    txt: 'Carrera de 2 vueltas a la isla: playa, lava, palmeral y puente. El kart acelera solo y tú giras con las flechas. Mantén DERRAPE con un lado pulsado: el kart da un saltito, se cruza y se va hacia ese lado, un poco más despacio, y hasta que no sueltes no puedes girar al contrario. Al soltar sales con turbo: con 1 segundo, azul y muy corto; con 2, naranja y más largo; con 3, rojo y el mejor. Las placas azules con flechas del suelo también dan turbo. Pasa por las cajas doradas para llevarte un objeto y úsalo con OBJETO: plátanos, cocos, escudo, botella de leche, guindillas o cabrita dorada, que te vuelve de oro, invencible y aplasta a quien toques. Cuanto más atrás vas, mejores objetos te tocan. Si te sales de la pista, reapareces parado y pierdes los objetos y lo que llevaras puesto; en el puente y en varias curvas hay quitamiedos y ahí solo rozas y pierdes velocidad. Sale delante quien menos monedas tiene y, cuando llega el primero, los demás tienen 20 segundos. Por parejas, el primero da 3 puntos a su equipo, el segundo 2, el tercero 1 y el último 0: gana el equipo que más sume, y puede haber empate.',
     ph: 'Gira con las flechas, mantén DERRAPE con un lado pulsado y suéltalo para salir con turbo. OBJETO usa lo que lleves.',
   },
   // Con wip: true un minijuego queda «en obras»: no entra en el sorteo ni sale en la ayuda hasta que esté probado.

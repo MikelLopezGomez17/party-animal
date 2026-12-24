@@ -12,6 +12,7 @@ import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.j
 import { sfx, tone } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, relXY, MGDBG } from './mgkit.js';
 import { css, splats, trot, giro, cuenta, aviso, fuera, separa, mandoCorre, estado, fichas } from './mgequipo.js';
+import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
 
 const TIME = 60, HX = 10, HZ = 6, RUN = 4.5, RAD = 2.1, LSP = 11.6, PESO = 0.58;                       // duración, media sala, velocidad de los ladrones, radio del foco, su velocidad y lo que frena llevar una joya
 const HOT = 0.85, STAT = 5, EXIT = 1.55, COOL = 10, WARN = 1, ON = 0.8;                  // s de luz para pillar, s de estatua, radio de las ventanas, luces: descanso, aviso y duración

@@ -17,6 +17,7 @@ import { buildAnimal, textSprite, toon, flat, mesh, fuse, G } from './scene.js';
 import { sfx, tone, hiss, musicCut, playSong } from './sfx.js';
 import { preparaCancion } from './canciones.js';
 import { wait, rand, clamp, lerp, ease, gauss, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, seeded, relXY, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
+import { performance, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
 // Versión sorpresa «A toda pastilla» (mg.vr = 1): la música va a 138 en vez de a 112, las flechas bajan un 30 % más deprisa y hay más
 // seguidas. Los márgenes de tiempo son los mismos (el recuadro crece con la velocidad). tune() pone las medidas antes de empezar.
@@ -840,7 +841,7 @@ export function ctrl(c) {
     };
     const gesture = (d, e, down) => {
       // Lo primero, el instante: el del propio toque si el navegador lo da (más exacto que «ahora»)
-      const pn = performance.now(), ts = e && e.timeStamp > 0 && pn - e.timeStamp >= 0 && pn - e.timeStamp < 250 ? e.timeStamp : pn;
+      const pn = performance.now(), ts = e && sello(e) > 0 && pn - sello(e) >= 0 && pn - sello(e) < 250 ? sello(e) : pn;
       // El gesto empieza al apoyar el dedo: cuenta a mitad de camino entre ese momento y el del deslizamiento
       const at = nowMs() - (pn - ts) - clamp(ts - down, 0, 160) / 2;
       g.lastG = at; g.jn++;
@@ -863,7 +864,7 @@ export function ctrl(c) {
       e.preventDefault();
       if (g.tch) return;
       const [u, v] = relXY(pad, e);
-      g.tch = { id: e.pointerId, u, v, done: false, at: e.timeStamp > 0 ? e.timeStamp : performance.now() };
+      g.tch = { id: e.pointerId, u, v, done: false, at: sello(e) > 0 ? sello(e) : performance.now() };
       try { pad.setPointerCapture(e.pointerId); } catch { /* */ }
     });
     const move = (e, min) => {

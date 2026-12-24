@@ -13,6 +13,7 @@ import { sfx, tone, hiss } from './sfx.js';
 import { buildMundo } from './eqmundo.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, holdBtn, MGDBG } from './mgkit.js';
 import { FALL, T_MAX, BIRD_WARN, balance, makeWind, windAt, birdAt, newBal, stepBal, newBot, botThink } from './eqsim.js';
+import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from './reloj.js';
 
 const LANE = 2.7, PRAC = 10, SPEED = 2.4, STRIDE = 0.56;
 const FLAG_GEO = new THREE.ConeGeometry(1, 1, 4), ROPE_GEO = new THREE.CylinderGeometry(1, 1, 1, 8);   // un banderín es plano y la cuerda, finísima

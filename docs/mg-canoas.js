@@ -9,6 +9,7 @@ import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, hiss, tone } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, liveSender, vibrate, practice, MGDBG, seeded } from './mgkit.js';
 import { SAFE2, MAX_ONE, OK, LOG, FALL, layout, newRace, afloat, resolve, standing } from './cnsim.js';
+import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from './reloj.js';
 
 const CH = 5.6, CW = 4.4, ISL = 1.2;   // separación entre caminos, ancho de cada uno y ancho de las isletas
 const RW = 8.6;                        // media anchura del río

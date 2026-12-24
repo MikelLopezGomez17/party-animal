@@ -2,12 +2,13 @@
 // y desde la ronda 3 a veces da dos vueltas seguidas (doble salto). Solo hay un botón: SALTA.
 // Versión sorpresa «Dos cuerdas» (mg.vr = 1): giran dos cuerdas, una a contrapié de la otra; cada una va más lenta, pero pasa una
 // por los pies cada media vuelta. Las pasadas de las dos van en la misma lista (las pares son de una y las impares de la otra).
-// 3 vidas: si la cuerda te da, pierdes una pero sigues en pie, y parpadeas 3 s en los que no te puede dar.
+// Cada salto dura lo que dura: hasta que no tocas el suelo no puedes volver a saltar.
+// 3 vidas: si la cuerda te toca, pierdes una pero sigues en pie, y parpadeas 3 s en los que no te puede dar.
 //
 // Quién decide si has saltado a tiempo: tu móvil, con la hora de la tablet. Los relojes del móvil y de la tablet se ponen
 // en hora por el ping (mgkit: CLOCK); la tablet dice a qué hora suya empezó la ronda y cuándo cae cada pasada, y el móvil
-// apunta cada pulsación en esa misma hora. Así el retraso de la red no cuenta: si pulsas cuando en la tablet la cuerda
-// llega a tus pies, vale, aunque el aviso tarde en llegar.
+// apunta cada pulsación en esa misma hora. Así el retraso de la red no cuenta: vale lo que se ve en la tablet, y se te da por
+// tocado justo cuando la cuerda pasa por tus pies y no los tienes por encima de ella (ver CLEAR).
 // En la tablet el animal salta cuando llega la pulsación, que trae su instante: si llega con retraso, despega más deprisa
 // hasta ponerse donde le toca, en vez de aparecer ya arriba.
 import * as THREE from 'three';
@@ -15,14 +16,22 @@ import { bag, cbox, turned, tube, lump, frond, palmTree, motes, crowd, sea, gull
 import { buildAnimal, animateAnimal, textSprite, toon, flat, mesh, fuse, G, COLORS } from './scene.js';
 import { sfx, hiss } from './sfx.js';
 import { wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, setGhost, ghostOpacity, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
+import { performance, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
 const LIVES = 3, ROUNDS = 7, AIR = 0.5, JUMP_H = 0.78, BEATS = 8, BEATS2 = 12, INV = 3;
 // La cuerda: media anchura (de mano a mano), altura de las manos, radio en el centro y en las manos, y altura del suelo
 const HALF = 4.7, ROPE_H = 1.32, R_MID = 1.42, R_END = 0.2, GROUND = 0.075, NR = 44, NS = 6, TUBE = 0.055;
 // Parada: en reposo la cuerda queda en el suelo detrás de los talones (REST) y al acabar la ronda se para delante de los pies (FRONT)
 const REST = 0.55, FRONT = 0.5, STOP_T = 1.1;
-// Vale el salto si la cuerda pasa mientras estás en el aire (medio segundo), con un pelín de margen al final
-const WIN_LOCAL = [-0.46, 0.06], WIN_PHONE = [-0.52, 0.07];
+// Altura de los pies durante el salto (sube y baja deprisa y se queda un rato arriba, para que se vea claro que la cuerda pasa por debajo)
+const arc = (air) => (air > 0 && air < AIR ? (1 - Math.pow(Math.abs((air / AIR) * 2 - 1), 2.6)) * JUMP_H : 0);
+// Choque: la cuerda tarda CROSS segundos en cruzar los pies por cada lado de su paso, y en ese rato tienen que ir más altos que ella.
+// De ahí sale cuándo hay que haber despegado: ni tan pronto que ya estés bajando, ni tan tarde que aún toques el suelo.
+const CROSS = 0.03, TOP = GROUND + TUBE, LIFT = (() => { let a = 0; while (arc(a += 0.001) < TOP); return a; })();
+const CLEAR = [CROSS + LIFT - AIR, -(CROSS + LIFT) + 0.015];
+// En el móvil el final se adelanta lo que tarde el aviso en llegar: si no, en la tablet se vería la cuerda pasar antes de despegar
+const winPhone = () => [CLEAR[0], CLEAR[1] - clamp((LAG.rtt === null ? 40 : LAG.rtt) / 2000 - 0.02, 0, 0.05)];
+const BUF = 0.06;   // si pulsas un pelín antes de caer, el salto sale justo al tocar el suelo
 // Si un salto llega tarde a la tablet, se enseña CATCH veces más rápido hasta ponerse en su sitio
 const CATCH = 2.3, LATE_MAX = 0.3;
 // Sin reloj común (aún no hay ping): viaje de un aviso de la tablet al móvil, algo menos de medio ping, con tope.
@@ -30,18 +39,18 @@ const lagMs = () => clamp((LAG.rtt === null ? 90 : LAG.rtt) * 0.45, 0, 200);
 // Pasadas de la cuerda de una ronda. Dentro de la ronda el ritmo va de un 14 % más lento a un 16 % más rápido.
 export function schedule(r, rnd = Math.random, two = false) {
   if (two) {
-    const P = Math.max(0.62, 1.02 * Math.pow(0.925, r - 1)), bt = [];
-    for (let k = 0, t = 1.6; k < BEATS2; k++) { bt.push({ t, d: false }); t += Math.max(0.56, P * (1.12 - 0.24 * (k / (BEATS2 - 1)))); }
+    const P = Math.max(0.66, 1.02 * Math.pow(0.925, r - 1)), bt = [];
+    for (let k = 0, t = 1.6; k < BEATS2; k++) { bt.push({ t, d: false }); t += Math.max(0.62, P * (1.12 - 0.24 * (k / (BEATS2 - 1)))); }
     return { P, bt };
   }
-  const P = Math.max(0.58, 1.25 * Math.pow(0.88, r - 1));
+  const P = Math.max(0.62, 1.25 * Math.pow(0.88, r - 1));
   const bt = [];
   let t = 1.6, lastDbl = false;
   for (let k = 0; k < BEATS; k++) {
     bt.push({ t, d: false });
-    const gapK = Math.max(0.5, P * (1.14 - 0.3 * (k / (BEATS - 1))));
+    const gapK = Math.max(0.6, P * (1.14 - 0.3 * (k / (BEATS - 1))));
     if (r >= 3 && k >= 1 && !lastDbl && rnd() < 0.28 + r * 0.02) {
-      const gap = Math.max(0.46, gapK * 0.6);
+      const gap = Math.max(0.56, gapK * 0.62);   // da tiempo a caer y volver a saltar
       t += gap; bt.push({ t, d: true }); lastDbl = true;
     } else lastDbl = false;
     t += gapK;
@@ -103,7 +112,6 @@ export function airOf(j, a, t) {
   const tc = a + late / (CATCH - 1);
   return t < tc ? (t - a) * CATCH : t - j;
 }
-const arc = (air) => (air > 0 && air < AIR ? Math.sin((air / AIR) * Math.PI) * JUMP_H : 0);
 
 function css() {
   if (document.getElementById('cbcss')) return;
@@ -114,6 +122,7 @@ function css() {
 #cmg .cbside{display:flex;flex-direction:column;align-items:center;gap:1.5cqh;min-width:0}
 #cmg .cbring{width:min(64cqw,54cqh,270px);aspect-ratio:1;border-radius:50%;border:6px solid #fff;position:relative;display:grid;place-items:center;background:radial-gradient(circle,#ff9a9a,#e8202f 60%,#a5101c);box-shadow:0 10px 0 #0e0c24;touch-action:none;flex:none;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #cmg .cbring.dn{transform:translateY(8px) scale(.96);box-shadow:0 2px 0 #0e0c24;filter:brightness(1.25)}
+#cmg .cbring.air:not(.dn){filter:saturate(.55) brightness(.82)}
 #cmg .cbring.inv{animation:cbinv .3s steps(2,jump-none) infinite}
 @keyframes cbinv{from{opacity:.4}to{opacity:.95}}
 #cmg .cbring.hurt{animation:cbhurt .45s ease-out}
@@ -497,7 +506,7 @@ export async function play(stage, info) {
     const r = byPid.get(pid);
     if (!r || !r.alive || phase !== 'play') return;
     const t = now();
-    if (t - r.jt < 0.22) return;
+    if (t - r.jt < AIR) return;   // aún está en el aire
     r.jt = t; r.jumps.push(t);
     addJump(r, t, t);
   }
@@ -542,9 +551,9 @@ export async function play(stage, info) {
     if (!r.alive) return;
     if (phase === 'play' && mi.r === round && typeof mi.j === 'number') {
       const t = now();
-      addJump(r, clamp(mi.j / 1000, t - 0.7, t), t);
+      addJump(r, clamp(mi.j / 1000, t - 0.7, t + BUF), t);
       if (MGDBG.dbg) (MGDBG.dbg.cbLate ||= []).push(Math.round(t * 1000 - mi.j));
-    } else r.hop = stage.t;   // fuera de la ronda no cuenta, pero salta igual
+    } else if (stage.t - r.hop >= AIR) r.hop = stage.t; else return;   // fuera de la ronda no cuenta, pero salta igual
     sfx.hop();
   };
 
@@ -626,7 +635,7 @@ export async function play(stage, info) {
       }
     });
     for (const r of rig) {
-      // Cada uno salta cuando pulsa (los bots, cuando deciden); nadie salta solo. Si pulsa otra vez en el aire, enlaza los dos saltos.
+      // Cada uno salta cuando pulsa (los bots, cuando deciden); nadie salta solo ni vuelve a saltar hasta que cae.
       let y = 0, air = 0;
       if (playing) for (const J of r.J) { const a = airOf(J.j, J.a, tt), yy = arc(a); if (yy > y) { y = yy; air = a; } }
       if (r.hop2 !== undefined && t >= r.hop2) { r.hop = r.hop2; r.hop2 = undefined; }
@@ -654,18 +663,18 @@ export async function play(stage, info) {
           r.botBeat = nb;
           const dbl = !TWO && beats.some((b) => b !== nb && Math.abs(b - nb) < 0.7), lv = lvOf(r.p);
           const lead = rand(0.1, 0.3), bad = (0.02 + round * 0.02 + (dbl ? 0.05 : 0)) * (TWO ? 0.9 : 1);
-          if (Math.random() > (lv === 0 ? bad * 2.6 + 0.08 : lv === 2 ? bad * 0.62 : bad)) setTimeout(() => jump(r.p.id), Math.max(0, (nb - lead - tt) * 1000));
+          if (Math.random() > (lv === 0 ? bad * 2.6 + 0.08 : lv === 2 ? bad * 0.62 : bad)) setTimeout(() => jump(r.p.id), Math.max(0, nb - lead - tt, r.jt + AIR + 0.015 - tt) * 1000);
         }
       }
     }
     stepPops();
     // Juzgar pasadas
     if (playing) {
-      while (resolved < beats.length && tt > beats[resolved] + WIN_LOCAL[1]) resolved++;
+      while (resolved < beats.length && tt > beats[resolved]) resolved++;
       for (const r of rig) {
         if (!r.alive) continue;
         // Bots: los juzga la tablet. Móviles: lo que mande cada uno; si no contesta a tiempo, cuenta como fallo.
-        let res = r.puppet ? r.res : judge(beats, r.jumps, beats[Math.max(0, resolved - 1)] + 0.001, WIN_LOCAL).slice(0, resolved).join('');
+        let res = r.puppet ? r.res : judge(beats, r.jumps, beats[Math.max(0, resolved - 1)] + 0.001, CLEAR).slice(0, resolved).join('');
         if (r.puppet) { while (res.length < beats.length && tt > beats[res.length] + 1.6) res += '0'; }
         const out = applyInv(beats, res);
         // El móvil puede dar por buena una pasada antes de que ocurra (ya ha saltado): se apunta cuando pasa la cuerda
@@ -797,15 +806,16 @@ export function ctrl(c) {
     g.lost = 0; g.hp = LIVES; g.hpT = '';
     g.hearts = () => { const n = Math.max(0, Math.min(g.hp, g.hp0 - g.lost)); if (g.hpT !== n) { g.hpT = n; el.querySelector('#cbhp').innerHTML = hearts(n); } g.dead = n <= 0; };
     g.hp0 = LIVES;
-    // Cada pasada se juzga una sola vez: en cuanto hay un salto que la cubre o cuando ya no cabe uno tardío. Lo juzgado no se vuelve a tocar.
+    // Cada pasada se juzga una sola vez: en cuanto hay un salto que la cubre o cuando la cuerda ya ha llegado a los pies. Lo juzgado no se vuelve a tocar.
     g.judge = () => {
       if (!g.base || !g.beats.length) return;
       const t = (nowMs() - g.base) / 1000;
       let res = g.res;
+      const win = winPhone();
       while (res.length < g.beats.length) {
         const b = g.beats[res.length];
-        const k = g.jumps.findIndex((at, i) => { const x = (at - g.base) / 1000; return !g.used.has(i) && x >= b + WIN_PHONE[0] && x <= b + WIN_PHONE[1]; });
-        if (k >= 0) { g.used.add(k); res += '1'; } else if (t > b + WIN_PHONE[1]) res += '0'; else break;
+        const k = g.jumps.findIndex((at, i) => { const x = (at - g.base) / 1000; return !g.used.has(i) && x >= b + win[0] && x <= b + win[1]; });
+        if (k >= 0) { g.used.add(k); res += '1'; } else if (t > b + 0.01) res += '0'; else break;
       }
       if (res === g.res) return false;
       g.res = res;
@@ -829,10 +839,13 @@ export function ctrl(c) {
       vibrate(15);
       btn.classList.add('dn'); clearTimeout(g.upT); g.upT = setTimeout(() => btn.classList.remove('dn'), 110);
       // Instante de la pulsación: el del propio toque si el navegador lo da (más exacto que «ahora»)
-      const pn = performance.now(), ts = e && e.timeStamp > 0 && pn - e.timeStamp >= 0 && pn - e.timeStamp < 250 ? e.timeStamp : pn;
-      const at = nowMs() - (pn - ts);
-      if (at - g.lastTap < 150) return;
+      const pn = performance.now(), ts = e && sello(e) > 0 && pn - sello(e) >= 0 && pn - sello(e) < 250 ? sello(e) : pn;
+      let at = nowMs() - (pn - ts);
+      const suelo = g.lastTap + AIR * 1000;   // cuándo cae del salto anterior: antes no hay otro
+      if (at < suelo - BUF * 1000) return;
+      at = Math.max(at, suelo);
       g.lastTap = at;
+      btn.classList.add('air'); clearTimeout(g.airT); g.airT = setTimeout(() => btn.classList.remove('air'), AIR * 1000);
       sfx.hop();
       // Cada pulsación sale al momento, por la vía rápida, con su instante: el animal de la tablet salta con ella
       if (!g.base) { send({ g: mg.n, k: 'cb', s: ++g.seq, r: g.r, res: g.res, jn: ++g.jn }, true); return; }
@@ -854,7 +867,7 @@ export function ctrl(c) {
       if (nb !== undefined && nb - 0.12 - t < 0.6) { const k = (nb - 0.12 - t) / 0.6; cue.style.opacity = String(1 - k * 0.6); cue.style.transform = `scale(${1 + k * 0.5})`; if (mg.vr === 1) cue.style.borderColor = g.beats.indexOf(nb) % 2 ? '#4aa3ff' : '#ff4b6b'; } else cue.style.opacity = '0';
     };
     g.raf = requestAnimationFrame(tick);
-    c.onLeave(() => { cancelAnimationFrame(g.raf); clearTimeout(g.upT); });
+    c.onLeave(() => { cancelAnimationFrame(g.raf); clearTimeout(g.upT); clearTimeout(g.airT); });
   }
   if (!lv) return;
   const hp = lv.hp && typeof lv.hp[mine.id] === 'number' ? lv.hp[mine.id] : LIVES;
@@ -873,7 +886,7 @@ export function ctrl(c) {
     // Con reloj común, la ronda empezó a la hora que dice la tablet; sin él, se calcula con lo que tardan sus avisos
     g.base = clockOk() && Number(lv.t0) > 0 ? toLocal(Number(lv.t0)) : g.raw - lagMs();
     // Si este mando empieza a media ronda (acabo de volver), las pasadas que ya han sido no son golpes míos
-    if (!g.res && !g.n) { const t = (nowMs() - g.base) / 1000, k = g.beats.filter((b) => t > b + WIN_PHONE[1]).length; g.res = '0'.repeat(k); g.n = k; }
+    if (!g.res && !g.n) { const t = (nowMs() - g.base) / 1000, k = g.beats.filter((b) => t > b).length; g.res = '0'.repeat(k); g.n = k; }
   }
   if (lv.ph === 'ready') st.textContent = `Ronda ${Number(lv.r) || 1}: ¡prepárate!`;
   if (lv.ph === 'rest' && g.base) { g.base = 0; st.textContent = lv.r === 0 ? '¡Ahora va en serio!' : '¡Bien! Coge aire'; }

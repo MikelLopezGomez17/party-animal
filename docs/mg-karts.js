@@ -8,6 +8,7 @@ import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.j
 import { sfx, setMusic, musicCut } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, podium, liveSender, vibrate, practice, holdBtn, nameTag, MGDBG } from './mgkit.js';
 import { Race, TRACK, LAPS, VMAX, HALF, EDGE, RAMPS, RAMP_IN, RAMP_BIG, PAD_W, PAD_L, FLAT_T, driftLevel, yAt, RAIL_GAP, DRIFT_CHARGE, MILK_T, MILK_FULL, OUT_T, ITEMS, END_AFTER, trackPoint, teamRank, PTS, wrapA } from './kartsim.js';
+import { performance, setTimeout, setInterval, clearInterval } from './reloj.js';
 
 const PRAC = 14;          // segundos de ensayo: conducción libre
 const STEP = 1 / 60;      // paso de la simulación
@@ -41,6 +42,8 @@ function css() {
   s.textContent = `
 .mgx .ktv{position:absolute;overflow:hidden;pointer-events:none;font-family:"Lilita One",sans-serif;color:#fff;container-type:size;box-shadow:inset 0 0 0 2px #1d1b3a}
 .ktv .nm{position:absolute;left:1.6cqw;top:3cqh;display:flex;align-items:center;gap:.5em;font-size:clamp(12px,5cqh,26px);line-height:1.5;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;background:var(--c);border:3px solid #1d1b3a;border-radius:12px;padding:0 .6em;white-space:nowrap}
+/* El botón de pausa va en la esquina: el nombre de la primera vista se aparta */
+body:not(.aqui) .ktv.v0 .nm{left:calc(max(10px,env(safe-area-inset-left)) + 60px)}body.entre:not(.aqui) .ktv.v0 .nm{left:calc(max(8px,env(safe-area-inset-left)) + 104px)}
 .ktv .nm small{font-size:.82em;background:#1d1b3a;-webkit-text-stroke:0;border-radius:8px;padding:0 .5em;margin-right:-.3em}
 .ktv .pos{position:absolute;left:2cqw;bottom:3cqh;font-size:clamp(34px,24cqh,130px);line-height:.85;-webkit-text-stroke:7px #1d1b3a;paint-order:stroke fill;text-shadow:0 .06em 0 #1d1b3a}
 .ktv .pos.p1{color:#ffd23f}
@@ -1992,9 +1995,9 @@ export async function play(stage, info) {
   // ---------- Vistas: una por jugador con móvil ----------
   const humans = rig.filter((r) => person(r.p));
   const watch = humans.length ? humans.slice(0, 4) : [rig[0]];
-  const views = watch.map((r) => {
+  const views = watch.map((r, vi) => {
     const el = document.createElement('div');
-    el.className = 'ktv';
+    el.className = vi ? 'ktv' : 'ktv v0';
     el.style.setProperty('--c', r.col);
     el.innerHTML = `<div class="spd"></div><div class="fx"></div><div class="fade"></div><div class="milk"></div><div class="nm">${humans.length ? esc(r.p.nm) : 'Carrera'}<small></small></div><div class="pos"></div><div class="it"><i></i><b></b></div><div class="sem"><i></i><i></i><i></i></div><div class="drf"><i></i></div><div class="ban"></div><div class="msg"></div><div class="left"></div>`;
     stage.el.insertBefore(el, stage.hud);
@@ -2473,7 +2476,7 @@ export async function play(stage, info) {
     r.shadow.position.y = 0.05 + Math.abs(inc) * 0.5 - r.air; r.shadow.rotation.x = -Math.PI / 2 - inc;
     r.tilt.rotation.y = ksl + (k.stun > 0 && !r.flip ? ksp : 0) + (r.trickK ? tk : 0);
     r.dk += (k.drift - r.dk) * Math.min(1, dt * 5);   // el derrape entra y sale poco a poco
-    r.tilt.rotation.z = k.steer * 0.07 + r.dk * 0.075 + (r.trickK ? 0 : tk);
+    r.tilt.rotation.z = k.steer * 0.07 + r.dk * 0.105 + (r.trickK ? 0 : tk);
     r.tilt.rotation.x = (falling ? -k.fall * 2.2 : k.stun > 0 && r.flip ? -stunP * Math.PI * 2 : -r.sq * 0.3) - r.pitch;
     r.tilt.position.y = (k.stun > 0 && r.flip ? Math.sin(stunP * Math.PI) * 1.5 : 0) + hopY + Math.max(-0.06, r.by) + (r.trick && !r.trickK ? Math.sin(tq * Math.PI) * 0.7 : 0);
     r.tilt.scale.set((1 - r.sq * 0.28) * (1 + r.flat * 0.12), (1 - r.sq * 0.45) * (1 - r.flat * 0.7), (1 + r.sq) * (1 - r.flat * 0.12));
@@ -2506,7 +2509,7 @@ export async function play(stage, info) {
     if (hurt) { u.arms[0].rotation.set(0, 0, -2.5 + Math.sin(t * 31) * 0.3); u.arms[1].rotation.set(0, 0, 2.5 + Math.sin(t * 27) * 0.3); }
     else if (k.fin || r.cheer > 0) { u.arms[0].rotation.x = u.arms[1].rotation.x = 0; }   // suelta el volante y saluda
     else { u.arms[0].rotation.set(-1.25, 0, -0.18 + k.steer * 0.25); u.arms[1].rotation.set(-1.25, 0, 0.18 + k.steer * 0.25); }
-    r.lean += (k.steer * 0.2 + k.drift * 0.1 - r.lean) * Math.min(1, dt * 9);
+    r.lean += (k.steer * 0.2 + k.drift * 0.16 - r.lean) * Math.min(1, dt * 9);
     r.a.rotation.z = r.lean;
     r.a.rotation.x = -Math.max(-0.25, r.sq) * 0.6;
     u.head.rotation.y = -k.steer * 0.34 - r.dk * 0.1;

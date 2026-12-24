@@ -1,19 +1,20 @@
 // El suelo es lava: plataforma de columnas de basalto sobre la lava del volcán.
 // Suena la música; cuando para, se encienden de 5 a 2 casillas seguras y hay unos segundos para subirse.
 // Te mueves libre con la joystick y saltas con el botón: parado saltas en el sitio y corriendo das un salto largo.
-// Si caes encima de otro, lo aturdes un segundo. Las casillas que se van a hundir se agrietan, en el último medio segundo
+// Si caes encima de otro, lo aturdes dos segundos. Las casillas que se van a hundir se agrietan, en el último medio segundo
 // tiemblan, y al acabar el tiempo se rompen todas a la vez y los trozos caen a la lava: si estás en el aire, cuenta dónde caes.
 import * as THREE from 'three';
 import { buildAnimal, animateAnimal, toon, G, flat } from './scene.js';
 import { sfx, setMusic, musicCut, tone, hiss } from './sfx.js';
 import { MGDBG, wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, nameTag, practice, dpad, holdBtn } from './mgkit.js';
+import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
 
 const COLS = 6, ROWS = 5, N = COLS * ROWS, CELL = 2.1, R = 0.4, MAXR = 12;
 const WALK = 4.2;                       // unidades por segundo andando
 const LEAP_D = CELL * 1.25, LEAP_T = 0.5, LEAP_H = 1.15;   // salto largo: algo más de una casilla y más rápido que andar
 const HOP_T = 0.5, HOP_H = 1.05;        // salto en el sitio
-// Pisotón: 1 s aturdido; desde el pisotón, 2 s sin que te puedan volver a pisar (1 s libre al recuperarte)
-const JUMP_CD = 0.25, STUN = 1, IMMUNE = 2, STOMP_R = 0.8, SHAKE = 0.5;
+// Pisotón: 2 s aturdido; desde el pisotón, 3 s sin que te puedan volver a pisar (1 s libre al recuperarte)
+const JUMP_CD = 0.25, STUN = 2, IMMUNE = 3, STOMP_R = 0.8, SHAKE = 0.5;
 const WARN = 1.2;                       // desde aquí se ven agrietarse las que se van a hundir (solo es dibujo: las reglas no cambian)
 // «Rocas heladas» (versión especial): se coge y se pierde velocidad poco a poco (por segundo: empujando y soltando) y del salto se sale patinando
 const ICE = { push: 3.4, free: 2.3, land: 0.75, bounce: 0.35 };
@@ -978,7 +979,7 @@ export async function play(stage, info) {
     if (c < 0 || tiles[c].state === 'down') { startFall(r, -2); return; }
     // Polvo al caer
     smoke.emit(r.x, 0.08, r.z, rand(-0.3, 0.3), rand(0.2, 0.5), rand(-0.3, 0.3), rand(0.3, 0.45), 0, rand(0.5, 0.8), 1);
-    // Pisotón: aturde 1 s a quien pille debajo (a los de su equipo, no)
+    // Pisotón: aturde 2 s a quien pille debajo (a los de su equipo, no)
     for (const o of rig) {
       if (o === r || !o.alive || o.fall || o.air || o.imm > 0 || team.get(o.p.id) === team.get(r.p.id)) continue;
       if (Math.hypot(o.x - r.x, o.z - r.z) > STOMP_R) continue;

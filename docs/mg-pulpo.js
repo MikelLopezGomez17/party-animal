@@ -12,6 +12,7 @@ import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.j
 import { sfx, hiss } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, ease, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, relXY, MGDBG } from './mgkit.js';
 import { css, splats, trot, giro, cuenta, aviso, separa, mandoCorre, estado, fichas } from './mgequipo.js';
+import { performance, setTimeout, setInterval, clearInterval } from './reloj.js';
 
 const TIME = 45, NX = 5, NZ = 5, TS = 1.8, BX = (NX * TS) / 2, BZ = (NZ * TS) / 2, OZ = -BZ - 4.3;   // la balsa: 5 × 5 trozos
 const RUN = 4.5, GRAV = 21, JUMP = 7.4, REGEN = 22, CD = 0.35, AG = 6, MANCHAS = 3, IR = 1.85, ITV = 13;   // agujeros y manchas como mucho, radio y duración de la tinta

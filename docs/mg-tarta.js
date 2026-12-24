@@ -10,6 +10,7 @@ import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, scoreHud, stepFx, podium, nameTag, liveSender, vibrate, practice, rankBy, MGDBG } from './mgkit.js';
 import { css, splats, trot, giro, cuenta, partida, mandoCorre, estado } from './mgequipo.js';
+import { performance, setTimeout, setInterval, clearInterval } from './reloj.js';
 
 const LEN = 104, WX = 4.6, V = 3.9, VX = 2.7, HALF = 1.75, TIME = 75, LATE = 15;   // recorrido, medio ancho, velocidades, media bandeja y tiempos
 const PISO = [[1.2, 0.62, '#ff8fb8', '#fff3f8'], [1.02, 0.58, '#7a4630', '#ffd9e6'], [0.84, 0.54, '#fff0c9', '#ff5f8f'], [0.66, 0.5, '#8fe3c4', '#ffffff'], [0.48, 0.48, '#b99bff', '#fff3c0']];   // radio, alto, bizcocho y nata

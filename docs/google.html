@@ -38,7 +38,7 @@ history.replaceState(null, '', location.pathname);   // el código de Google no 
   if (!st || !Q.hayCuentas()) return location.replace('./');
   const p = Q.googlePend();
   if (p && p.st === st) {
-    try { await Q.googleFin(url); Q.vengo({ sala: p.sala || '' }); location.replace('./'); } catch (e) { di('No se ha podido entrar', Q.texto(e)); }
+    try { const r = await Q.googleFin(url); Q.vengo({ sala: p.sala || '', vin: r?.vin || '' }); location.replace('./'); } catch (e) { di(p.vin ? 'No se ha podido vincular' : 'No se ha podido entrar', Q.texto(e)); }
     return;
   }
   if (q.has('error') || !q.get('code')) return di('No has entrado', 'No has terminado de entrar con Google. Vuelve a Party Animal y prueba otra vez.');
