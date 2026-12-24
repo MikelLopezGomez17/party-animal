@@ -497,7 +497,7 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 #help .hgrid.wide,.helpin .hgrid.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 /* Final: el podio se ve a la izquierda y la clasificación, en grande, a la derecha (en vertical, debajo) */
 #overs{align-items:stretch;justify-content:flex-end;background:linear-gradient(to left,rgba(29,27,58,.5),rgba(29,27,58,0) 62%);--f:clamp(17px,min(1.75vw,3.3vh),34px);padding:clamp(10px,2.4vh,30px) clamp(10px,2vw,34px)}
-#overs .wrap{align-self:center;padding:calc(var(--f)*.8) calc(var(--f)*.85);gap:calc(var(--f)*.55);width:min(47vw,calc(var(--f)*26));animation:sidein .6s cubic-bezier(.2,.9,.3,1.15)}
+#overs .wrap{align-self:flex-start;margin-block:auto;padding:calc(var(--f)*.8) calc(var(--f)*.85);gap:calc(var(--f)*.55);width:min(47vw,calc(var(--f)*26));animation:sidein .6s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes sidein{from{transform:translateX(70%);opacity:0}}
 #overs .whead h2{font-size:calc(var(--f)*2);line-height:1;color:var(--pink);margin:0;text-wrap:balance}
 #overs .whead p{margin:calc(var(--f)*.2) 0 0;font:800 calc(var(--f)*.68)/1.2 Nunito,sans-serif;color:#56577a}
@@ -525,7 +525,7 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 body.fin #rside,body.fin #ginfo,body.fin #bPause,body.fin #gcorner{opacity:0!important;visibility:hidden}
 @media (max-aspect-ratio:1/1){
   #overs{justify-content:center;align-items:flex-end;background:linear-gradient(to top,rgba(29,27,58,.55),rgba(29,27,58,0) 62%);--f:clamp(14px,min(3.7vw,1.9vh),28px)}
-  #overs .wrap{align-self:flex-end;width:min(100%,calc(var(--f)*30));animation:upin .5s cubic-bezier(.2,.8,.3,1.2)}
+  #overs .wrap{align-self:flex-start;margin-block:auto 0;width:min(100%,calc(var(--f)*30));animation:upin .5s cubic-bezier(.2,.8,.3,1.2)}
 }
 @media (max-height:480px){#overs{--f:clamp(12px,3.35vh,17px);padding:6px 10px}#overs .wrap{padding:8px 12px;gap:5px;width:min(50vw,440px)}#overs .wbtn .btn{padding:4px 10px;font-size:15px;min-height:36px}.wrow{padding-top:1px;padding-bottom:1px}}
 @keyframes upin{from{transform:translateY(60px);opacity:0}}
