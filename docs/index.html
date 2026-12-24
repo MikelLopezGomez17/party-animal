@@ -563,6 +563,13 @@ body.fin #rside,body.fin #ginfo,body.fin #bPause,body.fin #gcorner{opacity:0!imp
 #cping::after{content:"";position:absolute;inset:-4px -8px -7px -12px}
 #cconn.pz{background:var(--yellow)}#cconn.slow{background:#ffd0d6;cursor:pointer}
 /* Misión secreta (solo en tu móvil) */
+.guia{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:9px 12px;border:3px solid var(--ink);border-radius:18px;background:linear-gradient(100deg,#fff1b0,#ffe07a);color:var(--ink);box-shadow:var(--shadow);text-align:left;width:100%}
+.guia[hidden]{display:none}.guia.sale{animation:guin .32s cubic-bezier(.3,1.5,.5,1)}@keyframes guin{from{transform:scale(.86);opacity:0}}
+.guia>i{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--yellow);font:400 20px/30px "Lilita One",sans-serif;font-style:normal;text-align:center}.guia>div{display:grid;gap:2px;min-width:0}.guia b{font:400 18px/1.15 "Lilita One",sans-serif}.guia span{font:800 14.5px/1.32 Nunito,sans-serif}
+.guia p{display:flex;gap:8px;margin:6px 0 0}.guia p button{font:400 15px/1 "Lilita One",sans-serif;min-height:40px;padding:0 18px;border-radius:12px;border:2.5px solid var(--ink);background:var(--green);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}.guia p button+button{background:transparent;border-color:transparent;color:var(--ink);-webkit-text-stroke:0;font:800 13.5px/1 Nunito,sans-serif;text-decoration:underline;padding:0 8px}
+#hguia{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(560px,62vw);z-index:5;pointer-events:none}#hguia.sale{animation:hguin .4s cubic-bezier(.3,1.4,.5,1)}@keyframes hguin{from{transform:translate(-50%,130%)}}body.cine #hguia,body.fin #hguia{visibility:hidden}@media (min-width:900px){#hguia b{font-size:22px}#hguia span{font-size:17px}}
+@media (max-height:640px){#cguia{padding:7px 10px;gap:8px}#cguia>i{width:24px;height:24px;font-size:16px;line-height:24px}#cguia b{font-size:16px}#cguia span{font-size:13px;line-height:1.25}#cguia p{margin-top:4px}#cguia p button{min-height:34px}#cguia[data-k=tira]:not([hidden])~#cmis{display:none}}
+.gpide{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:16px;background:#fff3bf;border:2.5px solid var(--ink)}.gpide span{flex:1 1 210px;font:800 14px/1.35 Nunito,sans-serif}
 #cmis{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:7px 12px;text-align:left;color:var(--ink);background:linear-gradient(100deg,#efe6ff,#ffe9f3);width:100%}
 #cmis[hidden]{display:none}
 #cmis .ic{width:34px;height:34px;padding:5px;border-radius:11px;background:#7b5cff;color:#fff;border:2px solid var(--ink)}
@@ -894,6 +901,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 </div>
 <div class="rside" id="rside" hidden></div>
 <div id="msg" class="panel"><h2></h2><p></p></div>
+<div id="hguia" class="guia" hidden></div>
 <div id="toast" class="panel"></div>
 <div id="dicepop"></div>
 
@@ -989,6 +997,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
     <div class="me panel" id="cme" hidden></div>
     <div class="status panel" id="cconn" hidden><i></i><span></span></div>
     <div id="cturn" class="panel" hidden></div>
+    <div id="cguia" class="guia" aria-live="polite" hidden></div>
     <button id="cmis" class="panel" hidden></button>
     <div id="cdice" class="panel" hidden><div class="dlabel" id="cdlabel"></div><div class="dwrap" id="cdwrap"></div><div class="dres" id="cdres"></div></div>
     <button class="btn blue" id="cview" hidden>Ver tablero</button>

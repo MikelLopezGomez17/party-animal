@@ -19,6 +19,7 @@ import { cosa, deHueco, lleva, LIBRES, FIJAS, partesPo, juntaPo } from './catalo
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
+import { guiaMovil, guiaMesa, guiaBoton, guiaPon, guiaOn } from './guia.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -988,6 +989,7 @@ const EV_TAG = { volcan: 'Erupción', marea: 'Marea alta', rebajas: 'Tiendas a m
 function renderHud() {
   const st = S.st;
   if (!st || S.mode !== 'game') return;
+  guiaMesa($('hguia'), st);
   const cur = curPlayer(st);
   // Clasificación pequeña a la derecha
   const rk = [...st.pl].sort((a, b) => b.mo - a.mo);
@@ -1606,8 +1608,10 @@ function helpPart(t) {
       <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
 }
-const helpHtml = () => `<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}</div>`;
+const helpHtml = () => `<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}${HT.tab === 'go' ? guiaBoton() : ''}</div>`;
 document.addEventListener('click', (e) => {
+  const q = e.target.closest('[data-gpon]');
+  if (q) { guiaPon(q.dataset.gpon === '1'); sfx.toggle(guiaOn()); haptic(20); toast(guiaOn() ? 'Consejos encendidos' : 'Consejos quitados'); if ($('help').classList.contains('on')) $('helpBody').innerHTML = helpHtml(); else renderCtrl(); return; }
   const b = e.target.closest('[data-ht]');
   if (!b || HT.tab === b.dataset.ht) return;
   HT.tab = b.dataset.ht; sfx.tap();
@@ -1648,7 +1652,7 @@ $('bLobby').onclick = () => {
 function exitGame() {
   clearInterval(loopId);
   mgRunning = 0;   // si se sale en mitad de un minijuego, al continuar la partida ese minijuego vuelve a empezar
-  S.st = null;
+  S.st = null; guiaMesa($('hguia'), null);
   leaveHostRoom();
   S.code = '';
   live.del('h');
@@ -2039,6 +2043,7 @@ function renderCtrl() {
   if (!home) { tu.hidden = true; $('cdice').hidden = true; $('cview').hidden = true; main.hidden = true; }
   $('ctabs').querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (mine ? C.tab : 'home')));
   if (!home) renderTab(s, mine);
+  guiaMovil($('cguia'), { s: s && mine ? s : null, yo: mine, sala: !!h && !s && C.inLob, mision: !$('cmis').hidden, casa: home && !lostHost && !pz, mini: inMg, toca: () => { sfx.tap(); haptic(12); } });
   if (C.view) {
     const ct = $('cvturn');
     const tk = viewTapKind(), myAsk = s.ph === 'ask' && s.pr?.p === mine.id;
