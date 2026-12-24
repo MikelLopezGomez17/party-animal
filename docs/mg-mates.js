@@ -65,6 +65,9 @@ export const D = {
   cone: new THREE.ConeGeometry(1, 1, 12), ball: new THREE.SphereGeometry(1, 14, 10), dot: new THREE.SphereGeometry(1, 7, 5), ring: new THREE.TorusGeometry(1, 0.14, 7, 20), rock: new THREE.IcosahedronGeometry(1, 1),
 };
 for (const g of Object.values(D)) g.userData.keep = true;
+// Las mismas con pocos lados, para los decorados grandes o que se pintan dos veces (pantalla partida)
+export const LD = {dot: new THREE.IcosahedronGeometry(1, 0), ball: new THREE.SphereGeometry(1, 8, 6), cyl: new THREE.CylinderGeometry(1, 1, 1, 8), cone: new THREE.ConeGeometry(1, 1, 6, 1, true), pole: new THREE.CylinderGeometry(1, 1, 1, 5, 1, true) };
+for (const g of Object.values(LD)) g.userData.keep = true;
 export const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // Caja con las aristas matadas (b): el canto coge otra luz y el bloque deja de parecer de cartón
 export function cbox(w, h, d, b = 0.06) {
@@ -199,6 +202,16 @@ export function palmTree(B, F, x, z, h, lean = 0.5, turn = 0, s = 1, y = 0) {
   }
   return t;
 }
+// Un grupo de piezas con su propio sitio, giro y tamaño: se le echan como a un saco y acaban en el saco B
+export const grupo = (B, x, y, z, a = 0, k = 1) => ({ add(g, c, p = [0, 0, 0], s = 1, r = null, o) { const q = Math.cos(a), w = Math.sin(a); B.add(g, c, [x + (p[0] * q + p[2] * w) * k, y + p[1] * k, z + (p[2] * q - p[0] * w) * k], (typeof s === 'number' ? [s, s, s] : s).map((v) => v * k), [r ? r[0] : 0, (r ? r[1] : 0) + a, r ? r[2] : 0], o); return this; } });
+// Terreno a lo largo de z: perf(z) da los puntos [x, y] del corte y se unen en una superficie suave que mira hacia arriba
+export function franja(perf, z0, z1, n) {
+  const P = [], I = [], m = perf(z0).length; for (let i = 0; i <= n; i++) { const z = z0 + ((z1 - z0) * i) / n; for (const [x, y] of perf(z)) P.push(x, y, z); }
+  const up = perf(z0), inv = (up[m - 1][0] - up[0][0]) * (z1 - z0) > 0; for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + 1, c = a + m, d = c + 1; if (inv) I.push(a, c, b, b, c, d); else I.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+// Tejado a cuatro aguas con las faldas curvas
+export const tejado = (r, h) => { const g = turned([[r, 0], [r * 0.985, h * 0.07], [r * 0.64, h * 0.3], [r * 0.32, h * 0.66], [0.001, h]], 4).rotateY(Math.PI / 4).toNonIndexed(); g.computeVertexNormals(); return g; };
 // Resplandor redondo y suave (para sumar luz)
 export const glowTex = () => paint(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.5)'); g.addColorStop(0.6, 'rgba(255,255,255,.13)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
 // Cartelitos de luz mirando a la cámara, en una sola malla: [x, y, z, ancho, alto, color, fuerza]
@@ -260,17 +273,17 @@ void main() { float d = ${leaf ? 'abs(vQ.x) + abs(vQ.y)' : 'length(vQ)'}; if (d 
 }
 // Público: animales de peluche de tres tipos de orejas que botan solos. at: [x, y, z, giro, escala, color]. hop.value = cuánto saltan (0 a 1); con light.beat, el reloj cuenta pulsos de la música
 export function crowd(clock, hop, at, light = {}) {
-  const out = [], C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), eye = '#17122b';
+  const PT = new THREE.SphereGeometry(1, 6, 4), out = [], C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), eye = '#17122b';
   for (let k = 0; k < 3; k++) {
     const list = at.filter((_, i) => i % 3 === k);
     if (!list.length) continue;
     const B = bag({ k: 0.55, sky: '#b9b4e6', gnd: '#7a5a78', ...light });
-    B.add(new THREE.SphereGeometry(1, 9, 7), '#ffffff', [0, 0.25, 0], [0.3, 0.34, 0.26]).add(new THREE.SphereGeometry(1, 10, 8), '#ffffff', [0, 0.72, 0.02], [0.3, 0.27, 0.27]);
+    B.add(new THREE.SphereGeometry(1, 8, 6), '#ffffff', [0, 0.25, 0], [0.3, 0.34, 0.26]).add(new THREE.SphereGeometry(1, 9, 7), '#ffffff', [0, 0.72, 0.02], [0.3, 0.27, 0.27]);
     for (const s of [-1, 1]) {
-      if (k === 0) B.add(D.dot, '#ffffff', [s * 0.2, 0.95, 0], [0.12, 0.12, 0.07]); else if (k === 1) B.add(new THREE.ConeGeometry(1, 1, 5), '#ffffff', [s * 0.18, 1.0, 0], [0.12, 0.26, 0.09]); else B.add(D.dot, '#ffffff', [s * 0.1, 1.13, 0], [0.075, 0.27, 0.06]);
-      B.add(D.dot, eye, [s * 0.11, 0.77, 0.25], [0.045, 0.06, 0.03]).add(D.dot, '#ffffff', [s * 0.3, 0.42, 0.12], [0.08, 0.13, 0.08]);
+      if (k === 0) B.add(PT, '#ffffff', [s * 0.2, 0.95, 0], [0.12, 0.12, 0.07]); else if (k === 1) B.add(new THREE.ConeGeometry(1, 1, 5), '#ffffff', [s * 0.18, 1.0, 0], [0.12, 0.26, 0.09]); else B.add(PT, '#ffffff', [s * 0.1, 1.13, 0], [0.075, 0.27, 0.06]);
+      B.add(PT, eye, [s * 0.11, 0.77, 0.25], [0.045, 0.06, 0.03]).add(PT, '#ffffff', [s * 0.3, 0.42, 0.12], [0.08, 0.13, 0.08]);
     }
-    B.add(D.dot, '#fffaf0', [0, 0.65, 0.25], [0.12, 0.09, 0.07]);
+    B.add(PT, '#fffaf0', [0, 0.65, 0.25], [0.12, 0.09, 0.07]);
     const m = noInk(new THREE.MeshBasicMaterial({ vertexColors: true }));
     m.onBeforeCompile = (s) => {
       s.uniforms.uT = clock; s.uniforms.uHop = hop;

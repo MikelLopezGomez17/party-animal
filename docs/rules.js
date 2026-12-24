@@ -137,8 +137,8 @@ export const MINIGAMES = [
     id: 'chef', nm: 'La cinta del chef', ro: ['el chef', 'corredor'], pose: 'h', md: ['1vN'],
     br: 'Uno tira comida; los demás, a no caer en la olla.',
     vr: { nm: 'Cinta loca', txt: 'Cada poco la cinta pega un acelerón o va marcha atrás. Se avisa un segundo antes.' },
-    txt: 'Uno es el chef y los demás corren por una cinta que los arrastra hacia una olla gigante. El chef les tira tomates, sandías, tartas y un rodillo enorme: cada cosa gasta energía, y las peores se van desbloqueando. Si te dan, te empujan hacia atrás y te quedas aturdido un momento. Ganan los corredores si queda alguno en la cinta a los 45 segundos; si caen todos, gana el chef.',
-    ph: 'Si corres: joystick hacia arriba para no caer, y SALTA para pasar por encima de sandías y rodillos. Si eres el chef: elige una comida y toca en la cinta dónde la tiras.',
+    txt: 'Uno es el chef y los demás corren por una cinta que los arrastra hacia una olla gigante. El chef les tira tomates, sandías, tartas y un rodillo enorme donde quiera: antes de caer se marca el sitio en la cinta. Cada cosa gasta energía, y las peores se van desbloqueando. Si te dan, te empujan hacia atrás y te quedas aturdido un momento. Ganan los corredores si queda alguno en la cinta a los 45 segundos; si caen todos, gana el chef.',
+    ph: 'Si corres: joystick hacia arriba para no caer, y SALTA para pasar por encima de sandías y rodillos. Si eres el chef: arrastra una comida hasta el sitio de la cinta que quieras y suéltala. Si la sueltas fuera, no se gasta.',
   },
   {
     id: 'remo', nm: 'Remo a dúo', pose: 'any', md: ['2v2'],
@@ -151,7 +151,7 @@ export const MINIGAMES = [
     id: 'museo', nm: 'Robo en el museo', ro: ['el vigilante', 'ladrón'], pose: 'h', md: ['1vN'],
     br: 'Uno vigila con la linterna; los demás roban joyas.',
     vr: { nm: 'Joyas de oro', txt: 'Algunas joyas son de oro: brillan mucho y valen el doble. A cambio, el vigilante tiene un robot que persigue a los ladrones: a quien toca lo deja mareado 2 segundos y sin joya.' },
-    txt: 'Es de noche y los ladrones cogen joyas (casi todas al fondo) y las sacan por las alfombras verdes, donde no llega la luz. El vigilante mueve la linterna: si te ilumina casi un segundo, te pilla y vuelves a la entrada sin la joya. Con ESTATUA la luz no cuenta, pero solo aguantas 5 segundos y luego hay que recargar. El vigilante puede encender todas las luces cada 10 segundos y poner trampas invisibles (guarda 2 y cada una tarda 5 segundos en volver): quien pisa una se queda quieto 2 segundos. Ganan los ladrones si sacan 10 joyas (8 si son dos) en un minuto.',
+    txt: 'Es de noche y los ladrones cogen joyas (casi todas al fondo) y las sacan por las alfombras verdes, donde no llega la luz. Con una joya en la mano se va bastante más lento. El vigilante mueve la linterna: si te ilumina casi un segundo, te pilla y vuelves a la entrada sin la joya. Con ESTATUA la luz no cuenta, pero solo aguantas 5 segundos y luego hay que recargar. El vigilante puede encender todas las luces cada 10 segundos y poner trampas invisibles (guarda 2 y cada una tarda 5 segundos en volver): quien pisa una se queda quieto 2 segundos. Ganan los ladrones si sacan 9 joyas (7 si son dos) en un minuto.',
     ph: 'Si eres ladrón: joystick para moverte y mantén ESTATUA cuando te dé la luz. Si eres el vigilante: arrastra el dedo por el plano para mover la linterna, pulsa ¡LUCES! cuando esté lista y pon trampas: toca TRAMPA y luego el sitio.',
   },
   {
@@ -165,14 +165,14 @@ export const MINIGAMES = [
     id: 'sierra', nm: 'Sierra de dos', pose: 'any', md: ['2v2'],
     br: 'Por turnos, parad la flecha en el centro para cortar el tronco.',
     vr: { nm: 'Tronco legendario', txt: 'El tronco tiene trozos de madera dorada, repartidos al azar e iguales para las dos parejas. Los dorados valen 2 puntos.' },
-    txt: 'Cada pareja corta un tronco con una sierra larga, por turnos. Encima de quien le toca sale una barra con una flecha que va y viene: púlsalo cuando pase por el centro. En rojo no cortas nada, en amarillo cortas un 10 % y en verde un 20 %; luego le toca a tu pareja. Al llegar al 100 % cae un trozo, que vale un punto. Cuanto mejor lo haces, más rápida va tu flecha; si fallas, se frena un poco. Gana la pareja que más trozos corte en un minuto.',
+    txt: 'Cada pareja corta un tronco con una sierra larga, por turnos. Encima de quien le toca sale una barra con una flecha que va y viene: púlsalo cuando pase por el centro. En rojo no cortas nada, en amarillo cortas un 10 % y en verde un 20 %; luego le toca a tu pareja. Al llegar al 100 % cae un trozo, que vale un punto. Cuanto mejor lo haces, más rápida va tu flecha (hasta 2,5 veces más); si fallas, se frena un poco. Gana la pareja que más trozos corte en un minuto.',
     ph: 'Mira la barra que sale encima de tu animal y pulsa CORTA cuando la flecha esté en el centro.',
   },
   {
     id: 'tarta', nm: 'La tarta gigante', pose: 'h', md: ['2v2'],
     br: 'Llevad una tarta enorme entre los dos sin que se caiga.',
     vr: { nm: 'Tarta de gelatina', txt: 'La tarta es de gelatina y se tambalea mucho más.' },
-    txt: 'Cada pareja lleva una tarta de cinco pisos, uno a cada lado. Hay que ir al mismo paso: si uno corre más que el otro, la tarta se inclina y se cae un piso. Los charcos frenan solo a quien los pisa, los fardos y las pelotas se rodean, y los tablones se pasan despacio. Gana la pareja que llegue con más pisos; si hay empate, la que llegue antes.',
+    txt: 'Cada pareja lleva una tarta de cinco pisos, uno a cada lado. Hay que ir al mismo paso: si uno corre más que el otro, la tarta se inclina y se cae un piso. Los charcos de chocolate frenan solo a quien los pisa, los regalos y las pelotas se rodean, y los bastones de caramelo se pasan despacio. Gana la pareja que llegue con más pisos; si hay empate, la que llegue antes.',
     ph: 'Mueve el joystick: arriba para avanzar y a los lados para esquivar entre los dos. Mira la barra de nivel: si la bola se va del centro, uno va demasiado rápido.',
   },
 ];

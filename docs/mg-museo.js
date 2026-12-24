@@ -13,7 +13,7 @@ import { sfx, tone } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, relXY, MGDBG } from './mgkit.js';
 import { css, splats, trot, giro, cuenta, aviso, fuera, separa, mandoCorre, estado, fichas } from './mgequipo.js';
 
-const TIME = 60, HX = 10, HZ = 6, RUN = 4.5, RAD = 2.1, LSP = 9.6;                       // duración, media sala, velocidad de los ladrones, radio del foco y su velocidad
+const TIME = 60, HX = 10, HZ = 6, RUN = 4.5, RAD = 2.1, LSP = 11.6, PESO = 0.58;                       // duración, media sala, velocidad de los ladrones, radio del foco, su velocidad y lo que frena llevar una joya
 const HOT = 0.85, STAT = 5, EXIT = 1.55, COOL = 10, WARN = 1, ON = 0.8;                  // s de luz para pillar, s de estatua, radio de las ventanas, luces: descanso, aviso y duración
 const TMAX = 2, TCD = 5, TSTUN = 2, TVIV = 6, RBT = 7, RBC = 14;                         // trampas: guardadas, recarga, mareo y puestas a la vez; robot: s fuera y descanso
 const EXITS = [[-8.6, 5.55], [8.6, 5.55]], STATUE = [0, 1.1, 1.3];
@@ -142,7 +142,7 @@ export async function play(stage, info) {
   const spots = lamp.map((l) => { const b = new THREE.Mesh(beamG, beamM), r = new THREE.Mesh(ringG, ringM); world.add(b, r); return { l, b, r, x: 0, z: 0.5, gx: 0, gz: 1.2, rad: RAD, from: torch.position }; });
   const L0 = spots[0], X = { al: 5, st: 0, t: 0, seq: null, tgt: null, chg: 0, ex: 0, ez: 0, want: 0, tk: TMAX, tr: [], tw: 3, bot: () => bossP.bot };   // al: segundos hasta poder dar las luces; st: 0 nada, 1 aviso, 2 encendidas
   // ---------- Joyas ----------
-  const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = TRES ? 10 : 8, NG = TRES ? 6 : 5, PENA = TRES ? 2.8 : 2;
+  const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = TRES ? 9 : 7, NG = TRES ? 6 : 5, PENA = TRES ? 2.8 : 2;
   const halo = glows([[0, 0, 0, 1.7, 1.7, '#ffffff', 0.5]]).geometry, haloM = GEMS.map((c) => noInk(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, map: glowMap() })));
   function glowMap() { return (glowMap.t ||= paint(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })); }
   const raysG = glows([[0, 0, 0, 2.6, 2.6, '#ffd23f', 0.9]]).geometry;
@@ -223,7 +223,7 @@ export async function play(stage, info) {
     if (r.sd === 1 && now > r.pac) r.sd = 2; r.h = r.sd === 1 && now > r.sat && r.en > 0.1 && ld < L0.rad + 0.5 ? 1 : 0;
   }
   function botGuard(t, dt) {
-    const L = lvOf(bossP), al = rig.filter((r) => r.out <= 0 && !safe(r)); L0.sp = LSP * [0.35, 0.51, 0.7][L]; X.chg -= dt; X.ex += (rand(-1, 1) * [2.7, 2, 1.3][L] - X.ex) * Math.min(1, dt * 1.6); X.ez += (rand(-1, 1) * [2.7, 2, 1.3][L] - X.ez) * Math.min(1, dt * 1.6);
+    const L = lvOf(bossP), al = rig.filter((r) => r.out <= 0 && !safe(r)); L0.sp = LSP * [0.29, 0.42, 0.58][L]; X.chg -= dt; X.ex += (rand(-1, 1) * [2.7, 2, 1.3][L] - X.ex) * Math.min(1, dt * 1.6); X.ez += (rand(-1, 1) * [2.7, 2, 1.3][L] - X.ez) * Math.min(1, dt * 1.6);
     if (X.al <= 0 && !X.st) { X.want -= dt; if (al.filter((r) => !r.st).length >= Math.min(2, rig.length) && X.want <= 0) { lights1(); X.want = rand(1.5, 5); } }
     X.tw -= dt; if (X.tk >= 1 && X.tw <= 0) { X.tw = rand(2.5, 6.5) * [1.5, 1.1, 0.8][L]; const c = Math.random() < 0.4 ? cases.filter((q) => q.on && q.zo === 0) : []; if (c.length) { const q = c[Math.floor(Math.random() * c.length)], a = rand(0.3, 2.8); trampa(q.x + Math.cos(a) * 0.95, q.z + Math.sin(a) * 0.95); } else { const q = PUERTAS[Math.floor(Math.random() * PUERTAS.length)]; trampa(q[0] + rand(-0.6, 0.6), q[1] + rand(-0.4, 0.4)); } } if (VR && !RB.on && RB.cd <= 0 && al.length) { RB.want = (RB.want ?? 2) - dt; if (RB.want <= 0) { robot(); RB.want = rand(0.5, 4); } }
     if (!al.length) { L0.gx = Math.sin(t * 0.9) * 5; L0.gz = Math.cos(t * 0.7) * 2; X.tgt = null; return; }
@@ -251,7 +251,7 @@ export async function play(stage, info) {
       if (r.out > 0) { r.out -= dt; if (r.out <= 0) { place(r, Math.random() < 0.5 ? 0 : 1); r.inv = 0.4; sfx.pop(); } continue; }
       r.inv = Math.max(0, r.inv - dt); if (go && r.p.bot) botThief(r, t);
       if (r.mar > 0) { r.mar -= dt; if (r.mar <= 0) { r.mar = 0; r.tx = null; } } const was = r.st; r.st = !!(go && r.h && !r.mar && r.en > (was ? 0 : 0.7)); if (r.st) r.en = Math.max(0, r.en - dt); else r.en = Math.min(STAT, r.en + dt); if (r.st && !was) sfx.stamp();
-      const l = Math.min(1, Math.hypot(r.ix, r.iz)), sp = go && !r.st && !r.mar ? RUN * (TRES ? 0.86 : 1) * (r.carry >= 0 ? 0.74 : 1) : 0, a = Math.atan2(r.iz, r.ix), k = Math.min(1, dt * (r.st ? 30 : 13)); r.vx += (Math.cos(a) * l * sp - r.vx) * k; r.vz += (Math.sin(a) * l * sp - r.vz) * k;
+      const l = Math.min(1, Math.hypot(r.ix, r.iz)), sp = go && !r.st && !r.mar ? RUN * (TRES ? 0.86 : 1) * (r.carry >= 0 ? PESO : 1) : 0, a = Math.atan2(r.iz, r.ix), k = Math.min(1, dt * (r.st ? 30 : 13)); r.vx += (Math.cos(a) * l * sp - r.vx) * k; r.vz += (Math.sin(a) * l * sp - r.vz) * k;
       r.x += r.vx * dt; r.z += r.vz * dt; empuja(r, 0.34);
       if (!go) continue;
       if (!r.mar && !r.st) { const q = X.tr.findIndex((e) => e.t <= 0 && Math.hypot(e.x - r.x, e.z - r.z) < 0.66); if (q >= 0) { X.tr.splice(q, 1); marea(r, `¡${r.p.nm} ha pisado una trampa!`); r.cep = 1; } }

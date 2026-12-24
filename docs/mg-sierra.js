@@ -15,7 +15,7 @@ import { wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nam
 import { css, splats, cuenta } from './mgequipo.js';
 
 const TIME = 60, TX = 4.3, TH = 0.74, RT = 0.92, LY = 1.3, NV = 6;                     // duración, sitio de cada pareja, largo y radio de un trozo, altura del tronco, trozos a la vista
-const GEN = 0.15, BIEN = 0.47, CORTE = [0, 0.1, 0.2], SW = 1150, NIVMAX = 1.12, MAX = 6500;   // media anchura de cada zona (0 a 1), lo que corta cada una, ms que tarda la flecha en cruzar al empezar, nivel más rápido y tope por turno
+const GEN = 0.15, BIEN = 0.47, CORTE = [0, 0.1, 0.2], SW = 1150, VMAX = 2.5, MAX = 6500;   // media anchura de cada zona (0 a 1), lo que corta cada una, ms que tarda la flecha en cruzar al empezar, velocidad máxima (la inicial, que es la mínima, es 1) y tope por turno
 const estilo = () => {
   if (document.getElementById('sicss')) return; const s = document.createElement('style'); s.id = 'sicss'; s.textContent = `
 .mgx .srb{position:absolute;left:0;top:0;width:var(--w,200px);pointer-events:none;opacity:0;transition:opacity .12s}.mgx .srb.on{opacity:1}
@@ -139,8 +139,8 @@ export async function play(stage, info) {
   let VW = 0; stage.onResize = (asp) => { const k = clamp(1.78 / asp, 1, 3.3); stage.setCam(new THREE.Vector3(0, 1.5 + 4.4 * k, 13.9 * k), new THREE.Vector3(0, 1.62, -0.9)); VW = 0; }; stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight));
   // ---------- Estado ----------
   let phase = 'intro', prac = false, go = false, T0 = 0, hudK = '', beep = 9, endL = 0, shake = 0; const rd = Math.round;
-  const tNow = () => (go ? (nowMs() - T0) / 1000 : 0), // Velocidad de cada persona (niv: 0 tranquila, 1 muy rápida), y un poquito más para todos según pasa el minuto
-  sweep = (r) => SW * Math.exp(-1.15 * r.niv) * (prac ? 1 : lerp(1, 0.92, clamp(tNow() / TIME, 0, 1))), sube = (r, q) => { r.niv = clamp(r.niv + (q === 2 ? 0.22 + 0.03 * Math.min(3, r.rg) : q === 1 ? (r.pre === 2 ? -0.13 : 0.08) : -0.34), 0, NIVMAX); r.rg = q === 2 ? r.rg + 1 : 0; r.pre = q; }, live = liveSender(info, 'si', 100);
+  const tNow = () => (go ? (nowMs() - T0) / 1000 : 0), // Velocidad de cada persona (niv: 0 es la inicial, ×1; 1 es el tope, ×VMAX): sube con cada genial y baja con los fallos
+  sweep = (r) => SW / (1 + (VMAX - 1) * r.niv), sube = (r, q) => { r.niv = clamp(r.niv + (q === 2 ? 0.15 : q === 1 ? (r.pre === 2 ? -0.1 : 0.05) : -0.3), 0, 1); r.rg = q === 2 ? r.rg + 1 : 0; r.pre = q; }, live = liveSender(info, 'si', 100);
   // Dónde está la flecha (0 a 1) a una hora: va de izquierda a derecha y vuelve
   const posAt = (T, ta) => { const u = Math.max(0, (ta - T.t0) / T.sw) % 2; return u < 1 ? u : 2 - u; };
   const sendLive = (force) => live({ ph: phase, left: Math.max(0, Math.ceil(TIME - tNow())), tm: saws.map((T) => [T.done, go && T.hold === null ? T.k : -1, T.ev, T.q, T.qk, rd(T.p * 100)]) }, force);
