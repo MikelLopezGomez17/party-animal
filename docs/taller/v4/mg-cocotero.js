@@ -36,7 +36,7 @@ export async function play(stage, info) {
   let ronda = 0, fase = '', tf = 0, veto = 0, acabo = false; const hist = new Map(rig.map((r) => [r, { 1: 1, 3: 1, 5: 1 }]));
   const J = {
     id: 'cocotero', world, rig, T: 200, sinT: true, clock, titulo: MONO ? 'El mono mandón' : 'Sube el cocotero', sub: 'Elige 1, 3 o 5… y que nadie elija lo mismo', ayuda: 'En el móvil: toca 1, 3 o 5 en secreto · Si coincides con alguien, no subes', ya: '¡A trepar!',
-    prepara() { ronda = 0; fase = ''; tf = 0.1; acabo = false; rig.forEach((r) => { Object.assign(r, { h: 0, h0: 0, h1: 0, hv: 0, el: 0, bt: 0, res: '', golpe: 0 }); for (const k of OP) r.num[k].visible = false; r.listo.visible = r.coco.visible = false; }); if (proh) for (const k of OP) proh[k].visible = false; },
+    prepara() { J.tp = 0; ronda = 0; fase = ''; tf = 0.1; acabo = false; rig.forEach((r) => { Object.assign(r, { h: 0, h0: 0, h1: 0, hv: 0, el: 0, bt: 0, res: '', golpe: 0 }); for (const k of OP) r.num[k].visible = false; r.listo.visible = r.coco.visible = false; }); if (proh) for (const k of OP) proh[k].visible = false; },
     marca: () => info.teams.map((t) => `${byPid.get(t.ids[0]).h}`), lider: () => { const m = Math.max(...rig.map((r) => r.h)); return m ? rig.filter((r) => r.h === m).map((r) => r.ti) : []; },
     reloj: () => (J.E.ph === 'go' || J.E.prac ? `Ronda ${Math.max(1, Math.min(RON, ronda))}/${RON}${fase === 'elige' ? ` · ${Math.max(0, Math.ceil(tf))} s` : ''}` : `${RON} rondas`),
     acaba: () => acabo, valor: (id) => byPid.get(id).h,
@@ -65,7 +65,8 @@ export async function play(stage, info) {
     if (n) sfx.hop(); if (rig.some((r) => r.res === 'mal')) setTimeout(() => { if (stage.alive) sfx.kbonk(); }, 420); if (!n) { stage.big('¡Nadie sube!', 'pop'); J.cartel = true; J.borra = 1.2; } J.envia(true);
   }
   function sim(dt) {
-    if (J.borra > 0) { J.borra -= dt; if (J.borra <= 0) { stage.big(''); J.cartel = false; } } tf -= dt;
+    if (J.borra > 0) { J.borra -= dt; if (J.borra <= 0) { stage.big(''); J.cartel = false; } }
+    const n = performance.now(); tf -= Math.min(0.5, Math.max(0, n - (J.tp || n)) / 1000); J.tp = n;   // el tiempo para elegir va con el reloj, no con los fotogramas
     if (fase === 'elige') { const p = ELIGE - tf; for (const r of rig) if (r.p.bot && !r.el && p > r.bt) { r.el = elige(r); r.lt = 0; J.envia(true); } if (rig.every((r) => r.el) && tf > 0.35) tf = 0.35; if (tf <= 3 && Math.ceil(tf) !== J.pi && tf > 0.4) { J.pi = Math.ceil(tf); sfx.count(); } }
     if (tf > 0) return; if (fase === 'elige') mira(); else if (fase === 'mira') sube(); else if (fase === 'sube') { for (const r of rig) { r.h = r.h1; r.coco.visible = false; } fase = 'pausa'; tf = 0.55; J.envia(true); } else if (fase !== 'fin') abre();
   }
