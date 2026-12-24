@@ -4,6 +4,8 @@
 // - Los números están puestos simulando partidas: la fácil sale casi siempre en una partida; la difícil, en una o dos.
 // La partida cuenta lo que hace cada uno (cu en rules.js) y aquí se convierte en misiones hechas.
 
+import { deLogros } from './logros.js';
+
 export const MONEDA = 'Cocotazos';
 /** «1 Cocotazo», «25 Cocotazos». */
 export const cocos = (n) => `${Number(n).toLocaleString('es-ES')} ${n === 1 ? 'Cocotazo' : MONEDA}`;
@@ -93,7 +95,7 @@ export function alDia(c, d) {
 export const diasSeguidos = (c) => (c.p.r[1] >= c.p.d - 1 ? c.p.r[0] : 0);
 
 /**
- * Apunta algo en la cartera (la cambia) y devuelve lo que se ha ganado: [{ q: 'dia'|'sem'|'cofre'|'racha', x, v }].
+ * Apunta algo en la cartera (la cambia) y devuelve lo que se ha ganado: [{ q: 'dia'|'sem'|'cofre'|'racha'|'logro', x, v }].
  *   { o: 'entra', d, g }    ha empezado la partida g: se cuenta desde cero
  *   { o: 'lleva', d, g, a } lo que lleva en la partida g (a = total desde que empezó, no lo de ahora)
  *   { o: 'cambia', d, i }   cambia la misión i de hoy
@@ -112,7 +114,7 @@ export function apunta(c, op) {
   const mas = {};
   for (const k in a) { const v = a[k] - (ya[k] || 0); if (v > 0) mas[k] = v; }
   const cobra = (q, x, v) => { p.de += v; gana.push({ q, x, v }); };
-  const hoy = misDia(c), sem = misSem(c);
+  const hoy = misDia(c), sem = misSem(c), tenia = deLogros(p).map((l) => l.ok);
   for (const k in mas) {
     if (k.startsWith('j_')) { const id = k.slice(2); if (!p.j.includes(id)) p.j.push(id); }
     p.h[k] = num((p.h[k] || 0) + mas[k]);
@@ -123,10 +125,12 @@ export function apunta(c, op) {
     if (misDia(c).every((m) => m.ok)) cobra('cofre', 'Las tres del día', VALE.cofre);
     if (p.r[1] !== p.d) {   // la primera del día alarga la racha
       p.r = [p.r[1] === p.d - 1 ? p.r[0] + 1 : 1, p.d];
+      p.h.racha = Math.max(p.h.racha || 0, p.r[0]);
       const n = p.r[0] % 7;
       if (n === 3 || n === 0) cobra('racha', `${p.r[0]} días seguidos`, n ? VALE.racha3 : VALE.racha7);
     }
   }
+  deLogros(p).forEach((l, i) => { if (l.ok && !tenia[i]) gana.push({ q: 'logro', x: l.nm, v: 0, id: l.id }); });
   return gana;
 }
 /** Lo que tiene, contando lo que aún está por ingresar. */

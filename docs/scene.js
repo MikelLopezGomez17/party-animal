@@ -1930,9 +1930,9 @@ export class BoardView {
       // Apaisado: el podio a la izquierda y sitio para la clasificación a la derecha. En vertical, el podio arriba y la clasificación debajo.
       const P = this.island.podium, half = tanV * asp, c4 = st.pl.length > 3 ? 1.2 : 0;   // con cuatro, el último podio va más a la derecha
       az = P.ry + Math.sin(t * 0.25) * (portrait ? 0.3 : 0.16); el = rad(13); speed = 1.6;
-      dist = portrait ? Math.max(15, (c4 ? 6.1 : 5.6) / half) / 1.3 : Math.max(15.5, (c4 ? 10.8 : 10.2) / half);
-      const side = c4 + (portrait ? 0 : dist * half * 0.47);
-      target = new THREE.Vector3(P.x + Math.cos(az) * side, ground(P.x, P.z) + (portrait ? 2.3 - dist * 1.3 * tanV * 0.42 : 2.5), P.z - Math.sin(az) * side);
+      dist = portrait ? Math.max(15, (c4 ? 6.8 : 5.6) / half) / 1.3 : Math.max(15.5, (c4 ? 10.8 : 10.2) / half);
+      const side = c4 + (portrait || this.solo ? 0 : dist * half * 0.47);   // solo: sin clasificación al lado (el Taller)
+      target = new THREE.Vector3(P.x + Math.cos(az) * side, ground(P.x, P.z) + (portrait && !this.solo ? 2.3 - dist * 1.3 * tanV * 0.42 : 2.5), P.z - Math.sin(az) * side);
     } else if (st.ph === 'msg' && st.msg && st.msg.k === 'isle') {
       // Evento de la isla: la cámara enseña lo que está pasando
       const e = st.msg.e;
