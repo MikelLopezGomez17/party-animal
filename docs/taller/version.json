@@ -1,12 +1,11 @@
 {
- "v": 2,
- "dir": "v2",
- "juego": "2.8, en pruebas",
+ "v": 3,
+ "dir": "v3",
+ "juego": "2.8",
  "fecha": "2026-12-24",
  "app": 1,
  "notas": [
-  "La 2.8 en pruebas: seis bailes, podio propio (base, color, adorno y luces), 16 logros y títulos",
-  "Botón «En el final»: tu animal en el podio con otros tres"
+  "La 2.8 ya está en el juego: bailes, podio propio, logros y títulos"
  ],
  "cambian": []
 }

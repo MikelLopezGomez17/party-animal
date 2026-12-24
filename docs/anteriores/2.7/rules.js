@@ -236,6 +236,15 @@ const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} y
 export const goalText = (g) => (g.k === 'tg' ? `Meta: ${g.v} monedas` : `${g.v} rondas`);
 
 function gain(p, n) { p.mo = Math.max(0, p.mo + n); }
+// Lo que hace cada persona en la partida, para las misiones de su cuenta (misiones.js). Cada móvil lee lo suyo al acabar la ronda.
+// Los bots no cuentan y en el entrenamiento tampoco.
+function cu(st, id, k, n = 1) {
+  const p = st.tr || !(n > 0) ? null : byId(st, id);
+  if (!p || (p.ty === 'bot' && !st.cuBot)) return;
+  if (!st.cu || typeof st.cu !== 'object') st.cu = {};
+  const c = st.cu[id] || (st.cu[id] = {});
+  c[k] = (c[k] || 0) + n;
+}
 // Datos de cada jugador para los premios finales: pu puñetazos, st pisotones, rb monedas quitadas con Robo y Trampa,
 // tl casillas recorridas y bd monedas perdidas en casillas malas.
 function stat(st, id) {
@@ -245,7 +254,7 @@ function stat(st, id) {
 // Pérdida con escudo: devuelve cuánto perdió de verdad (-1 si le protegió el escudo).
 function lose(st, p, n) {
   const i = p.cd.indexOf('escudo');
-  if (i >= 0 && n > 0) { p.cd.splice(i, 1); return -1; }
+  if (i >= 0 && n > 0) { p.cd.splice(i, 1); cu(st, p.id, 'escudo'); return -1; }
   const real = Math.min(p.mo, n);
   p.mo -= real;
   lost(st, p, real);
@@ -266,7 +275,7 @@ function steal(st, q, to, hit, mx) {
   const got = lose(st, q, hit);
   if (got < 0) return got;
   const mine = Math.min(mx, got);
-  if (to) { gain(to, mine); stat(st, to.id).rb += got; } else toPot(st, mine);
+  if (to) { gain(to, mine); stat(st, to.id).rb += got; cu(st, to.id, 'roba', got); } else toPot(st, mine);
   toPot(st, got - mine);
   return got;
 }
@@ -285,6 +294,7 @@ export function newGame(players, goal, opts) {
     id: p.id || 'p' + i, nm: p.nm, an: p.an, co: p.co, h: p.h || 'no', e: p.e || 'no', n: p.n || 'no',
     // cl: color de la ropa cuando no coincide con el color propio (lo eligió igual que otro jugador)
     ...(p.cl && p.cl !== p.co ? { cl: p.cl } : {}),
+    ...(p.ro ? { ro: p.ro } : {}), ...(p.au ? { au: p.au } : {}), ...(p.ma ? { ma: p.ma } : {}),   // ropa, aura y marco de la tienda
     ty: p.ty, cid: p.cid || null, pos: 0, mo: START_COINS, m0: START_COINS, cd: [], tr: [],
   }));
   const ord = pl.map((p) => p.id);
@@ -388,6 +398,15 @@ function over(st) {
   const w = (st.goal.k === 'tg' && byId(st, st.fin?.w)) || ranking(st)[0];
   st.ph = 'over';
   st.win = w.id;
+  const orden = ranking(st), gente = st.pl.filter((p) => p.ty !== 'bot').length;
+  for (const p of st.pl) {
+    cu(st, p.id, 'parti');
+    if (p.id === w.id) cu(st, p.id, 'victo');
+    if (st.pl.length > 2 && orden.findIndex((q) => q.mo === p.mo) < 2) cu(st, p.id, 'podio');
+    if (gente > 1) cu(st, p.id, 'amigo');
+    if (st.goal.k === 'rd' ? st.goal.v >= 30 : st.goal.v >= 150) cu(st, p.id, 'larga');
+    cu(st, p.id, 'honor', (st.aw?.list || []).filter((a) => a.ids.includes(p.id)).length);
+  }
   st.pr = null;
   const b = st.goal.k === 'tg' ? `Llega a ${mon(w.mo)}.` : `Termina con ${mon(w.mo)} tras ${st.goal.v} rondas.`;
   st.msg = { n: ++st.mn, t: `¡${w.nm} gana!`, b, p: w.id, m: 1 };
@@ -541,6 +560,7 @@ function freshMissions(st) {
   for (const p of st.pl) if (!st.ms[p.id] || st.ms[p.id].d) newMission(st, p);
 }
 function mis(st, id, k, add = 1) {
+  cu(st, id, k, add);
   const m = st.ms && st.ms[id];
   if (!m || m.k !== k || m.d || !(add > 0)) return;
   m.c = Math.min(m.n, m.c + add);
@@ -548,6 +568,7 @@ function mis(st, id, k, add = 1) {
   m.d = 1;
   const p = byId(st, id);
   gain(p, m.v);
+  cu(st, id, 'secreta');
   st.md = { n: (st.md?.n || 0) + 1, p: id, k, v: m.v, ...(m.t ? { t: m.t } : {}) };
 }
 
@@ -657,6 +678,7 @@ function stepOnce(st) {
         p.tr = [];
         p.pos = sq.zip;
         st.steps = 0;
+        cu(st, p.id, 'tiro');
         st.zip = { n: (st.zip?.n || 0) + 1, p: p.id };
         st.ph = 'zip';
         st.until = Date.now() + T.zip;
@@ -674,6 +696,7 @@ function stepOnce(st) {
   pickCoins(st, p, next);
   if (next === 0) {
     gain(p, PASS_BONUS);
+    cu(st, p.id, 'vuelta');
     toast(st, `${p.nm} pasa por la salida: +${PASS_BONUS} monedas`);
   }
   chestAt(st, p, next);
@@ -687,7 +710,7 @@ function chestAt(st, p, pos) {
   if (!st.chest || st.chest.pos !== pos) return;
   const v = st.chest.v;
   gain(p, v);
-  mis(st, p.id, 'tesoro');
+  mis(st, p.id, 'tesoro'); cu(st, p.id, 'cofre');
   toast(st, `¡${p.nm} abre el cofre del tesoro: +${v} monedas!`);
   st.fx = { n: (st.fx?.n || 0) + 1, k: 'chest', p: p.id, pos };
   spawnChest(st, pos);
@@ -704,6 +727,8 @@ function land(st) {
     if (st.msg.t === '¡Escudo!') st.msg.sh = 1;
   }
 }
+// Casillas que cuentan para las misiones de la cuenta
+const CAE = { A: 'vuela', Y: 'vuela', D: 'vuela', P: 'cactus', C: 'caos', K: 'ardilla', W: 'agua', U: 'agua', M: 'agua', J: 'peli', E: 'peli', Q: 'peli', V: 'peli', N: 'paz' };
 function landOn(st) {
   const p = curPlayer(st);
   const t = tileT(st, p.pos);
@@ -714,6 +739,7 @@ function landOn(st) {
     const tr = st.traps.splice(ti, 1)[0];
     const owner = byId(st, tr.by);
     const got = steal(st, p, owner, TRAP_HIT, TRAP_MINE);
+    if (owner) cu(st, owner.id, 'caza');
     if (got < 0) return say(st, '¡Escudo!', `${p.nm} cae en la trampa de ${owner ? owner.nm : 'alguien'}, pero el escudo le salva.`, 'land', T.msg, p.id, 1);
     stat(st, p.id).bd += got;
     const to = Math.min(TRAP_MINE, got);
@@ -722,6 +748,7 @@ function landOn(st) {
   if (st.auto) { st.auto = false; return endTurn(st); }
   if (t === 'L' || t === 'G') mis(st, p.id, 'brilla');
   if (t === 'T') mis(st, p.id, 'tiendas');
+  if (CAE[t]) cu(st, p.id, CAE[t]);
   switch (t) {
     case 'M': {
       const got = loseToPot(st, p, 3);
@@ -783,7 +810,7 @@ function botin(st, p) {
   const v = st.pot.v;
   if (!v) return say(st, 'Botín vacío', 'Todavía no hay monedas en el Botín. ¡Vuelve cuando la gente pierda unas cuantas!', 'end', T.msg, p.id);
   gain(p, v);
-  mis(st, p.id, 'tesoro');
+  mis(st, p.id, 'tesoro'); cu(st, p.id, 'botin');
   st.pot.v = 0;
   st.pot.n++;
   st.fx = { n: (st.fx?.n || 0) + 1, k: 'chest', p: p.id, pos: p.pos };
@@ -1011,6 +1038,7 @@ export function mgPrizes(mg, rank, pos = null) {
   return pz;
 }
 
+const tm4 = (mg) => mg.tm.length > 2;   // quedar segundo solo tiene gracia si hay más de dos
 export function validRank(mg, v) {
   const n = mg.tm.length;
   return Array.isArray(v) && v.length === n && v.every((x) => Number.isInteger(x) && x >= 0 && x < n) && new Set(v).size === n;
@@ -1026,6 +1054,17 @@ function resolveMinigame(st, rank, pos = null) {
   const names = (ids) => list(ids.map((id) => byId(st, id)?.nm || '?'));
   if (!tie) { for (const id of mg.tm[rank[0]]) mis(st, id, mg.mode === 'reto' ? 'reto' : 'gana'); if (mg.mode !== 'reto') for (const id of mg.tm[rank[rank.length - 1]]) mis(st, id, 'ultimo'); }
   const win = mg.tm[rank[0]];
+  // Para las misiones de la cuenta: qué minijuegos ha jugado cada uno y cómo le ha ido
+  mg.tm.forEach((ids, ti) => ids.forEach((id) => {
+    const k = rank.indexOf(ti), gana1 = k === 0 && !tie;
+    cu(st, id, 'mini');
+    cu(st, id, 'j_' + mg.id);
+    if (mg.vr) cu(st, id, 'sorp');
+    if (mg.mode === 'reto') cu(st, id, 'reta');
+    if (mg.mode === 'todos' && tm4(mg) && (pos ? pos[k] : k + 1) <= 2) cu(st, id, 'dos');
+    if (ids.length > 1) { cu(st, id, 'equipo'); if (gana1) cu(st, id, 'gequipo'); }
+    if (mg.mode === '1vN' && ids.length === 1 && gana1) cu(st, id, 'solo');
+  }));
   if (mg.mode === 'reto') {
     const w = byId(st, win[0]), l = byId(st, mg.tm[rank[1]][0]);
     if (tie) { mg.res = res; return say(st, '¡Empate en el reto!', 'Nadie paga nada.', after, T.msg + 400, null, 0); }
@@ -1038,7 +1077,7 @@ function resolveMinigame(st, rank, pos = null) {
     const extra = paid < mg.bet ? ` (no le llegaba para las ${mg.bet})` : '';
     return say(st, `¡${w.nm} gana el reto!`, `${l.nm} le paga ${mon(paid)}${extra}.`, after, T.msg + 400, w.id, 1);
   }
-  for (const [id, v] of Object.entries(pz)) { const p = byId(st, id); if (p && v > 0) gain(p, v); }
+  for (const [id, v] of Object.entries(pz)) { const p = byId(st, id); if (p && v > 0) { gain(p, v); cu(st, id, 'monmg', v); } }
   mg.res = res;
   if (mg.mode === 'todos') {
     const parts = rank.map((ti) => mg.tm[ti][0]).filter((id) => pz[id] > 0).map((id) => `${byId(st, id).nm} +${pz[id]}`);
@@ -1101,6 +1140,7 @@ export function tick(st, now = Date.now()) {
     case 'zipend': {
       const p = curPlayer(st);
       gain(p, PASS_BONUS);
+      cu(st, p.id, 'vuelta');
       say(st, '¡Tirolina!', `${p.nm} llega volando a la salida y cobra ${PASS_BONUS} monedas.`, 'end', T.msg, p.id, 1);
       break;
     }
@@ -1126,7 +1166,7 @@ export function act(st, pid, a) {
     if (a.s && typeof a.s === 'object') for (const p of st.pl) {
       const d = a.s[p.id];
       if (!d || typeof d !== 'object') continue;
-      for (const k of ['pu', 'st']) { const v = Math.floor(Number(d[k])); if (v > 0 && v < 1e5) stat(st, p.id)[k] += v; }
+      for (const k of ['pu', 'st']) { const v = Math.floor(Number(d[k])); if (v > 0 && v < 1e5) { stat(st, p.id)[k] += v; cu(st, p.id, k, v); } }
     }
     resolveMinigame(st, a.v, a.p);
     return true;
@@ -1258,12 +1298,14 @@ export function publicState(st) {
   const s = { ...st, pl: st.pl.map(({ tr, m0, ...q }) => q) };
   delete s.ctx; delete s.after; delete s.botAt; delete s.until; delete s.mn; delete s.pid; delete s.mp;
   delete s.bag; delete s.seen; delete s.mgLast; delete s.mgh; delete s.fe; delete s.stats; delete s.fin; delete s.op; delete s.nv; delete s.vrForce; delete s.evb; delete s.evAt; delete s.evn; delete s.evForce; delete s.xtra;
+  delete s.cuBot;
   const keep = (k, ...phases) => { if (!phases.includes(st.ph)) delete s[k]; };
   keep('msg', 'msg', 'over');
   keep('dice', 'dice', 'move');
   keep('roul', 'roul');
   keep('mg', 'mgintro', 'mg');
   keep('rk', 'round');
+  keep('cu', 'round', 'over');   // cada móvil apunta lo suyo en su cuenta (cartera.js)
   keep('aw', 'award', 'over');
   // Los textos de ayuda de la tienda se reconstruyen en cada dispositivo a partir de CARDS.
   if (s.pr && s.pr.k === 'shop') s.pr = { ...s.pr, o: s.pr.o.map(({ s: _txt, ...o }) => o) };
