@@ -4,6 +4,7 @@ import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
 import { buildIsland } from './island.js';
 import { TileFx } from './efectos.js';
+import { PELO, cabeza, cola, viste, gorro, gafas, cuello, ancho, aura, quieta } from './ropa.js';
 
 // ---------- Catálogo de personajes ----------
 export const ANIMALS = [
@@ -230,7 +231,10 @@ export function freeObject(root) {
 }
 
 // ---------- Animales ----------
+/** Todo lo que cambia el dibujo de un animal, en una clave. */
+export const aspecto = (p) => [p.an, p.co, p.cl, p.h, p.e, p.n, p.ro, p.au].map((x) => (x && x !== 'no' ? x : '')).join('|');
 const FUR = {
+  __proto__: PELO,   // los de la tienda
   perro: { fur: '#eba04c', lite: '#fff0d9', dark: '#2a1d14' },
   gato: { fur: '#9ba3ae', lite: '#f4f5f7', dark: '#2b2e35' },
   rana: { fur: '#6cc24a', lite: '#cdf29a', dark: '#203018' },
@@ -255,6 +259,7 @@ function cheeks(g, y, z, x = 0.34) {
 function buildHead(an) {
   const c = FUR[an] || FUR.perro;
   const h = new THREE.Group();
+  const deTienda = PELO[an] && cabeza(an, h, c, eye, cheeks); if (deTienda) return { h, anchor: deTienda };
   const fur = toon(c.fur), lite = toon(c.lite), dark = toon(c.dark);
   let anchor = { top: 0.55, eyeY: 0.08, eyeZ: 0.5, eyeX: 0.2, r: 0.6 };
   if (an === 'perro') {
@@ -317,9 +322,9 @@ function buildHead(an) {
     h.add(mesh(G.sphere, dark, [-0.09, -0.04, 0.78], [0.035, 0.05, 0.03]));
     h.add(mesh(G.sphere, dark, [0.09, -0.04, 0.78], [0.035, 0.05, 0.03]));
     for (const s of [-1, 1]) h.add(mesh(G.sphere, fur, [s * 0.32, 0.42, -0.12], [0.1, 0.1, 0.06]));
-    eye(h, -0.25, 0.16, 0.44, 0.45); eye(h, 0.25, 0.16, 0.44, 0.45);
-    anchor = { top: 0.48, eyeY: 0.16, eyeZ: 0.5, eyeX: 0.25, r: 0.6 };
-  } else if (an === 'cabra') {
+    eye(h, -0.25, 0.17, 0.55, 0.6); eye(h, 0.25, 0.17, 0.55, 0.6);
+    anchor = { top: 0.48, eyeY: 0.17, eyeZ: 0.645, eyeX: 0.25, r: 0.6 };
+  } else if (an === 'cabra' || an === 'cabraoro') {
     // Cabra: hocico largo hacia abajo, orejas caídas, cuernos grandes curvados hacia atrás y perilla.
     h.add(mesh(G.sphere, fur, [0, 0.06, -0.04], [0.48, 0.48, 0.47]));
     const snout = new THREE.Group();
@@ -331,7 +336,7 @@ function buildHead(an) {
     snout.add(mesh(G.box, dark, [0, -0.06, 0.38], [0.018, 0.07, 0.018]));
     snout.add(mesh(new THREE.TorusGeometry(0.075, 0.013, 6, 14, Math.PI * 0.75), dark, [0.02, -0.06, 0.375], 1, [0, 0, Math.PI + 0.55]));
     h.add(snout);
-    const hornM = toon(c.horn), hornD = toon('#9c7f55');
+    const hornM = toon(c.horn), hornD = toon(an === 'cabra' ? '#9c7f55' : '#e0a31c');
     for (const s of [-1, 1]) {
       const ear = new THREE.Group();
       ear.position.set(s * 0.4, 0.04, 0.02);
@@ -362,6 +367,7 @@ function buildHead(an) {
 }
 
 function hat(kind, a) {
+  const t = gorro(kind, a); if (t) return t;
   const g = new THREE.Group();
   const y = a.top;
   if (kind === 'gorra') {
@@ -403,6 +409,7 @@ function hat(kind, a) {
 }
 
 function glasses(kind, a) {
+  const t = gafas(kind, a); if (t) return t;
   const g = new THREE.Group();
   const { eyeY: y, eyeZ: z, eyeX: x } = a;
   if (kind === 'trapero') {
@@ -425,11 +432,13 @@ function glasses(kind, a) {
     for (const s of [-1, 1]) g.add(mesh(G.torus, m, [s * x, y, z + 0.04], [0.12, 0.12, 0.2]));
     g.add(mesh(G.box, m, [0, y + 0.02, z + 0.05], [x * 2 - 0.24, 0.025, 0.025]));
   }
+  if (kind === 'trapero') g.position.z = 0.075;   // que no asome el brillo de los ojos
   return g;
 }
 
-function neck(kind, yNeck) {
-  const g = new THREE.Group();
+function neck(kind, yNeck, ro) {
+  const t = cuello(kind, yNeck, ro); if (t) return t;
+  const g = new THREE.Group(); ancho(g, ro);
   if (kind === 'cadena') {
     // Cadena gruesa de eslabones con un medallón de moneda.
     const gold = toon('#ffd23f'), goldD = toon('#e0a31c');
@@ -476,25 +485,28 @@ function buildAnimalFull(p) {
   root.add(rig);
   const fur = toon(c.fur), jacket = toon(p.cl || p.co || '#ff3d7f');   // la ropa, del color que eligió en su perfil
   // Pies
-  const footM = an === 'pato' ? toon(c.beak) : fur;
+  const footM = an === 'pato' ? toon(c.beak) : c.mano ? toon(c.mano) : fur, piel = c.mano && an !== 'mono' ? toon(c.mano) : fur;
   rig.add(mesh(G.sphere, footM, [-0.2, 0.09, 0.08], [0.16, 0.1, 0.22]));
   rig.add(mesh(G.sphere, footM, [0.2, 0.09, 0.08], [0.16, 0.1, 0.22]));
-  // Cuerpo con sudadera del color del jugador
-  rig.add(mesh(G.sphere, jacket, [0, 0.58, 0], [0.48, 0.52, 0.44]));
-  rig.add(mesh(G.box, toon('#ffffff', { outline: false }), [0, 0.6, 0.43], [0.035, 0.5, 0.02], [-0.08, 0, 0]));
-  rig.add(mesh(G.torus, jacket, [0, 0.95, -0.12], [0.3, 0.3, 0.6], [Math.PI / 2 - 0.25, 0, 0]));
-  // Brazos (mangas) y manos
+  // Brazos: la mano aquí; la manga la pone la ropa
   const arms = [];
   for (const s of [-1, 1]) {
     const arm = new THREE.Group();
     arm.position.set(s * 0.43, 0.82, 0.02);
-    arm.add(mesh(G.cyl, jacket, [0, -0.17, 0], [0.11, 0.34, 0.11]));
-    arm.add(mesh(G.sphere, fur, [0, -0.36, 0], 0.11));
+    arm.add(mesh(G.sphere, c.mano ? toon(c.mano) : fur, [0, -0.36, 0], 0.11));
     arm.rotation.z = s * 0.5;
     rig.add(arm);
     arms.push(arm);
   }
+  if (!viste(p.ro, rig, arms, p.cl || p.co || '#ff3d7f', piel)) {
+    // La sudadera de siempre, del color del jugador
+    rig.add(mesh(G.sphere, jacket, [0, 0.58, 0], [0.48, 0.52, 0.44]));
+    rig.add(mesh(G.box, toon('#ffffff', { outline: false }), [0, 0.6, 0.43], [0.035, 0.5, 0.02], [-0.08, 0, 0]));
+    rig.add(mesh(G.torus, jacket, [0, 0.95, -0.12], [0.3, 0.3, 0.6], [Math.PI / 2 - 0.25, 0, 0]));
+    for (const arm of arms) arm.add(mesh(G.cyl, jacket, [0, -0.17, 0], [0.11, 0.34, 0.11]));
+  }
   // Cola
+  if (PELO[an]) cola(an, rig, c);
   if (an === 'perro') rig.add(mesh(new THREE.TorusGeometry(0.15, 0.065, 8, 16, Math.PI * 1.5), fur, [0, 0.62, -0.46], 1, [0, Math.PI / 2, 0.6]));
   if (an === 'gato') {
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.35, -0.35), new THREE.Vector3(0, 0.45, -0.7), new THREE.Vector3(0.05, 0.9, -0.8), new THREE.Vector3(0.15, 1.1, -0.65)]);
@@ -513,11 +525,12 @@ function buildAnimalFull(p) {
   if (p.h && p.h !== 'no') headG.add(hat(p.h, anchor));
   if (p.e && p.e !== 'no') headG.add(glasses(p.e, anchor));
   rig.add(headG);
-  if (p.n && p.n !== 'no') rig.add(neck(p.n, 0.98));
+  if (p.n && p.n !== 'no') rig.add(neck(p.n, 0.98, p.ro));
   // Se funde por huesos: cuerpo, cabeza y cada brazo siguen moviéndose por separado
   for (const arm of arms) fuse(arm);
   fuse(headG);
   fuse(rig, [headG, ...arms]);
+  const au = p.au && p.au !== 'no' && aura(p.au); if (au) rig.add(au);
   root.userData = { rig, head: headG, arms, phase: Math.random() * 10 };
   return root;
 }
@@ -949,7 +962,7 @@ export class BoardView {
     const ids = new Set(pl.map((p) => p.id));
     for (const [id, tk] of this.tokens) if (!ids.has(id)) { this.scene.remove(tk.obj); freeObject(tk.obj); this.tokens.delete(id); }
     for (const p of pl) {
-      const key = [p.an, p.co, p.cl, p.h, p.e, p.n].join('|');
+      const key = aspecto(p);
       let tk = this.tokens.get(p.id);
       if (tk && tk.key !== key) { this.scene.remove(tk.obj); freeObject(tk.obj); this.tokens.delete(p.id); tk = null; }
       if (!tk) {
@@ -2013,7 +2026,7 @@ export class Preview {
     requestAnimationFrame(loop);
   }
   setProfile(p) {
-    const key = [p.an, p.co, p.cl, p.h, p.e, p.n].join('|');
+    const key = aspecto(p);
     if (key === this.key) return;
     this.key = key;
     if (this.animal) { this.scene.remove(this.animal); freeObject(this.animal); }
@@ -2027,9 +2040,9 @@ export class Preview {
 // Retrato del animal (cabeza y hombros) como imagen, para la barra del móvil.
 const portraitCache = new Map();
 let portraitR = null, portraitTimer = 0;
-// wide: encuadre más abierto, para que se vea entera cualquier prenda (editor del perfil y sala de espera).
+// wide: encuadre más abierto, para que se vea entera cualquier prenda (editor del perfil y sala de espera); 2: de cuerpo entero y con el aura (tienda).
 export function portrait(p, wide = false) {
-  const key = [p.an, p.co, p.cl, p.h, p.e, p.n].join('|') + (wide ? '|w' : '');
+  const key = aspecto({ ...p, au: wide === 2 ? p.au : 0 }) + (wide ? '|w' + wide : '');
   if (portraitCache.has(key)) return portraitCache.get(key);
   let url = '';
   try {
@@ -2043,11 +2056,11 @@ export function portrait(p, wide = false) {
       const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
       portraitR = { cv, r, scene, cam, fx: new OutlineEffect(r, { defaultThickness: 0.008, defaultColor: [0.11, 0.1, 0.23] }) };
     }
-    const P = portraitR, a = buildAnimal(p);
+    const P = portraitR, a = buildAnimal({ ...p, au: wide === 2 ? p.au : 0 });   // el aura solo sale en los dibujos de cuerpo entero
     a.rotation.y = -0.25;
     P.scene.add(a);
-    if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
-    P.fx.render(P.scene, P.cam);
+    if (wide === 2) { P.cam.position.set(0.3, 1.9, 6.6); P.cam.lookAt(0, 1.17, 0); } else if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
+    quieta(() => P.fx.render(P.scene, P.cam));
     url = P.cv.toDataURL('image/png');
     P.scene.remove(a);
     freeObject(a);
@@ -2182,7 +2195,7 @@ export class LobbyStage {
   set(players) {
     this.slots.forEach((s, i) => {
       const p = players[i] || null;
-      const key = p ? [p.id, p.an, p.co, p.cl, p.h, p.e, p.n].join('|') : '';
+      const key = p ? p.id + '|' + aspecto(p) : '';
       if (key === s.key) return;
       const same = p && s.p && s.p.id === p.id;
       s.key = key; s.p = p;

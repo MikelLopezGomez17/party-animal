@@ -134,7 +134,7 @@ export async function play(stage, info) {
   const set = museum(world), splat = splats(stage), warn = aviso(stage), hemi = lights.find(([l]) => l.isHemisphereLight)[0], dir = lights.find(([l]) => l.isDirectionalLight)[0];
   const lamp = [0].map(() => { const l = new THREE.SpotLight('#fff0c4', 2.6, 0, 0.2, 0.25, 0); world.add(l, l.target); return l; });
   // ---------- Vigilante, en el balcón ----------
-  const bossP = pl.find((p) => p.id === bossId), boss = buildAnimal({ ...bossP, h: 'no' });
+  const bossP = pl.find((p) => p.id === bossId), boss = buildAnimal({ ...bossP, h: 'no', au: 'no' });
   { const h = new THREE.Group(), n = toon('#2b3a86'); h.add(mesh(G.cyl, n, [0, 0.16, 0], [0.42, 0.2, 0.42]), mesh(G.cyl, toon('#1d1b3a'), [0, 0.05, 0.22], [0.36, 0.05, 0.34]), mesh(G.sphere, toon('#ffd23f'), [0, 0.18, 0.4], [0.1, 0.1, 0.05])); h.position.set(0, 0.42, 0); h.rotation.x = -0.08; fuse(h); boss.userData.head.add(h); }
   boss.position.set(0, 3.33, -HZ - 1.1); world.add(boss); const bTag = nameTag(bossP.nm, '#ffd23f', 0.62); bTag.position.set(0, 2.55, 0); boss.add(bTag);
   const torch = new THREE.Group(); torch.add(mesh(G.cyl, toon('#1d1b3a'), [0, 0, 0], [0.09, 0.5, 0.09], [Math.PI / 2, 0, 0]), mesh(G.cyl, toon('#ffd23f'), [0, 0, 0.3], [0.16, 0.16, 0.16], [Math.PI / 2, 0, 0])); torch.position.set(0.5, 4.35, -HZ - 0.6); world.add(torch);
@@ -160,7 +160,7 @@ export async function play(stage, info) {
   const cepoB = bag({ k: 0.8, sky: '#d4d2f0', gnd: '#8a7f98' }); cepoB.add(new THREE.TorusGeometry(0.62, 0.09, 7, 22), '#8f97ad', [0, 0.1, 0], 1, [Math.PI / 2, 0, 0]); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; cepoB.add(D.cone, '#eef2fb', [Math.cos(a) * 0.56, 0.32, Math.sin(a) * 0.56], [0.1, 0.42, 0.1], [Math.sin(a) * -0.5, 0, Math.cos(a) * 0.5]); } cepoB.add(D.cyl, '#ff4b5c', [0, 0.05, 0], [0.42, 0.06, 0.42]); const cepoG = cepoB.geo(), cepoM = new THREE.MeshBasicMaterial({ vertexColors: true });
   const stone = toon('#b3abc9'), stoneD = toon('#8d86a8');
   const rig = mg.tm[1].map((id, i) => {
-    const p = pl.find((q) => q.id === id), a = buildAnimal({ ...p, e: 'no' }), tag = nameTag(p.nm, p.co, 0.5); a.scale.setScalar(0.84); tag.position.y = 2.45; a.add(tag); world.add(a);
+    const p = pl.find((q) => q.id === id), a = buildAnimal({ ...p, e: 'no', au: 'no' }), tag = nameTag(p.nm, p.co, 0.5); a.scale.setScalar(0.84); tag.position.y = 2.45; a.add(tag); world.add(a);
     const mk = new THREE.Group(); mk.add(mesh(G.sphere, toon('#1d1b3a'), [0, 0.12, 0.1], [0.5, 0.13, 0.44])); for (const s of [-1, 1]) mk.add(mesh(G.sphere, flat('#ffffff', { outline: false }), [s * 0.18, 0.13, 0.5], [0.09, 0.09, 0.05]), mesh(G.sphere, flat('#1d1b3a', { outline: false }), [s * 0.18, 0.13, 0.54], [0.045, 0.05, 0.03])); a.userData.head.add(mk);
     const base = mesh(G.cyl, stoneD, [0, 0.1, 0], [0.62, 0.22, 0.62]); base.visible = false; a.add(base);
     const mats = []; a.traverse((o) => { if (o.isMesh && o !== base) mats.push([o, o.material]); });
