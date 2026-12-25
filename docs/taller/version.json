@@ -1,12 +1,14 @@
 {
- "v": 14,
- "dir": "v14",
- "juego": "2.11",
+ "v": 15,
+ "dir": "v15",
+ "juego": "2.12, en pruebas",
  "fecha": "2026-12-25",
  "app": 1,
  "notas": [
-  "La 2.11 ya está en el juego: repaso de los juegos 1 a 13",
-  "La pestaña Reels sigue igual"
+  "El palco: cuando te eliminan en un minijuego, tu animal sube a un palco en una esquina y desde tu móvil puedes bailar, saludar, saltar, girar, mandar emojis y frases. Está en los 13 minijuegos en los que te pueden eliminar",
+  "Cuatro frases nuevas: ¡Tú puedes!, ¡Cuidado!, ¡Casi! y ¡Revancha!",
+  "La pantalla que aloja se maneja entera con el mando de la tele: flechas, OK y Atrás, o con el puntero",
+  "El juego abre en el navegador de las teles Samsung y LG de 2022 o más nuevas"
  ],
  "cambian": []
 }

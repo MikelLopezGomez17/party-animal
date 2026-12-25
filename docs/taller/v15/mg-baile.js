@@ -759,7 +759,7 @@ function css() {
 #cmg .blrap{position:absolute;bottom:calc(1.6cqh + clamp(24px,7.4cqmin,36px));left:50%;transform:translateX(-50%);white-space:nowrap;font:400 clamp(16px,5.4cqmin,27px)/1.1 "Lilita One",sans-serif;color:#fff;background:linear-gradient(90deg,#ff3d7f,#ff8a1f);border:3px solid #fff;border-radius:14px;padding:.4cqh 3.6cqmin .7cqh;pointer-events:none;animation:blrap .435s ease-in-out infinite alternate}
 @keyframes blrap{to{transform:translateX(-50%) scale(1.07)}}
 .mgx .blfast{position:absolute;left:.8%;top:27%;text-align:center;font:400 clamp(13px,2.05vw,34px)/1.05 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;background:linear-gradient(90deg,#ff3d7f,#ff8a1f);border:4px solid #1d1b3a;border-radius:16px;box-shadow:0 5px 0 #1d1b3a;padding:4px 9px 6px;pointer-events:none}
-@media (orientation:portrait){.mgx .blfast{left:50%;top:auto;bottom:11%;translate:-50% 0;font-size:clamp(20px,4.6vw,40px);padding:5px 16px 8px}}
+@media (orientation:portrait){.mgx .blfast{left:50%;top:auto;bottom:11%;transform:translate(-50%,0);font-size:clamp(20px,4.6vw,40px);padding:5px 16px 8px}}
 .mgx .blsong{position:absolute;left:.8%;bottom:1.6%;max-width:min(46%,420px);display:flex;align-items:center;gap:8px;padding:5px 14px 6px 10px;background:#fff;color:#1d1b3a;border:3px solid #1d1b3a;border-radius:14px;font:400 clamp(14px,1.6vw,24px) "Lilita One",sans-serif;pointer-events:none}
 .mgx .blsong b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mgx .blsong i{font-style:normal;color:#ff3d7f}
 .mgx .blfast i{display:block;font-style:normal;color:#ffe14a;font-size:.8em}

@@ -278,6 +278,7 @@ export async function play(stage, info) {
     r.ix = -clamp(Number(mi.x) || 0, -1, 1); r.iz = -clamp(Number(mi.y) || 0, -1, 1);   // la cinta se ve desde detrás del chef
     const j = Number(mi.j) || 0; if (r.jn === null) r.jn = j; else if (j !== r.jn) { r.jn = j; r.want = performance.now(); }
   };
+  info.fuera = () => rig.filter((r) => !r.alive).map((r) => r.p.id); info.figura = (id) => byPid.get(id);   // al palco
   info.onSeat = (pid) => { const r = byPid.get(pid); if (r) { r.ix = r.iz = 0; r.jn = null; } else C.seq = null; };
   // ---------- Efectos: ondas, manchas que se lleva la cinta y salpicones ----------
   const ondas = [], onda = (x, z, col, rad = 2, y = 0.06, dur = 0.42) => { const m = new THREE.Mesh(aroG, noInk(new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false }))); m.position.set(x, y, z); world.add(m); ondas.push({ m, t: 0, rad, dur }); };

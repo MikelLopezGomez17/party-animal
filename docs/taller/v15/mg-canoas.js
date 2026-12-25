@@ -829,6 +829,7 @@ export async function play(stage, info) {
     placeSign();
   };
 
+  info.fuera = () => ids.filter((id) => shown.lives[id] <= 0);   // al palco
   info.onSeat = (pid, bot) => { const c = canoes.find((q) => q.p.id === pid); if (c) c.botAt = bot && phase === 'pick' ? performance.now() + rand(600, 1800) : 0; };
   info.input = (pid, mi) => {
     if (!mi || mi.k !== 'cn') return;
