@@ -1,12 +1,12 @@
 {
- "v": 13,
- "dir": "v13",
+ "v": 14,
+ "dir": "v14",
  "juego": "2.11",
  "fecha": "2026-12-25",
  "app": 1,
  "notas": [
   "La 2.11 ya está en el juego: repaso de los juegos 1 a 13",
-  "Siguiente repaso: juegos 14 a 30"
+  "La pestaña Reels sigue igual"
  ],
  "cambian": []
 }

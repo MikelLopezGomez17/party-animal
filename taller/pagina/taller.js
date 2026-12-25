@@ -17,6 +17,7 @@ import { MGDBG } from './mgkit.js';
 import { drawIcon } from './island.js';
 import { cuerpo } from './legal.js';
 import { CONSEJOS } from './guia.js';
+import { reels } from './reels.js';
 import { VER, ZONAS, esc, LISTS, DE_TIENDA, COLOR_NM, COIN, COCO, POSE_TXT, MD_NM, cardIcon, ICONS, EMOTES, helpPart } from './textos.js';
 
 const $ = (id) => document.getElementById(id), APP = window.TallerApp || null;
@@ -329,6 +330,7 @@ function resumen() {
   if (!ca.length) t.push('Ningún cambio.', '');
   const por = {}; for (const [, n] of ok) (por[n.sec] ||= []).push(n.nm);
   if (ok.length) { t.push(`ME GUSTAN (${ok.length})`); for (const s in por) { const tot = [...TODO.values()].filter((c) => c.sec === s).length; t.push(`  ${s}: ${por[s].length === tot ? 'todo' : por[s].join(', ')}`); } t.push(''); }
+  const pub = RL.publicados(); if (pub.length) t.push(`REELS PUBLICADOS (${pub.length})`, '  ' + pub.join(', '), '');
   const sin = SEC.map((s) => [s, [...TODO.values()].filter((c) => c.sec === s && !NOTAS[c.k]).length]).filter((x) => x[1]); if (sin.length) t.push('SIN MIRAR', '  ' + sin.map(([s, n]) => `${s}: ${n}`).join(', '));
   return t.join('\n');
 }
@@ -350,9 +352,12 @@ function cambios() {
   if ($('mVac')) $('mVac').onclick = () => { const b = $('mVac'); if (!b.dataset.s) { b.dataset.s = 1; b.textContent = '¿Seguro? Toca otra vez para borrarlo todo'; return; } NOTAS = {}; guarda('notas', NOTAS); cuenta(); sfx.close(); cambios(); };
 }
 
+// ---------- Reels ----------
+const RL = reels({ $, esc, lee, guarda, di, sfx, capa, copia, opina, anota, st, apunta, TODO, notas: () => NOTAS, calla: () => { suena = ''; setMusic(null); }, enReels: () => TAB === 'reels' });
+
 // ---------- Pestañas ----------
-const TABS = { probador: ['Probador', probador, '<path d="M9 4l3 2 3-2 6 4-2.500 4L16 11v9H8v-9l-2.500 1L3 8z"/>'], misiones: ['Misiones', misiones, '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12h.01"/>'], juegos: ['Minijuegos', minijuegos, '<rect x="2" y="7" width="20" height="11" rx="5.500"/><path d="M7 10.500v4M5 12.500h4M16 11h.01M18.500 14h.01"/>'], tablero: ['Tablero', tablero, '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>'], mas: ['Más', mas, '<path d="M5 12h.01M12 12h.01M19 12h.01"/>'] };
 let TAB = '';
+const TABS = { probador: ['Probador', probador, '<path d="M9 4l3 2 3-2 6 4-2.500 4L16 11v9H8v-9l-2.500 1L3 8z"/>'], misiones: ['Misiones', misiones, '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12h.01"/>'], juegos: ['Minijuegos', minijuegos, '<rect x="2" y="7" width="20" height="11" rx="5.500"/><path d="M7 10.500v4M5 12.500h4M16 11h.01M18.500 14h.01"/>'], reels: ['Reels', () => RL.pagina(), '<rect x="5" y="2.500" width="14" height="19" rx="3.500"/><path d="M10 8.500l5.500 3.500-5.500 3.500z"/>'], tablero: ['Tablero', tablero, '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>'], mas: ['Más', mas, '<path d="M5 12h.01M12 12h.01M19 12h.01"/>'] };
 function ve(t) {
   TAB = t; cola.length = 0; visor?.fin(); visor = null; if (suena) { suena = ''; setMusic(null); } document.body.classList.toggle('pb', t === 'probador');
   $('nav').innerHTML = Object.entries(TABS).map(([k, [n, , d]]) => `<button data-tab="${k}" class="${k === t ? 'on' : ''}"${k === t ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"${k === 'mas' ? ' style="stroke-width:5"' : ''}>${d}</svg>${n}</button>`).join('');

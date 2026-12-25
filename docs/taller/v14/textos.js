@@ -2,7 +2,7 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":13,"dir":"v13","juego":"2.11","fecha":"2026-12-25","app":1,"notas":["La 2.11 ya está en el juego: repaso de los juegos 1 a 13","Siguiente repaso: juegos 14 a 30"],"cambian":[]};
+export const VER = {"v":14,"dir":"v14","juego":"2.11","fecha":"2026-12-25","app":1,"notas":["La 2.11 ya está en el juego: repaso de los juegos 1 a 13","La pestaña Reels sigue igual"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';
