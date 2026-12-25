@@ -17,7 +17,7 @@ export async function play(stage, info) {
   css();
   const { pl, mg } = info, S = stage.scene, REV = mg.vr === 1, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, N = pl.length, VID = N < 3 ? 3 : 2, splat = splats(stage), let3 = letreros(stage, world);
   S.background = new THREE.Color('#ffc99a'); S.add(world); for (const l of S.children) if (l.isDirectionalLight) l.color.set('#ffe6c0');
-  { const m = mar(clock, 7.5, 1.4, 1.4, { agua: ['#7fe8d4', '#38b6d8', '#3b6fcf'] }); m.position.set(0, -0.2, -6.5); m.geometry.translate(0, 0, 6.5); world.add(m); } cielo(world, ['#5f8fe8', '#a9b8ff', '#ffc4b0', '#ffe2a8'], -58, 10);
+  { const m = mar(clock, 7.5, 1.4, 1.4); m.position.set(0, -0.2, -6.5); m.geometry.translate(0, 0, 6.5); world.add(m); } cielo(world, ['#5f8fe8', '#a9b8ff', '#ffc4b0', '#ffe2a8'], -58, 10);
   // ---------- Roca del cangrejo, islas y bandera ----------
   { const B = bag({ ...SOL, keyCol: '#ffe2b0' }), F = bag({ ...SOL, k: 0.9 }), q = cosas(B);
     B.add(D.rock, '#a08a92', [0, -0.75, -6.7], [6.8, 1.75, 2.9], [0, 0.3, 0], { jit: 0.2, low: '#5d4d63' }).add(D.rock, '#ad969c', [-4.6, -0.6, -6.2], [2.3, 1.35, 1.9], [0.3, 1, 0], { jit: 0.2, low: '#5d4d63' }).add(D.rock, '#ad969c', [4.9, -0.55, -6.5], [2.2, 1.45, 1.8], [0.2, 2, 0.1], { jit: 0.2, low: '#5d4d63' });

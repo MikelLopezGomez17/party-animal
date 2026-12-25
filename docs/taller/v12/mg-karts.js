@@ -542,9 +542,9 @@ function buildGround(world, tN, tS) {
   vec3 c = vec3(0.);
   // Agua
   if (land < .15) {
-  c = mix(${gl3('#a5f0e0')}, ${gl3('#5fd8e2')}, smoothstep(.6, 3.4, dp + (b.a - .5) * 2.));
-  c = mix(c, ${gl3('#31b6e6')}, smoothstep(5., 9.5, dp + (b.r - .5) * 5.));
-  c = mix(c, ${gl3('#1f93d8')}, smoothstep(14., 20., dp + (a.a - .5) * 9.));
+  c = mix(${gl3('#8fe9e2')}, ${gl3('#5cdbdb')}, smoothstep(.6, 3.4, dp + (b.a - .5) * 2.));
+  c = mix(c, ${gl3('#219edb')}, smoothstep(5., 9.5, dp + (b.r - .5) * 5.));
+  c = mix(c, ${gl3('#1570c4')}, smoothstep(14., 20., dp + (a.a - .5) * 9.));
   float red = smoothstep(.075, .02, abs(v1.g - v2.g)), hondo = smoothstep(7., 24., dp);
   c += red * mix(vec3(.17, .2, .16), vec3(.05, .1, .12), hondo) * (1. - smoothstep(90., 230., vFar));
   c = mix(c, ${gl3('#9fe6fb')}, smoothstep(.735, .76, cr) * .6);

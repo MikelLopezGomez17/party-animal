@@ -59,7 +59,7 @@ export const MINIGAMES = [
     id: 'ya', nm: '¡YA!', pose: 'any', md: ['todos', '1v1'],
     br: 'Cuenta en tu cabeza y para el reloj justo a tiempo.',
     vr: { nm: 'Apagón', txt: 'La tele enseña el tiempo que corre, pero a mitad de la cuenta se va la luz: sigue contando y páralo a oscuras. El tiempo al que hay que llegar se queda encendido.' },
-    txt: 'Sale un tiempo, por ejemplo 3,45 s. Cuando aparezca ¡YA! cuenta en tu cabeza y pulsa el botón rojo cuando creas que ha pasado ese tiempo. Gana la ronda quien más se acerque. Al mejor de 5: quien gane 3, gana.',
+    txt: 'Sale un tiempo entre medio segundo y 6 segundos, por ejemplo 3,45 s. Cuando aparezca ¡YA! cuenta en tu cabeza y pulsa el botón rojo cuando creas que ha pasado ese tiempo. Gana la ronda quien más se acerque. Al mejor de 5: quien gane 3, gana.',
     ph: 'Cuenta desde que veas ¡YA! en tu móvil y pulsa el botón rojo.',
   },
   {
@@ -67,7 +67,7 @@ export const MINIGAMES = [
     br: 'Baloncesto callejero: roba, tira y machaca.',
     vr: { nm: 'Fiebre del oro', txt: 'Todo el partido con dos pelotas doradas: cada canasta vale el doble.' },
     txt: 'Partido callejero en tiempo real con una sola canasta para todos, durante 75 segundos. Quita la pelota a los demás, tira o acércate al aro y machaca. Tiro cercano y mate: 2 puntos. Triple desde fuera del arco y mate volador desde un trampolín: 3. No puedes tener la pelota más de 8 segundos. A mitad del partido la canasta empieza a moverse y en los últimos 25 segundos sale una pelota dorada que vale el doble. Gana quien más puntos meta; en equipos cuenta la media.',
-    ph: 'Joystick para moverte (aparece donde toques) y un solo botón. Sin pelota, salta y roba. Con pelota, mantén pulsado y suelta en lo verde; cerca del aro o en el aire desde un trampolín, pulsa para hacer un mate. En equipo, un toque corto es un pase.',
+    ph: 'Joystick para moverte (aparece donde toques) y un botón. Sin pelota, salta y roba. Con pelota, mantén pulsado y suelta en lo verde; cerca del aro o en el aire desde un trampolín, pulsa para hacer un mate. Por parejas hay otro botón, PASA, para dársela a tu compañero.',
   },
   {
     id: 'lava', nm: 'Baile volcánico', pose: 'h', md: ['todos', '1v1'],
@@ -86,7 +86,7 @@ export const MINIGAMES = [
   {
     id: 'saco', nm: 'Dale al saco', pose: 'h', md: ['todos', '2v2', '1v1'],
     br: '30 segundos pegando al saco lo más rápido que puedas.',
-    vr: { nm: 'Saco dorado', txt: 'A ratos el saco se vuelve de oro: mientras brilla, cada golpe vale doble.' },
+    vr: { nm: 'El saco contraataca', txt: 'A ratos el saco se pone rojo y te pega: deja pulsados los dos botones para cubrirte. Si te cubres, se queda mareado y cada golpe vale doble; si no, te deja noqueado un momento y pierdes 6 puntos.' },
     txt: '30 segundos de boxeo: cada animal tiene delante un saco de su color. En el móvil hay dos botones, uno por guante, y cada pulsación es un puñetazo, da igual con cuántos dedos aprietes: hay que soltar el botón para volver a pegar. Alterna los dos para ir más rápido. Gana quien más golpes dé. Por parejas, los dos sacos de cada equipo son del mismo color y se suman los golpes de los dos.',
     ph: 'Pulsa lo más rápido que puedas los dos botones, izquierdo y derecho.',
   },
@@ -100,7 +100,7 @@ export const MINIGAMES = [
   {
     id: 'canoas', nm: 'Canoas Perdidas', pose: 'any', md: ['todos', '1v1'],
     br: 'Elige camino en el río: uno acaba en catarata.',
-    vr: { nm: 'Río traicionero', txt: 'Esta vez solo se salva uno de los tres caminos.' },
+    vr: { nm: 'Los trileros', txt: 'Tres cocos enseñan cuál es el único camino bueno: el que tapa la estrella. Se mezclan, cada ronda más rápido, y tienes que seguirlo con la vista. Al parar, cada coco queda en su camino.' },
     txt: 'Bajáis el río en canoa y el río se parte en tres caminos. Un banco de niebla tapa lo que viene y, mientras tanto, cada uno elige en secreto: izquierda, medio o derecha. Cuando se acaba el tiempo la niebla se deshace… y a ver quién ha acertado: un tronco cruzado o una catarata te mandan al agua y quedas fuera. Las 4 primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote. Si caéis a la vez todos los que quedáis, esa ronda no cuenta.',
     ph: 'Toca el cartel del camino que eliges antes de que se acabe el tiempo.',
   },
@@ -114,15 +114,15 @@ export const MINIGAMES = [
   // Con wip: true un minijuego queda «en obras»: no entra en el sorteo ni sale en la ayuda hasta que esté probado.
   {
     id: 'parkour', nm: 'Parkour extremo', pose: 'h', md: ['todos', '1v1'],
-    br: 'Salta de plataforma en plataforma mientras sube la lava.',
+    br: 'Sube a saltos a lo alto del volcán antes que la lava.',
     vr: { nm: 'Gravedad lunar', txt: 'Casi no pesáis: los saltos son altísimos y larguísimos.' },
-    txt: 'Un recorrido de plataformas dentro del volcán, sobre la lava, que se va hundiendo por detrás: hay que avanzar sin parar. Hay plataformas fijas, otras que se mueven de lado o suben y bajan, trampolines que te lanzan más alto y ventiladores: los de aro rojo te empujan fuera y los de aro verde te ayudan a cruzar. Si caes encima de otro lo dejas aturdido 1 segundo. Quien cae a la lava queda fuera. Gana quien más aguante en 1 minuto.',
-    ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
+    txt: 'Una escalera de caracol de plataformas alrededor de una torre, dentro del volcán, con la lava subiendo sin parar. Ganan todos los que lleguen a la cima, donde la lava no alcanza; si llegan varios, se reparten el premio. Hay plataformas fijas, otras que se mueven de lado o suben y bajan, trampolines que te lanzan más alto y ventiladores: los de aro rojo te empujan fuera y los de aro verde te ayudan a cruzar. Si caes encima de otro lo dejas aturdido 1 segundo. Quien toca la lava queda fuera.',
+    ph: 'Joystick para moverte hacia donde lo ves en la pantalla (a la derecha se sube) y botón para saltar. Toca donde quieras y el joystick aparece ahí.',
   },
   {
     id: 'flechas', nm: 'Flechas Temporales', pose: 'any', md: ['todos', '1v1'],
     br: 'Memoriza las flechas y repítelas en orden.',
-    vr: { nm: 'Al revés', txt: 'Hay que pulsar la flecha contraria: si señala arriba, pulsa abajo.' },
+    vr: { nm: 'Pata rápida', txt: 'Nada que memorizar: la pata señala una flecha y hay que pulsarla cuanto antes. El más rápido gana 3 puntos, el segundo 2 y los demás 1; si fallas o te adelantas, 0. Los 4 últimos tiros valen doble.' },
     txt: 'Juego de memoria. En la pantalla una pata de piedra señala hacia arriba, abajo, izquierda o derecha. Cuando termine, pulsa en tu móvil esas flechas en el mismo orden. Son 6 rondas: empieza con 2 flechas y cada ronda repite las de antes, en el mismo orden, y añade 2 nuevas al final. Tienes 30 segundos por ronda como mucho (si acabáis todos antes, se sigue). Cada flecha acertada es un punto; si fallas una, te quedas con los puntos que lleves y esperas a la ronda siguiente. Gana quien acierte más flechas entre todas las rondas; si hay empate, quien haya tardado menos.',
     ph: 'Memoriza las flechas y púlsalas en orden. Cada acierto es un punto; si fallas, esperas a la siguiente ronda.',
   },
@@ -137,13 +137,13 @@ export const MINIGAMES = [
     id: 'chef', nm: 'La cinta del chef', ro: ['el chef', 'corredor'], pose: 'h', md: ['1vN'],
     br: 'Uno tira comida; los demás, a no caer en la olla.',
     vr: { nm: 'Cinta loca', txt: 'Cada poco la cinta pega un acelerón o va marcha atrás. Se avisa un segundo antes.' },
-    txt: 'Uno es el chef y los demás corren por una cinta que los arrastra hacia una olla gigante. El chef les tira tomates, sandías, tartas y un rodillo enorme donde quiera: antes de caer se marca el sitio en la cinta. Cada cosa gasta energía, y las peores se van desbloqueando. Si te dan, te empujan hacia atrás y te quedas aturdido un momento. Ganan los corredores si queda alguno en la cinta a los 45 segundos; si caen todos, gana el chef.',
-    ph: 'Si corres: joystick hacia arriba para no caer, y SALTA para pasar por encima de sandías y rodillos. Si eres el chef: arrastra una comida hasta el sitio de la cinta que quieras y suéltala. Si la sueltas fuera, no se gasta.',
+    txt: 'Uno es el chef y los demás corren por una cinta que los arrastra hacia una olla gigante, al fondo. El chef está abajo y les tira hacia arriba tomates, sandías, tartas y un rodillo enorme donde quiera: antes de caer se marca el sitio en la cinta. Cada cosa gasta energía, y las peores se van desbloqueando. Si te dan, te empujan hacia atrás y te quedas aturdido un momento. Ganan los corredores si queda alguno en la cinta a los 45 segundos; si caen todos, gana el chef.',
+    ph: 'Si corres: joystick hacia abajo para no caer, y SALTA para pasar por encima de sandías y rodillos. Si eres el chef: arrastra una comida hasta el sitio de la cinta que quieras y suéltala. Si la sueltas fuera, no se gasta.',
   },
   {
     id: 'remo', nm: 'Remo a dúo', pose: 'any', md: ['2v2'],
     br: 'Remad los dos a la vez para ganar la carrera.',
-    vr: { nm: 'Cocodrilos', txt: 'Hay cocodrilos que cruzan el lago de lado a lado. ¡No os los llevéis por delante!' },
+    vr: { nm: 'Batalla naval', txt: 'En el agua hay cajas de cocos: cada una carga vuestro cañón. Con el botón ¡FUEGO! le tiráis un coco a la otra barca, que se queda dando vueltas si le da. Si veis una diana en el agua, ¡apartaos!' },
     txt: 'Carrera de barcas por parejas. Uno lleva el remo izquierdo y el otro, el derecho. Si remáis a la vez, la barca sale disparada, y cuantas más veces seguidas lo hagáis, más corre. Si rema solo uno, la barca gira: el remo izquierdo la lleva a la derecha y el derecho, a la izquierda. Así se esquivan las rocas. Pasad por las flechas amarillas del agua para coger la corriente. Gana la primera barca que cruce la meta.',
     ph: 'Pulsa REMA a la vez que tu pareja: el aro se cierra con cada golpe de tambor. Para girar, que reme solo uno.',
   },

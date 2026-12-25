@@ -163,7 +163,7 @@ function decor(S) {
     const hz = c.createLinearGradient(0, h * 0.84, 0, h); hz.addColorStop(0, 'rgba(240,255,250,0)'); hz.addColorStop(1, 'rgba(240,255,250,.75)'); c.fillStyle = hz; c.fillRect(0, h * 0.84, w, h * 0.16);
   }), { depthWrite: false }));
   sky.position.set(0, 33, -78); sky.renderOrder = -5;
-  root.add(sky, sea(clock, { y: -0.12, near: -11.4, far: -76, w: 240, cNear: '#a4f3e0', cMid: '#2cc7d2', cFar: '#2a86d8', glint: '#ffffff', sunX: -20, sunW: 7 }));
+  root.add(sky, sea(clock, { y: -0.12, near: -11.4, far: -76, w: 240, sunX: -20, sunW: 7 }));
   // Peñones cubiertos de selva: roca clara con vetas, copete verde y matas colgando. Los del fondo, más azulados
   const crag = (x, z, w, h, d, sd, far = 0) => {
     const mix = (a, b) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), far).getHexString(), rk = mix('#e0c9a6', '#8fc4e6'), lo = mix('#8f8a86', '#6fb0dc'), g1 = mix('#4fb558', '#7cc2d6'), g2 = mix('#2f8f55', '#5fa8cc');

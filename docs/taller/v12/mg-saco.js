@@ -1,8 +1,10 @@
 // Dale al saco: 30 segundos pegándole a un saco de boxeo. En el móvil hay dos botones, uno por guante:
 // cada pulsación del botón es un puñetazo, con un dedo o con cinco (dejar el dedo apoyado no cuenta). El móvil cuenta sus propios golpes con su reloj
 // y manda el total ya contado, así el retraso de la red no pierde ninguno. Gana quien más golpes da.
-// Versión sorpresa «Saco dorado» (mg.vr = 1): en tres tramos de 4 s, los mismos para todos, el saco es de oro y cada golpe vale doble.
-// Los tramos van en el estado en vivo (gd, en ms desde el comienzo) y los puntos de más, aparte de los golpes (x).
+// Versión sorpresa «El saco contraataca» (mg.vr = 1): cuatro veces, las mismas para todos, el saco se pone rojo y suelta un puñetazo.
+// Quien tiene los dos botones pulsados se cubre y el saco se queda mareado (cada golpe vale doble); quien no, noqueado y con puntos menos.
+// Los momentos van en el estado en vivo (gd, en ms desde el comienzo). Cada móvil decide con su reloj si se cubrió (d: '1' sí, '0' no)
+// y lleva aparte los puntos de más o de menos (x), que se suman a los golpes.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, frond, palmTree, glows, motes, crowd, sea, gulls, thatch, puff, planks, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
@@ -12,8 +14,10 @@ import { performance, setTimeout, setInterval, clearInterval, requestAnimationFr
 
 const TIME = 30, PRAC = 10, LANE = 2.9, YAW = 1.12, REACH = 1.22, TOP = 3.05, BAG_Y = 1.02, BAG_R = 0.4;
 const GLOVE_COL = ['#e8202f', '#2f7dff'];   // izquierdo rojo y derecho azul, como los botones del móvil
-const GOLD_S = 4, GOLD_AT = [[3.5, 6.5], [12, 15.5], [21, 24]];   // saco dorado: segundos que dura cada tramo y entre qué segundos puede empezar
-const inGold = (gd, t) => Array.isArray(gd) && gd.some((a) => t >= a && t < a + GOLD_S * 1000);
+// El saco contraataca: entre qué segundos pega cada vez y, en ms, lo que avisa, cuándo se mira si estás cubierto, el noqueo y el mareo
+const ATQ = [[4, 6], [10, 12.5], [16.5, 19], [23, 24.8]], WARN = 1150, CHK = 90, KO = 1500, DIZ = 2700, PEN = 6;
+const tramo = (gd, d, c, dur, t) => gd.some((a, i) => d[i] === c && t >= a + CHK && t < a + CHK + dur);
+const mareado = (gd, d, t) => tramo(gd, d, '1', DIZ, t), noqueado = (gd, d, t) => tramo(gd, d, '0', KO, t);
 const PER_S = 8;    // golpes por segundo que se admiten como mucho en cada botón
 const GAP = 100;   // ms mínimos entre dos golpes del mismo botón (más rápido no se puede con un solo dedo)
 const OUT = 0.055, HOLD = 0.075, BACK = 0.17, HIT_AT = 0.045;
@@ -31,17 +35,21 @@ function css() {
 .mgx .sclab.hot b{color:#ffd23f}
 .mgx .sctot{position:absolute;left:0;top:0;display:grid;justify-items:center;padding:1px 14px 5px;border:4px solid #1d1b3a;border-radius:18px;background:var(--c);box-shadow:0 5px 0 #1d1b3a;pointer-events:none;color:#fff;font:400 clamp(26px,4.4vw,58px)/1 "Lilita One",sans-serif;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill}.mgx .sctot b{font-weight:400}.mgx .sctot small{font-size:.42em;-webkit-text-stroke-width:3px}
 .mgx .sclab.win b{color:#ffd23f;font-size:clamp(40px,7vw,88px)}
-.mgx .scgold{position:absolute;left:50%;top:max(64px,13%);transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;background:linear-gradient(#ffe98a,#ffc21f 55%,#f29a00);border:4px solid #1d1b3a;border-radius:18px;box-shadow:0 5px 0 #1d1b3a,0 0 46px 12px rgba(255,205,40,.75);padding:4px 24px 8px;font:400 clamp(24px,4vw,56px)/1.1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:6px #1d1b3a;paint-order:stroke fill;animation:scgold .4s both}
+.mgx .scgold{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(#ff7a6a,#f0202f 55%,#a50d1c);color:#fff;border:4px solid #1d1b3a;border-radius:18px;box-shadow:0 5px 0 #1d1b3a,0 0 46px 12px rgba(255,40,40,.6);padding:4px 24px 8px;font:400 clamp(24px,4.4vw,56px)/1.1 "Lilita One",sans-serif;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;pointer-events:none;animation:scgold .3s ease-out,sctem .12s linear infinite}
+@keyframes sctem{0%{rotate:-1.2deg}50%{rotate:1.2deg}100%{rotate:-1.2deg}}
 @keyframes scgold{0%{scale:.3}60%{scale:1.12}100%{scale:1}}
 .mgx .scgold[hidden]{display:none}
-.mgx .scglow{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 14vw 3vw rgba(255,200,30,.85)}
+.mgx .scglow{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 14vw 3vw rgba(255,30,40,.75)}
 .mgx .scglow.on{opacity:1}
 .mgx .sclab.au b{color:#ffe14a;-webkit-text-stroke-color:#7a4300}
 #cmg .scw.au{border-radius:26px;box-shadow:0 0 0 1.4cqmin #ffc21f,0 0 9cqmin 3cqmin rgba(255,200,30,.7);background:rgba(255,200,30,.18)}
 #cmg .scw.au .scb{background:radial-gradient(circle at 50% 30%,#fff3b0,#ffc21f 55%,#d98300);border-color:#fff7cf}
 #cmg .scx2{font:400 clamp(20px,7.6cqmin,38px)/1.1 "Lilita One",sans-serif;color:#fff;background:#8a4b00;border:3px solid #ffd23f;border-radius:14px;padding:1px 14px 3px;visibility:hidden;white-space:nowrap}
-#cmg .scw.gv .scx2.soon{visibility:visible;background:#1d1b3a}
-#cmg .scw.au .scx2{visibility:visible}
+#cmg .scw.au .scx2,#cmg .scw.av .scx2,#cmg .scw.cu .scx2,#cmg .scw.ko .scx2{visibility:visible}
+#cmg .scw.av{border-radius:26px;background:rgba(255,30,40,.45);box-shadow:0 0 0 1.6cqmin #ff2a3a;animation:scav .22s linear infinite alternate}@keyframes scav{to{background:rgba(255,30,40,.8)}}
+#cmg .scw.av .scx2{background:#c4101f;border-color:#fff}#cmg .scw.av .scb{border-color:#ffe14a}
+#cmg .scw.cu{border-radius:26px;background:rgba(47,207,118,.35);box-shadow:0 0 0 1.6cqmin #2fcf76}#cmg .scw.cu .scx2{background:#0f7a41;border-color:#fff}
+#cmg .scw.ko .scx2{background:#3a3560;border-color:#fff}#cmg .scw.ko .scb{filter:grayscale(.85) brightness(.6)}
 #cmg .scw:not(.gv) .scx2{display:none}
 #cmg .scw{display:grid;grid-template:"m m" auto "l r" 1fr / 1fr 1fr;gap:2cqh 3cqw;flex:1;min-height:0;width:100%}
 #cmg .scm{grid-area:m;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqh;min-width:0}
@@ -95,7 +103,7 @@ function gym(S, W, BZ, n, X0) {
     c.fillStyle = 'rgba(255,238,200,.55)'; for (const [x, y, l] of [[470, 262, 60], [350, 276, 44], [600, 296, 70], [240, 256, 40], [790, 290, 60]]) { c.beginPath(); c.ellipse(x, y, l, 2.4, 0, 0, 7); c.fill(); }
   }), { depthWrite: false }));
   sky.position.set(0, 28, -62); sky.renderOrder = -5;
-  S.add(sky, sea(clock, { y: SY - 0.12, near: -13.5, far: -60, w: 200, cNear: '#7fe0c8', cMid: '#2ca0bd', cFar: '#3b6fb4', glint: '#ffeeb4', sunX: -17.5, sunW: 4.5 }));
+  S.add(sky, sea(clock, { y: SY - 0.12, near: -13.5, far: -60, w: 200, sunX: -17.5, sunW: 4.5 }));
   // Cabos a lo lejos, barcas y boya
   for (const [x, z, a, b, h, c] of [[-46, -57, 15, 5, 5.6, '#8a6bb4'], [-60, -55, 14, 6, 8.5, '#7a5ba8'], [36, -57, 16, 5, 6.4, '#9a72b4'], [52, -55, 16, 6, 10, '#7f5ea9'], [25, -58, 9, 3, 2.8, '#b487b8']]) B.add(lump(x | 0, 1, 0.3), c, [x, SY, z], [a, h, b], null, { low: '#d79aa8', lk: 0.75 });
   for (const [x, z, s, c] of [[-27, -47, 1.5, '#fff3df'], [15, -50, 1.9, '#ff8fa8'], [6, -40, 1.1, '#fff3df']]) {
@@ -305,6 +313,27 @@ export async function play(stage, info) {
     }
     dents.count = 0; dents.visible = false; dents.frustumCulled = false;
     body.add(dents);
+    // Sorpresa: el saco tiene cara (enfadada o mareada) y un guante con muelle que sale disparado
+    let cara = null, pun = null, estr = null;
+    if (info.mg.vr === 1) {
+      const th = -0.95, mk = (dz) => {
+        const F = new THREE.Group(), K = toon('#1d1b3a'), Wh = toon('#ffffff');
+        for (const e of [-1, 1]) {
+          F.add(mesh(G.sphere, Wh, [e * 0.15, 0.02, -0.03], [0.115, 0.135, 0.06]));
+          if (dz) for (const q of [-1, 1]) F.add(mesh(G.box, K, [e * 0.15, 0.02, 0.03], [0.15, 0.035, 0.03], [0, 0, q * 0.78]));
+          else F.add(mesh(G.sphere, K, [e * 0.125, 0, 0.012], [0.05, 0.065, 0.03]), mesh(G.box, K, [e * 0.16, 0.15, 0.02], [0.23, 0.06, 0.06], [0, 0, e * 0.42]));
+        }
+        F.add(mesh(G.sphere, K, [0, -0.24, -0.02], dz ? [0.07, 0.08, 0.04] : [0.17, 0.075, 0.05]));
+        if (!dz) for (const e of [-0.09, -0.03, 0.03, 0.09]) F.add(mesh(G.box, Wh, [e, -0.215, 0.02], [0.045, 0.045, 0.03]));
+        const g = new THREE.Group(); g.add(fuse(F)); g.position.set(Math.sin(th) * BAG_R, 0.02, -Math.cos(th) * BAG_R); g.rotation.y = Math.PI - th; body.add(g); return g;
+      };
+      cara = [mk(false), mk(true)]; cara[1].visible = false;
+      pun = new THREE.Group(); const m = new THREE.Group();
+      for (let j = 0; j < 7; j++) m.add(mesh(G.torus, toon(j % 2 ? '#ffffff' : '#aab2d8'), [0, 0, -0.14 - j * 0.115], [0.1, 0.1, 0.14]));
+      pun.add(fuse(m)); const gl = new THREE.Group(); gl.add(mesh(G.cyl, toon('#ffffff'), [0, 0, 0.1], [0.17, 0.12, 0.17], [Math.PI / 2, 0, 0]), mesh(G.sphere, toon('#ff2a3a'), [0, 0, -0.14], [0.27, 0.27, 0.29]), mesh(G.sphere, toon('#ff2a3a'), [-0.2, 0.06, -0.1], [0.1, 0.11, 0.15]));
+      pun.userData = { m: pun.children[0], gl: fuse(gl) }; pun.add(pun.userData.gl); pun.position.set(0, 0.02, -0.2); pun.visible = false; body.add(pun);
+      estr = new THREE.Group(); for (let j = 0; j < 4; j++) { const q = new THREE.Mesh(star, starM[0]), an = (j / 4) * Math.PI * 2; q.position.set(Math.cos(an) * 0.42, 0, Math.sin(an) * 0.42); q.scale.setScalar(0.13); estr.add(q); } estr.visible = false; S.add(estr);
+    }
     S.add(sw);
     // Destello del golpe
     const flash = new THREE.Group();
@@ -321,7 +350,7 @@ export async function play(stage, info) {
     lab.innerHTML = `<b>0</b><span>${esc(p.nm)}</span>`;
     stage.el.insertBefore(lab, stage.hud);   // por debajo de los textos grandes
     return {
-      p, a, arms, tilt, body, dents, flash, bagM: col, bagC: base0, denM: dark, denC: dark.color.clone(), au: 0, x: 0, lab, num: lab.firstChild, shown: -1, ax, bx, get puppet() { return !p.bot; },
+      p, a, arms, tilt, body, dents, flash, bagM: col, bagC: base0, denM: dark, denC: dark.color.clone(), au: 0, x: 0, d: '', done: 0, cub: null, ko: 0, gua: 0, cara, pun, estr, lab, num: lab.firstChild, shown: -1, ax, bx, get puppet() { return !p.bot; },
       n: [0, 0], q: [], qt: 0, pt: [-1, -1], hitDone: [true, true], fin: false,
       ang: 0, vel: 0, wob: 0, wvel: 0, sq: 0, energy: 0, flashT: 0, mood: 0,
       base: rand(5.4, 8.4) * 1.15, w: rand(0.5, 1.1), ph0: rand(0, 6), next: 0, lastK: Math.random() < 0.5 ? 0 : 1,
@@ -341,16 +370,16 @@ export async function play(stage, info) {
   let phase = 'intro', ep = -1, r0 = 0, du = 0, prac = false, boxing = true, lastSnd = 0, beepAt = -1, cd = 0;
   const live = liveSender(info, 'sc', 100);
   const el = () => performance.now() - r0;
-  const GOLD = info.mg.vr === 1;             // sorpresa: a ratos el saco es de oro y cada golpe vale doble
+  const ATA = info.mg.vr === 1;             // sorpresa: el saco contraataca
   const lvOf = (p) => (p.away || ![0, 2].includes(info.mg.lv) ? 1 : info.mg.lv);   // dificultad: 0 fácil, 1 normal, 2 difícil
-  let gd = [], golden = false;
+  let gd = [], avisa = false;
   const auEl = document.createElement('div'), glowEl = document.createElement('div');
-  auEl.className = 'scgold'; auEl.hidden = true; auEl.textContent = '¡SACO DE ORO! ×2'; glowEl.className = 'scglow';
-  if (GOLD) { stage.el.insertBefore(glowEl, stage.hud); stage.el.insertBefore(auEl, stage.hud); }
-  const gc = new THREE.Color('#ffc21f'), gc2 = new THREE.Color('#c98400');
+  auEl.className = 'scgold'; auEl.hidden = true; auEl.textContent = '¡CÚBRETE!'; glowEl.className = 'scglow';
+  if (ATA) { stage.el.insertBefore(glowEl, stage.hud); stage.el.insertBefore(auEl, stage.hud); }
+  const gc = new THREE.Color('#ffc21f'), rc = new THREE.Color('#ff1f2e'), tc = new THREE.Color();
   const hits = (r) => r.n[0] + r.n[1];
-  const total = (r) => hits(r) + r.x;        // puntos: un golpe, uno; con el saco de oro, dos
-  const sendLive = (force) => live({ ph: phase, ep, cd, el: phase === 'go' ? Math.round(el()) : 0, du, sc: Object.fromEntries(rig.map((r) => [r.p.id, total(r)])), ...(GOLD ? { gd, gx: Object.fromEntries(rig.map((r) => [r.p.id, r.x])) } : {}) }, force);
+  const total = (r) => hits(r) + r.x;        // puntos: un golpe, uno; con el saco mareado, dos; si te pilla, PEN menos
+  const sendLive = (force) => live({ ph: phase, ep, cd, el: phase === 'go' ? Math.round(el()) : 0, du, sc: Object.fromEntries(rig.map((r) => [r.p.id, total(r)])), ...(ATA ? { gd, gx: Object.fromEntries(rig.map((r) => [r.p.id, r.x])), dd: Object.fromEntries(rig.map((r) => [r.p.id, r.d])) } : {}) }, force);
   const teamVal = () => teams.map((t) => t.ids.reduce((a, id) => a + total(byPid.get(id)), 0));   // por parejas, la suma de los dos
   let hudKey = '';
   const drawHud = () => {
@@ -366,7 +395,8 @@ export async function play(stage, info) {
   info.onSeat = (pid, bot) => {
     const r = byPid.get(pid);
     if (!r) return;
-    r.fin = false;
+    r.fin = false; r.cub = null;
+    while (r.d.length < gd.length && el() > gd[r.d.length] + CHK) r.d += '-';
     if (bot) r.next = Math.max(r.next, el() / 1000 + 0.4);
     sendLive(true);
   };
@@ -378,9 +408,14 @@ export async function play(stage, info) {
     const cap = Math.ceil((Math.min(el(), du) / 1000 + 1.5) * (1000 / GAP));   // por guante
     const pl0 = Math.floor(Number(mi.l) || 0), pr0 = Math.floor(Number(mi.r) || 0);
     const l = clamp(pl0, 0, cap), rr = clamp(pr0, 0, cap);
-    // Puntos de más por el saco de oro: como mucho, los que caben en los tramos que ya han pasado
-    const xc = Math.ceil(gd.reduce((n, a) => n + clamp(el() + 1500 - a, 0, GOLD_S * 1000 + 300), 0) / GAP * 2), x = GOLD ? clamp(Math.floor(Number(mi.x) || 0), 0, Math.min(xc, l + rr)) : 0;
-    if (l + rr + x < total(r)) return;
+    if (l + rr < hits(r)) return;
+    // Puntos de más o de menos por los ataques del saco: como mucho, los que caben en los que ya han pasado
+    let x = 0;
+    if (ATA) {
+      const d = String(mi.d || '').replace(/[^01-]/g, '').slice(0, gd.filter((a) => el() + 300 > a).length); if (d.length >= r.d.length) r.d = d;
+      const si = [...r.d].filter((c) => c === '1').length, no = [...r.d].filter((c) => c === '0').length;
+      x = clamp(Math.floor(Number(mi.x) || 0), Math.max(-PEN * no, -(l + rr)), Math.min(Math.ceil((si * (DIZ + 300)) / GAP * 2), l + rr));
+    }
     let dl = Math.max(0, l - r.n[0]), dr = Math.max(0, rr - r.n[1]);
     r.n = [l, rr]; r.x = x;
     // Animación: pega con el guante que toca; si llegan varios golpes juntos, se alternan
@@ -407,18 +442,31 @@ export async function play(stage, info) {
       const left = Math.ceil(du / 1000 - tt);
       if (left <= 5 && left >= 1 && left !== beepAt) { beepAt = left; sfx.count(); }
     }
-    if (GOLD) {
-      const on = phase === 'go' && inGold(gd, el());
-      if (on !== golden) { golden = on; auEl.hidden = !on; glowEl.classList.toggle('on', on); if (on) { sfx.good(); for (const r of rig) confetti(stage, new THREE.Vector3(r.bx, 2.3, BZ), 14, 0.6); } }
+    const ms = phase === 'go' ? el() : -1e9;
+    if (ATA) {
+      const on = gd.some((a) => ms >= a - WARN && ms < a + 120);
+      if (on !== avisa) { avisa = on; auEl.hidden = !on; glowEl.classList.toggle('on', on); if (on) sfx.alert(); }
     }
     for (const r of rig) {
-      if (GOLD) {
-        // El saco se dora (también durante la presentación, para que se vea desde el principio)
-        r.au += ((golden || phase === 'intro' || phase === 'ready' ? 1 : 0) - r.au) * (1 - Math.exp(-dt * 14));
-        r.bagM.color.copy(r.bagC).lerp(gc, r.au); r.denM.color.copy(r.denC).lerp(gc2, r.au);
-        const k = r.au * (0.26 + 0.14 * Math.sin(t * 9 + r.ph0));
-        r.bagM.emissive.setRGB(k, k * 0.62, 0);
-        r.lab.classList.toggle('au', golden);
+      if (ATA) {
+        // El saco: coge carrerilla rojo de rabia, suelta el guante y se queda mareado (dorado) si el golpe no entra
+        const ia = gd.findIndex((a) => ms >= a - WARN && ms < a + 700), at = ia < 0 ? null : ms - gd[ia], diz = mareado(gd, r.d, ms), rojo = phase === 'intro' || phase === 'ready' ? 0.55 : at !== null && at < 330 ? 1 : 0;
+        r.au += ((rojo || diz ? 1 : 0) - r.au) * (1 - Math.exp(-dt * 14));
+        tc.copy(diz ? gc : rc); r.bagM.color.copy(r.bagC).lerp(tc, r.au * (rojo || 1)); r.denM.color.copy(r.denC).lerp(tc, r.au * 0.7);
+        const k = r.au * (0.16 + 0.12 * Math.sin(t * (diz ? 9 : 26) + r.ph0)); if (diz) r.bagM.emissive.setRGB(k, k * 0.62, 0); else r.bagM.emissive.setRGB(k, 0, 0);
+        r.cara[0].visible = !diz; r.cara[1].visible = diz; r.lab.classList.toggle('au', diz);
+        if (at !== null && at < 90) { r.vel += (0.42 * clamp((at + WARN) / 700, 0, 1) - r.ang) * 95 * dt; r.wob = Math.sin(t * 60) * 0.03 * clamp((at + WARN) / 600, 0, 1); }
+        const pk = at === null ? 0 : at < 90 ? 0 : at < 230 ? (at - 90) / 140 : at < 330 ? 1 : 1 - clamp((at - 330) / 260, 0, 1);
+        r.pun.visible = pk > 0; if (pk > 0) { const L = 0.12 + pk * 0.62; r.pun.userData.m.scale.z = L; r.pun.userData.gl.position.z = -0.16 - L * 0.8; if (at < 230) r.vel -= 9 * dt; }
+        if (at !== null && r.done <= ia && at >= 220 && (r.d.length > ia || at > 640)) {
+          r.done = ia + 1; const c = r.d[ia];
+          r.flash.visible = true; r.flashT = 0.12; r.flash.position.set(r.ax + fx * 0.3, 0.95, AZ + fz * 0.3 + 0.35);
+          if (c === '1') { r.gua = 0.4; sfx.punch(0); r.q = []; } else if (c === '0') { r.ko = KO / 1000 - 0.1; r.q = []; r.pt = [-1, -1]; sfx.ksplat(); }
+        }
+        // Bots: se cubren a tiempo más o menos veces según el nivel
+        if (r.p.bot && phase === 'go') { const i = r.d.length, a = gd[i]; if (a !== undefined && ms >= a - 600) { r.cub ??= Math.random() < [0.5, 0.74, 0.9][lvOf(r.p)]; if (r.cub) r.next = Math.max(r.next, (a + CHK + 90) / 1000); if (ms >= a + CHK) { r.d += r.cub ? '1' : '0'; if (!r.cub) { r.x -= Math.min(PEN, total(r)); r.next = Math.max(r.next, (a + CHK + KO) / 1000); } r.cub = null; } } }
+        r.ko = Math.max(0, r.ko - dt); r.gua = Math.max(0, r.gua - dt);
+        r.estr.visible = r.ko > 0 || diz; if (r.estr.visible) { r.estr.rotation.y = t * 5; if (diz) r.estr.position.set(r.bx, 2.02, BZ); else r.estr.position.set(r.ax - 0.25, 1.75, AZ); for (const q of r.estr.children) q.quaternion.copy(r.estr.quaternion).invert().multiply(stage.camera.quaternion); }
       }
       // Bots: de 6 a 9,5 golpes por segundo (un 15 % más que al principio), a rachas y cansándose un poco
       if (r.p.bot && phase === 'go' && tt < du / 1000) {
@@ -426,7 +474,7 @@ export async function play(stage, info) {
         while (tt >= r.next && guard++ < 6) {
           const k = Math.random() < 0.86 ? 1 - r.lastK : r.lastK;
           r.lastK = k; r.n[k]++;
-          if (inGold(gd, r.next * 1000)) r.x++;
+          if (ATA && mareado(gd, r.d, r.next * 1000)) r.x++;
           if (r.q.length < 5) r.q.push(k);
           const rate = (MGDBG.saco || r.base * [0.62, 1, 1.22][lvOf(r.p)]) * (0.82 + 0.18 * (1 + Math.sin(tt * r.w + r.ph0))) * (1 - 0.1 * clamp(tt / TIME, 0, 1));
           r.next += rand(0.55, 1.45) / rate;
@@ -451,15 +499,17 @@ export async function play(stage, info) {
         const bob = Math.abs(Math.sin(t * (phase === 'go' ? 9 : 5) + u.phase)) * 0.035;
         r.a.position.y = 0.12 + bob;
         r.a.rotation.y = YAW + (e[1] - e[0]) * 0.2;
-        u.rig.rotation.x = 0.06 + Math.max(e[0], e[1]) * 0.1;
+        const kk = Math.min(1, r.ko * 3), gu = Math.min(1, r.gua * 5);
+        u.rig.rotation.x = 0.06 + Math.max(e[0], e[1]) * 0.1 - kk * 0.55 - gu * 0.12; r.a.position.x = r.ax - fx * (kk * 0.26 + gu * 0.12); r.a.rotation.z = kk * Math.sin(t * 13) * 0.09;
         r.arms.forEach((o, k) => {
           o.arm.rotation.x = lerp(-2.05, -1.62, e[k]) + Math.sin(t * 7 + k * 2 + u.phase) * 0.04;
           o.arm.rotation.z = -o.s * lerp(0.22, 0.42, e[k]);
+          if (kk > 0) { o.arm.rotation.x = lerp(o.arm.rotation.x, 0.4, kk); o.arm.rotation.z = lerp(o.arm.rotation.z, o.s * 1.5, kk); } else if (gu > 0) o.arm.rotation.x = lerp(o.arm.rotation.x, -2.55, gu);
           o.arm.scale.y = lerp(0.82, 1.72, e[k]);
           for (const m of o.parts) m.scale.y = m.userData.sy / o.arm.scale.y;
         });
       } else {
-        r.a.position.y = 0.12;
+        r.a.position.set(r.ax, 0.12, AZ); r.a.rotation.z = 0;
         r.a.rotation.y = lerp(r.a.rotation.y, 0.5, 1 - Math.exp(-dt * 6));
         u.rig.rotation.x = 0;
         r.arms.forEach((o) => { o.arm.rotation.x = 0; o.arm.scale.y = 1; for (const m of o.parts) m.scale.y = m.userData.sy; });
@@ -496,16 +546,16 @@ export async function play(stage, info) {
     stepFx(stage, dt);
   };
   const start = (e, ms) => {
-    gd = !GOLD ? [] : e === 0 ? [3000] : GOLD_AT.map(([a, b]) => Math.round(rand(a, b) * 1000));
+    gd = !ATA ? [] : e === 0 ? [3600, 9000] : ATQ.map(([a, b]) => Math.round(rand(a, b) * 1000));
     ep = e; du = ms; r0 = performance.now(); phase = 'go'; beepAt = -1;
-    for (const r of rig) { r.n = [0, 0]; r.x = 0; r.q = []; r.fin = false; r.next = rand(0.15, 0.45); }
+    for (const r of rig) { r.n = [0, 0]; r.x = 0; r.d = ''; r.done = 0; r.cub = null; r.q = []; r.fin = false; r.next = rand(0.15, 0.45); }
   };
   if (MGDBG.dbg) MGDBG.dbg.saco = { rig, phase: () => phase, ep: () => ep, left: () => (du - el()) / 1000 };
 
   // ---------- Desarrollo ----------
   drawHud();
-  stage.big(GOLD ? '¡Saco dorado!' : 'Dale al saco', 'pop'); stage.sub(GOLD ? 'Cuando el saco sea de oro, cada golpe vale ×2' : `${TIME} segundos · ¡pega todo lo que puedas!`);
-  stage.help('En el móvil hay dos botones: cada toque es un puñetazo con ese guante' + (GOLD ? '. ¡Guardad fuerzas para cuando brille!' : ''));
+  stage.big(ATA ? '¡El saco contraataca!' : 'Dale al saco', 'pop'); stage.sub(ATA ? 'Cuando se ponga rojo, ¡deja pulsados los dos botones para cubrirte!' : `${TIME} segundos · ¡pega todo lo que puedas!`);
+  stage.help(ATA ? 'Si te cubres a tiempo, el saco se marea y cada golpe vale ×2' : 'En el móvil hay dos botones: cada toque es un puñetazo con ese guante');
   sendLive(true);
   const hudT = setInterval(() => { if (stage.alive) drawHud(); }, 100);
   await wait(2600);
@@ -517,7 +567,7 @@ export async function play(stage, info) {
     sendLive(true);
     await practice(stage, info, () => sendLive(), PRAC);
     prac = false; phase = 'ready';
-    for (const r of rig) { r.n = [0, 0]; r.x = 0; r.q = []; }
+    for (const r of rig) { r.n = [0, 0]; r.x = 0; r.d = ''; r.q = []; }
     sendLive(true);
     await wait(500);
   }
@@ -550,7 +600,7 @@ export async function play(stage, info) {
   const val = teamVal();
   const rank = rankBy(val);
   const win = teams[rank[0]];
-  boxing = false;
+  boxing = false; auEl.hidden = true; glowEl.classList.remove('on');
   for (const r of rig) {
     const won = win.ids.includes(r.p.id);
     r.mood = won ? 1 : -1; r.q = []; r.pt = [-1, -1];
@@ -558,13 +608,13 @@ export async function play(stage, info) {
     if (won) confetti(stage, new THREE.Vector3(r.bx - 0.5, 2.4, BZ), 45, 0.9);
   }
   const best = Math.round(val[rank[0]] * 10) / 10;
-  stage.big(win.ids.length === 1 ? `¡${win.nm}: ${best} ${GOLD ? 'puntos' : 'golpes'}!` : `¡${win.nm}: ${best} ${GOLD ? 'puntos' : 'golpes'}!`, 'pop');
+  stage.big(win.ids.length === 1 ? `¡${win.nm}: ${best} ${ATA ? 'puntos' : 'golpes'}!` : `¡${win.nm}: ${best} ${ATA ? 'puntos' : 'golpes'}!`, 'pop');
   stage.sub('');
   sfx.good();
   drawHud(); sendLive(true);
   await wait(2800);
   clearInterval(hudT); auEl.remove(); glowEl.remove();
-  for (const r of rig) { r.lab.remove(); r.a.position.y = 0; } for (const T of tots) T.e.remove();
+  for (const r of rig) { r.lab.remove(); r.a.position.y = 0; if (r.estr) r.estr.visible = false; } for (const T of tots) T.e.remove();
   // El podio coloca a los animales: se deja de animar aquí
   stage.frame = null;
   for (const r of rig) { r.a.userData.rig.rotation.x = 0; r.arms.forEach((o) => { o.arm.rotation.x = 0; o.arm.scale.y = 1; for (const m of o.parts) m.scale.y = m.userData.sy; }); }
@@ -577,12 +627,13 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="scw${mg.vr === 1 ? ' gv' : ''}"><div class="scm"><div class="scx2" id="scx2">¡ORO! ×2</div><div class="scn" id="scn">0</div><div class="scu">${mg.vr === 1 ? 'puntos' : 'golpes'}</div><div class="st" id="scst">Mira la tablet…</div><div class="scpos" id="scpos"></div></div>
+    el.innerHTML = `<div class="scw${mg.vr === 1 ? ' gv' : ''}"><div class="scm"><div class="scx2" id="scx2">¡CÚBRETE!</div><div class="scn" id="scn">0</div><div class="scu">${mg.vr === 1 ? 'puntos' : 'golpes'}</div><div class="st" id="scst">Mira la tablet…</div><div class="scpos" id="scpos"></div></div>
       <button class="scb l off" id="scl" aria-label="Guante izquierdo">${GLOVE}<b>IZQ</b></button>
       <button class="scb r off" id="scr" aria-label="Guante derecho">${GLOVE}<b>DER</b></button></div>`;
-    Object.assign(g, { x: 0, gd: [], au: '', n: [0, 0], hitAt: [-1e9, -1e9], last: [[], []], downAt: [0, 0], ep: -1, base: 0, du: 0, on: false, fin: false, beep: -1, key: '' });
-    g.push = () => send({ g: mg.n, k: 'sc', e: g.ep, l: g.n[0], r: g.n[1], ...(g.x ? { x: g.x } : {}), f: g.fin ? 1 : 0 });
+    Object.assign(g, { x: 0, gd: [], d: '', at: '', msg: '', hold: [0, 0], h0: 0, n: [0, 0], hitAt: [-1e9, -1e9], last: [[], []], downAt: [0, 0], ep: -1, base: 0, du: 0, on: false, fin: false, beep: -1, key: '' });
+    g.push = () => send({ g: mg.n, k: 'sc', e: g.ep, l: g.n[0], r: g.n[1], ...(mg.vr === 1 ? { x: g.x, d: g.d } : {}), f: g.fin ? 1 : 0 });
     g.btns = [el.querySelector('#scl'), el.querySelector('#scr')];
+    g.agarra = (k, v) => { g.hold[k] = v; if (g.hold[0] && g.hold[1]) g.h0 ||= performance.now(); else g.h0 = 0; };   // desde cuándo están los dos pulsados
     g.btns.forEach((b, k) => {
       const ids = new Set();
       b.addEventListener('pointerdown', (e) => {
@@ -593,9 +644,9 @@ export function ctrl(c) {
         if (performance.now() - g.downAt[k] > 1500) ids.clear();   // por si el móvil se dejó sin avisar de que un dedo se levantó
         const held = ids.size > 0;
         g.downAt[k] = performance.now();
-        ids.add(e.pointerId);
+        ids.add(e.pointerId); g.agarra(k, 1);
         b.classList.add('dn');
-        if (!g.on || held) return;
+        if (!g.on || held || g.at === 'ko') return;
         const pn = performance.now();
         const last = g.last[k];
         if (pn - g.hitAt[k] < GAP || (last.length >= PER_S && pn - last[last.length - PER_S] < 1000)) return;
@@ -603,30 +654,37 @@ export function ctrl(c) {
         const t = performance.now() - g.base;
         if (t < 0 || t > g.du) return;
         g.n[k]++;
-        const au = inGold(g.gd, t);
+        const au = mg.vr === 1 && mareado(g.gd, g.d, t);
         if (au) g.x++;
         el.querySelector('#scn').textContent = String(g.n[0] + g.n[1] + g.x);
         vibrate(au ? 20 : 10);
         g.push();
       });
-      const up = (e) => { ids.delete(e.pointerId); if (!ids.size) b.classList.remove('dn'); };
+      const up = (e) => { ids.delete(e.pointerId); if (!ids.size) { b.classList.remove('dn'); g.agarra(k, 0); } };
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
       b.addEventListener('lostpointercapture', up);
       b.addEventListener('contextmenu', (e) => e.preventDefault());
     });
-    // Saco de oro: el mando entero se dora mientras cada golpe vale doble, y avisa un segundo antes
-    g.gold = (t) => {
-      const on = g.on && inGold(g.gd, t), soon = g.on && !on && inGold(g.gd, t + 1000), key = on ? 'au' : soon ? 'soon' : '';
-      if (key === g.au) return;
-      g.au = key;
-      el.querySelector('.scw').classList.toggle('au', on);
-      const b = el.querySelector('#scx2'); b.classList.toggle('soon', soon); b.textContent = soon ? '¡Va a brillar!' : '¡ORO! ×2';
-      if (on) { vibrate([40, 30, 40]); sfx.good(); }
+    // El saco contraataca: avisa, mira si los dos botones están pulsados y dice cómo ha ido
+    g.ataque = (t) => {
+      const a = g.gd[g.d.length], cu = g.h0 && performance.now() - g.h0 > 130;
+      if (g.on && a !== undefined && t >= a + CHK) {
+        g.d += t > a + 900 ? '-' : cu ? '1' : '0';
+        if (g.d.endsWith('0')) { g.x -= Math.min(PEN, g.n[0] + g.n[1] + g.x); vibrate([140, 50, 200]); sfx.punch(1); } else { vibrate([40, 30, 40]); sfx.good(); }
+        el.querySelector('#scn').textContent = String(g.n[0] + g.n[1] + g.x);
+        g.push();
+      }
+      const b = g.gd[g.d.length], av = g.on && b !== undefined && t >= b - WARN && t < b + CHK, key = !g.on ? '' : av ? (g.h0 ? 'cu' : 'av') : mareado(g.gd, g.d, t) ? 'au' : noqueado(g.gd, g.d, t) ? 'ko' : '';
+      if (key === g.at) return;
+      if (av && g.at !== 'av' && g.at !== 'cu') vibrate([90, 40, 90, 40, 90]);
+      g.at = key; g.msg = { av: 'Deja pulsados los dos botones', cu: '¡Aguanta sin soltar!', au: '¡Pega, pega, pega!', ko: `Pierdes ${PEN} puntos` }[key] || '';
+      const w = el.querySelector('.scw'); for (const q of ['av', 'cu', 'au', 'ko']) w.classList.toggle(q, q === key);
+      el.querySelector('#scx2').textContent = { av: '¡CÚBRETE!', cu: '¡Cubierto!', au: '¡Mareado! ×2', ko: '¡Noqueado!' }[key] || '';
     };
     const tick = () => {
       g.raf = requestAnimationFrame(tick);
-      if (mg.vr === 1) g.gold(performance.now() - g.base);
+      if (mg.vr === 1) g.ataque(performance.now() - g.base);
       if (!g.on) return;
       const t = performance.now() - g.base, left = Math.ceil((g.du - t) / 1000);
       const st = el.querySelector('#scst');
@@ -644,7 +702,8 @@ export function ctrl(c) {
         st.textContent = left <= 5 ? `¡${left}!` : `Quedan ${left} s`;
         st.classList.toggle('go', left <= 5);
         if (left <= 5 && left !== g.beep) { g.beep = left; sfx.count(); vibrate(35); }
-      }
+      } else if (g.ep === 0) st.textContent = 'Prueba: ¡pega!';
+      if (g.msg) { st.textContent = g.msg; st.classList.remove('go'); }
     };
     g.raf = requestAnimationFrame(tick);
     c.onLeave(() => cancelAnimationFrame(g.raf));
@@ -652,11 +711,11 @@ export function ctrl(c) {
   if (!lv) return;
   const st = el.querySelector('#scst'), num = el.querySelector('#scn'), pos = el.querySelector('#scpos');
   const sc = lv.sc && typeof lv.sc === 'object' ? lv.sc : {};
-  const xOf = (tot) => clamp(Math.floor(Number(lv.gx?.[mine.id]) || 0), 0, Math.floor(tot / 2));   // cuántos de esos puntos son de oro
+  const gx = mg.vr === 1 ? Math.floor(Number(lv.gx?.[mine.id]) || 0) : 0, dSrv = mg.vr === 1 ? String(lv.dd?.[mine.id] || '') : '';   // puntos aparte de los golpes y cómo fueron los ataques
   if (lv.ph === 'go' && lv.ep !== g.ep) {
     // Empieza una tanda (0 ensayo, 1 de verdad): mi reloj arranca cuando me llega el aviso de la tablet
-    const had = Math.max(0, Math.floor(Number(sc[mine.id]) || 0)), hx = xOf(had), hn = had - hx;
-    Object.assign(g, { x: hx, gd: Array.isArray(lv.gd) ? lv.gd.map(Number) : [], ep: lv.ep, base: performance.now() - (Number(lv.el) || 0), du: Number(lv.du) || TIME * 1000, n: [Math.ceil(hn / 2), Math.floor(hn / 2)], on: true, fin: false, beep: -1 });
+    const had = Math.max(0, Math.floor(Number(sc[mine.id]) || 0)), hx = gx, hn = Math.max(0, had - hx);
+    Object.assign(g, { x: hx, d: dSrv, at: '', msg: '', gd: Array.isArray(lv.gd) ? lv.gd.map(Number) : [], ep: lv.ep, base: performance.now() - (Number(lv.el) || 0), du: Number(lv.du) || TIME * 1000, n: [Math.ceil(hn / 2), Math.floor(hn / 2)], on: true, fin: false, beep: -1 });
     num.textContent = String(had);
     g.btns.forEach((b) => b.classList.remove('off'));
     st.classList.remove('go');
@@ -665,9 +724,9 @@ export function ctrl(c) {
   }
   // Lo que un bot pegó por mí mientras no estaba también cuenta: si la tablet lleva más que yo, sigo desde ahí
   const had2 = Math.floor(Number(sc[mine.id]) || 0);
-  if (lv.ph === 'go' && lv.ep === g.ep && had2 > g.n[0] + g.n[1] + g.x) { g.x = xOf(had2); const hn = had2 - g.x; g.n = [Math.ceil(hn / 2), Math.floor(hn / 2)]; num.textContent = String(had2); }
+  if (lv.ph === 'go' && lv.ep === g.ep && had2 - gx > g.n[0] + g.n[1]) { g.x = gx; if (dSrv.length > g.d.length) g.d = dSrv; const hn = had2 - g.x; g.n = [Math.ceil(hn / 2), Math.floor(hn / 2)]; num.textContent = String(had2); }
   if (lv.ph === 'ready') {
-    if (g.on || g.key !== 'ready') { g.on = false; g.n = [0, 0]; g.x = 0; num.textContent = '0'; g.btns.forEach((b) => b.classList.add('off')); st.classList.remove('go'); }
+    if (g.on || g.key !== 'ready') { g.on = false; g.n = [0, 0]; g.x = 0; g.d = ''; num.textContent = '0'; g.btns.forEach((b) => b.classList.add('off')); st.classList.remove('go'); }
     st.textContent = Number(lv.cd) ? `¡Prepárate! ${Number(lv.cd)}` : '¡Ahora va en serio!';
   }
   // Puesto mientras se juega (solo cuando cada uno va por su cuenta)
