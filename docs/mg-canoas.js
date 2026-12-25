@@ -1010,7 +1010,7 @@ export async function play(stage, info) {
         : phase === 'pick' ? (race.lives[c.p.id] > 0 ? (picks[c.p.id] === undefined ? '…' : '✔') : '')
           : racing ? (c.st !== 'pad' ? '✖' : c.done ? '✔' : c.pick >= 0 ? ARROW[c.pick] : '')
             : phase === 'res' ? (c.st !== 'pad' ? '✖' : c.done && c.fate === OK ? '✔' : '') : '';
-      const cls = 'cnlab' + (vis ? '' : ' hid') + (phase === 'prac' && txt ? ` c${pracPick[c.p.id]}` : txt === '✔' ? ' ok' : txt === '✖' ? ' bad' : racing && c.pick >= 0 ? ` c${c.pick}` : '');
+      const cls = 'cnlab' + (vis && phase !== 'mix' ? '' : ' hid') + (phase === 'prac' && txt ? ` c${pracPick[c.p.id]}` : txt === '✔' ? ' ok' : txt === '✖' ? ' bad' : racing && c.pick >= 0 ? ` c${c.pick}` : '');
       if (txt !== c.shown) { c.shown = txt; c.mark.textContent = txt; }
       if (cls !== c.cls) { c.cls = cls; c.lab.className = cls; }
       const by = shown.lives[c.p.id] > 1;
