@@ -86,7 +86,7 @@ export const MINIGAMES = [
   {
     id: 'saco', nm: 'Dale al saco', pose: 'h', md: ['todos', '2v2', '1v1'],
     br: '30 segundos pegando al saco lo más rápido que puedas.',
-    vr: { nm: 'Saco dorado', txt: 'A ratos el saco se vuelve de oro: mientras brilla, cada golpe vale doble.' },
+    vr: { nm: 'El saco contraataca', txt: 'A ratos el saco se pone rojo y te pega: deja pulsados los dos botones para cubrirte. Si te cubres, se queda mareado y cada golpe vale doble; si no, te deja noqueado un momento y pierdes 6 puntos.' },
     txt: '30 segundos de boxeo: cada animal tiene delante un saco de su color. En el móvil hay dos botones, uno por guante, y cada pulsación es un puñetazo, da igual con cuántos dedos aprietes: hay que soltar el botón para volver a pegar. Alterna los dos para ir más rápido. Gana quien más golpes dé. Por parejas, los dos sacos de cada equipo son del mismo color y se suman los golpes de los dos.',
     ph: 'Pulsa lo más rápido que puedas los dos botones, izquierdo y derecho.',
   },

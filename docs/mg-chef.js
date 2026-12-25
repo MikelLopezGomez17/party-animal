@@ -316,10 +316,10 @@ export async function play(stage, info) {
   // Corredor: mira la marca y lo que viene por su camino y decide si se aparta o salta. De vez en cuando se despista, según el nivel.
   function botRun(r, t) {
     const L = lvOf(r.p); let danger = 0, zp = r.zp;
-    if (t > r.wander) { r.wander = t + rand(1.5, 3.5); r.zp = rand(-2.8, 0.8); r.tx = clamp(r.x + rand(-1.6, 1.6), -BW + 0.7, BW - 0.7); }
+    if (t > r.wander) { r.wander = t + rand(1.5, 3.5); r.zp = rand(-3.6, -0.4); r.tx = clamp(r.x + rand(-1.6, 1.6), -BW + 0.7, BW - 0.7); }
     let tx = r.tx;
     for (const f of foods) {
-      if (!r.seen.has(f)) r.seen.set(f, { ok: Math.random() > [0.34, 0.19, 0.09][L], lag: rand(0.16, 0.42) + [0.16, 0.08, 0][L] });
+      if (!r.seen.has(f)) r.seen.set(f, { ok: Math.random() > [0.33, 0.19, 0.09][L], lag: rand(0.16, 0.42) + [0.16, 0.08, 0][L] });
       const s = r.seen.get(f), F = FOOD[f.k]; if (!s.ok || (!f.land && f.t < s.lag) || f.hit.has(r)) continue;
       const lado = (w) => { let q = r.x >= f.x ? 1 : -1; if (Math.abs(f.x + q * (w + 0.3)) > BW - 0.35) q = -q; tx = f.x + q * (w + 0.4); danger = 2; }, wide = f.k === 3 ? 99 : F.w;
       if (f.k === 2) { if (Math.hypot(r.x - f.x, r.z - (f.land ? f.z : f.z1)) < (f.land ? 1.5 : 1.75) && (!f.land || f.z < r.z + 0.4)) lado(f.land ? 1.2 : 1.55); continue; }
@@ -341,7 +341,7 @@ export async function play(stage, info) {
     for (const i of opt) { q -= w[i]; if (q <= 0) { k = i; break; } }
     const r = Math.random() < 0.75 ? al.reduce((a, b) => (b.z > a.z ? b : a)) : al[Math.floor(Math.random() * al.length)], e = [1.5, 0.85, 0.5][L];
     toss(k, r.x + r.vx * [0, 0.3, 0.55][L] + rand(-e, e), r.z + (k === 2 ? rand(-e, e) * 0.7 : -rand(0.2, [4.5, 3, 2.2][L])));
-    C.next = rand(0.45, 1.25) * [1.5, 1.05, 0.8][L]; C.save = Math.random() < 0.35 ? rand(50, 88) : rand(14, 40);
+    C.next = rand(0.45, 1.25) * [1.6, 1.05, 0.82][L]; C.save = Math.random() < 0.35 ? rand(50, 88) : rand(14, 40);
   }
   // ---------- Física ----------
   function cae(f) {
