@@ -1,6 +1,32 @@
 {
  "reels": [
   {
+   "id": "museo",
+   "nm": "La casa de pato",
+   "sub": "Robo en el museo",
+   "es": {
+    "v": 1,
+    "texto": "Le faltó un paso. De pato. 🦆💎 #cocoparty #lacasadepapel #museo #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "One step short. One duck step. 🦆💎 #cocoparty #moneyheist #museum #funny #gaming"
+   }
+  },
+  {
+   "id": "parkour",
+   "nm": "Se alquila ático",
+   "sub": "Parkour extremo, buscando piso",
+   "es": {
+    "v": 1,
+    "texto": "Ático sin ascensor, pero con suelo radiante 🌋🏠 #cocoparty #buscarpiso #parkour #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "No elevator, but the floors are heated 🌋🏠 #cocoparty #apartmenthunting #parkour #funny #gaming"
+   }
+  },
+  {
    "id": "conecta",
    "nm": "La consola que ya tienes",
    "sub": "Cómo conectarse: códigos, QR y tele",
