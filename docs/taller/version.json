@@ -1,14 +1,12 @@
 {
- "v": 10,
- "dir": "v10",
- "juego": "2.10, en pruebas",
+ "v": 11,
+ "dir": "v11",
+ "juego": "2.10",
  "fecha": "2026-12-25",
  "app": 1,
  "notas": [
-  "Nueve minijuegos nuevos: con ellos ya son 30",
-  "Para todos: Empujones en la balsa, El cangrejo manda, Coquito inglés, ¡Foto! y El tesoro enterrado",
-  "Por parejas: Vóley coco y Guerra de globos de agua",
-  "Uno contra tres: Camuflados y Coco apisonadora"
+  "La 2.10 ya está en el juego: 30 minijuegos",
+  "Ahora se repasan uno por uno, empezando por ¡YA!"
  ],
  "cambian": []
 }
