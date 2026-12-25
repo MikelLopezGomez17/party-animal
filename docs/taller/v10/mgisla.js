@@ -17,7 +17,7 @@ const borde = (hx, hz, r, d, n = 12) => { const P = []; for (let q = 0; q < 4; q
 export const dentro = (x, z, hx, hz, r) => { const a = Math.max(Math.abs(x) - (hx - r), 0), b = Math.max(Math.abs(z) - (hz - r), 0); return Math.hypot(a, b) - r; };   // < 0: dentro
 
 // ---------- Mar plano con reflejos de sol y espuma en la orilla ----------
-function mar(clock, hx, hz, r, o) {
+export function mar(clock, hx, hz, r, o = {}) {
   const c = (x) => ({ value: new THREE.Color(x) }), ca = o.agua || ['#5fe3d8', '#2fb4dc', '#1c7fc4'];
   const m = noInk(new THREE.ShaderMaterial({
     uniforms: { uT: clock, uB: { value: new THREE.Vector3(hx, hz, r) }, cA: c(ca[0]), cB: c(ca[1]), cC: c(ca[2]) },
@@ -79,6 +79,8 @@ export function figuras(stage, info, grp, k = 0.78, sin = false) {
     return { p, i, a, sh, tag, star, u: a.userData, ti: info.team.get(p.id), x: 0, y: 0, z: 0, vx: 0, vz: 0, ix: 0, iz: 0, jn: null, want: -1, alive: true, run: 0, st: {} };
   });
 }
+// Las piezas de bag() vienen fijas: las que se mueven solas hay que soltarlas
+export const suelta = (m) => { m.traverse((o) => { o.matrixAutoUpdate = true; }); return m; };
 export const nivel = (info) => { const lv = [0, 2].includes(info.mg.lv) ? info.mg.lv : 1; return (p) => (!p.bot || p.away ? 1 : lv); };
 // Lee el mando «joystick y botón»: r.want es el momento de la última pulsación
 export function leeMando(r, mi) { r.ix = clamp(Number(mi.x) || 0, -1, 1); r.iz = clamp(Number(mi.y) || 0, -1, 1); const j = Number(mi.j) || 0; if (r.jn === null) r.jn = j; else if (j !== r.jn) { r.jn = j; r.want = performance.now(); } }
@@ -109,6 +111,19 @@ export async function partido(stage, info, J) {
   for (const r of J.rig) if (r.ti === rank[0] || (rank.pos && rank.pos[rank.indexOf(r.ti)] === 1)) { const q = new THREE.Vector3(); r.a.getWorldPosition(q); q.y += 1.6; confetti(stage, q, 30, 0.8); r.gana = true; }
   await wait(2700); if (!stage.alive) return null;
   stage.big(''); stage.sub(''); J.world.visible = false; stage.onResize = null; stage.frame = (dt) => stepFx(stage, dt); await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)]))); return rank;
+}
+// Los eliminados: vuelan en arco hasta el agua (r.x0, r.z0 → r.dx, r.dz; r.agua va de 0 a 1) y se quedan flotando con su flotador
+export function flotadores(rig) { rig.forEach((r) => { const f = new THREE.Group(), B = bag(SOL); cosas(B).flotador(0, 0, 0, 0.66, r.p.co); f.add(B.mesh({ ink: 0.003 })); f.position.y = 0.62; f.visible = false; r.a.add(f); r.flo = f; }); }
+export function alAgua(r, x, z, y0 = 0) { r.agua = 0.001; r.x0 = r.x; r.z0 = r.z; r.y0 = y0; r.dx = x; r.dz = z; r.flo.visible = false; }
+export function nadando(r, t, dt, splat, nivel = -1, alto = 3) {
+  const u = r.u, k = r.agua = Math.min(1, r.agua + dt / 1.05), y = k < 1 ? Math.sin(k * Math.PI) * alto + (r.y0 + (nivel - r.y0) * k) : nivel + Math.sin(t * 2.2 + r.i) * 0.08;
+  r.a.position.set(r.x0 + (r.dx - r.x0) * k, y, r.z0 + (r.dz - r.z0) * k); if (k >= 1 && !r.flo.visible) { r.flo.visible = true; splat(r.dx, 0, r.dz, '#d8f8ff', 18, 1.1); sfx.splash(); } r.sh.visible = false; r.star.visible = false;
+  r.a.rotation.set(k < 1 ? k * 12 : 0, k < 1 ? r.a.rotation.y : r.a.rotation.y * 0.94, k < 1 ? 0 : Math.sin(t * 1.7 + r.i) * 0.1); u.arms[0].rotation.set(0, 0, -2.3 - Math.sin(t * 6) * 0.3); u.arms[1].rotation.set(0, 0, 2.3 + Math.sin(t * 6 + 1) * 0.3);
+}
+// Letrero que sale de un sitio y sube («+3», «¡Pillado!»…)
+export function letreros(stage, world) {
+  let l = [];
+  return { pon: (txt, x, y, z, col = '#ffffff', s = 1) => { const m = nameTag(txt, col, 0.62 * s); m.position.set(x, y, z); world.add(m); l.push({ m, t: 0 }); }, pinta: (dt) => { l = l.filter((c) => { c.t += dt; c.m.position.y += dt * 0.9; c.m.material.opacity = clamp(2.6 - c.t * 2, 0, 1); if (c.t > 1.3) { stage.free(c.m); return false; } return true; }); } };
 }
 // Cámara que encuadra la arena en tablet tumbada, cuadrada o de pie
 export function camara(stage, w, alto, z, mira, min = 1, max = 1.9) { stage.onResize = (asp) => { const k = clamp(w / asp, min, max); stage.setCam(new THREE.Vector3(0, alto * k, z * k), new THREE.Vector3(...mira)); }; stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight)); }

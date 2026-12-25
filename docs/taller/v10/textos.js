@@ -2,7 +2,7 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":9,"dir":"v9","juego":"2.9.2","fecha":"2026-12-25","app":1,"notas":["La 2.9.2 ya está en el juego: es de seguridad, así que los animales, la ropa y los minijuegos se ven igual que antes","El código de la sala lleva ahora letras y números"],"cambian":[]};
+export const VER = {"v":10,"dir":"v10","juego":"2.10, en pruebas","fecha":"2026-12-25","app":1,"notas":["Nueve minijuegos nuevos: con ellos ya son 30","Para todos: Empujones en la balsa, El cangrejo manda, Coquito inglés, ¡Foto! y El tesoro enterrado","Por parejas: Vóley coco y Guerra de globos de agua","Uno contra tres: Camuflados y Coco apisonadora"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';

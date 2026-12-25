@@ -1,12 +1,14 @@
 {
- "v": 9,
- "dir": "v9",
- "juego": "2.9.2",
+ "v": 10,
+ "dir": "v10",
+ "juego": "2.10, en pruebas",
  "fecha": "2026-12-25",
  "app": 1,
  "notas": [
-  "La 2.9.2 ya está en el juego: es de seguridad, así que los animales, la ropa y los minijuegos se ven igual que antes",
-  "El código de la sala lleva ahora letras y números"
+  "Nueve minijuegos nuevos: con ellos ya son 30",
+  "Para todos: Empujones en la balsa, El cangrejo manda, Coquito inglés, ¡Foto! y El tesoro enterrado",
+  "Por parejas: Vóley coco y Guerra de globos de agua",
+  "Uno contra tres: Camuflados y Coco apisonadora"
  ],
  "cambian": []
 }
