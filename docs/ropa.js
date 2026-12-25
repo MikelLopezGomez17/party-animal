@@ -454,7 +454,7 @@ export function aura(id) {
   if (!m) {
     m = new THREE.ShaderMaterial({
       uniforms: { t: T, X: { value: new THREE.Vector4(...(A.funda || [0, 0, 0, 0])) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: `${VER}${A.funda ? LENGUA + FUNDA : ''}void main(){vec3 q=position;u=q.xy*2.;z=vec3(0.);w=0.;vec4 m;${A.funda ? `if(q.z<-.5){float a=q.x*6.28319,T=t*X.y,B=floor(-T*12.),J=B/12.-.67+q.y,V=clamp((J-fas(a)+T)/X.w,0.,1.),v=min(V,.985);w=q.z>-1.5?4.:5.;vec3 P=pie(a,v,0.,0.),n=cross(pie(a+.03,v,0.,0.)-P,pie(a,v+.012,0.,0.)-P)+vec3(0.,1e-6,0.);float F=fract(J+1e-3);if(V<=0.||V>=1.)F=lic(a,V);m=modelViewMatrix*vec4(pie(a,V,F,1.),1.);n=normalize((modelViewMatrix*vec4(n*1e3,0.)).xyz);u=vec2(q.x,v);z=vec3(dot(n,normalize(-m.xyz)),V,gr(a));gl_Position=projectionMatrix*m;return;}` : ''}${A.v}gl_Position=projectionMatrix*m;}`,
+      vertexShader: `${VER}${A.funda ? LENGUA + FUNDA : ''}void main(){vec3 q=position;u=q.xy*2.;z=vec3(0.);w=0.;vec4 m;${A.funda ? `if(q.z<-.5){float a=q.x*6.28319,T=t*X.y,B=floor(-T*8.),J=B/8.-.67+q.y,V=clamp((J-fas(a)+T)/X.w,0.,1.),v=min(V,.985);w=q.z>-1.5?4.:5.;vec3 P=pie(a,v,0.,0.),n=cross(pie(a+.03,v,0.,0.)-P,pie(a,v+.012,0.,0.)-P)+vec3(0.,1e-6,0.);float F=fract(J+1e-3);if(V<=0.||V>=1.)F=lic(a,V);m=modelViewMatrix*vec4(pie(a,V,F,1.),1.);n=normalize((modelViewMatrix*vec4(n*1e3,0.)).xyz);u=vec2(q.x,v);z=vec3(dot(n,normalize(-m.xyz)),V,gr(a));gl_Position=projectionMatrix*m;return;}` : ''}${A.v}gl_Position=projectionMatrix*m;}`,
       fragmentShader: `${PIN}${A.funda ? LENGUA : ''}float az2(float x){return fract(sin(x*12.7)*437.585);}void main(){vec4 k=vec4(0.);${A.funda ? 'if(w>3.5&&(w<4.5)==(z.x>0.))discard;' : ''}${A.f}if(!(k.a>.02))discard;gl_FragColor=k;}`,
     });
     m.userData = { keep: true, outlineParameters: { visible: false } }; auraMat.set(id, m);
@@ -463,7 +463,7 @@ export function aura(id) {
   const K = A.k || 1, cl = A.n + '-' + K + (A.funda || ''); let g = auraGeo.get(cl);
   if (!g) {
     const P = [], S = [], I = [], no = [], az = (i, j) => (0.5 + (i + 1) * [0.8566749, 0.7338919, 0.6287067, 0.5385973][j]) % 1;   // repartidas por igual
-    const NA = 60, NV = A.funda ? Math.ceil((A.funda[3] + 1.4) * 12) + 1 : 0, funda = (n) => { if (!A.funda) return; const o = P.length / 3; for (let i = 0; i <= NA; i++) for (let j = 0; j <= NV; j++) { P.push(i / NA - 0.5, j / 12, n); no.push(0, 0, 1); S.push(0, 0, 0, 0); if (i < NA && j < NV) { const a = o + i * (NV + 1) + j, b = a + NV + 1; I.push(a, b, a + 1, b, b + 1, a + 1); } } };
+    const NA = 44, NV = A.funda ? Math.ceil((A.funda[3] + 1.4) * 8) + 1 : 0, funda = (n) => { if (!A.funda) return; const o = P.length / 3; for (let i = 0; i <= NA; i++) for (let j = 0; j <= NV; j++) { P.push(i / NA - 0.5, j / 8, n); no.push(0, 0, 1); S.push(0, 0, 0, 0); if (i < NA && j < NV) { const a = o + i * (NV + 1) + j, b = a + NV + 1; I.push(a, b, a + 1, b, b + 1, a + 1); } } };
     funda(-1); const base = P.length / 3;
     for (let i = 0; i < A.n; i++) for (let j = 0; j <= K; j++) {
       for (const y of [-0.5, 0.5]) { P.push(j / K - 0.5, y, i); no.push(0, 0, 1); S.push(az(i, 0), az(i, 1), az(i, 2), az(i, 3)); }

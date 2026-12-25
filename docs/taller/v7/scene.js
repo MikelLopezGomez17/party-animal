@@ -4,8 +4,8 @@ import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
 import { buildIsland } from './island.js';
 import { TileFx } from './efectos.js';
-import { PELO, cabeza, cola, encaja, ojales } from './animales.js';
-import { viste, gorro, gafas, cuello, ancho, aura, quieta, manga, destello, ribete, tira } from './ropa.js';
+import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
+import { viste, gorro, gafas, cuello, aura, quieta, manga, destello, ribete, tira, cremallera, TORSO, osc, DESCALZO } from './ropa.js';
 import { pedestal, baila, quieto, esBaile, DURA } from './podio.js';
 
 // ---------- Catálogo de personajes ----------
@@ -282,13 +282,7 @@ function glasses(kind, a) {
   const t = gafas(kind, a); if (t) return t;
   const g = new THREE.Group();
   const { eyeY: y, eyeZ: z, eyeX: x } = a;
-  if (kind === 'trapero') {
-    const black = toon('#121218', { side: THREE.DoubleSide });
-    const R = Math.max(a.r * 0.96, z + 0.02);
-    g.add(mesh(new THREE.CylinderGeometry(R, R, 0.17, 32, 1, true, -1.0, 2.0), black, [0, y + 0.01, 0]));
-    g.add(mesh(new THREE.CylinderGeometry(R + 0.005, R + 0.005, 0.04, 32, 1, true, -0.85, 0.6), flat('#59d4ff'), [0, y + 0.04, 0]));
-    tira(g, a, black, R * Math.sin(0.97), R * Math.cos(0.97), 0.1, 1.8, 0.01);
-  } else if (kind === 'pixel') {
+  if (kind === 'pixel') {
     const black = toon('#101014', { outline: false });
     const px = 0.072;
     const zz = z + 0.06;
@@ -303,32 +297,6 @@ function glasses(kind, a) {
     const m = toon('#2b2b33', { outline: false });
     for (const s of [-1, 1]) g.add(mesh(G.torus, m, [s * x, y, z + 0.04], [0.12, 0.12, 0.2]));
     g.add(mesh(G.box, m, [0, y + 0.02, z + 0.05], [x * 2 - 0.24, 0.025, 0.025])); tira(g, a, toon('#2b2b33', { side: THREE.DoubleSide }), x + 0.115, z + 0.04, 0.03);
-  }
-  if (kind === 'trapero') g.position.z = 0.075;   // que no asome el brillo de los ojos
-  return g;
-}
-
-function neck(kind, yNeck, ro) {
-  const t = cuello(kind, yNeck, ro); if (t) return t;
-  const g = new THREE.Group(); ancho(g, ro);
-  if (kind === 'cadena') {
-    // Cadena gruesa de eslabones con un medallón de moneda.
-    const gold = toon('#ffd23f'), goldD = toon('#e0a31c');
-    const link = lodK < 1 ? new THREE.TorusGeometry(0.06, 0.024, 4, 6) : new THREE.TorusGeometry(0.06, 0.024, 6, 12);
-    const N = 20;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      const x = Math.sin(a) * 0.36, z = Math.cos(a) * 0.36 + 0.06;
-      const yy = yNeck - (Math.cos(a) + 1) * 0.13;
-      g.add(mesh(link, i % 2 ? goldD : gold, [x, yy, z], 1, [i % 2 ? Math.PI / 2 : 0, a, 0]));
-    }
-    g.add(mesh(G.cyl, gold, [0, yNeck - 0.4, 0.45], [0.15, 0.04, 0.15], [Math.PI / 2 - 0.25, 0, 0]));
-    g.add(mesh(G.cyl, goldD, [0, yNeck - 0.4, 0.475], [0.1, 0.02, 0.1], [Math.PI / 2 - 0.25, 0, 0]));
-  } else if (kind === 'pajarita') {
-    const red = toon('#e63946');
-    g.add(mesh(G.cone, red, [-0.1, yNeck, 0.42], [0.08, 0.16, 0.06], [0, 0, -Math.PI / 2]));
-    g.add(mesh(G.cone, red, [0.1, yNeck, 0.42], [0.08, 0.16, 0.06], [0, 0, Math.PI / 2]));
-    g.add(mesh(G.sphere, toon('#b8232f'), [0, yNeck, 0.44], 0.05));
   }
   return g;
 }
@@ -359,8 +327,7 @@ function buildAnimalFull(p) {
   const fur = toon(c.fur), jacket = toon(p.cl || p.co || '#ff3d7f');   // la ropa, del color que eligió en su perfil
   // Pies
   const footM = an === 'pato' ? toon(c.beak) : c.mano ? toon(c.mano) : fur, piel = c.mano && !c.brazo ? toon(c.mano) : fur;
-  rig.add(mesh(G.sphere, footM, [-0.2, 0.09, 0.08], [0.16, 0.1, 0.22]));
-  rig.add(mesh(G.sphere, footM, [0.2, 0.09, 0.08], [0.16, 0.1, 0.22]));
+  if (!DESCALZO.includes(p.ro)) for (const s of [-1, 1]) rig.add(mesh(G.sphere, footM, [s * 0.2, 0.09, 0.08], [0.16, 0.1, 0.22]));
   // Brazos: el hombro queda dentro del cuerpo. La mano va aquí; la manga la pone la ropa
   const arms = [];
   for (const s of [-1, 1]) {
@@ -372,16 +339,16 @@ function buildAnimalFull(p) {
     arms.push(arm);
   }
   const tela = new THREE.Group(), cl = p.cl || p.co || '#ff3d7f';
-  if (!viste(p.ro, tela, arms, cl, piel, an)) {
+  if (!viste(p.ro, tela, arms, cl, piel, an, p.n)) {
     // La sudadera de siempre, del color del jugador
     tela.add(mesh(G.sphere, jacket, [0, 0.58, 0], [0.48, 0.52, 0.44]));
-    tela.add(mesh(G.box, toon('#ffffff', { outline: false }), [0, 0.6, 0.43], [0.035, 0.5, 0.02], [-0.08, 0, 0]));
+    cremallera(tela, TORSO(), 0.16, 0.93, osc(cl, 0.3), '#ffffff');
     tela.add(mesh(G.torus, jacket, [0, 0.95, -0.12], [0.3, 0.3, 0.6], [Math.PI / 2 - 0.25, 0, 0]));
     for (const arm of arms) manga(arm, jacket);
   }
   // Cola y alas, cada una con su agujero en la ropa
   const { sale, alas } = cola(an, rig);
-  if (sale.length) ojales(rig, sale, tela, ribete(p.ro, cl));
+  if (sale.length) agujeros(rig, sale, tela, ribete(p.ro, cl), an + '|ropa|' + p.ro);
   rig.add(tela);
   if (an === 'cabraoro') destello(rig, [[-0.6, 1.9, 0.3, 0.12], [0.62, 1.2, 0.36, 0.1], [-0.52, 0.45, 0.38, 0.085]]);
   // Cabeza
@@ -389,7 +356,7 @@ function buildAnimalFull(p) {
   headG.position.set(0, 1.42, 0);
   ponCabeza(headG, an, p);
   rig.add(headG);
-  if (p.n && p.n !== 'no') rig.add(neck(p.n, 0.98, p.ro));
+  if (p.n && p.n !== 'no') { const k = cuello(p.n, tela, p.ro, lodK < 1); if (k) rig.add(k); }
   // Se funde por huesos: cuerpo, cabeza y cada brazo siguen moviéndose por separado
   for (const arm of arms) fuse(arm);
   fuse(headG);

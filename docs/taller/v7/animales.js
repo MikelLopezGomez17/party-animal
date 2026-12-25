@@ -1,5 +1,5 @@
-// CoCo Party: los animales (cabeza, orejas, cuernos, cola y alas) y los ojales por donde salen de los gorros y de la ropa.
-// Cada animal dice qué le sobresale; los ojales se calculan solos con cualquier gorro o prenda (ojales, abajo).
+// CoCo Party: los animales (cabeza, orejas, cuernos, cola y alas) y los agujeros por donde salen de los gorros y de la ropa.
+// Cada animal dice qué le sobresale; los agujeros se calculan solos con cualquier gorro o prenda (agujeros, abajo).
 import * as THREE from 'three';
 import { toon, flat, mesh, G } from './scene.js';
 
@@ -29,7 +29,6 @@ const torno = (l, n = 18) => new THREE.LatheGeometry(l.map(([r, y]) => new THREE
 const OREJA = () => forma('oreja', () => torno([[0.8, -0.16], [0.97, 0], [1, 0.12], [0.9, 0.34], [0.7, 0.56], [0.43, 0.77], [0.2, 0.92], [0.07, 0.985], [0, 1]]));
 const PUNTA = () => forma('punta', () => torno([[0, 0.6], [0.7, 0.6], [0.61, 0.69], [0.47, 0.79], [0.24, 0.93], [0.09, 1], [0, 1.02]]));
 const ANILLO = () => forma('anillo', () => new THREE.SphereGeometry(1, 12, 6));
-const ARO = () => forma('aro', () => new THREE.TorusGeometry(1, 0.15, 6, 22));
 /** Cuerda que se estrecha, con las dos puntas redondas. */
 export function cuerda(g, mat, pts, radios, nt = 18, nr = 9) {
   const cu = new THREE.CatmullRomCurve3(pts.map((p) => (Array.isArray(p) ? V(...p) : p))), geo = new THREE.TubeGeometry(cu, nt, 1, nr), P = geo.attributes.position, N = geo.attributes.normal;
@@ -53,58 +52,88 @@ function mofletes(g, y, z, x = 0.34) {
 }
 
 // ---------- Lo que sobresale ----------
-// Oreja de pico: p, la base; r: [ancho, alto, fondo]; inc: cuánto se abre. Queda apuntada en sale para hacerle el ojal.
+// Oreja de pico: p, la base; r: [ancho, alto, fondo]; inc: cuánto se abre. Queda apuntada en sale: bajo un gorro se guarda.
 function pico(h, sale, s, p, [rx, L, rz], inc, mats) {
   const o = new THREE.Group(); o.position.set(s * p[0], p[1], p[2]); o.rotation.set(-0.06, 0, -s * inc);
   o.add(mesh(OREJA(), mats[0], [0, 0, 0], [rx, L, rz]));
   if (mats[1]) o.add(mesh(OREJA(), mats[1], [0, L * 0.06, rz * 0.42], [rx * 0.62, L * 0.7, rz * 0.7]));
   if (mats[2]) o.add(mesh(PUNTA(), mats[2], [0, 0, 0], [rx * 1.05, L * 1.02, rz * 1.12]));
-  h.add(o); sale.push({ o, L, r: (t) => { const k = Math.max(0.12, 1 - Math.max(0, t / L) ** 1.35); return [rx * k, rz * k]; } });
+  h.add(o); sale.push({ o, L, oreja: 1, r: (t) => { const k = Math.max(0.12, 1 - Math.max(0, t / L) ** 1.35); return [rx * k, rz * k]; } });
 }
 // Oreja redonda: p, el centro
 function redonda(h, sale, s, p, [rx, ry, rz], mats) {
   const o = new THREE.Group(); o.position.set(s * p[0], p[1], p[2]); o.rotation.z = -s * Math.atan2(p[0], p[1]);
   o.add(mesh(G.sphere, mats[0], [0, 0, 0], [rx, ry, rz])); if (mats[1]) o.add(mesh(G.sphere, mats[1], [0, -ry * 0.06, rz * 0.55], [rx * 0.6, ry * 0.6, rz * 0.62]));
-  h.add(o); sale.push({ o, L: ry, r: (t) => { const k = Math.sqrt(Math.max(0.06, 1 - (t / ry) ** 2)); return [rx * k, rz * k]; } });
+  h.add(o); sale.push({ o, L: ry, oreja: 1, r: (t) => { const k = Math.sqrt(Math.max(0.06, 1 - (t / ry) ** 2)); return [rx * k, rz * k]; } });
 }
 
 const _r = new THREE.Raycaster(), _e = V(0, 0, 0), _p = V(0, 0, 0);
 function golpe(obj, de, dir, lejos) { _r.set(de, dir); _r.ray.origin.x += 0.0031; _r.ray.origin.z += 0.0017;   // un pelín a un lado: justo en la costura de una bola el rayo se cuela
   _r.near = 0; _r.far = lejos; const h = _r.intersectObject(obj, true).find((x) => x.face && !x.object.userData.adorno); if (!h) return null; return { p: h.point, d: h.distance, n: h.face.normal.clone().transformDirection(h.object.matrixWorld) }; }
-// Un agujero con su ribete en el punto P de una superficie, a la medida de lo que pasa por él
-function ojal(g, P, n, eje, ex, [rx, rz], mat) {
-  if (n.dot(eje) < 0) n.negate();
-  n.addScaledVector(eje, 0.5).normalize();
-  const c = Math.max(0.42, n.dot(eje)), u = eje.clone().addScaledVector(n, -n.dot(eje)); if (u.lengthSq() < 1e-4) u.copy(ex).addScaledVector(n, -n.dot(ex)); u.normalize();
-  const v = n.clone().cross(u).normalize(), w = v.clone().cross(eje).normalize(), ez = eje.clone().cross(ex).normalize();
-  const rad = (d) => 1 / Math.max(1e-3, Math.hypot(d.dot(ex) / rx, d.dot(ez) / rz)), rv = rad(v) + 0.02, ru = Math.min(rad(w) / c, rad(v) * 2.4) + 0.02;
-  const o = new THREE.Group(); o.position.copy(P); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, n));
-  o.add(mesh(G.sphere, lisa('#1d1b3a'), [0, 0, 0], [ru, rv, 0.014])); o.add(mesh(ARO(), mat, [0, 0, 0.004], [ru + 0.012, rv + 0.012, 0.2]));
-  g.add(o);
-}
-/**
- * Hace en obj (un gorro o una prenda) el agujero de cada cosa que sobresale y lo cuelga de g.
- * Las orejas que quedarían tapadas asoman un poco más (hasta sube), para que se vean bien por fuera.
- */
-export function ojales(g, sale, obj, color, sube = 0.24) {
-  obj.updateMatrixWorld(true); const mat = toon(color, { thick: 0.003 }); let n = 0;
-  for (const q of sale) {
-    if (q.o) {
-      q.o.updateMatrix(); const eje = V(0, 1, 0).applyQuaternion(q.o.quaternion).normalize(), ex = V(1, 0, 0).applyQuaternion(q.o.quaternion).normalize(), LL = q.L + 0.6;
-      _p.copy(q.o.position).addScaledVector(eje, LL); const h = golpe(obj, _p, _e.copy(eje).negate(), LL + (q.fondo ?? 0.02)); if (!h) continue;
-      const t = LL - h.d, quiere = Math.min(q.L * 0.78, q.ve ?? 0.3), mas = Math.min(sube, Math.max(0, quiere - (q.L - t))); q.o.position.addScaledVector(eje, mas);
-      ojal(g, h.p.clone(), h.n, eje, ex, q.r(t - mas), mat); n++;
-    } else {
-      const P = q.pts.slice(), R = q.r.slice(), U = P.length - 1; if (q.m) { P.push(P[U].clone().addScaledVector(P[U].clone().sub(P[0]).normalize(), 0.7)); R.push(R[U]); }
-      for (let i = P.length - 1, vis = 0; i > 0; i--) {
-        const a = P[i], b = P[i - 1], L = a.distanceTo(b), eje = a.clone().sub(b).normalize(), h = golpe(obj, a, _e.copy(eje).negate(), L); if (!h) { if (i <= U) vis += L; continue; }
-        const k = h.d / L, rr = R[i] + (R[i - 1] - R[i]) * k, ex = Math.abs(eje.y) < 0.9 ? V(0, 1, 0).cross(eje).normalize() : V(1, 0, 0), ve = i > U ? h.d - L : vis + h.d;
-        if (q.m && ve < 0.28) q.m.position.addScaledVector(eje, Math.min(0.36, 0.28 - ve));
-        ojal(g, h.p.clone(), h.n, eje, ex, q.plano ? [rr, rr * q.plano] : [rr * (q.m && ve < 0.28 ? 1.2 : 1), rr], mat); n++; break;
-      }
-    }
+// ---------- Agujeros de los gorros y de la ropa ----------
+// La tela se recorta de verdad alrededor de cada cuerno, aleta, cola o ala, por todos los sitios por donde pasa, y el borde se remata con un ribete.
+// Distancia de un punto a lo que sobresale (negativa, si está dentro)
+function lejos(q) {
+  if (q.aleta) {
+    q.o.updateMatrix(); const M = q.o.matrix.clone().invert(), p = V(0, 0, 0), cur = (a, b, c, t) => (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c, T = [];
+    for (let i = 0; i <= 24; i++) { const y = -0.1 + 0.66 * i / 24, en = (Y, X) => { let a = 0, b = 1; for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if ((cur(...Y, m) < y) === (Y[0] < Y[2])) a = m; else b = m; } return cur(...X, a); }; T.push([en([-0.1, 0.36, 0.56], [-0.25, -0.14, 0.24]), en([-0.1, 0.3, 0.56], [0.22, 0.1, 0.24])]); }
+    return (x, y, z) => { p.set(x, y, z).applyMatrix4(M); const u = Math.min(24, Math.max(0, (p.y + 0.1) / 0.66 * 24)), i = Math.min(23, Math.floor(u)), k = u - i, f = T[i][0] + (T[i + 1][0] - T[i][0]) * k, b = T[i][1] + (T[i + 1][1] - T[i][1]) * k, X = -p.z, dx = Math.max(f - X, X - b) - 0.012, dz = Math.abs(p.x) - 0.047, dy = Math.max(0, p.y - 0.572, -0.1 - p.y); return dx > 0 || dz > 0 || dy > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dz, 0), dy) : Math.max(dx, dz); };
   }
-  return n;
+  const m = q.m ? q.m.position : V(0, 0, 0), P = q.pts.map((p) => p.clone().add(m)), R = q.r;
+  return (x, y, z) => { let d = 9; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, t = Math.min(1, Math.max(0, ((x - a.x) * ux + (y - a.y) * uy + (z - a.z) * uz) / (ux * ux + uy * uy + uz * uz))), e = Math.hypot(x - a.x - ux * t, y - a.y - uy * t, z - a.z - uz * t) - R[i] - (R[i + 1] - R[i]) * t; if (e < d) d = e; } return d; };
+}
+// Quita de una malla lo que quede a menos de «mar» de la pieza. Devuelve la forma nueva y los trocitos de borde, o null si no la toca.
+function muerde(c, dist, mar) {
+  const g = c.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.index, M = c.matrixWorld; if (!g.boundingSphere) g.computeBoundingSphere();
+  const bs = g.boundingSphere.clone().applyMatrix4(M); if (dist(bs.center.x, bs.center.y, bs.center.z) - mar > bs.radius) return null;
+  const e = M.elements, pos = [], nor = [], idx = [], seg = []; let tocado = false;
+  const nuevo = (l) => { const [x, y, z] = l, W = [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; return { l, W, d: dist(...W) - mar, id: -1 }; };
+  const V0 = []; for (let i = 0; i < P.count; i++) V0.push(nuevo([P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i)]));
+  const entre = (a, b, t) => nuevo(a.l.map((v, i) => v + (b.l[i] - v) * t)), pon = (v) => { if (v.id < 0) { v.id = pos.length / 3; pos.push(v.l[0], v.l[1], v.l[2]); nor.push(v.l[3], v.l[4], v.l[5]); } idx.push(v.id); };
+  const L = (a, b) => Math.hypot(a.W[0] - b.W[0], a.W[1] - b.W[1], a.W[2] - b.W[2]);
+  const tri = (a, b, c, k) => {
+    const la = L(b, c), lb = L(c, a), lc = L(a, b), lm = Math.max(la, lb, lc), dm = Math.min(a.d, b.d, c.d);
+    if (dm > lm * 0.6) { pon(a); pon(b); pon(c); return; }
+    if (lm > 0.045 && k < 14) { if (lm === la) { const m = entre(b, c, 0.5); tri(a, b, m, k + 1); tri(a, m, c, k + 1); } else if (lm === lb) { const m = entre(c, a, 0.5); tri(a, b, m, k + 1); tri(m, b, c, k + 1); } else { const m = entre(a, b, 0.5); tri(a, m, c, k + 1); tri(m, b, c, k + 1); } return; }
+    const v = [a, b, c], q = [], s = []; if (dm >= 0) { pon(a); pon(b); pon(c); return; }
+    tocado = true; for (let i = 0; i < 3; i++) { const x = v[i], y = v[(i + 1) % 3]; if (x.d >= 0) q.push(x); if ((x.d >= 0) !== (y.d >= 0)) { const m = entre(x, y, x.d / (x.d - y.d)); q.push(m); s.push(m.W); } }
+    for (let i = 1; i < q.length - 1; i++) { pon(q[0]); pon(q[i]); pon(q[i + 1]); } if (s.length === 2) seg.push(s);
+  };
+  const n = I ? I.count : P.count; for (let i = 0; i < n; i += 3) tri(V0[I ? I.getX(i) : i], V0[I ? I.getX(i + 1) : i + 1], V0[I ? I.getX(i + 2) : i + 2], 0);
+  if (!tocado) return null;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setIndex(idx); return { o, seg, r: bs.radius };
+}
+// Une los trocitos de borde en vueltas y hace con cada una un cordón
+function cordones(seg, gr) {
+  const S = seg.slice(), sal = [], cerca = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  while (S.length) {
+    const l = [...S.pop()];
+    for (const fin of [1, 0]) for (;;) { const p = fin ? l[l.length - 1] : l[0]; let b = -1, bd = 0.012, k = 0; S.forEach((s, i) => { for (const j of [0, 1]) { const d = cerca(p, s[j]); if (d < bd) { bd = d; b = i; k = j; } } }); if (b < 0) break; const o = S.splice(b, 1)[0][1 - k]; if (cerca(p, o) > 1e-5) fin ? l.push(o) : l.unshift(o); }
+    let largo = 0; for (let i = 1; i < l.length; i++) largo += cerca(l[i], l[i - 1]); if (largo < 0.07) continue;
+    const cierra = cerca(l[0], l[l.length - 1]) < 0.03 && largo > 0.15; let Q = [l[0]]; for (const p of l) if (cerca(p, Q[Q.length - 1]) > 0.03) Q.push(p); if (cierra && cerca(Q[0], Q[Q.length - 1]) < 0.02) Q.pop(); if (Q.length < 3) continue;
+    for (let v = 0; v < 2; v++) Q = Q.map((p, i) => { const a = Q[i - 1] || (cierra ? Q[Q.length - 1] : p), b = Q[i + 1] || (cierra ? Q[0] : p); return p.map((x, j) => x * 0.5 + (a[j] + b[j]) * 0.25); });
+    sal.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Q.map((p) => V(...p)), cierra), Math.min(40, Math.max(8, Math.round(largo / 0.035))), gr, 6, cierra));
+  }
+  return sal;
+}
+const CORTES = new Map();   // cada animal con cada gorro o prenda se recorta una sola vez
+/** Abre en o (un gorro o una prenda) los agujeros de lo que sobresale (sale) y cuelga los ribetes de g. */
+export function agujeros(g, sale, o, color, clave) {
+  o.updateMatrixWorld(true); let C = CORTES.get(clave);
+  if (!C) {
+    C = { sube: [], geo: [], cor: [] };
+    for (const q of sale) {   // lo que quedaría tapado por un gorro alto asoma un poco más
+      let mas = 0; const s = V(0, 0, 0);
+      if (q.o) { q.o.updateMatrix(); const eje = V(0, 1, 0).applyQuaternion(q.o.quaternion).normalize(), LL = q.L + 0.6, h = golpe(o, _p.copy(q.o.position).addScaledVector(eje, LL), _e.copy(eje).negate(), LL); if (h) mas = Math.min(0.24, Math.max(0, Math.min(q.L * 0.78, q.ve ?? 0.3) - (q.L - LL + h.d))); s.copy(eje).multiplyScalar(mas); q.o.position.add(s); }
+      else if (q.m) { const n = q.pts.length - 1, eje = q.pts[n].clone().sub(q.pts[n - 3]).normalize(), h = golpe(o, _p.copy(q.pts[n]).addScaledVector(eje, 0.7), _e.copy(eje).negate(), 1.2); if (h) mas = Math.min(0.36, Math.max(0, 0.3 - (h.d - 0.7))); s.copy(eje).multiplyScalar(mas); q.m.position.add(s); }
+      C.sube.push(s);
+    }
+    const D = sale.map(lejos), dist = (x, y, z) => { let d = 9; for (const f of D) d = Math.min(d, f(x, y, z)); return d; };
+    o.traverse((c) => { if (!c.isMesh) return; const m = muerde(c, dist, 0.016); C.geo.push(m && m.o); if (m) { m.o.userData.keep = true; if (m.r > 0.2) for (const t of cordones(m.seg, 0.019)) { t.userData.keep = true; C.cor.push(t); } } });
+    CORTES.set(clave, C);
+  } else sale.forEach((q, i) => (q.o ? q.o.position : q.m ? q.m.position : V(0, 0, 0)).add(C.sube[i]));
+  let i = 0; o.traverse((c) => { if (c.isMesh) { const x = C.geo[i++]; if (x) c.geometry = x; } });
+  const mat = toon(color, { thick: 0.003 }); for (const t of C.cor) g.add(mesh(t, mat));
 }
 
 // ---------- Cabezas ----------
@@ -216,7 +245,7 @@ const CABEZA = {
     for (const u of [-0.42, -0.14, 0.14, 0.42]) { const x = u * X, y = aba(u) + 0.02; h.add(mesh(G.cone, di, [x, y, cara(E, x, y, 0.012)], [0.028, 0.045, 0.016], [-0.2, 0, u * 0.5])); }
     cuerda(h, lisa(c.dark), Array.from({ length: 9 }, (_, i) => { const u = (i - 4) / 3.85, x = u * X, y = arr(u); return V(x, y, cara(E, x, y, 0.006)); }), [0.008, 0.013, 0.008], 20, 6);
     par((s) => { for (let i = 0; i < 3; i++) h.add(mesh(G.box, dark, [s * (0.6 - i * 0.012), -0.02 - i * 0.004, 0.09 - i * 0.1], [0.03, 0.17, 0.022], [0, 0, s * 0.18])); bola(h, dark, [s * 0.08, 0.11, 0.715, 0.02, 0.016, 0.012]); ojo(h, s * 0.27, 0.23, 0.49); });
-    const o = new THREE.Group(); o.position.set(0, 0.4, -0.2); o.rotation.x = -0.42; o.add(mesh(ALETA(), fur, [0.035, 0, 0], 1, [0, PI / 2, 0])); h.add(o); sale.push({ o, L: 0.56, ve: 0.36, r: (t) => { const k = Math.max(0.15, 1 - t / 0.62); return [0.06, 0.23 * k]; } });
+    const o = new THREE.Group(); o.position.set(0, 0.4, -0.2); o.rotation.x = -0.42; o.add(mesh(ALETA(), fur, [0.035, 0, 0], 1, [0, PI / 2, 0])); h.add(o); sale.push({ o, L: 0.56, ve: 0.36, aleta: 1, r: (t) => { const k = Math.max(0.15, 1 - t / 0.62); return [0.06, 0.23 * k]; } });
     return { top: 0.55, eyeY: 0.23, eyeZ: 0.53, eyeX: 0.26, r: 0.62, cr: [0, 0.03, 0, 0.62, 0.53, 0.58], ab: [0.8, 0.09], banda: 0.12 };
   },
   dragon(h, c, fur, lite, dark, sale, pelo) {
@@ -247,22 +276,26 @@ const ALA = () => forma('ala', () => { const s = new THREE.Shape(); s.moveTo(0, 
 /** La cabeza de un animal: { h, a } con el grupo y los enganches. conGorro: '' o el gorro que va a llevar. */
 export function cabeza(an, gorro = '') {
   const c = PELO[an], h = new THREE.Group(), sale = [], pelo = [], lado = [], a = CABEZA[an](h, c, toon(c.fur), toon(c.lite), toon(c.dark), sale, pelo, lado);
-  Object.assign(a, { sale, lado });
+  Object.assign(a, { sale, lado, an });
   if (gorro && gorro !== 'cascos' && gorro !== 'corona') for (const m of pelo) m.removeFromParent();
+  // Bajo un gorro cerrado, las orejas se guardan; los cuernos y la aleta siguen saliendo por su agujero
+  if (gorro && !ABIERTO.includes(gorro)) { for (const q of sale) if (q.oreja) q.o.removeFromParent(); a.sale = sale.filter((q) => !q.oreja); }
   if (gorro === 'cascos') for (const o of lado) { if (a.caen) { o.position.x *= 0.96; o.position.y -= 0.14; o.rotation.z *= 2.5; } else o.removeFromParent(); }
-  if (a.conGorro && gorro && !ABIERTO.includes(gorro)) { a.top = a.conGorro.top; bola(h, toon(c.fur), a.conGorro.lleno); }
+  if (a.conGorro && gorro && (gorro === 'corflor' || !ABIERTO.includes(gorro))) { a.top = a.conGorro.top; bola(h, toon(c.fur), a.conGorro.lleno); }
   return { h, a };
 }
-const ABIERTO = ['corona', 'fiesta', 'cascos'];
+const ABIERTO = ['corona', 'fiesta', 'cascos', 'corflor'];
 const RIBETE = { gorra: '#4a5cae', gorro: '#ff8d94', atras: '#ffd23f', pescador: '#8f6a2c', vaquero: '#e0a765', mediococo: '#fff3dc', pirata: '#ffd23f', vikingo: '#e8b13a', mago: '#ffd23f' };
-/** Ajusta un gorro a la cabeza (a lo ancho y a lo hondo) y le abre los ojales. g: donde cuelgan cabeza y gorro. */
+/** Ajusta un gorro a la cabeza (a lo ancho y a lo hondo) y le abre los agujeros. g: donde cuelgan cabeza y gorro. */
 export function encaja(g, gorro, id, a) {
   const o = new THREE.Group(); o.add(gorro); g.add(o);
   if (id === 'cascos') { gorro.rotation.x = a.banda || 0; return; }
-  if (ABIERTO.includes(id)) { const [k, z] = a.ab || [1, 0]; o.scale.setScalar(k); o.position.set(0, a.top * (1 - k), z); return; }
+  if (ABIERTO.includes(id) && id !== 'corflor') { const [k, z] = a.ab || [1, 0]; o.scale.setScalar(k); o.position.set(0, a.top * (1 - k), z); return; }
   const y0 = a.top - 0.14, [, cy, cz, rx, ry, rz] = a.cr, f = Math.sqrt(Math.max(0.1, 1 - ((y0 - cy) / ry) ** 2)), kx = Math.min(1.2, (rx * f + 0.035) / 0.47), kz = Math.min(1.2, (rz * f + 0.04) / 0.47), ky = (kx + kz) / 2;
   o.scale.set(kx, ky, kz); o.position.set(0, y0 * (1 - ky), cz);
-  if (id !== 'corflor') { g.remove(o); ojales(g, a.sale, o, RIBETE[id] || '#ffd23f'); g.add(o); gorro.traverse((m) => delete m.userData.adorno); }
+  if (id === 'pescador' && a.an === 'capibara') o.position.y += 0.05;   // que el ala no roce los párpados
+  if (id === 'corflor') return;
+  if (a.sale.length) { g.remove(o); agujeros(g, a.sale, o, RIBETE[id] || '#ffd23f', a.an + '|' + id); g.add(o); }
 }
 /** ¿Choca un punto de la cabeza con algo que sobresale? (para no poner ahí una flor o un cuerno del casco) */
 export function choca(a, p, r) {
@@ -270,14 +303,18 @@ export function choca(a, p, r) {
 }
 
 // ---------- Colas y alas ----------
-// Devuelven lo que atraviesa la ropa, para hacerle el ojal.
+// Devuelven lo que atraviesa la ropa, para hacerle el agujero.
 const COLA = {
   perro(g, c, fur, lite) {   // rosca peluda que se riza sobre la espalda
     const p = [[0, 0.4, -0.26], [0, 0.44, -0.52], [0, 0.6, -0.7], [0.01, 0.82, -0.7], [0.03, 0.92, -0.56], [0.06, 0.82, -0.47]]; cuerda(g, fur, p, [0.075, 0.1, 0.125, 0.13, 0.11, 0.075], 22, 10);
     g.add(mesh(G.sphere, lite, [0.055, 0.83, -0.49], [0.09, 0.09, 0.075])); return [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.08, 0.1, 0.12] }];
   },
   gato(g, c, fur, lite, dark) { const p = [[0, 0.33, -0.24], [0, 0.36, -0.56], [0.03, 0.6, -0.8], [0.09, 0.92, -0.76], [0.2, 1.1, -0.6], [0.3, 1.06, -0.52]]; cuerda(g, fur, p, [0.07, 0.072, 0.07, 0.068, 0.064, 0.055], 26, 9); g.add(mesh(G.sphere, toon('#7c848f'), [0.3, 1.06, -0.52], [0.068, 0.066, 0.066])); return [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.07, 0.072, 0.07] }]; },
-  pato(g, c, fur) { for (const [x, l, a] of [[0, 0.32, 0], [-0.09, 0.24, 0.35], [0.09, 0.24, -0.35]]) g.add(mesh(OREJA(), fur, [x, 0.42, -0.36], [0.1, l, 0.06], [-1.05, 0, a])); return [{ pts: [V(0, 0.36, -0.24), V(0, 0.52, -0.52)], r: [0.17, 0.12], plano: 0.55 }]; },
+  pato(g, c, fur) {   // una rabadilla redonda atraviesa la ropa, y las tres plumas nacen ya por fuera
+    const p = [[0, 0.36, -0.22], [0, 0.42, -0.42], [0, 0.475, -0.55]]; cuerda(g, fur, p, [0.1, 0.105, 0.092], 10, 12);
+    for (const [x, l, a] of [[0, 0.3, 0], [-0.045, 0.245, 0.62], [0.045, 0.245, -0.62]]) { const o = new THREE.Group(); o.position.set(x, 0.485, -0.555); o.rotation.set(-0.72, 0, 0); o.add(mesh(OREJA(), fur, [0, 0, 0], [0.085, l, 0.055], [0, 0, a])); g.add(o); }
+    return [{ pts: p.map((q) => V(...q)), r: [0.1, 0.105, 0.092] }];
+  },
   mapache(g, c, fur, lite, dark) { const k = [[0.34, -0.42, 0.13], [0.4, -0.56, 0.155], [0.5, -0.69, 0.17], [0.63, -0.79, 0.17], [0.78, -0.85, 0.15], [0.91, -0.87, 0.11]]; k.forEach(([y, z, r], i) => g.add(mesh(G.sphere, i % 2 ? dark : fur, [0, y, z], [r, r * 0.92, r]))); return [{ pts: [V(0, 0.32, -0.24), V(0, 0.34, -0.42), V(0, 0.42, -0.58)], r: [0.12, 0.13, 0.15] }]; },
   capibara(g, c, fur) { g.add(mesh(G.sphere, fur, [0, 0.36, -0.44], [0.085, 0.075, 0.08])); return [{ pts: [V(0, 0.36, -0.25), V(0, 0.36, -0.6)], r: [0.075, 0.075] }]; },
   cabra(g, c, fur) { g.add(mesh(OREJA(), fur, [0, 0.42, -0.36], [0.085, 0.3, 0.07], [-0.95, 0, 0])); return [{ pts: [V(0, 0.38, -0.26), V(0, 0.56, -0.56)], r: [0.08, 0.06] }]; },
@@ -296,7 +333,8 @@ const COLA = {
       cuerda(a, fur, [[-0.06, -0.06, 0.02], [0.1, 0.24, 0], [0.27, 0.43, 0]], [0.06, 0.05, 0.042], 8, 7);
       for (const [q, m] of [[[0.8, 0.5, 0], [0.54, 0.52, 0]], [[0.8, 0.1, 0], [0.58, 0.32, 0]], [[0.55, -0.16, 0], [0.43, 0.16, 0]]]) cuerda(a, fur, [[0.27, 0.43, 0], m, q], [0.036, 0.027, 0.013], 9, 6);
       a.add(mesh(OREJA(), cu, [0.26, 0.44, 0], [0.032, 0.15, 0.032], [0, 0, 0.25])); a.userData.s = s; alas.push(a); g.add(a);
-      sale.push({ pts: [V(s * 0.05, 0.72, -0.18), V(s * 0.17, 0.9, -0.62)], r: [0.075, 0.075] });
+      g.add(mesh(G.sphere, fur, [s * 0.112, 0.815, -0.41], [0.09, 0.095, 0.085]));   // el nacimiento del ala, que llena su agujero
+      sale.push({ pts: [V(s * 0.05, 0.72, -0.18), V(s * 0.17, 0.9, -0.62)], r: [0.072, 0.072] });
     });
     return sale;
   },
