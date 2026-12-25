@@ -12,7 +12,7 @@ if (v.nombre !== nombre) throw new Error(`Ese commit es la versión ${v.nombre},
 const D = join(A, nombre); rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true });
 // Sin la app, sin lo que actualiza y sin las propias copias: una versión guardada no se instala ni se actualiza
 execFileSync('tar', ['-x', '-C', D, '--strip-components=1'], { input: git('archive', commit, 'docs') });
-for (const f of ['PartyAnimal.apk', 'CoCoParty.apk', 'app.js', 'sw.js', 'version.json', 'manifest.json', 'google.html', 'google.js', 'anteriores', 'taller']) rmSync(join(D, f), { recursive: true, force: true });
+for (const f of ['PartyAnimal.apk', 'CoCoParty.apk', 'app.js', 'sw.js', 'version.json', 'manifest.json', 'google.html', 'google.js', 'anteriores', 'taller', 'reels']) rmSync(join(D, f), { recursive: true, force: true });
 const cambia = (f, de, a) => { const p = join(D, f), t = readFileSync(p, 'utf8'); if (!t.includes(de)) throw new Error(`No encuentro «${de}» en ${f}`); writeFileSync(p, t.replace(de, a)); };
 cambia('index.html', '<script type="module" src="./app.js"></script>', '<script type="module" src="./copia.js"></script>');
 writeFileSync(join(D, 'copia.js'), `const p = document.getElementById('pver'); p.hidden = false; p.textContent = 'Copia de la versión ${nombre}'; p.style.cssText = 'margin:0;font-size:13px;font-weight:800;opacity:.75';\n`);

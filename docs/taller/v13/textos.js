@@ -2,7 +2,7 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":12,"dir":"v12","juego":"2.11, en pruebas","fecha":"2026-12-25","app":1,"notas":["Repaso de los juegos 1 a 13 con todo lo que pediste","¡YA!: el tiempo va de 0,5 a 6 segundos","Mates Salvajes 2 contra 2: botón PASA para tu compañero","Parkour extremo: torre en espiral, la lava sube y ganan todos los que llegan a la cima","La cinta del chef: el chef tira desde abajo hacia arriba y la cinta es más corta","Sorpresas nuevas: El saco contraataca, Los trileros (Canoas), Pata rápida (Flechas) y Batalla naval (Remo)","El agua del tablero, ya en casi todos los minijuegos (faltan El pulpo del muelle y Pesca, que van en su repaso)"],"cambian":[]};
+export const VER = {"v":13,"dir":"v13","juego":"2.11, en pruebas","fecha":"2026-12-25","app":1,"notas":["Pestaña nueva, Reels: los vídeos de TikTok para verlos, darles el visto bueno y compartirlos"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';

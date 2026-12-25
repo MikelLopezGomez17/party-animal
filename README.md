@@ -100,7 +100,9 @@ Instalar la app nueva es opcional: las que ya están instaladas siguen actualiza
 node herramientas/taller.mjs "Qué hay de nuevo" --cambia ma:lava,mg:saco
 ```
 
-Para quitarla basta con borrar `taller/`, `docs/taller/` y `herramientas/taller.mjs`.
+La pestaña **Reels** (`taller/pagina/reels.js`) enseña los vídeos de TikTok y Shorts para darles el visto bueno y compartirlos. Los vídeos y su lista, `reels.json`, están en la rama `reels`: para añadir uno se sube ahí y sale solo, sin rehacer el Taller. `docs/reels/` es la página del navegador que se los pasa a TikTok, porque la app no puede.
+
+Para quitarla basta con borrar `taller/`, `docs/taller/`, `docs/reels/` y `herramientas/taller.mjs`.
 
 ## Derechos
 
