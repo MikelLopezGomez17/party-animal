@@ -374,6 +374,7 @@ function css() {
 #cmg .fzdots i.bad{background:#ff3d5a;border-color:#ff3d5a}
 #cmg .fzbar{width:min(86cqw,420px);height:max(8px,1.5cqh);border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 #cmg .fzbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3d7f,#ffd23f 45%,#2fcf76);border-radius:99px}
+@container cmg (max-width:350px){#cmg .fzinfo .fzst.go,#cmg .fzinfo #fzst{font-size:21px}#cmg .fzpad{width:min(88cqw,50cqh)}}
 #cmg .fztot{display:flex;align-items:baseline;gap:8px;font:800 clamp(13px,3.6cqmin,18px) Nunito,sans-serif;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 16px 5px}
 #cmg .fztot b{font:400 clamp(20px,6.4cqmin,34px)/1 "Lilita One",sans-serif;color:#ffd23f}
 #cmg .fztot em{font:400 clamp(17px,5.2cqmin,28px)/1 "Lilita One",sans-serif;font-style:normal;color:#5dffa0}

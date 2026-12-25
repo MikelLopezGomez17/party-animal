@@ -1053,7 +1053,7 @@ export async function play(stage, info) {
   while (stage.alive && !race.over) {
     // --- Elegir: la cámara mira río abajo, pero la niebla tapa lo que viene ---
     rd = race.rd + 1; tip = tipOf(rd - 1);
-    if (cam.b !== 1) camTo(1, 1.5);
+    const viene = cam.b !== 1; if (viene) camTo(1, 1.5);
     fogTo(1, FOG_IN);
     lay = MGDBG.dbg?.cn?.force || layout(rd, Math.random, ONE);
     picks = {}; last = null;
@@ -1065,7 +1065,7 @@ export async function play(stage, info) {
     stage.big(`Ronda ${rd}`, 'pop'); stage.sub('');
     if (ONE) {
       // Los trileros: se enseña la estrella, se tapan los cocos y se mezclan
-      phase = 'mix'; sign.classList.remove('on'); TRI.fin = 0;
+      phase = 'mix'; sign.classList.remove('on'); TRI.fin = 0; sendLive(true); if (viene) await wait(1400);   // la balsa sale cuando la cámara ya está en su sitio
       const dur = TRI.baraja(rd, lay.indexOf(OK)); stage.sub('¡No pierdas de vista la estrella!'); sfx.turn(); sendLive(true);
       setTimeout(() => { if (phase === 'mix') { stage.big(''); stage.sub(''); } }, 1500);
       const t1 = performance.now() + dur * 1000; while (stage.alive && performance.now() < t1) await wait(40);
