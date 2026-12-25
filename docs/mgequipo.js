@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { D } from './mg-mates.js';
 import { flat, mesh } from './scene.js';
 import { sfx } from './sfx.js';
-import { wait, rand, clamp, vibrate, dpad, holdBtn, MGDBG } from './mgkit.js';
+import { wait, rand, clamp, vibrate, dpad, holdBtn, relXY, MGDBG } from './mgkit.js';
 import { performance, setTimeout, clearTimeout } from './reloj.js';
 
 export function css() {
@@ -39,6 +39,8 @@ export function css() {
 #cmg .pqf .lk{filter:grayscale(1) brightness(.6)}#cmg .pqf .po svg{opacity:.45}
 #cmg .pqf.uno{grid-template-columns:1fr}#cmg .pqf.uno button{padding:1.2cqh 2px;font-size:clamp(20px,6cqmin,34px);border-radius:20px}#cmg .pqf.uno .go{background:#ff3d7f}
 @container cmg (min-aspect-ratio:1/1){#cmg .pqk{display:grid;grid-template:"b b" auto "m f" 1fr / 1fr minmax(120px,30cqw)}#cmg .pqb{grid-area:b}#cmg .pqm{grid-area:m;height:auto}#cmg .pqf{grid-area:f;grid-template-columns:1fr 1fr;grid-auto-rows:1fr}#cmg .pqf.uno{grid-template-columns:1fr}#cmg .pqf button{align-content:center}#cmg .pqf svg{width:min(56%,15cqh)}}
+#cmg .pips{display:flex;gap:8px;justify-content:center;margin:0 0 .4em}#cmg .pips i{width:20px;height:20px;border-radius:50%;border:3px solid #fff;background:transparent}#cmg .pips i.on{background:#2fcf76}
+#cmg .pqdos{flex:1;min-height:0;width:100%;display:flex;gap:4cqw}
 #cmg .pqw{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:1.4cqh}
 #cmg .pqbig{position:relative;flex:1;min-height:0;width:100%;border:6px solid #fff;border-radius:34px;background:radial-gradient(circle at 50% 30%,var(--a),var(--b) 70%);box-shadow:0 11px 0 #0e0c24;color:#fff;font:400 clamp(38px,15cqmin,92px)/1 "Lilita One",sans-serif;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;display:grid;place-content:center;justify-items:center;gap:1cqh;touch-action:none;overflow:hidden;transition:transform .04s,box-shadow .04s,filter .08s}
 #cmg .pqbig.dn{transform:translateY(8px);box-shadow:0 3px 0 #0e0c24}#cmg .pqbig.wt{filter:saturate(.45) brightness(.62)}
@@ -100,3 +102,13 @@ export function mandoCorre(c, k, btn, lab, extra = '') {
 export const estado = (el, txt, cls = '') => { const st = el.querySelector('#pqst'); if (st.textContent !== txt) st.textContent = txt; st.className = `pqst ${cls}`; };
 // Fichas de los jugadores en el plano del malo
 export const fichas = (mg, s, esc) => mg.tm[1].map((id) => { const p = s.pl.find((q) => q.id === id) || {}; return `<u data-r="${esc(id)}" style="background:${esc(p.co)};left:50%;top:50%">${esc((p.nm || '?')[0].toUpperCase())}</u>`; }).join('');
+// Plano donde se arrastra el dedo (quien va solo, o quien apunta). cb.baja, cb.mueve y cb.suelta reciben x y z de -1 a 1
+export function plano(map, cb) {
+  let id = null; const at = (e) => { const [u, v] = relXY(map, e); return [clamp(u, 0, 1) * 2 - 1, clamp(v, 0, 1) * 2 - 1]; };
+  map.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); if (id !== null) return; id = e.pointerId; try { map.setPointerCapture(id); } catch { /* */ } cb.baja?.(...at(e)); });
+  map.addEventListener('pointermove', (e) => { if (e.pointerId === id) cb.mueve?.(...at(e)); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) map.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; cb.suelta?.(...at(e), n !== 'pointerup'); });
+  map.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+// Vidas en el mando y en el marcador
+export const pips = (n, tot) => `<span class="pips">${Array.from({ length: tot }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
