@@ -3,7 +3,7 @@
 // y manda el total ya contado, así el retraso de la red no pierde ninguno. Gana quien más golpes da.
 // Versión sorpresa «Saco dorado» (mg.vr = 1): en tres tramos de 4 s, los mismos para todos, el saco es de oro y cada golpe vale doble.
 // Los tramos van en el estado en vivo (gd, en ms desde el comienzo) y los puntos de más, aparte de los golpes (x).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, frond, palmTree, glows, motes, crowd, sea, gulls, thatch, puff, planks, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx } from './sfx.js';

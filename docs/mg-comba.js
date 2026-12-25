@@ -11,7 +11,7 @@
 // tocado justo cuando la cuerda pasa por tus pies y no los tienes por encima de ella (ver CLEAR).
 // En la tablet el animal salta cuando llega la pulsación, que trae su instante: si llega con retraso, despega más deprisa
 // hasta ponerse donde le toca, en vez de aparecer ya arriba.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, frond, palmTree, motes, crowd, sea, gulls, thatch, parasol, beachBall, puff, planks, paint, skin, noInk, rng, D, FUR, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, textSprite, toon, flat, mesh, fuse, G, COLORS } from './scene.js';
 import { sfx, hiss } from './sfx.js';

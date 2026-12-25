@@ -6,7 +6,7 @@
 //     cada una tarda 5 segundos en volver, y a quien la pise lo dejan quieto 2 segundos.
 // La sala tiene paredes: al fondo están casi todas las joyas. Ganan los ladrones si sacan las que piden antes de un minuto.
 // Versión sorpresa «Joyas de oro» (mg.vr = 1): hay joyas doradas que valen el doble y el vigilante tiene además un ROBOT.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, beams, motes, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, tone } from './sfx.js';

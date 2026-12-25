@@ -6,7 +6,7 @@
 //   · Tarta: deja nata donde cae, que frena.                  · Rodillo: ocupa toda la cinta y rueda; solo vale saltar.
 // Versión sorpresa «Cinta loca» (mg.vr = 1): cada poco la cinta pega un acelerón o cambia de sentido, con un aviso antes.
 // Todo lo calcula la tablet; los móviles mandan el joystick y el salto (corredores) o qué se tira y dónde (chef).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, glows, beams, motes, paint, skin, noInk, rng, crowd, FUR, puff, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx } from './sfx.js';

@@ -1,6 +1,6 @@
 // La isla de CoCo Party en 3D: terreno, agua, casillas por bioma y decorado.
 // Todo lo que no se mueve se fusiona por material y zona para que rinda bien en tablets y móviles.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import {
   smooth, RX, RZ, VOL, LAKES, RIVERS, islandD, volcanoBase, lakeE, riverD, groundBase, ground, pathD,
   TILES, EDGES, MAIN_N, BRANCHES, SUMMIT, blocksView, biomeW, subD, SUB_BOX,

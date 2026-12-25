@@ -361,7 +361,7 @@ input[type=range]:disabled{opacity:.4}
 .edit.on{background:var(--yellow);box-shadow:0 1px 0 var(--ink);transform:translateY(2px)}
 .edit .edim{width:100%;aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 50% 40%,#fff,#cdeeff);overflow:hidden;display:block}
 .edit .edim img{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .2s}
-.edit b{font:400 14px/1.1 "Lilita One",sans-serif}
+.edgrid.liso{display:flex;flex-direction:column;overflow:hidden;padding:0}.edgrid.liso .pal{flex:1;min-height:0}.pala{align-self:flex-start;margin:3px}.edit b{font:400 14px/1.1 "Lilita One",sans-serif}
 .edbtns{display:flex;gap:8px;flex-wrap:wrap}.edbtns #edok{flex:1}
 .sw{width:40px;height:40px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
 .sw.on{outline:4px solid var(--ink);outline-offset:2px}
@@ -486,7 +486,7 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 #help .hitem span{font-size:13px;color:#4a4870}
 #help .hitem .price{flex:none;font:400 18px "Lilita One";color:var(--ink);min-width:46px;text-align:center}
 #help .hitem .price .coin{font-size:18px}
-.htabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 6px;position:sticky;top:0}.htabs button{flex:1 0 auto;padding:6px 10px;font-size:15px}
+.htabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 6px;position:sticky;top:0}.htabs button{flex:1 0 auto;padding:6px 10px;font-size:15px}@media (max-width:430px){.htabs{flex-wrap:wrap}.htabs button{padding:4px 8px;font-size:14px;min-height:40px}}
 .hpart{display:grid;gap:8px}
 .hq{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:6px 2px}
 .hqc{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;padding:14px 12px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink)}
@@ -494,10 +494,10 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 .hqc .ic{width:52px;height:52px;padding:9px;border-radius:15px;background:var(--yellow);border:3px solid var(--ink)}
 .hqc b{font:400 20px "Lilita One",sans-serif}.hqc p{margin:0;font:800 14px/1.3 Nunito,sans-serif;color:#4a4870}
 .hitem .cic{flex:none}#help .wide .hitem{align-items:start}
-#help .hgrid.wide,.helpin .hgrid.wide{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+#help .hgrid.wide,.helpin .hgrid.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 /* Final: el podio se ve a la izquierda y la clasificación, en grande, a la derecha (en vertical, debajo) */
 #overs{align-items:stretch;justify-content:flex-end;background:linear-gradient(to left,rgba(29,27,58,.5),rgba(29,27,58,0) 62%);--f:clamp(17px,min(1.75vw,3.3vh),34px);padding:clamp(10px,2.4vh,30px) clamp(10px,2vw,34px)}
-#overs .wrap{align-self:center;padding:calc(var(--f)*.8) calc(var(--f)*.85);gap:calc(var(--f)*.55);width:min(47vw,calc(var(--f)*26));animation:sidein .6s cubic-bezier(.2,.9,.3,1.15)}
+#overs .wrap{align-self:flex-start;margin-block:auto;padding:calc(var(--f)*.8) calc(var(--f)*.85);gap:calc(var(--f)*.55);width:min(47vw,calc(var(--f)*26));animation:sidein .6s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes sidein{from{transform:translateX(70%);opacity:0}}
 #overs .whead h2{font-size:calc(var(--f)*2);line-height:1;color:var(--pink);margin:0;text-wrap:balance}
 #overs .whead p{margin:calc(var(--f)*.2) 0 0;font:800 calc(var(--f)*.68)/1.2 Nunito,sans-serif;color:#56577a}
@@ -525,7 +525,7 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 body.fin #rside,body.fin #ginfo,body.fin #bPause,body.fin #gcorner{opacity:0!important;visibility:hidden}
 @media (max-aspect-ratio:1/1){
   #overs{justify-content:center;align-items:flex-end;background:linear-gradient(to top,rgba(29,27,58,.55),rgba(29,27,58,0) 62%);--f:clamp(14px,min(3.7vw,1.9vh),28px)}
-  #overs .wrap{align-self:flex-end;width:min(100%,calc(var(--f)*30));animation:upin .5s cubic-bezier(.2,.8,.3,1.2)}
+  #overs .wrap{align-self:flex-start;margin-block:auto 0;width:min(100%,calc(var(--f)*30));animation:upin .5s cubic-bezier(.2,.8,.3,1.2)}
 }
 @media (max-height:480px){#overs{--f:clamp(12px,3.35vh,17px);padding:6px 10px}#overs .wrap{padding:8px 12px;gap:5px;width:min(50vw,440px)}#overs .wbtn .btn{padding:4px 10px;font-size:15px;min-height:36px}.wrow{padding-top:1px;padding-bottom:1px}}
 @keyframes upin{from{transform:translateY(60px);opacity:0}}
@@ -563,6 +563,14 @@ body.fin #rside,body.fin #ginfo,body.fin #bPause,body.fin #gcorner{opacity:0!imp
 #cping::after{content:"";position:absolute;inset:-4px -8px -7px -12px}
 #cconn.pz{background:var(--yellow)}#cconn.slow{background:#ffd0d6;cursor:pointer}
 /* Misión secreta (solo en tu móvil) */
+.guia{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:9px 12px;border:3px solid var(--ink);border-radius:18px;background:linear-gradient(100deg,#fff1b0,#ffe07a);color:var(--ink);box-shadow:var(--shadow);text-align:left;width:100%}
+.guia[hidden]{display:none}.guia.sale{animation:guin .32s cubic-bezier(.3,1.5,.5,1)}@keyframes guin{from{transform:scale(.86);opacity:0}}
+.guia>i{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--yellow);font:400 20px/30px "Lilita One",sans-serif;font-style:normal;text-align:center}.guia>div{display:grid;gap:2px;min-width:0}.guia b{font:400 18px/1.15 "Lilita One",sans-serif}.guia span{font:800 14.5px/1.32 Nunito,sans-serif}
+.guia p{display:flex;gap:8px;margin:6px 0 0}.guia p button{font:400 15px/1 "Lilita One",sans-serif;min-height:40px;padding:0 18px;border-radius:12px;border:2.5px solid var(--ink);background:var(--green);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}.guia p button+button{background:transparent;border-color:transparent;color:var(--ink);-webkit-text-stroke:0;font:800 13.5px/1 Nunito,sans-serif;text-decoration:underline;padding:0 8px}
+#hguia{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(560px,62vw);z-index:5;pointer-events:none}#hguia.sale{animation:hguin .4s cubic-bezier(.3,1.4,.5,1)}@keyframes hguin{from{transform:translate(-50%,130%)}}body.cine #hguia,body.fin #hguia{visibility:hidden}@media (min-width:900px){#hguia b{font-size:22px}#hguia span{font-size:17px}}
+@media (max-height:640px){#cguia{padding:7px 10px;gap:8px}#cguia>i{width:24px;height:24px;font-size:16px;line-height:24px}#cguia b{font-size:16px}#cguia span{font-size:13px;line-height:1.25}#cguia p{margin-top:4px}#cguia p button{min-height:34px}#cguia[data-k=tira]:not([hidden])~#cmis{display:none}}
+@media (max-width:350px){.edbtns{gap:6px}.edbtns .btn,.edbtns .btn.small{font-size:16px;padding-left:8px;padding-right:8px}.edtabs{gap:4px!important}.edtabs button{font-size:11.5px;padding-left:0!important;padding-right:0!important}.musb .seg .chip,#opts .seg .chip[data-mu]{font-size:13px;padding-left:4px;padding-right:4px}}
+.gpide{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:16px;background:#fff3bf;border:2.5px solid var(--ink)}.gpide span{flex:1 1 210px;font:800 14px/1.35 Nunito,sans-serif}
 #cmis{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:7px 12px;text-align:left;color:var(--ink);background:linear-gradient(100deg,#efe6ff,#ffe9f3);width:100%}
 #cmis[hidden]{display:none}
 #cmis .ic{width:34px;height:34px;padding:5px;border-radius:11px;background:#7b5cff;color:#fff;border:2px solid var(--ink)}
@@ -785,6 +793,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   .lobset .gob{min-height:50px}.lobset .gob .sub{font-size:11px}
   #bStart{min-height:42px;font-size:20px}
 }
+@media (max-height:700px) and (orientation:portrait){.brand img{width:126px}#home{gap:8px}}
 /* Portada en pantallas apaisadas y bajas: logo a un lado y botones al otro */
 @media (max-height:520px) and (orientation:landscape){
   #home{flex-direction:row;gap:clamp(10px,3vw,28px);padding:10px 16px}
@@ -841,7 +850,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <canvas id="board" aria-label="Tablero 3D de la isla"></canvas>
 
 <section id="home" class="screen on">
-  <div class="brand"><img src="./img/cocos.png" alt="" width="520" height="384"><h1 class="logo">CoCo <b>Party</b></h1></div>
+  <div class="brand"><img src="./img/logo.png" alt="" width="520" height="486"><h1 class="logo">CoCo <b>Party</b></h1></div>
   <div class="card panel" id="hmain">
     <button class="btn pink hb hbig" id="bPlay"><span class="ic" data-ic="play"></span><span>Jugar<span class="sub" id="playsub" hidden></span></span></button>
     <button class="btn hb" id="bProf"><span class="ic" data-ic="fx"></span><span id="proftx">Perfil</span></button>
@@ -894,6 +903,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 </div>
 <div class="rside" id="rside" hidden></div>
 <div id="msg" class="panel"><h2></h2><p></p></div>
+<div id="hguia" class="guia" hidden></div>
 <div id="toast" class="panel"></div>
 <div id="dicepop"></div>
 
@@ -926,11 +936,11 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <p class="muted" style="margin:0">Toca un minijuego para quitarlo o ponerlo. Tienen que quedar al menos 3.</p>
   <div class="mgcards" id="goptmg"></div>
 </div></div>
-<div class="over" id="escan"><div class="wrap panel byeb"><h2>Escanear QR</h2><div class="visor"><video id="escanv" playsinline muted></video><i></i></div><p id="escant" role="status" style="margin:0"></p><a class="btn yellow" id="escanb" href="https://mikellopezgomez17.github.io/party-animal/PartyAnimal.apk" hidden>Descargar la app nueva</a><button class="btn" id="escanX">Cerrar</button></div></div>
+<div class="over" id="escan"><div class="wrap panel byeb"><h2>Escanear QR</h2><div class="visor"><video id="escanv" playsinline muted></video><i></i></div><p id="escant" role="status" style="margin:0"></p><a class="btn yellow" id="escanb" href="https://mikellopezgomez17.github.io/party-animal/CoCoParty.apk" hidden>Descargar la app nueva</a><button class="btn" id="escanX">Cerrar</button></div></div>
 <div class="over" id="donde"><div class="wrap panel byeb"><h2>Entrar en la sala</h2><b id="dondec"></b><p id="dondet" style="margin:0"></p>
-  <button class="btn green" id="dondea">Abrir en el juego<span class="sub">La app que tienes instalada</span></button><a class="btn yellow" id="dondeb" href="./PartyAnimal.apk" hidden>Descargar el juego</a><button class="btn" id="donden">Seguir en el navegador</button></div></div>
+  <button class="btn green" id="dondea">Abrir en el juego<span class="sub">La app que tienes instalada</span></button><a class="btn yellow" id="dondeb" href="./CoCoParty.apk" hidden>Descargar el juego</a><button class="btn" id="donden">Seguir en el navegador</button></div></div>
 <div class="over" id="qrz"><div class="wrap panel qrzb"><div class="qrbox" id="qrzq"></div><b id="qrzc"></b><p class="muted" style="margin:0">Apunta con la cámara del móvil</p><button class="btn small" id="qrzX">Cerrar</button></div></div>
-<div class="over" id="bye"><div class="wrap panel byeb"><img src="./img/cocos.png" alt="" width="520" height="384"><h2>¡Hasta la próxima!</h2><p id="byetx" style="margin:0"></p><button class="btn" id="byeX">Volver al juego</button></div></div>
+<div class="over" id="bye"><div class="wrap panel byeb"><img src="./img/logo.png" alt="" width="520" height="486"><h2>¡Hasta la próxima!</h2><p id="byetx" style="margin:0"></p><button class="btn" id="byeX">Volver al juego</button></div></div>
 <div class="over" id="cnet"><div class="wrap panel optbox"><div class="hhead"><h2>Conexión</h2><button class="btn small" id="cnetX">Cerrar</button></div><div id="cnetb"></div></div></div>
 <div class="over" id="opts"><div class="wrap panel optbox">
   <div class="hhead"><h2>Opciones</h2><button class="btn small" id="optX">Cerrar</button></div>
@@ -989,6 +999,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
     <div class="me panel" id="cme" hidden></div>
     <div class="status panel" id="cconn" hidden><i></i><span></span></div>
     <div id="cturn" class="panel" hidden></div>
+    <div id="cguia" class="guia" aria-live="polite" hidden></div>
     <button id="cmis" class="panel" hidden></button>
     <div id="cdice" class="panel" hidden><div class="dlabel" id="cdlabel"></div><div class="dwrap" id="cdwrap"></div><div class="dres" id="cdres"></div></div>
     <button class="btn blue" id="cview" hidden>Ver tablero</button>
@@ -1016,6 +1027,6 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 </section>
 
 <script type="module" src="./main.js"></script>
-<script>{const p=document.getElementById('pver');p.hidden=false;p.textContent='Copia de la versión 2.8';p.style.cssText='margin:0;font-size:13px;font-weight:800;opacity:.75'}</script>
+<script type="module" src="./copia.js"></script>
 </body>
 </html>

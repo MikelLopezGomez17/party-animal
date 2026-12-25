@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CoCo Party: privacidad y condiciones</title>
 <link rel="icon" href="./img/icon-192.png">
@@ -21,11 +22,6 @@ section{background:#fff;border:3px solid #1d1b3a;border-radius:20px;padding:18px
 <section id="condiciones" class="lgt"></section>
 <section id="licencias" class="lgt"></section>
 </main>
-<script type="module">
-import { CSS, cuerpo } from './legal.js';
-const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
-for (const [id, q, t] of [['privacidad', 'priv', 'Privacidad'], ['condiciones', 'cond', 'Condiciones'], ['licencias', 'lic', 'Licencias']]) document.getElementById(id).innerHTML = `<h2>${t}</h2>${cuerpo(q)}`;
-if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
-</script>
+<script type="module" src="./privacidad.js"></script>
 </body>
 </html>

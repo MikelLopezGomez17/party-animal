@@ -1,6 +1,6 @@
 // Mundo de Equilibrio Mortal: un desfiladero de pilares de roca sobre un mar de nubes, con cascadas, casitas,
 // arcos de piedra por los que pasa la cuerda, montañas lejanas, globos y pájaros. Todo va fundido en pocas mallas.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { toon, mesh, G, fuse } from './scene.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

@@ -1,6 +1,6 @@
 // Animaciones de las casillas del tablero: qué le pasa al animal al caer en cada una.
 // Cada efecto es una función que prepara sus piezas y devuelve paso(t, dt), con t en segundos desde que cae.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 
 const TAU = Math.PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const cl = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };

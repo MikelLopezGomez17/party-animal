@@ -1,6 +1,6 @@
 // Cocos pintores (todos contra todos, por parejas o 1 contra 1): cada animal rueda encima de un coco de pintura y tiñe la arena.
 // Gana quien tenga más arena de su color a los 45 segundos. Versión sorpresa «Cocos gigantes» (mg.vr = 1).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, palmTree, turned, skin, noInk, motes, cbox, rng, D } from './mg-mates.js';
 import { animateAnimal, toon, mesh, G } from './scene.js';
 import { sfx, tone } from './sfx.js';

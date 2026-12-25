@@ -1,5 +1,5 @@
 // Escena 3D de CoCo Party: animales chibi, dado, cámara y fichas sobre la isla.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
 import { buildIsland } from './island.js';

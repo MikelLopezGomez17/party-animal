@@ -1,6 +1,6 @@
 // CoCo Party: los dibujos 3D de lo que vende la tienda (ropa, cabeza, cuello, gafas y auras). Los animales están en animales.js.
 // La ropa siempre deja ver bien el color de cada jugador (cl): en los minijuegos es lo que dice quién es quién.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { toon, flat, mesh, G } from './scene.js';
 import { choca } from './animales.js';
 

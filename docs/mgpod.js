@@ -3,7 +3,7 @@
 // un golpe que sacude el escenario, recibe la corona y le llueven las monedas. El último se queda bajo una nubecita.
 // Los textos (puesto, nombre y monedas) son tarjetas pegadas al frente de cada cajón y medidas con él: no pueden
 // taparse entre sí ni salirse de la pantalla.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { animateAnimal, toon, flat, mesh, G, coinMesh, fuse } from './scene.js';
 import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, ease, confetti, stepFx, teamName } from './mgkit.js';

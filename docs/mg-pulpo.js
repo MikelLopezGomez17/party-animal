@@ -6,7 +6,7 @@
 //   · Tinta: mancha grande que resbala mucho; tres a la vez como mucho.
 //   · Ola: se elige hacia qué lado empuja; arrastra a todo el que no corra hacia el contrario.
 // A los 45 segundos ganan los náufragos si queda alguno. Versión sorpresa «Mala mar» (mg.vr = 1): la balsa no para de balancearse.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, beams, motes, crowd, FUR, paint, skin, noInk, rng, D, SUELO, gulls, puff } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, hiss } from './sfx.js';

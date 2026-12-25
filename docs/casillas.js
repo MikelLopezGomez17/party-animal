@@ -1,5 +1,5 @@
 // Piezas de las casillas: hexágonos incrustados en el terreno, charcos de lava y el camino de tablas de la marea alta.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { TILES, TIDE, tideL, ground, riverD, smooth, islandD } from './board.js';
 
 export const HEX_TOP = 0.36;   // altura de la cara de arriba sobre la casilla

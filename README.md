@@ -35,7 +35,11 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 
 ### Cómo van las salas
 
-Los aparatos se encuentran en una base de datos de Firebase (Realtime Database, plan gratuito) y, si están en la misma wifi, abren además una conexión directa entre ellos, que es la rápida. Por la base de datos solo pasan mensajes cifrados con una clave que sale del código de la sala, y se borran al salir.
+Los aparatos se encuentran en una base de datos de Firebase (Realtime Database, plan gratuito) y, si están en la misma wifi, abren además una conexión directa entre ellos, que es la rápida. Por la base de datos solo pasan mensajes cifrados con una clave larga al azar, distinta en cada sala, y se borran al salir.
+
+- **Identidad:** cada aparato entra con una identidad anónima de Firebase (hay que tener activado «Anónimo» en Authentication, pestaña «Método de acceso»). Cada uno solo puede escribir en su propio sitio de la sala.
+- **Código:** la clave de la sala solo se entrega a quien acierta los 5 números, y cada aparato puede probar 30 códigos por hora.
+- **Página:** `index.html`, `google.html` y `privacidad.html` llevan una protección (Content-Security-Policy) que solo deja ejecutar los archivos del juego. Por eso no puede haber código escrito dentro de las páginas.
 
 La dirección de la base de datos está en `docs/net.js` (`NET.db`). No es un secreto: lo que protege los datos son las reglas de `herramientas/reglas-firebase.json`, que se pegan en la consola de Firebase, en Realtime Database, pestaña «Reglas».
 
@@ -43,7 +47,9 @@ La dirección de la base de datos está en `docs/net.js` (`NET.db`). No es un se
 
 Se crean con correo, usuario, contraseña y fecha de nacimiento. La contraseña solo la guarda Firebase Authentication, cifrada: no pasa por la base de datos ni la puede ver nadie. En la base de datos cada cuenta tiene su ficha en `usuarios/` (correo, usuario, fecha `AAAA-MM-DD`, alta y perfil del animal) y su nombre reservado en `nombres/`, para que no se repita. Las reglas solo dejan que cada uno lea y cambie su ficha.
 
-La clave web está en `docs/cuenta.js` (`CUENTAS.key`). Tampoco es un secreto: solo dice de qué proyecto se trata. Si está vacía, el botón de la cuenta no sale.
+Los Cocotazos y las compras van en `cartera/`. Las reglas no dejan ingresar más de 1.800 en 7 días, ni comprar dos cosas pagando una, ni llevarse nada gratis, y para comprar hay que tener el correo confirmado. Que cada misión se haya hecho de verdad solo lo podrá comprobar un servidor propio (3.0).
+
+La clave web está en `docs/net.js` (`NET.key`). Tampoco es un secreto: solo dice de qué proyecto se trata. Si está vacía, el botón de la cuenta no sale.
 
 Para crear una cuenta hay que tener 14 años. Se borra desde «Mi cuenta», después de confirmar la contraseña o de volver a entrar con Google: desaparecen la ficha, el nombre reservado y la cuenta de Firebase.
 

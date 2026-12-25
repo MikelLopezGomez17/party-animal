@@ -5,7 +5,7 @@
 //     la red no cuenta. Un tambor marca el compás en la tablet y en los móviles, para que sea fácil coincidir.
 //   · Un bot con un compañero humano rema cuando rema él; si hay que girar, para o rema solo según haga falta.
 // Versión sorpresa «Cocodrilos» (mg.vr = 1): parte de las rocas son cocodrilos que cruzan de lado a lado.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, FUR, grupo, franja, tejado, LD, D } from './mg-mates.js';
 import { splats } from './mgequipo.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';

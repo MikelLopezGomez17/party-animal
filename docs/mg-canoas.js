@@ -4,7 +4,7 @@
 // y se ve lo que hay: un tronco cruzado o una catarata mandan al agua a quien entre ahí.
 // Las primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote.
 // Si caen a la vez todos los que quedan, esa ronda no cuenta. Los que caen juntos se reparten el premio de sus puestos.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, hiss, tone } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, liveSender, vibrate, practice, MGDBG, seeded } from './mgkit.js';

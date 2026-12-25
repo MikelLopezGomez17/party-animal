@@ -1,6 +1,6 @@
 // Mundo de Parkour extremo: un cañón de columnas de basalto dentro del volcán, con cascadas de lava, tótems,
 // costillas de dragón, antorchas y cristales. Todo va fundido en tramos de 36 m para que la tablet solo dibuje lo que ve.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { toon } from './scene.js';
 import { noiseTex, lavaUniforms, BANDS, fallMaterial } from './mg-lava.js';
 

@@ -1,6 +1,6 @@
 // Piezas comunes de los minijuegos de «uno contra tres» (museo, pulpo) y de pareja (sierra, tarta): mandos del móvil,
 // salpicaduras, animación de correr, cuenta atrás y pantalla partida.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { D } from './mg-mates.js';
 import { flat, mesh } from './scene.js';
 import { sfx } from './sfx.js';

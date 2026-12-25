@@ -7,7 +7,7 @@
 //   · Se juzga con la hora de cada toque en el reloj común (la apunta el móvil): el retraso de la red no cuenta.
 // Gana la pareja que más trozos corte en un minuto. Versión sorpresa «Queso legendario» (mg.vr = 1): hay trozos de queso dorado
 // repartidos al azar, los mismos para las dos parejas, que valen el doble.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, motes, glows, crowd, FUR, paint, puff, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';

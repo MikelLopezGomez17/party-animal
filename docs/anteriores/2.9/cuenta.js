@@ -3,16 +3,12 @@
 // - En la base de datos cada cuenta tiene una ficha, siempre con la misma forma:
 //     usuarios/<id> = { correo, usuario, nacimiento: 'AAAA-MM-DD', alta: <ms>, perfil: { nm, an, co, h, e, n } }
 //     nombres/<usuario en minúsculas> = <id>      (para que no haya dos usuarios iguales)
-//     cartera/<id> = { v, m: Cocotazos, t, prog: misiones }   (la lleva cartera.js)
+//     cartera/<id> = { v, m: Cocotazos, t, s: lo ingresado esta semana, u: la última compra, prog: misiones, inv }   (la lleva cartera.js)
 //   Las dos se escriben a la vez: o quedan bien las dos o no queda ninguna. Lo vigilan herramientas/reglas-firebase.json.
-import { NET, ownNet, makeBox } from './net.js';
+import { NET, ownNet, makeBox, pasaporte } from './net.js';
 
 export const CUENTAS = {
-  // Clave web de Firebase. No es un secreto (solo dice de qué proyecto se trata). Vacía = todavía no hay cuentas.
-  key: 'AIzaSyD-o4eC2pL2-cS54Vkp1ozFBaLZgHfUKLQ',
-  auth: 'https://identitytoolkit.googleapis.com/v1/',
-  token: 'https://securetoken.googleapis.com/v1/token',
-  db: NET.db,
+  key: NET.key, auth: NET.auth, token: NET.token, db: NET.db,   // están en net.js
   q: '',
   // Entrar con Google: se enciende cuando está activado en Firebase y esta dirección está dada de alta en Google
   google: false,
@@ -198,12 +194,14 @@ async function pase() {
     return idt;
   })().finally(() => { pide = null; });
 }
+// conPase: true, con el de la cuenta · false, sin pase · { anon, ...busca }, con la identidad anónima de este aparato
 async function base(metodo, ruta, cuerpo, conPase = true) {
   const c = cfg(), q = new URLSearchParams(c.q);
-  if (conPase) q.set('auth', await pase());
+  if (conPase) q.set('auth', conPase.anon || await pase());
+  if (conPase.busca) for (const k in conPase.busca) q.set(k, JSON.stringify(conPase.busca[k]));
   const r = await pideJson(`${c.db}/${ruta}.json${String(q) ? '?' + q : ''}`, { method: metodo, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
   if (r.ok) return r.j;
-  if (conPase && /expired/i.test(String(r.j?.error))) { idt = ''; }
+  if (conPase === true && /expired/i.test(String(r.j?.error))) { idt = ''; }
   throw new Fallo(r.st >= 500 ? 'red' : 'denegado', String(r.j?.error || r.st));
 }
 
@@ -220,7 +218,9 @@ export async function crear({ correo, clave, ...datos }) {
   if (await libre(datos.usuario) === false) throw new Fallo('usuario');
   const u = await llama('signUp', { email: correo, password: limpiaClave(clave), returnSecureToken: true });
   abre(u); pon({ uid: u.localId, rt: u.refreshToken, correo, falta: 1 });
-  return completa(datos);
+  const f = await completa(datos);
+  pideConfirmar().catch((e) => console.warn('Cuentas: no ha salido el correo para confirmar.', e.message));   // se puede volver a pedir en «Mi cuenta»
+  return f;
 }
 export async function completa({ usuario, nacimiento, perfil }) {
   usuario = limpia(usuario);
@@ -251,13 +251,24 @@ export async function olvido(correo) {
   try { await llama('sendOobCode', { requestType: 'PASSWORD_RESET', email: limpiaCorreo(correo) }); } catch (e) { if (e.c !== 'datos') throw e; }   // no se dice si ese correo tiene cuenta
 }
 
+// ---------- Confirmar el correo ----------
+// Hace falta para comprar en la tienda (lo vigilan las reglas): así nadie usa para eso el correo de otra persona. Con Google ya viene confirmado.
+const pone = (t) => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; } };
+/** ¿Está confirmado el correo? Si aún no lo estaba, se vuelve a mirar por si acaba de hacerlo. */
+export async function confirmado() {
+  if (pone(await pase()).email_verified === true) return true;
+  idt = '';
+  return pone(await pase()).email_verified === true;
+}
+export const pideConfirmar = async () => llama('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: await pase() });
+
 // ---------- Google ----------
 // Google solo deja entrar desde un navegador de verdad, nunca desde dentro de una app. Por eso:
 //   1. se le pide a Firebase la dirección de Google (googlePide), que trae una contraseña de un solo uso y un resguardo que no sale de aquí;
 //   2. se abre: en la web, en esta misma pestaña; en la app de Android, en el navegador del móvil;
 //   3. Google vuelve a google.html. Si es el mismo navegador, termina ahí. Si se pidió desde la app, google.html le deja el recado cifrado
 //      en la base de datos y la app lo recoge. Sin el resguardo ese recado no sirve a nadie más.
-const KG = 'pa.goog', DURA = 10 * 60e3, QUIEN = 'googlevuelve';
+const KG = 'pa.goog', DURA = 10 * 60e3;
 /** Lo que se está esperando de Google, si se pidió hace menos de 10 minutos. */
 export function googlePend() { try { const p = JSON.parse(localStorage.getItem(KG)); return p && p.st && p.sid && Date.now() - p.t < DURA ? p : null; } catch { return null; } }
 /** ¿Se ha entrado desde otra ventana de este mismo navegador? */
@@ -314,19 +325,24 @@ export async function dejaVacia() {
   if (ses?.falta && ses.goo) try { if (!await ficha()) await llama('delete', { idToken: await pase() }); } catch (e) { console.warn('Cuentas:', e.message); }
   salir();
 }
+// El recado va en rec/<quien lo deja> = { i: a quién va (sale del resguardo), x: la dirección, cifrada }
+const suAnon = () => pasaporte().catch(() => { throw new Fallo('red'); });
 /** En el navegador: le deja a la app la dirección de vuelta. */
 export async function googleManda(vuelta) {
-  const u = new URL(vuelta), caja = await makeBox('google|' + u.searchParams.get('state'));
-  await base('PUT', `pa1/${caja.topic}/c/${QUIEN}/0`, await caja.seal(new TextEncoder().encode(u.href)), false);
+  const u = new URL(vuelta), caja = await makeBox('google|' + u.searchParams.get('state')), a = await suAnon();
+  await base('PUT', 'rec/' + a.uid, { i: caja.topic, x: await caja.seal(new TextEncoder().encode(u.href)) }, { anon: a.idt });
 }
 /** En la app: mira si el navegador ya ha dejado el recado; si está, lo recoge y lo borra. */
 export async function googleMira() {
   const p = googlePend(); if (!p) return '';
-  const caja = await makeBox('google|' + p.st), r = `pa1/${caja.topic}/c/${QUIEN}`, v = await base('GET', r + '/0', undefined, false);
-  if (typeof v !== 'string') return '';
-  base('DELETE', r, undefined, false).catch(() => {});
-  const b = await caja.open(v), t = b ? new TextDecoder().decode(b) : '';
-  return t.startsWith(cfg().vuelta + '?') ? t : '';
+  const caja = await makeBox('google|' + p.st), a = await suAnon(), l = await base('GET', 'rec', undefined, { anon: a.idt, busca: { orderBy: 'i', equalTo: caja.topic } });
+  for (const de of Object.keys(l || {})) {
+    const b = await caja.open(String(l[de]?.x)), t = b ? new TextDecoder().decode(b) : '';
+    if (!t.startsWith(cfg().vuelta + '?')) continue;
+    base('DELETE', 'rec/' + de, undefined, { anon: a.idt }).catch(() => {});
+    return t;
+  }
+  return '';
 }
 // Al volver de Google a la página del juego: qué se estaba haciendo
 const KV = 'pa.vengo';
@@ -340,7 +356,7 @@ export const borraPide = () => { try { localStorage.setItem(KB, JSON.stringify({
 /** ¿Se fue a Google para confirmar que quiere borrar esta cuenta? Solo se contesta una vez. */
 export function borraVuelve() { try { const v = JSON.parse(localStorage.getItem(KB)); localStorage.removeItem(KB); return !!v && !!ses && v.uid === ses.uid && Date.now() - v.t < DURA; } catch { return false; } }
 /** ¿Ha entrado hace menos de 4 minutos? */
-export async function reciente() { try { const x = JSON.parse(atob((await pase()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return Date.now() / 1000 - x.auth_time < 240; } catch (e) { if (e.c) throw e; return false; } }
+export async function reciente() { return Date.now() / 1000 - pone(await pase()).auth_time < 240; }
 /** Borra para siempre la ficha, el usuario y la cuenta. Con `clave`, entra otra vez antes para confirmar que es su dueño. */
 export async function borraCuenta(clave) {
   if (!ses) throw new Fallo('sesion');
@@ -365,7 +381,8 @@ export function salir() { idt = ''; caduca = 0; pon(null); }
 
 // Los Cocotazos y las misiones (cartera.js). Solo los puede leer y escribir su dueño.
 export const carteraLee = (uid) => base('GET', 'cartera/' + uid);
-export const carteraPon = (uid, x) => base('PATCH', 'cartera/' + uid, { ...x, t: { '.sv': 'timestamp' } });
+export const carteraPon = (uid, x) => base('PATCH', 'cartera/' + uid, { ...x, t: AHORA });
+export const AHORA = { '.sv': 'timestamp' };   // la hora la pone la base de datos
 
 // El animal y la ropa van con la cuenta: así salen iguales en cualquier móvil
 const POR = 'pa.cuenta.perfil';   // cambio hecho sin conexión, por subir

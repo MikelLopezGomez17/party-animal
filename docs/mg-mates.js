@@ -1,6 +1,6 @@
 // Mates Salvajes: partido callejero en tiempo real con una sola canasta para todos. La tablet lleva el partido (bksim.js)
 // a paso fijo con reloj propio; la barra de tiro se juzga en el móvil de cada uno, así la red no la retrasa.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, textSprite } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { MGDBG, wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, fmtV, liveSender, vibrate, nameTag, practice, dpad, holdBtn } from './mgkit.js';

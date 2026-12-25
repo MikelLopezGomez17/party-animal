@@ -1,5 +1,5 @@
 // Piezas comunes de los minijuegos: escenario 3D, textos, botones de la tablet, confeti y podio.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat } from './scene.js';
 import { sfx, haptic } from './sfx.js';

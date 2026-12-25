@@ -11,7 +11,7 @@
 // (misma semilla) y a qué hora de la tablet empezó la música; apunta el instante de cada gesto en esa hora y decide. Así
 // el retraso de la red no cuenta. La tablet recibe el resultado acumulado y lo dibuja donde estaba la flecha en ese instante.
 // La música (original, hecha con los sonidos de sfx) y las flechas salen del mismo reloj real, no del de los fotogramas.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, glows, glowTex, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, textSprite, toon, flat, mesh, fuse, G } from './scene.js';
 import { sfx, tone, hiss, musicCut, playSong } from './sfx.js';

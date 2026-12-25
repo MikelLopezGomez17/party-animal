@@ -2,7 +2,10 @@
 // - Dentro de Claude se usa la sala de la página (capacidad «room»), como siempre.
 // - Fuera de Claude (web propia, iPhone o app de Android) se usa la sala de este archivo:
 //     · los aparatos se encuentran en la base de datos del juego (Firebase Realtime Database, Bélgica). Todo lo que pasa
-//       por ella va cifrado con una clave que sale del código de la sala, y se borra solo cuando cada uno se va;
+//       por ella va cifrado con una clave larga al azar, distinta en cada sala, y se borra solo cuando cada uno se va;
+//     · cada aparato tiene una identidad anónima (un número que da Firebase, sin nombre ni correo). Las reglas de la base
+//       de datos solo le dejan escribir en su propio sitio, y así nadie puede hacerse pasar por otro;
+//     · la clave de la sala solo se entrega a quien acierta el código de 5 números, y se pueden probar 30 por hora;
 //     · cuando se alcanzan entre sí (lo normal en la misma wifi) se abre además una conexión directa entre ellos
 //       (WebRTC), mucho más rápida. Si esa vía duda o se corta, se sigue por la base de datos sin que se note.
 // La sala propia ofrece lo mismo que el juego usa de la de Claude: presence(), emit(), on(), onPeers(), onConnection() y leave().
@@ -11,6 +14,10 @@ export const NET = {
   // Dirección de la base de datos. No es un secreto: lo que se puede leer y escribir lo deciden sus reglas
   // (herramientas/reglas-firebase.json). Vacía = todavía no hay salas fuera de Claude.
   db: 'https://party-animal-23df5-default-rtdb.europe-west1.firebasedatabase.app',
+  // Clave web de Firebase. No es un secreto (solo dice de qué proyecto se trata). Vacía = todavía no hay cuentas ni salas.
+  key: 'AIzaSyD-o4eC2pL2-cS54Vkp1ozFBaLZgHfUKLQ',
+  auth: 'https://identitytoolkit.googleapis.com/v1/',
+  token: 'https://securetoken.googleapis.com/v1/token',
   // Separa nuestras salas de cualquier otra cosa que se guarde en la misma base de datos.
   ns: 'party-animal',
   // Solo sirven para que dos aparatos averigüen cómo verse (no pasa por ellos ningún dato del juego).
@@ -22,8 +29,6 @@ const G = globalThis;
 const RTC = G.RTCPeerConnection || null;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const now = () => performance.now();
-const ABC = 'abcdefghijklmnopqrstuvwxyz0123456789';
-const rid = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ABC[b % 36]).join('');
 const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
 const fail = (code, message) => ({ code, message });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -37,7 +42,7 @@ export const hasNet = () => !ownNet() || !!config().db;
 
 function config() {
   const o = G.PA_NET && typeof G.PA_NET === 'object' ? G.PA_NET : {};
-  const c = { ...NET, ...o };
+  const c = { ...NET, ...(G.PA_CUENTAS || {}), ...o };
   try { if (new URLSearchParams(location.search).get('rtc') === '0') c.rtc = false; } catch { /* */ }
   try { if (['0', 'false'].includes(localStorage.getItem('pa.rtc'))) c.rtc = false; } catch { /* */ }
   return c;
@@ -66,6 +71,54 @@ export async function makeBox(secret) {
   };
 }
 
+// ---------- La identidad anónima de este aparato ----------
+// Se pide una vez y se guarda aquí. No va unida a la cuenta de nadie: solo sirve para que las reglas sepan qué sitio es de quién.
+const KA = 'pa.anon', leeA = () => { try { const v = JSON.parse(localStorage.getItem(KA)); return v && typeof v.uid === 'string' && typeof v.rt === 'string' ? v : null; } catch { return null; } };
+let anon = leeA(), anonP = null, anonT = 0;
+const anonOyen = new Set();
+const ponA = (v) => { anon = v; try { localStorage.setItem(KA, JSON.stringify(v)); } catch { /* sin almacenamiento: vale hasta cerrar */ } };
+async function anonPide(url, tipo, cuerpo) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': tipo }, body: cuerpo, signal: ac.signal, cache: 'no-store', referrerPolicy: 'strict-origin-when-cross-origin' }), j = await r.json().catch(() => null);
+    return r.ok && j ? j : { mal: r.status >= 500 || r.status === 429 ? 'red' : String(j?.error?.message || r.status) };
+  } catch { return { mal: 'red' }; } finally { clearTimeout(t); }
+}
+/** La identidad de este aparato, con un pase que valga al menos `dura` ms más: { uid, idt }. */
+export function pasaporte(nuevo = false, dura = 5 * 60e3) {
+  if (!nuevo && anon && anon.idt && anon.cad - Date.now() > dura && anon.cad - Date.now() < 2 * 3600e3) return Promise.resolve(anon);
+  return anonP ||= (async () => {
+    const c = config(), q = '?key=' + encodeURIComponent(c.key);
+    if (anon) {
+      const r = await anonPide(c.token + q, 'application/x-www-form-urlencoded', new URLSearchParams({ grant_type: 'refresh_token', refresh_token: anon.rt }).toString());
+      if (!r.mal) ponA({ uid: r.user_id || anon.uid, rt: r.refresh_token || anon.rt, idt: r.id_token, cad: Date.now() + (Number(r.expires_in) || 3600) * 1000 });
+      else if (r.mal === 'red') throw fail('upstream_error', 'sin conexión');
+      else anon = null;   // esa identidad ya no existe: se pide otra
+    }
+    if (!anon) {
+      const r = await anonPide(c.auth + 'accounts:signUp' + q, 'application/json', '{"returnSecureToken":true}');
+      if (r.mal) { if (r.mal !== 'red') console.warn('Sala: no hay identidad anónima. ¿Está activado «Anónimo» en Firebase?', r.mal); throw fail('upstream_error', 'sin identidad'); }
+      ponA({ uid: r.localId, rt: r.refreshToken, idt: r.idToken, cad: Date.now() + (Number(r.expiresIn) || 3600) * 1000 });
+    }
+    for (const f of anonOyen) f(anon.idt);
+    return anon;
+  })().finally(() => { anonP = null; });
+}
+// El pase dura una hora: se cambia 10 minutos antes de que caduque, para que la base de datos no corte en mitad de una partida
+function renueva() {
+  clearTimeout(anonT);
+  if (!FB.n) return;
+  const queda = anon && anon.idt ? anon.cad - Date.now() - 10 * 60e3 : 0;
+  if (queda > 0) anonT = setTimeout(renueva, Math.min(queda + 1000, 3600e3));
+  else pasaporte(false, 10 * 60e3).catch(() => {}).then(() => { anonT = setTimeout(renueva, 60e3); });
+}
+// Lo que la biblioteca de la base de datos espera del servicio de cuentas: de dónde sacar el pase y a quién avisar cuando cambia
+const PASE = {
+  getToken: (nuevo) => pasaporte(nuevo).then((a) => ({ accessToken: a.idt })),
+  addAuthTokenListener: (f) => { anonOyen.add(f); if (anon && anon.idt) f(anon.idt); },
+  removeAuthTokenListener: (f) => { anonOyen.delete(f); },
+};
+
 // ---------- Base de datos (Firebase) ----------
 // La biblioteca oficial solo se carga al abrir una sala, y la conexión se cierra cuando ya no queda ninguna.
 const FB = { p: null, db: null, m: null, url: '', n: 0, off: 0 };
@@ -73,7 +126,10 @@ function fbLoad(url) {
   if (!FB.p) {
     FB.p = Promise.all([import('./vendor/firebase-app.js'), import('./vendor/firebase-database.js')]).then(([a, m]) => {
       FB.m = m; FB.url = url;
-      FB.db = m.getDatabase(a.initializeApp({ databaseURL: url }, 'party-animal'), url);
+      const app = a.initializeApp({ databaseURL: url }, 'party-animal');
+      a._addComponent(app, { name: 'auth-internal', instanceFactory: () => PASE, type: 'PRIVATE', multipleInstances: false, serviceProps: {}, instantiationMode: 'LAZY', onInstanceCreated: null });
+      m.forceWebSockets();   // la otra vía mete código en la página, y la protección del juego no lo deja
+      FB.db = m.getDatabase(app, url);
     });
     FB.p.catch(() => { FB.p = null; });   // sin internet no se puede cargar: se probará otra vez
   }
@@ -83,13 +139,55 @@ function fbLoad(url) {
 // viejos, así no se acumula nada. Los del otro lado reciben al momento solo lo que cambia. Al irse (o si se le corta la
 // conexión), la base de datos borra su sitio.
 const SLOTS = 10;
+// Mientras alguien la usa, la conexión está abierta; al soltarla el último, se cierra un poco después
+const usa = () => { clearTimeout(FB.off); if (FB.n++ === 0) { FB.m.goOnline(FB.db); renueva(); } };
+const suelta = () => { if (--FB.n === 0) FB.off = setTimeout(() => { if (!FB.n) { clearTimeout(anonT); FB.m.goOffline(FB.db); } }, 4000); };
+
+// ---------- El código de la sala ----------
+//   cod/<código>  = { u: la pantalla que la ha abierto, k: la clave de la sala, t }   (solo lo lee quien lo ha escrito en int/)
+//   int/<aparato> = { c: el último código probado, i: cuándo empezó a contar, n: cuántos lleva }
+//   sala/<pantalla> = { cod, h: lo que manda la pantalla, c: { <móvil>: lo que manda cada móvil } }
+const MAX_INT = 30;
+const leeN = (ruta) => FB.m.get(FB.m.ref(FB.db, ruta)).then((s) => s.val());
+const noDeja = (e) => /permission/i.test(String(e && (e.code || e.message)));
+/** Cambia algo que cuenta como probar un código. `pon(int)` hace el cambio con lo que toca apuntar. */
+async function intenta(uid, cod, pon) {
+  const i = await leeN('int/' + uid), sv = FB.m.serverTimestamp();
+  if (i && i.n < MAX_INT) { await pon({ c: cod, i: i.i, n: i.n + 1 }); return; }
+  try { await pon({ c: cod, i: sv, n: 1 }); } catch (e) { throw i && noDeja(e) ? fail('muchos', 'demasiados códigos seguidos') : e; }
+}
+/** La pantalla abre su sala: se queda con el código y le pone clave (o sigue con la que tenía, si vuelve a la misma). */
+async function abreSala(uid, cod) {
+  const m = FB.m, raiz = m.ref(FB.db), sv = m.serverTimestamp();
+  const mia = (c) => leeN('cod/' + c).then((v) => (v && v.u === uid ? v : null), () => null);
+  const antes = await leeN(`sala/${uid}/cod`), va = antes && await mia(antes);
+  if (va && antes === cod) { await m.set(m.ref(FB.db, 'cod/' + cod), { u: uid, k: va.k, t: sv }); return { u: uid, k: va.k }; }
+  const k = b64(crypto.getRandomValues(new Uint8Array(17))).slice(0, 22).replace(/\+/g, '-').replace(/\//g, '_');
+  try {
+    await intenta(uid, cod, (i) => m.update(raiz, { ['int/' + uid]: i, ['cod/' + cod]: { u: uid, k, t: sv }, [`sala/${uid}/cod`]: cod, ...(va ? { ['cod/' + antes]: null } : null) }));
+  } catch (e) { throw noDeja(e) ? fail('ocupado', 'ese código ya es de otra sala') : e; }
+  return { u: uid, k };
+}
+/** El móvil busca la sala de un código. */
+async function buscaSala(uid, cod) {
+  const i = await leeN('int/' + uid);
+  if (!i || i.c !== cod) await intenta(uid, cod, (x) => FB.m.set(FB.m.ref(FB.db, 'int/' + uid), x));
+  const s = await leeN('cod/' + cod);
+  if (!s || typeof s.u !== 'string' || typeof s.k !== 'string') throw fail('noexiste', 'no hay ninguna sala con ese código');
+  return s;
+}
+// Mi sitio en la sala: mi identidad y una cifra que va cambiando, para que al volver a entrar no choque con el sitio de antes
+function miSitio(uid) {
+  let n = Math.floor(Math.random() * 10);
+  try { const v = Number(localStorage.getItem('pa.sitio')); if (Number.isInteger(v)) n = (v + 1) % 10; localStorage.setItem('pa.sitio', String(n)); } catch { /* */ }
+  return uid + n;
+}
 class Relay {
   constructor(base, role, me, on) {
     const m = FB.m, db = FB.db;
     this.on = on; this.ok = false; this.ms = null; this.dead = false; this.denied = false;
     this.n = 0; this.wait = 0; this.waitAt = 0; this.last = new Map();
-    clearTimeout(FB.off);
-    if (FB.n++ === 0) m.goOnline(db);
+    usa();
     this.mine = m.ref(db, base + '/' + role + '/' + me);
     const bad = (e) => { if (!this.dead) { this.denied = true; console.warn('Sala: la base de datos no deja pasar. ¿Están puestas las reglas?', e && e.code || e); this.set(false); } };
     const side = m.ref(db, base + '/' + (role === 'h' ? 'c' : 'h'));
@@ -117,7 +215,7 @@ class Relay {
     if (!l.length) return;
     l.sort((a, b) => a[0] - b[0]);
     this.last.set(who, l[l.length - 1][0]);
-    for (const x of l) this.on.msg(x[1]);
+    for (const x of l) this.on.msg(x[1], who);
   }
   pub(text) {
     if (!this.ok || this.dead) return false;   // sin conexión no se guarda nada en cola: al volver se manda el estado entero
@@ -138,7 +236,7 @@ class Relay {
     for (const f of this.offs) f();
     if (this.ok) FB.m.remove(this.mine).then(() => FB.m.onDisconnect(this.mine).cancel(), () => {}).catch(() => {});
     this.ok = false;
-    if (--FB.n === 0) FB.off = setTimeout(() => { if (!FB.n) FB.m.goOffline(FB.db); }, 4000);
+    suelta();
   }
 }
 
@@ -162,9 +260,9 @@ const gathered = (pc, ms) => new Promise((res) => {
 });
 
 class Room {
-  constructor(name, role, cfg, box) {
+  constructor(name, role, cfg, box, dueno, yo) {
     this.name = name; this.role = role === 'h' ? 'h' : 'c'; this.cfg = cfg; this.box = box;
-    this.me = rid(12); this.t0 = Date.now();
+    this.me = miSitio(yo); this.t0 = Date.now();
     this.state = {}; this.stateT = {}; this.n = 0; this.dirty = new Set(); this.flushT = 0; this.lastFlush = 0;
     this.peers = new Map();
     this.hPeers = new Set(); this.hConn = new Set(); this.hMsg = new Map();
@@ -174,7 +272,7 @@ class Room {
     this.q = Promise.resolve();      // cola de cifrado: mantiene el orden de salida
     this.rq = Promise.resolve();     // cola de descifrado: mantiene el orden de llegada
     this.hbAt = 0; this.snapAt = -1e9; this.snapT = 0; this.beaconT = 0; this.epoch = 0;
-    this.relay = new Relay('pa1/' + box.topic, this.role, this.me, { state: () => this.onRelay(), msg: (t) => this.onRelayMsg(t), gone: (id) => this.onGone(id) });
+    this.relay = new Relay('sala/' + dueno, this.role, this.me, { state: () => this.onRelay(), msg: (t, de) => this.onRelayMsg(t, de), gone: (id) => this.onGone(id) });
     this.timer = setInterval(() => this.tick(), TICK);
     this.wake = () => { if (G.document && document.hidden) return; this.beat(false); setTimeout(() => { if (!this.left) this.relay.check(1500); }, 2200); };
     this.bye = () => { if (!this.left) this.post({ t: 'bye' }, { relay: 'all' }); };
@@ -302,18 +400,19 @@ class Room {
     this.syncConn();
     if (this.onJoin) this.onJoin();
   }
-  onRelayMsg(text) {
+  onRelayMsg(text, de) {
     this.rq = this.rq.then(() => this.box.open(text)).then((u8) => {
       if (!u8 || this.left) return;
       let m;
       try { m = JSON.parse(dec.decode(u8)); } catch { return; }
-      this.recv(m);
+      this.recv(m, de);
     }).catch((e) => console.error(e));
   }
   // La base de datos ha borrado el sitio de alguien: se ha ido o se le ha cortado. Si no vuelve a dar señales en 2,5 s, fuera.
   onGone(id) { const p = this.peers.get(id); if (p) p.heard = Math.min(p.heard, now() - GONE + 2500); }
-  recv(m) {
-    if (!m || typeof m !== 'object' || typeof m.i !== 'string' || m.i === this.me || !/^[a-z0-9]{8,24}$/.test(m.i)) return;
+  // de: el sitio del que ha llegado. Quien firma tiene que ser su dueño: un móvil no puede hablar en nombre de otro.
+  recv(m, de) {
+    if (!m || typeof m !== 'object' || m.i !== de || m.i === this.me || !/^[A-Za-z0-9]{8,64}$/.test(m.i)) return;
     if (m.r !== (this.role === 'h' ? 'c' : 'h')) return;
     let p = this.peers.get(m.i);
     if (m.t === 'bye') { if (p) this.dropPeer(p); return; }
@@ -481,7 +580,7 @@ class Room {
         if (!was) this.syncConn();
         return;
       }
-      this.recv(m);
+      this.recv(m, p.id);
     };
     dc.onclose = () => { if (p.rtc === r) this.rtcClose(p, true); };
   }
@@ -560,9 +659,16 @@ async function join(name, role) {
   if (typeof name !== 'string' || !/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(name)) throw fail('invalid_argument', 'nombre de sala no válido');
   const cfg = config();
   if (!cfg.db) throw fail('unavailable', 'todavía no hay base de datos');
-  const box = await makeBox(cfg.ns + '|' + name);
-  await fbLoad(cfg.db);
-  const room = new Room(name, role, cfg, box);
+  const cod = name.slice(3), esH = role === 'h';
+  if (!/^pa-\d{5}$/.test(name)) throw fail('invalid_argument', 'código de sala no válido');
+  const [yo] = await Promise.all([pasaporte(false, 15 * 60e3), fbLoad(cfg.db)]);
+  let room;
+  usa();
+  try {
+    let t;
+    const s = await Promise.race([esH ? abreSala(yo.uid, cod) : buscaSala(yo.uid, cod), new Promise((_, no) => { t = setTimeout(() => no(fail('upstream_error', 'la sala no responde')), 10000); })]).finally(() => clearTimeout(t));
+    room = new Room(name, role, cfg, await makeBox(cfg.ns + '|' + s.k), s.u, yo.uid);
+  } finally { suelta(); }
   if (cfg.dbg) (G.__paRooms = G.__paRooms || []).push(room);   // solo para pruebas
   await new Promise((res, rej) => {
     const no = () => { clearTimeout(t); room.onJoin = null; room.leave(); rej(fail('upstream_error', 'la sala no responde')); };

@@ -1,5 +1,5 @@
 // CoCo Party: el podio de cada uno (base, color y adorno) y los bailes. Solo dibujos y movimientos: qué hay y qué cuesta está en catalogo.js.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { toon, flat, mesh, G, fuse, COLORS } from './scene.js';
 import { partesPo } from './catalogo.js';
 

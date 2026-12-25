@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Solo se puede ejecutar el código del juego y solo se puede hablar con estos sitios: si alguien colara algo en la página, el navegador no lo dejaría funcionar. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data: https://mikellopezgomez17.github.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://party-animal-23df5-default-rtdb.europe-west1.firebasedatabase.app wss://*.europe-west1.firebasedatabase.app; media-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>CoCo Party</title>
 <meta name="claude:search" content="Juego de tablero tipo party game en 3D con animales meme en estilo cartoon. Una tablet muestra la isla con el tablero y los móviles se conectan con un código de sala como mandos. Se tira el dado, se avanza por una isla con playa, bosque y volcán, se compran objetos en la tienda y se reta a otros a minijuegos para ganar Monedas Doradas.">
@@ -14,7 +16,6 @@
 <link rel="icon" href="./img/icon-192.png">
 <link rel="apple-touch-icon" href="./img/icon-180.png">
 <link rel="stylesheet" href="./fuentes/fuentes.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <style>
 :root{color-scheme:light;--ink:#1d1b3a;--pink:#ff3d7f;--blue:#3f8cff;--yellow:#ffd23f;--green:#2fcf76;--paper:#ffffff;--sky1:#7fd0ff;--sky2:#dff6ff;--shadow:0 5px 0 var(--ink)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}

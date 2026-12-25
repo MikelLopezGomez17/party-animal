@@ -12,14 +12,17 @@ if (v.nombre !== nombre) throw new Error(`Ese commit es la versión ${v.nombre},
 const D = join(A, nombre); rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true });
 // Sin la app, sin lo que actualiza y sin las propias copias: una versión guardada no se instala ni se actualiza
 execFileSync('tar', ['-x', '-C', D, '--strip-components=1'], { input: git('archive', commit, 'docs') });
-for (const f of ['PartyAnimal.apk', 'CoCoParty.apk', 'app.js', 'sw.js', 'version.json', 'manifest.json', 'google.html', 'anteriores', 'taller']) rmSync(join(D, f), { recursive: true, force: true });
+for (const f of ['PartyAnimal.apk', 'CoCoParty.apk', 'app.js', 'sw.js', 'version.json', 'manifest.json', 'google.html', 'google.js', 'anteriores', 'taller']) rmSync(join(D, f), { recursive: true, force: true });
 const cambia = (f, de, a) => { const p = join(D, f), t = readFileSync(p, 'utf8'); if (!t.includes(de)) throw new Error(`No encuentro «${de}» en ${f}`); writeFileSync(p, t.replace(de, a)); };
-cambia('index.html', '<script type="module" src="./app.js"></script>', `<script>{const p=document.getElementById('pver');p.hidden=false;p.textContent='Copia de la versión ${nombre}';p.style.cssText='margin:0;font-size:13px;font-weight:800;opacity:.75'}</script>`);
+cambia('index.html', '<script type="module" src="./app.js"></script>', '<script type="module" src="./copia.js"></script>');
+writeFileSync(join(D, 'copia.js'), `const p = document.getElementById('pver'); p.hidden = false; p.textContent = 'Copia de la versión ${nombre}'; p.style.cssText = 'margin:0;font-size:13px;font-weight:800;opacity:.75';\n`);
 cambia('index.html', /<link rel="manifest"[^>]*>/.exec(readFileSync(join(D, 'index.html'), 'utf8'))[0], '<meta name="robots" content="noindex">');
 writeFileSync(join(D, 'cuenta.js'), readFileSync(join(D, 'cuenta.js'), 'utf8').replace(/^  google: true,/m, '  google: false,'));   // Google solo sabe volver al juego actual; con correo sí se entra
 const num = (n) => n.split('.').reduce((s, x) => s * 1000 + Number(x), 0) * (n.split('.').length === 2 ? 1000 : 1);
 const L = readdirSync(A).filter((n) => /^\d+\.\d+(\.\d+)?$/.test(n) && statSync(join(A, n)).isDirectory()).sort((a, b) => num(b) - num(a));
 for (const n of L.splice(2)) rmSync(join(A, n), { recursive: true });
+// Desde la 2.9.2 las salas y las cuentas funcionan de otra manera y las de antes ya no valen: a las copias más viejas se les pone la conexión nueva
+for (const n of L.filter((n) => num(n) < num('2.9.2'))) for (const f of ['net.js', 'cuenta.js', 'cartera.js']) writeFileSync(join(A, n, f), readFileSync(join(RAIZ, 'docs', f), 'utf8').replace(/^  google: true,/m, '  google: false,'));
 writeFileSync(join(A, 'index.html'), `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Versiones anteriores · CoCo Party</title>
 <style>body{margin:0;min-height:100dvh;display:grid;place-content:center;gap:14px;padding:24px;box-sizing:border-box;background:#59bdfb;color:#1d1b3a;font:700 18px/1.4 system-ui,sans-serif;text-align:center}a{display:block;padding:14px 22px;background:#fff;border:3px solid #1d1b3a;border-radius:16px;box-shadow:0 4px 0 #1d1b3a;color:inherit;text-decoration:none;font-size:20px}a.s{background:#ffd23f}p{margin:0;max-width:34ch}</style>
 <h1 style="margin:0">CoCo Party</h1><p>Copias para comparar o volver atrás. Para jugar juntos, todos tenéis que abrir la misma.</p><a class="s" href="../">Versión actual</a>${L.map((n) => `<a href="./${n}/">Versión ${n}</a>`).join('')}</html>

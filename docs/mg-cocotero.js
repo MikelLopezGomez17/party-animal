@@ -1,6 +1,6 @@
 // Sube el cocotero (todos contra todos o 1 contra 1): cada ronda se elige en secreto subir 1, 3 o 5 pasos y, si dos coinciden, no suben.
 // Siete rondas; la última vale doble. Versión sorpresa «El mono mandón» (mg.vr = 1): un número prohibido por ronda.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, palmTree, motes, cbox, D } from './mg-mates.js';
 import { buildAnimal, animateAnimal, textSprite } from './scene.js';
 import { sfx, tone } from './sfx.js';

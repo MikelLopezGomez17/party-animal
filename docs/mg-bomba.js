@@ -1,6 +1,6 @@
 // Coco bomba (todos contra todos o 1 contra 1): uno lleva un coco con la mecha encendida y lo pasa tocando a otro.
 // A quien le explota pierde una vida. Gana quien quede en pie. Versión sorpresa «Dos cocos» (mg.vr = 1): hay dos a la vez.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, palmTree, tube, glowTex, skin, paint, motes, D } from './mg-mates.js';
 import { animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';

@@ -5,7 +5,7 @@
 // Versión sorpresa «Al revés» (mg.vr = 1): se pulsa la contraria de cada flecha.
 // El móvil comprueba cada toque al momento (la respuesta no espera a la red) y manda siempre el estado entero
 // (ronda y flechas pulsadas hasta ahora), así que da igual que un aviso llegue dos veces o desordenado.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, frond, glows, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, tone, hiss, seq } from './sfx.js';

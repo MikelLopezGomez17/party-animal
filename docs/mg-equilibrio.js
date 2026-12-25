@@ -7,7 +7,7 @@
 // Cada móvil calcula el equilibrio de su propio animal (así responde al instante) y la tablet lo dibuja.
 // Todo lo que tiene lado va en coordenadas de pantalla: negativo es la izquierda de la pantalla y positivo la derecha,
 // en la tablet y en el móvil (ángulo, viento, pájaro y botones).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, mesh, G, fuse } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { buildMundo } from './eqmundo.js';

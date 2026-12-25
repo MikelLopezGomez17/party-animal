@@ -1,6 +1,6 @@
 // CoCo Party: los animales (cabeza, orejas, cuernos, cola y alas) y los agujeros por donde salen de los gorros y de la ropa.
 // Cada animal dice qué le sobresale; los agujeros se calculan solos con cualquier gorro o prenda (agujeros, abajo).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { toon, flat, mesh, G } from './scene.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), lisa = (c) => toon(c, { outline: false });

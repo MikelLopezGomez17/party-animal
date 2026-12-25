@@ -3,7 +3,7 @@
 // El móvil es el mando: girar a izquierda y derecha, derrapar y usar el objeto. Los karts aceleran solos.
 // La pista va elevada: quien se sale se cae, su vista se funde a negro y reaparece parado junto a donde se salió.
 // En el puente y por fuera de las dos curvas más cerradas hay quitamiedos: ahí el kart roza la barrera y sigue.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, setMusic, musicCut } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, podium, liveSender, vibrate, practice, holdBtn, nameTag, MGDBG } from './mgkit.js';

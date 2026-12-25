@@ -4,7 +4,7 @@
 //   · Bastones de caramelo: si se pasan deprisa, la tarta da un bote.                            · Los zigzags bruscos también la inclinan.
 // Gana la pareja que llegue con más pisos; si hay empate, la que llegue antes. Cada equipo tiene su vista (pantalla partida).
 // Versión sorpresa «Tarta de gelatina» (mg.vr = 1): se tambalea mucho más.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, glows, motes, paint, puff, skin, noInk, rng, crowd, FUR, grupo, D, LD, SUELO, parasol } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx } from './sfx.js';

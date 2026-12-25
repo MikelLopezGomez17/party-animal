@@ -117,7 +117,7 @@ export function monta(g) {
     const x = V.x, v = V, antes = logros().filter((l) => l.ok).length; Object.assign(V, { va: true, pide: false, mal: '' }); pie();
     const no = await compra(x.id); v.va = false;
     if (!no && logros().filter((l) => l.ok).length > antes) v.mal = '¡Y además tienes un logro nuevo! Míralo en «Logros».';
-    if (no) v.mal = no === 'red' ? 'Ahora mismo no hay conexión. Prueba otra vez dentro de un momento.' : no === 'falta' ? 'No te llegan los Cocotazos.' : 'Ahora mismo no se puede comprar. Prueba más tarde.';
+    if (no) v.mal = no === 'red' ? 'Ahora mismo no hay conexión. Prueba otra vez dentro de un momento.' : no === 'falta' ? 'No te llegan los Cocotazos.' : no === 'correo' ? 'Antes de comprar, confirma tu correo: toca el enlace que te hemos mandado. Si no lo ves, pide otro en «Mi cuenta».' : no === 'espera' ? 'Parte de tus Cocotazos aún se está ingresando, porque hay un máximo por semana. Prueba dentro de unos días.' : 'Ahora mismo no se puede comprar. Prueba más tarde.';
     else v.nuevo = true;
     if (V !== v || !abierto()) return;
     if (no) g.sfx.bad(); else { g.sfx.win(); if (previa) previa.cheer = 1.5; }

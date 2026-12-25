@@ -16,9 +16,11 @@ import { monta as montaPerfil, COCO } from './perfil.js';
 import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
 import { cocos } from './misiones.js';
 import { cosa, deHueco, lleva, LIBRES, FIJAS, partesPo, juntaPo } from './catalogo.js';
+import { paleta, esColor, parecido, colorAzar } from './paleta.js';
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
+import { guiaMovil, guiaMesa, guiaBoton, guiaPon, guiaOn, guiaInicio } from './guia.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,6 +55,7 @@ const live = {
     } catch { return null; }
   },
 };
+guiaInicio();
 store.del('pa.live');   // (las versiones anteriores lo guardaban también en el dispositivo)
 const validSave = (sv) => !!(sv && sv.v === 2 && sv.st && sv.st.v === 3 && Array.isArray(sv.st.pl) && sv.st.ph !== 'over');
 
@@ -97,7 +100,7 @@ function cleanProfile(p) {
   return {
     nm: String(p.nm || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 14) || 'Sin nombre',
     an: inList('an', p.an, 'perro'),
-    co: COLORS.includes(p.co) ? p.co : COLORS[0],
+    co: esColor(p.co) ? p.co : COLORS[0],
     h: inList('h', p.h, 'no'), e: inList('e', p.e, 'no'), n: inList('n', p.n, 'no'),
     ...Object.fromEntries(['ro', 'au', 'ma', 'ba'].filter((k) => deTienda(k, p[k])).map((k) => [k, p[k]])),
     ...((po) => (po ? { po } : {}))(juntaPo(partesPo(p.po))), ...(titulo(p.ti) ? { ti: p.ti } : {}),
@@ -106,7 +109,7 @@ function cleanProfile(p) {
 function randomProfile(nm, used = []) {
   return {
     nm, an: pick(ANIMALS).id,
-    co: COLORS.find((c) => !used.includes(c)) || pick(COLORS),
+    co: COLORS.find((c) => !used.some((u) => parecido(u, c))) || pick(COLORS),
     h: pick(HATS).id, e: pick(EYES).id, n: pick(NECKS).id,
   };
 }
@@ -357,7 +360,7 @@ function addBot() {
   const names = BOT_NAMES.filter((n) => !S.lob.some((p) => p.nm === n));
   // Los bots van con un baile y un podio al azar de los que se pueden conseguir
   const de = (k) => pick([...LIBRES[k], ...FIJAS.filter((x) => x.k === k)]).id;
-  S.lob.push({ ...cleanProfile({ ...randomProfile(names[0] || 'Bot', usedColors()), ba: de('ba'), po: [de('pb'), 'x', de('pa'), de('pl')].join('_') }), id: 'b' + Date.now().toString(36), ty: 'bot' });
+  S.lob.push({ ...cleanProfile({ ...randomProfile(names[0] || 'Bot', usedColors()), ba: de('ba'), po: [de('pb'), 'x', de('pa')].join('_') }), id: 'b' + Date.now().toString(36), ty: 'bot' });
   sfx.join();
   renderSetup();
 }
@@ -684,12 +687,12 @@ function onHostPeers(peers) {
       if (i >= 0) { S.lob.splice(i, 1); ch = true; }
     }
     // La ropa sale tal como la ha editado cada uno (cl), le toque el color que le toque. El color propio (co: nombre,
-    // peana y marcadores) no se puede repetir: si el elegido lo lleva un bot, el bot cambia de color; si lo lleva
+    // peana y marcadores) no se puede repetir ni parecerse: si el elegido lo lleva un bot, el bot cambia de color; si lo lleva
     // otra persona, quien llega después recibe otro color propio pero conserva su ropa.
     const ownColor = (prof, ex) => {
-      const clash = S.lob.find((p) => p !== ex && p.co === prof.cl);
+      const clash = S.lob.find((p) => p !== ex && parecido(p.co, prof.cl));
       if (!clash) return prof.cl;
-      const free = (me) => COLORS.find((x) => x !== prof.cl && !S.lob.some((p) => p !== me && p.co === x));
+      const free = (me) => COLORS.find((x) => !parecido(x, prof.cl) && !S.lob.some((p) => p !== me && parecido(p.co, x)));
       if (clash.ty !== 'remote' && free(clash)) { clash.co = free(clash); ch = true; return prof.cl; }
       return ex ? ex.co : free(null) || prof.cl;
     };
@@ -988,6 +991,7 @@ const EV_TAG = { volcan: 'Erupción', marea: 'Marea alta', rebajas: 'Tiendas a m
 function renderHud() {
   const st = S.st;
   if (!st || S.mode !== 'game') return;
+  guiaMesa($('hguia'), st);
   const cur = curPlayer(st);
   // Clasificación pequeña a la derecha
   const rk = [...st.pl].sort((a, b) => b.mo - a.mo);
@@ -1606,8 +1610,10 @@ function helpPart(t) {
       <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
 }
-const helpHtml = () => `<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}</div>`;
+const helpHtml = () => `<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}${HT.tab === 'go' ? guiaBoton() : ''}</div>`;
 document.addEventListener('click', (e) => {
+  const q = e.target.closest('[data-gpon]');
+  if (q) { guiaPon(q.dataset.gpon === '1'); sfx.toggle(guiaOn()); haptic(20); toast(guiaOn() ? 'Consejos encendidos' : 'Consejos quitados'); if ($('help').classList.contains('on')) $('helpBody').innerHTML = helpHtml(); else renderCtrl(); return; }
   const b = e.target.closest('[data-ht]');
   if (!b || HT.tab === b.dataset.ht) return;
   HT.tab = b.dataset.ht; sfx.tap();
@@ -1648,7 +1654,7 @@ $('bLobby').onclick = () => {
 function exitGame() {
   clearInterval(loopId);
   mgRunning = 0;   // si se sale en mitad de un minijuego, al continuar la partida ese minijuego vuelve a empezar
-  S.st = null;
+  S.st = null; guiaMesa($('hguia'), null);
   leaveHostRoom();
   S.code = '';
   live.del('h');
@@ -1660,11 +1666,11 @@ function exitGame() {
 // ======================================================================
 const ED = { p: null, ok: null, no: null, prev: null };
 const EDT = [['an', 'Animal'], ['co', 'Color'], ['ro', 'Ropa'], ['h', 'Cabeza'], ['e', 'Gafas'], ['n', 'Cuello'], ['au', 'Aura'], ['ma', 'Marco']];
-// El baile, el podio y el título van aparte: arriba se elige qué parte, y el podio tiene sus cuatro piezas
-const EDG = [['est', 'Estilo', EDT], ['ba', 'Baile'], ['po', 'Podio', [['pb', 'Base'], ['pc', 'Color'], ['pa', 'Adorno'], ['pl', 'Luces']]], ['ti', 'Título']];
-const edG = (k) => EDG.find(([g, , l]) => g === k || l?.some(([x]) => x === k))[0], DEPO = { pb: 'pb', pc: 'c', pa: 'pa', pl: 'pl' };
+// El baile, el podio y el título van aparte: arriba se elige qué parte, y el podio tiene sus tres piezas
+const EDG = [['est', 'Estilo', EDT], ['ba', 'Baile'], ['po', 'Podio', [['pb', 'Base'], ['pc', 'Color'], ['pa', 'Adorno']]], ['ti', 'Título']];
+const edG = (k) => EDG.find(([g, , l]) => g === k || l?.some(([x]) => x === k))[0], DEPO = { pb: 'pb', pc: 'c', pa: 'pa' };
 const DE_TIENDA = { ro: 'Sudadera', au: 'Sin aura', ma: 'Sin marco' };   // huecos que solo se llenan con la tienda
-const edLista = (k) => (k === 'pc' ? [{ id: 'x', nm: 'Como tu animal' }, ...COLORS.map((c, i) => ({ id: String(i), nm: COLOR_NM[i] || '' }))] : k === 'ti' ? [{ id: 'no', nm: 'Sin título' }, ...logros().filter((l) => l.ok).map((l) => ({ id: l.id, nm: l.ti }))] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k).filter((x) => tiene(x.id))] : k === 'co' ? COLORS.map((c, i) => ({ id: c, nm: COLOR_NM[i] || '' })) : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k).filter((x) => tiene(x.id))]);
+const edLista = (k) => (k === 'ti' ? [{ id: 'no', nm: 'Sin título' }, ...logros().filter((l) => l.ok).map((l) => ({ id: l.id, nm: l.ti }))] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k).filter((x) => tiene(x.id))] : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k).filter((x) => tiene(x.id))]);
 $('edbox').innerHTML = `<canvas id="edcv" aria-label="Vista previa del animal"></canvas><div class="opts">
   <h2 id="edtitle"></h2>
   <div class="ednr"><label for="ednm">Nombre</label><input type="text" id="ednm" maxlength="14" autocomplete="off" spellcheck="false"></div>
@@ -1694,17 +1700,18 @@ function closeEditor() {
 // Cada opción lleva su dibujo: el animal con esa prenda puesta. Se dibujan de una en una para no parar el móvil.
 function edLook(k, v) {
   const b = { an: ED.p.an, co: ED.p.co, h: 'no', e: 'no', n: 'no' };
-  if (DEPO[k]) return { ...ED.p, po: juntaPo({ ...partesPo(ED.p.po), [DEPO[k]]: v }) || 'clasico_x_no_no' };
+  if (DEPO[k]) return { ...ED.p, po: juntaPo({ ...partesPo(ED.p.po), [DEPO[k]]: v }) || 'clasico_x_no' };
   if (k === 'an' || k === 'co' || k === 'ma') return { ...ED.p, [k]: v };
   return { ...b, [k]: v };
 }
 function edRender() {
-  const k = ED.tab, g = edG(k), list = edLista(k), lleva1 = DEPO[k] ? partesPo(ED.p.po)[DEPO[k]] : ED.p[k] || 'no', liso = k === 'co' || k === 'pc';
+  const k = ED.tab, g = edG(k), liso = k === 'co' || k === 'pc', list = liso ? [] : edLista(k), lleva1 = DEPO[k] ? partesPo(ED.p.po)[DEPO[k]] : ED.p[k] || 'no';
   $('edbox').querySelectorAll('[data-et]').forEach((b) => b.classList.toggle('on', b.dataset.et === k));
   $('edbox').querySelectorAll('[data-eg]').forEach((b) => b.classList.toggle('on', b.dataset.eg === g));
   $('edbox').querySelectorAll('[data-g]').forEach((b) => { b.hidden = b.dataset.g !== g; });
-  $('edgrid').classList.toggle('txt', k === 'ti');
-  $('edgrid').innerHTML = list.map((o) => `<button class="edit${lleva1 === o.id ? ' on' : ''}" data-v="${o.id}" aria-pressed="${lleva1 === o.id}">${k === 'ti' ? '' : `<span class="edim"${liso ? ` style="background:${k === 'co' ? o.id : o.id === 'x' ? ED.p.co : COLORS[o.id]}"` : ''}></span>`}<b>${esc(o.nm)}</b></button>`).join('') + (cartera() && !liso ? `<p class="edmas">${k === 'ti' ? 'Cada logro de tu Perfil da un título' : `Consigue más en la tienda${LIBRES[k] ? ' y con los logros' : ''} de tu Perfil`}</p>` : '');
+  $('edgrid').classList.toggle('txt', k === 'ti'); $('edgrid').classList.toggle('liso', liso);
+  $('edgrid').innerHTML = list.map((o) => `<button class="edit${lleva1 === o.id ? ' on' : ''}" data-v="${o.id}" aria-pressed="${lleva1 === o.id}">${k === 'ti' ? '' : `<span class="edim"></span>`}<b>${esc(o.nm)}</b></button>`).join('') + (cartera() && !liso ? `<p class="edmas">${k === 'ti' ? 'Cada logro de tu Perfil da un título' : `Consigue más en la tienda${LIBRES[k] ? ' y con los logros' : ''} de tu Perfil`}</p>` : '');
+  if (liso) edPaleta(k);
   const my = ED.n = (ED.n || 0) + 1, cells = [...$('edgrid').querySelectorAll('.edim')];
   let i = 0;
   const step = () => {
@@ -1717,10 +1724,26 @@ function edRender() {
   requestAnimationFrame(step);
   edPrev();
 }
+// «Color» es una paleta: se arrastra el dedo y el animal se va pintando. El podio, además, puede ir a juego con el animal.
+function edPaleta(k) {
+  const caja = $('edgrid'), pod = k === 'pc', c0 = pod ? partesPo(ED.p.po).c : '', junto = c0 === 'x'; let t = 0, luego = 0;
+  if (pod) caja.innerHTML = `<button class="btn small pala${junto ? ' green' : ''}" type="button" aria-pressed="${junto}">Como tu animal</button>`;
+  const pon = (c) => { if (pod) ED.p.po = juntaPo({ ...partesPo(ED.p.po), c }); else ED.p.co = c; };
+  const pal = paleta(caja, {
+    color: !pod || junto ? ED.p.co : c0.length === 6 ? '#' + c0 : COLORS[c0], vivos: COLORS.map((c, i) => [c, COLOR_NM[i]]),
+    cambia(c, fin) {
+      pon(pod ? c.slice(1) : c); if (pod) { const b = caja.querySelector('.pala'); b.classList.remove('green'); b.setAttribute('aria-pressed', false); }
+      clearTimeout(luego); const falta = 90 - (performance.now() - t), pinta = () => { t = performance.now(); if (ED.p && ED.tab === k) edPrev(); };   // el dibujo se rehace como mucho once veces por segundo
+      if (fin || falta <= 0) pinta(); else luego = setTimeout(pinta, falta);
+      if (fin) sfx.tap();
+    },
+  });
+  if (pod) caja.querySelector('.pala').onclick = () => { pon('x'); sfx.tap(); pal.pon(ED.p.co); const b = caja.querySelector('.pala'); b.classList.add('green'); b.setAttribute('aria-pressed', true); edPrev(); };
+}
 // La vista previa: en «Baile» baila y en «Podio» se aleja para que se vea entero
 function edPrev() {
   const pod = !!DEPO[ED.tab], ba = ED.tab === 'ba';
-  ED.prev?.setProfile(pod ? { ...ED.p, po: ED.p.po || 'clasico_x_no_no' } : ED.p);
+  ED.prev?.setProfile(pod ? { ...ED.p, po: ED.p.po || 'clasico_x_no' } : ED.p);
   ED.prev?.modo(ba ? ED.p.ba : '', pod);
   if (ED.prev) ED.prev.cheer = ba && !cosa(ED.p.ba) ? 1.5 : 0;
 }
@@ -1732,12 +1755,11 @@ $('edbox').onclick = (e) => {
   if (!b) return;
   if (DEPO[ED.tab]) ED.p.po = juntaPo({ ...partesPo(ED.p.po), [DEPO[ED.tab]]: b.dataset.v }); else ED.p[ED.tab] = b.dataset.v;
   sfx.tap();
-  if (ED.tab === 'co') { edRender(); return; }
   $('edgrid').querySelectorAll('[data-v]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
   edPrev();
 };
 $('ednm').oninput = () => { ED.p.nm = $('ednm').value; };
-$('edrnd').onclick = () => { const { nm, ti } = ED.p; ED.p = { nm }; for (const k of [...EDT.map((x) => x[0]), 'ba']) ED.p[k] = pick(edLista(k)).id; const po = {}; for (const k in DEPO) po[DEPO[k]] = pick(edLista(k)).id; ED.p.po = juntaPo(po); ED.p.ti = ti; sfx.pop(); edRender(); };
+$('edrnd').onclick = () => { const { nm, ti } = ED.p; ED.p = { nm }; for (const k of [...EDT.map((x) => x[0]), 'ba']) ED.p[k] = k === 'co' ? colorAzar() : pick(edLista(k)).id; const po = {}; for (const k in DEPO) po[DEPO[k]] = k === 'pc' ? 'x' : pick(edLista(k)).id; ED.p.po = juntaPo(po); ED.p.ti = ti; sfx.pop(); edRender(); };
 $('edok').onclick = () => {
   const p = cleanProfile({ ...ED.p, nm: $('ednm').value });
   closeEditor();
@@ -1842,7 +1864,7 @@ function lobbyHtml(h, lob) {
     ${PF.boton()}
     <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
 }
-const cleanLook = (p) => ({ ...cleanProfile(p), co: COLORS.includes(p.co) ? p.co : COLORS[0], cl: COLORS.includes(p.cl) ? p.cl : undefined });
+const cleanLook = (p) => ({ ...cleanProfile(p), co: esColor(p.co) ? p.co : COLORS[0], cl: esColor(p.cl) ? p.cl : undefined });
 $('cmain').addEventListener('click', (e) => {
   const b = e.target.closest('[data-emo]');
   if (!b || !ctrlRoom || !C.live || Date.now() - (C.reAt || 0) < 1200) return;
@@ -2039,6 +2061,7 @@ function renderCtrl() {
   if (!home) { tu.hidden = true; $('cdice').hidden = true; $('cview').hidden = true; main.hidden = true; }
   $('ctabs').querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (mine ? C.tab : 'home')));
   if (!home) renderTab(s, mine);
+  guiaMovil($('cguia'), { s: s && mine ? s : null, yo: mine, sala: !!h && !s && C.inLob, mision: !$('cmis').hidden, casa: home && !lostHost && !pz, mini: inMg, toca: () => { sfx.tap(); haptic(12); } });
   if (C.view) {
     const ct = $('cvturn');
     const tk = viewTapKind(), myAsk = s.ph === 'ask' && s.pr?.p === mine.id;

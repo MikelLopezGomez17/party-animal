@@ -3,7 +3,7 @@
 // trampolines y ventiladores (los rojos empujan fuera, los verdes ayudan). Quien cae encima de otro lo aturde 1 s.
 // Quien cae a la lava queda fuera. Gana quien más aguante en 1 minuto.
 // La física y los bots están en pksim.js (pasos fijos de 1/60 con tiempo real); aquí va el dibujo y el mando.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, mesh, G, flat } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { MGDBG, wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, nameTag, practice, dpad, holdBtn } from './mgkit.js';

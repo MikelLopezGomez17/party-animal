@@ -1,6 +1,6 @@
 // Zona submarina del tablero: el túnel de cristal sobre un acueducto, el arrecife, los peces y el agua vista desde abajo.
 // También construye los suelos de tablones de los puentes y del muelle (tablado).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { SUB, SUB_BOX, TILES, subD, ground, islandD, smooth } from './board.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

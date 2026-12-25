@@ -541,7 +541,7 @@ $('bStart').onclick = () => {
 
 // ---------- Sala de la tablet ----------
 const hostWanted = () => (S.mode === 'setup' || S.mode === 'game' || S.mode === 'train') && !!S.code;
-let hostJoin = 0, hostRetryT = 0, hostTries = 0, hostBusy = 0;   // hostBusy: hay una entrada a la sala en marcha
+let hostJoin = 0, hostRetryT = 0, hostTries = 0, hostBusy = 0, hostOcup = 0;   // hostBusy: hay una entrada a la sala en marcha · hostOcup: códigos que ya eran de otra sala
 function setHostStatus(kind, txt) {
   for (const el of [$('hstatus'), $('trst')]) { el.className = 'status ' + kind; el.querySelector('span').textContent = txt; }
 }
@@ -557,10 +557,15 @@ async function openHostRoom() {
     const ns = await roomNs();
     if (stale()) return;
     if (!ns) { setHostStatus('bad', NO_ROOM_H); return; }
-    try { r = await ns.join(roomName(code), 'h'); } catch (e) { if (!stale()) retryHost(e); return; }
+    try { r = await ns.join(roomName(code), 'h'); } catch (e) {
+      if (stale()) return;
+      // Ese código lo tiene ya otra sala: se coge otro
+      if (e && e.code === 'ocupado' && hostOcup++ < 5) { hostBusy = 0; S.code = makeCode(); if (S.mode === 'setup') renderSetup(); else if (S.mode === 'train') TR.pinta(); openHostRoom(); return; }
+      retryHost(e); return;
+    }
   } finally { if (hostBusy === my) hostBusy = 0; }
   if (stale()) { r.leave().catch(() => {}); return; }
-  hostRoom = r; hostTries = 0; presLast = {};
+  hostRoom = r; hostTries = hostOcup = 0; presLast = {};
   const lost = (e) => { if (hostRoom !== r) return; hostRoom = null; online = new Set(); retryHost(e); renderHud(); };
   r.onConnection((c) => setHostStatus(c ? 'ok' : '', c ? (withQr() ? 'Sala abierta' : 'Sala abierta: los móviles ya pueden unirse') : 'Reconectando…'), lost);
   r.onPeers((ch) => onHostPeers(ch.peers), lost);
@@ -568,7 +573,7 @@ async function openHostRoom() {
   if (typeof r.on === 'function') {
     r.on('mi', (m) => {
       const d = m && m.data;
-      if (hostRoom !== r || !d || typeof d !== 'object' || typeof d.c !== 'string' || !online.has(d.c)) return;
+      if (hostRoom !== r || !d || typeof d !== 'object' || typeof d.c !== 'string' || !online.has(d.c) || !esSuyo(m, d.c)) return;
       try {
         if (d.m) hostMi(d.c, d.m);
         if (S.mode === 'setup' && d.re) { lobRe(d.c, d.re); return; }
@@ -580,7 +585,7 @@ async function openHostRoom() {
     }, () => {});
     r.on('pg', (m) => {
       const d = m && m.data;
-      if (hostRoom !== r || !d || typeof d !== 'object' || typeof d.c !== 'string' || typeof d.n !== 'number' || !/^[a-z0-9]{8,16}$/.test(d.c)) return;
+      if (hostRoom !== r || !d || typeof d !== 'object' || typeof d.c !== 'string' || typeof d.n !== 'number' || !/^[a-z0-9]{8,16}$/.test(d.c) || !esSuyo(m, d.c)) return;
       const h = Math.round(nowReal()), was = pgSeen.get(d.c);
       if (!was || was[0] !== d.n) pgSeen.set(d.c, [d.n, h]);
       r.emit('pe', { c: d.c, n: d.n, h }).catch(() => {});
@@ -643,7 +648,7 @@ function retryHost(e) {
   clearTimeout(hostRetryT);
   if (e && TERMINAL.includes(e.code)) { setHostStatus('bad', NO_ROOM_H); return; }
   hostTries++;
-  if (ownNet() && hostTries > 1) setHostStatus('bad', 'Sin conexión: comprueba el internet de esta pantalla'); else setHostStatus('', 'Reconectando la sala…');
+  if (e && e.code === 'muchos') setHostStatus('bad', 'Has abierto muchas salas seguidas. Espera un rato y se abrirá sola'); else if (ownNet() && hostTries > 1) setHostStatus('bad', 'Sin conexión: comprueba el internet de esta pantalla'); else setHostStatus('', 'Reconectando la sala…');
   hostRetryT = setTimeout(() => { if (hostWanted()) openHostRoom(); }, Math.min(10000, 2000 * hostTries));
 }
 function leaveHostRoom() {
@@ -654,9 +659,19 @@ function leaveHostRoom() {
 }
 
 const pgSeen = new Map();   // móvil → [su última marca de ping, hora de la tablet al recibirla]
+// Qué aparato es cada jugador. Mientras siga conectado, otro aparato no puede decir que es él (fuera de Claude, cada uno
+// tiene su identidad y el final de su nombre en la sala es una cifra que cambia al volver a entrar).
+const aparatoDe = new Map(), aparato = (peer) => String(peer || '').slice(0, -1);
+const esSuyo = (m, c) => !ownNet() || !aparatoDe.has(c) || aparatoDe.get(c) === aparato(m.peer);
 function onHostPeers(peers) {
-  const all = peers.filter((p) => !p.sameTab && p.presence && p.presence.r === 'c'
+  let all = peers.filter((p) => !p.sameTab && p.presence && p.presence.r === 'c'
     && typeof p.presence.cid === 'string' && /^[a-z0-9]{8,16}$/.test(p.presence.cid));
+  if (ownNet()) {
+    const hay = new Set(all.map((p) => aparato(p.peer)));
+    for (const [c, a] of aparatoDe) if (!hay.has(a)) aparatoDe.delete(c);
+    for (const p of all) if (!aparatoDe.has(p.presence.cid)) aparatoDe.set(p.presence.cid, aparato(p.peer));
+    all = all.filter((p) => aparatoDe.get(p.presence.cid) === aparato(p.peer));
+  }
   const ctrls = all.filter((p) => !p.presence.bye);
   const was = online;
   online = new Set(ctrls.map((p) => p.presence.cid));
@@ -2583,6 +2598,9 @@ function retryCtrl(e) {
   clearTimeout(ctrlRetryT);
   if (!C.joined) return;
   if (e && TERMINAL.includes(e.code)) { C.err = NO_ROOM_C; return renderCtrl(); }
+  // (si la pantalla acaba de poner el código, puede tardar un momento en estar: se mira tres veces)
+  if (e && e.code === 'noexiste' && ctrlTries >= 2) { ctrlTries = 0; C.err = `No hay ninguna sala con el código ${C.code}. Mira que sea el que sale en la pantalla grande.`; return renderCtrl(); }
+  if (e && e.code === 'muchos') { C.err = 'Has probado muchos códigos seguidos. Espera un rato y vuelve a entrar.'; return renderCtrl(); }
   C.bad = true;
   renderCtrl();
   ctrlRetryT = setTimeout(() => { if (C.joined && !ctrlRoom) joinCtrlRoom(); }, Math.min(8000, 1500 * ++ctrlTries));

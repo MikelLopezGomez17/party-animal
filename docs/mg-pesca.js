@@ -1,6 +1,6 @@
 // Pesca en el muelle (todos contra todos o 1 contra 1): se mantiene pulsado para bajar el anzuelo y se suelta para subirlo.
 // Solo cuenta lo que llega arriba. Versión sorpresa «Tiburón a la vista» (mg.vr = 1): cruza y se come lo que lleves.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { bag, tube, turned, frond, skin, paint, noInk, motes, cbox, rng, D } from './mg-mates.js';
 import { animateAnimal, textSprite, toon, mesh } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';

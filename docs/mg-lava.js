@@ -3,7 +3,7 @@
 // Te mueves libre con la joystick y saltas con el botón: parado saltas en el sitio y corriendo das un salto largo.
 // Si caes encima de otro, lo aturdes dos segundos. Las casillas que se van a hundir se agrietan, en el último medio segundo
 // tiemblan, y al acabar el tiempo se rompen todas a la vez y los trozos caen a la lava: si estás en el aire, cuenta dónde caes.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, G, flat } from './scene.js';
 import { sfx, setMusic, musicCut, tone, hiss } from './sfx.js';
 import { MGDBG, wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, nameTag, practice, dpad, holdBtn } from './mgkit.js';

@@ -11,6 +11,12 @@ const FUERA = (p) => p.startsWith('anteriores/') || p.startsWith('taller/') || p
 const lista = (d) => readdirSync(d).sort().flatMap((n) => { const f = join(d, n); return statSync(f).isDirectory() ? lista(f) : [relative(D, f)]; }).filter((p) => !FUERA(p));
 const archivos = Object.fromEntries(lista(D).map((p) => [p, createHash('sha256').update(readFileSync(join(D, p))).digest('hex')]));
 for (const p of Object.keys(archivos)) if (!/^[\w./-]+$/.test(p) || p.includes('..')) throw new Error('Nombre de archivo no válido: ' + p);
+// Con la protección puesta, el código escrito dentro de la página no se ejecuta: todo va en archivos
+for (const f of ['index.html', 'google.html', 'privacidad.html']) {
+  const x = readFileSync(join(D, f), 'utf8');
+  if (!x.includes("script-src 'self';")) throw new Error(f + ': falta la protección (Content-Security-Policy)');
+  if (/<script(?![^>]*\ssrc=)|\son[a-z]+=/i.test(x)) throw new Error(f + ': lleva código dentro de la página y no se ejecutaría. Ponlo en un archivo .js');
+}
 const antes = existsSync(F) ? JSON.parse(readFileSync(F, 'utf8')) : { v: 0, nombre: '0', app: 1 };
 if (args[0] === '--comprueba') {
   const mal = [...new Set([...Object.keys(archivos), ...Object.keys(antes.archivos || {})])].filter((p) => archivos[p] !== (antes.archivos || {})[p]);

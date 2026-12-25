@@ -2,7 +2,7 @@
 // El objetivo se queda toda la ronda en la tele del plató. La salida se da a una hora fijada de antemano: la tablet
 // la manda con tiempo y cada móvil, con su reloj puesto en hora con el de la tablet, da la señal en ese mismo instante
 // y cuenta desde ahí. Sin reloj común, cada móvil cuenta desde que le llega el ¡YA! (como siempre).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, fuse, G } from './scene.js';
 import { bag, cbox, turned, glows, motes, rng, D } from './mg-mates.js';
 import { sfx, haptic, tone, hiss } from './sfx.js';

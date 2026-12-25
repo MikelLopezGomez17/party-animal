@@ -161,8 +161,9 @@ export function monta(g) {
       const gv = Q.hayGoogle() ? '<div class="cgv" id="cgv"></div>' : '';
       const p = g.perfil(), im = g.retrato(p);
       $('ctat').textContent = 'Mi cuenta';
-      box.innerHTML = `<div class="cdent">${im ? `<img src="${im}" alt="" style="background:${g.esc(p.co)}">` : ''}<b class="us">${g.esc(s.usuario)}</b><p class="muted" style="overflow-wrap:anywhere">${g.esc(s.correo)}</p><p>Tu animal y su ropa se guardan con la cuenta: entra en otro móvil y saldrán igual.</p>${gv}<div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-salir>Cerrar sesión</button><button class="clk cmal" type="button" data-v="borra">Borrar mi cuenta</button></div>`;
+      box.innerHTML = `<div class="cdent">${im ? `<img src="${im}" alt="" style="background:${g.esc(p.co)}">` : ''}<b class="us">${g.esc(s.usuario)}</b><p class="muted" style="overflow-wrap:anywhere">${g.esc(s.correo)}</p><p>Tu animal y su ropa se guardan con la cuenta: entra en otro móvil y saldrán igual.</p><div class="cgv" id="ccf" hidden></div>${gv}<div class="cavi" id="cavi" role="alert"></div><button class="btn" type="button" data-salir>Cerrar sesión</button><button class="clk cmal" type="button" data-v="borra">Borrar mi cuenta</button></div>`;
       if (gv) mirarGoogle();
+      mirarCorreo();
     } else {
       const d = v === 'falta' && s?.goo ? { ...VISTAS.falta, tras: '<p class="muted">¿Ya tenías una cuenta con otro correo?</p><button class="clk" type="button" data-salir>Entrar con ella y vincularla con Google</button>' } : VISTAS[v];
       $('ctat').textContent = d.t;
@@ -172,6 +173,20 @@ export function monta(g) {
       box.querySelector('form').onsubmit = (e) => { e.preventDefault(); envia(); };
     }
     caja.scrollTop = 0;
+  }
+  // En «Mi cuenta»: si falta confirmar el correo, se dice y se puede pedir otra vez
+  async function mirarCorreo(tras) {
+    let si = true;
+    try { si = await Q.confirmado(); } catch { return; }
+    const c = $('ccf'); if (!c || vista !== 'dentro') return;
+    c.hidden = si;
+    if (si) { if (tras) { avisa('¡Correo confirmado! Ya puedes comprar en la tienda.', true); g.sfx.good(); } return; }
+    if (tras) { avisa('Todavía no está confirmado. Toca el enlace del correo y vuelve aquí.'); g.sfx.error(); }
+    c.innerHTML = '<p><b>Falta confirmar tu correo.</b> Te hemos mandado un enlace: tócalo. Hace falta para comprar en la tienda.</p><button class="btn pink" type="button" data-conf="ya">Ya lo he confirmado</button><button class="clk" type="button" data-conf="otro">Mandar el correo otra vez</button>';
+  }
+  async function confirma(b, q) {
+    ocupado = true; b.disabled = true; avisa('');
+    try { if (q === 'ya') await mirarCorreo(true); else { await Q.pideConfirmar(); avisa('Enviado. Mira también en no deseado.', true); g.sfx.good(); } } catch (e) { avisa(Q.texto(e)); g.sfx.error(); } finally { ocupado = false; b.disabled = false; }
   }
   // En «Mi cuenta»: si Google ya está vinculado se dice, y si no, está el botón
   async function mirarGoogle() {
@@ -236,7 +251,7 @@ export function monta(g) {
 
   ov.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || ocupado) return;
-    if (b.dataset.legal) legal(b.dataset.legal, g.sfx); else if ('borra' in b.dataset) borra(); else if ('gborra' in b.dataset) { Q.borraPide(); google(); } else if ('google' in b.dataset) google(); else if ('vincula' in b.dataset) google(true); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
+    if (b.dataset.legal) legal(b.dataset.legal, g.sfx); else if (b.dataset.conf) confirma(b, b.dataset.conf); else if ('borra' in b.dataset) borra(); else if ('gborra' in b.dataset) { Q.borraPide(); google(); } else if ('google' in b.dataset) google(); else if ('vincula' in b.dataset) google(true); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
       const i = $('ct-' + b.dataset.ojo), ver = i.type === 'password', a = i.selectionStart;
       i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? IC.no : IC.ver; b.setAttribute('aria-pressed', ver); b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); g.sfx.tap();
       if (document.activeElement === i) try { i.setSelectionRange(a, a); } catch { /* */ }
@@ -297,7 +312,7 @@ export function monta(g) {
         const datos = { usuario, nacimiento: Q.fechaIso(...fecha()), perfil };
         const f = await (v === 'crear' ? Q.crear({ correo: mail, clave: val('clave'), ...datos }) : Q.completa(datos));
         if (f.perfil) g.adopta(f.perfil);
-        fin(`¡Cuenta creada! Hola, ${f.usuario}`);
+        fin(`¡Cuenta creada! Hola, ${f.usuario}.${v === 'crear' ? ' Te hemos mandado un correo para confirmarla.' : ''}`);
       }
     } catch (e) {
       ocupado = false;
