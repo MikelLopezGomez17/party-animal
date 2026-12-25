@@ -59,7 +59,7 @@ export const MINIGAMES = [
     id: 'ya', nm: '¡YA!', pose: 'any', md: ['todos', '1v1'],
     br: 'Cuenta en tu cabeza y para el reloj justo a tiempo.',
     vr: { nm: 'Apagón', txt: 'La tele enseña el tiempo que corre, pero a mitad de la cuenta se va la luz: sigue contando y páralo a oscuras. El tiempo al que hay que llegar se queda encendido.' },
-    txt: 'Sale un tiempo, por ejemplo 3,45 s. Cuando aparezca ¡YA! cuenta en tu cabeza y pulsa el botón rojo cuando creas que ha pasado ese tiempo. Gana la ronda quien más se acerque. Al mejor de 5: quien gane 3, gana.',
+    txt: 'Sale un tiempo entre medio segundo y 6 segundos, por ejemplo 3,45 s. Cuando aparezca ¡YA! cuenta en tu cabeza y pulsa el botón rojo cuando creas que ha pasado ese tiempo. Gana la ronda quien más se acerque. Al mejor de 5: quien gane 3, gana.',
     ph: 'Cuenta desde que veas ¡YA! en tu móvil y pulsa el botón rojo.',
   },
   {
@@ -67,7 +67,7 @@ export const MINIGAMES = [
     br: 'Baloncesto callejero: roba, tira y machaca.',
     vr: { nm: 'Fiebre del oro', txt: 'Todo el partido con dos pelotas doradas: cada canasta vale el doble.' },
     txt: 'Partido callejero en tiempo real con una sola canasta para todos, durante 75 segundos. Quita la pelota a los demás, tira o acércate al aro y machaca. Tiro cercano y mate: 2 puntos. Triple desde fuera del arco y mate volador desde un trampolín: 3. No puedes tener la pelota más de 8 segundos. A mitad del partido la canasta empieza a moverse y en los últimos 25 segundos sale una pelota dorada que vale el doble. Gana quien más puntos meta; en equipos cuenta la media.',
-    ph: 'Joystick para moverte (aparece donde toques) y un solo botón. Sin pelota, salta y roba. Con pelota, mantén pulsado y suelta en lo verde; cerca del aro o en el aire desde un trampolín, pulsa para hacer un mate. En equipo, un toque corto es un pase.',
+    ph: 'Joystick para moverte (aparece donde toques) y un botón. Sin pelota, salta y roba. Con pelota, mantén pulsado y suelta en lo verde; cerca del aro o en el aire desde un trampolín, pulsa para hacer un mate. Por parejas hay otro botón, PASA, para dársela a tu compañero.',
   },
   {
     id: 'lava', nm: 'Baile volcánico', pose: 'h', md: ['todos', '1v1'],
@@ -114,9 +114,9 @@ export const MINIGAMES = [
   // Con wip: true un minijuego queda «en obras»: no entra en el sorteo ni sale en la ayuda hasta que esté probado.
   {
     id: 'parkour', nm: 'Parkour extremo', pose: 'h', md: ['todos', '1v1'],
-    br: 'Salta de plataforma en plataforma mientras sube la lava.',
+    br: 'Sube a saltos a lo alto del volcán antes que la lava.',
     vr: { nm: 'Gravedad lunar', txt: 'Casi no pesáis: los saltos son altísimos y larguísimos.' },
-    txt: 'Un recorrido de plataformas dentro del volcán, sobre la lava, que se va hundiendo por detrás: hay que avanzar sin parar. Hay plataformas fijas, otras que se mueven de lado o suben y bajan, trampolines que te lanzan más alto y ventiladores: los de aro rojo te empujan fuera y los de aro verde te ayudan a cruzar. Si caes encima de otro lo dejas aturdido 1 segundo. Quien cae a la lava queda fuera. Gana quien más aguante en 1 minuto.',
+    txt: 'Una escalera de caracol de plataformas alrededor de una torre, dentro del volcán, con la lava subiendo sin parar. Ganan todos los que lleguen a la cima, donde la lava no alcanza; si llegan varios, se reparten el premio. Hay plataformas fijas, otras que se mueven de lado o suben y bajan, trampolines que te lanzan más alto y ventiladores: los de aro rojo te empujan fuera y los de aro verde te ayudan a cruzar. Si caes encima de otro lo dejas aturdido 1 segundo. Quien toca la lava queda fuera.',
     ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
   },
   {
@@ -137,8 +137,8 @@ export const MINIGAMES = [
     id: 'chef', nm: 'La cinta del chef', ro: ['el chef', 'corredor'], pose: 'h', md: ['1vN'],
     br: 'Uno tira comida; los demás, a no caer en la olla.',
     vr: { nm: 'Cinta loca', txt: 'Cada poco la cinta pega un acelerón o va marcha atrás. Se avisa un segundo antes.' },
-    txt: 'Uno es el chef y los demás corren por una cinta que los arrastra hacia una olla gigante. El chef les tira tomates, sandías, tartas y un rodillo enorme donde quiera: antes de caer se marca el sitio en la cinta. Cada cosa gasta energía, y las peores se van desbloqueando. Si te dan, te empujan hacia atrás y te quedas aturdido un momento. Ganan los corredores si queda alguno en la cinta a los 45 segundos; si caen todos, gana el chef.',
-    ph: 'Si corres: joystick hacia arriba para no caer, y SALTA para pasar por encima de sandías y rodillos. Si eres el chef: arrastra una comida hasta el sitio de la cinta que quieras y suéltala. Si la sueltas fuera, no se gasta.',
+    txt: 'Uno es el chef y los demás corren por una cinta que los arrastra hacia una olla gigante, al fondo. El chef está abajo y les tira hacia arriba tomates, sandías, tartas y un rodillo enorme donde quiera: antes de caer se marca el sitio en la cinta. Cada cosa gasta energía, y las peores se van desbloqueando. Si te dan, te empujan hacia atrás y te quedas aturdido un momento. Ganan los corredores si queda alguno en la cinta a los 45 segundos; si caen todos, gana el chef.',
+    ph: 'Si corres: joystick hacia abajo para no caer, y SALTA para pasar por encima de sandías y rodillos. Si eres el chef: arrastra una comida hasta el sitio de la cinta que quieras y suéltala. Si la sueltas fuera, no se gasta.',
   },
   {
     id: 'remo', nm: 'Remo a dúo', pose: 'any', md: ['2v2'],

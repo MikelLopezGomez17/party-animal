@@ -1,18 +1,20 @@
-// Parkour extremo — simulación pura (sin dibujo ni pantalla): recorrido con semilla, física, hundimiento y bots.
-// La usan el juego (mg-parkour.js) y las pruebas con node. Coordenadas: x = lateral, y = altura, s = avance.
+// Parkour extremo — simulación pura (sin dibujo ni pantalla): recorrido con semilla, física, lava que sube y bots.
+// La usan el juego (mg-parkour.js) y las pruebas con node. El recorrido es una escalera de caracol alrededor de una torre, pero
+// aquí se calcula «desenrollado»: x = hacia fuera de la torre, y = altura, s = avance (vuelta a la torre). El dibujo lo enrolla.
 export const P = {
-  T: 60, V0: 2.2, V1: 3.4, RAMP: 2,          // duración y avance de la cámara (u/s), con arranque suave
+  T: 60, V0: 2.2, V1: 3.4, RAMP: 2,          // lo que tarda la lava en llegar arriba y avance (u/s), con arranque suave
+  SL: 0.15, TOP: 160, CUP: 8.4, XM: 3.1,     // subida por metro, dónde empieza la cima, lo que mide y medio ancho del camino
   RUN: 5.5, ACC: 60, AIRACC: 30,             // carrera y aceleraciones (suelo / aire)
   G: 30, JUMP: 9.5, BOUNCE: 12.4, STOMPV: 8.5,
   COYOTE: 0.1, BUFFER: 0.12,                 // margen para el retraso de la red
   R: 0.36, FOOT: 0.2, STEP: 0.35, HEAD: 0.95, BODY: 0.9,
   STOMP_R: 0.75, STUN: 1, IMMUNE: 2,
-  LAVA: -2.6, BACK: 3.5, AHEAD: 8, SHAKE: 0.7,
+  MARG: 0.8, BACK: 3.5, AHEAD: 11.5, SHAKE: 0.7,   // MARG: lo que le falta a la lava para tapar la plataforma que ya tiembla
   WRATE: 16, LIFT: 22, LIFTV: 3.2,           // viento: lo rápido que te coge y la columna de aire que sube
-  H: 1 / 60, LEN: 205,
+  H: 1 / 60,
 };
 // Versión especial «Gravedad lunar»: se salta el doble de alto y de lejos, y las plataformas están más separadas (K)
-export const MOON = { G: 14, JUMP: 8.8, BOUNCE: 10.6, STOMPV: 6.4, K: 1.42 };
+export const MOON = { G: 14, JUMP: 8.8, BOUNCE: 10.6, STOMPV: 6.4, LIFTV: 5.4, K: 1.42 };
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -28,6 +30,9 @@ export function camAt(t) {
   return P.V0 * t + 0.5 * a * t * t - P.V0 * (r - (r * r) / (2 * P.RAMP));
 }
 export const camV = (t) => (t <= 0 ? 0 : P.V0 * Math.min(1, t / P.RAMP) + ((P.V1 - P.V0) / P.T) * t);
+// Altura del camino y de la lava en cada momento (la lava se para justo debajo de la cima)
+export const alt = (s) => P.SL * s;
+export const lavaAt = (cam) => Math.min(alt(cam - P.BACK) - P.MARG, alt(P.TOP) - 1.25);
 export const platX = (p, c) => (p.k === 'lat' ? p.x + p.ax * Math.sin((TAU * c) / p.per + p.ph) : p.x);
 export const platY = (p, c) => (p.k === 'ver' ? p.y + p.ay * 0.5 * (1 - Math.cos((TAU * c) / p.per + p.ph)) : p.y);
 export const fanOn = (f, c) => f.off <= 0 || ((c + f.ph) % (f.on + f.off)) < f.on;
@@ -40,27 +45,28 @@ export function makeCourse(seed = 1, moon = false) {
   const plats = [], fans = [];
   let s = 0, x = 0, last = null, sec = 'ini';
   const add = (k, xc, y, s0, w, d, o = {}) => {
-    const p = { i: plats.length, k, x: xc, y, s: s0 + d / 2, w, d, h: k === 'fix' ? 0.9 : 0.55, ax: 0, ay: 0, per: 1, ph: 0, nx: -1, sec, ...o };
+    const p = { i: plats.length, k, x: xc, y: 0, rel: y, s: s0 + d / 2, w, d, h: k === 'fix' ? 0.9 : 0.55, ax: 0, ay: 0, per: 1, ph: 0, nx: -1, sec, ...o };
     plats.push(p);
     return p;
   };
   const link = (p) => { if (last) last.nx = p; last = p; s = p.s + p.d / 2; x = p.x; return p; };
   // Losa fija a `gap` de lo último, sin alejarse de lado más de lo que da un salto cómodo
   const slab = (xc, gap, w, d, y = 0) => {
-    xc = clamp(xc, -4.6 + w / 2, 4.6 - w / 2);
+    xc = clamp(xc, -P.XM + w / 2, P.XM - w / 2);
     if (last) {
       const lat = Math.sqrt(Math.max(0.09, 2.3 * 2.3 - gap * gap)), lim = last.w / 2 + w / 2 + (gap > 2.4 ? -0.4 : lat) - (last.k === 'lat' ? last.ax : 0);
       xc = clamp(xc, last.x - Math.max(0, lim), last.x + Math.max(0, lim));
     }
     return link(add('fix', xc, y, s + gap, w, d));
   };
-  const D = () => clamp((s - 12) / 150, 0, 1);
+  const XC = (w) => Math.max(0, P.XM - w / 2);
+  const D = () => clamp((s - 12) / (moon ? 95 : 135), 0, 1);
   const gapN = (d) => rr(1.2, 1.5) + d * 0.7;
   let nextK = '';
   // Losa de descanso al acabar cada tramo: ancha si lo siguiente lo pide
-  const rest = (d, gap = gapN(d)) => (nextK === 'lat' || nextK === 'split' ? slab(rr(-0.6, 0.6), gap, 6.2, 2.4) : slab(x + rr(-1, 1), gap, lerp(4.5, 3.3, d), rr(2.2, 2.7)));
+  const rest = (d, gap = gapN(d)) => (nextK === 'lat' || nextK === 'split' ? slab(0, gap, 6, 2.4) : slab(x + rr(-1, 1), gap, lerp(4.5, 3.3, d), rr(2.2, 2.7)));
   // Losa de llegada de los tramos con hueco largo: alineada con `fx` y ancha si lo siguiente lo pide
-  const exitAt = (fx, gap, w, d) => (nextK === 'lat' || nextK === 'split' ? link(add('fix', clamp(fx, -1.5, 1.5), 0, s + gap, 6.2, d)) : link(add('fix', clamp(fx + rr(-0.4, 0.4), -2.4, 2.4), 0, s + gap, w, d)));
+  const exitAt = (fx, gap, w, d) => (nextK === 'lat' || nextK === 'split' ? link(add('fix', clamp(fx, -0.2, 0.2), 0, s + gap, 5.8, d)) : link(add('fix', clamp(fx + rr(-0.4, 0.4), -XC(w), XC(w)), 0, s + gap, w, d)));
   const S = {
     flat(d) {
       slab(x + rr(-1.6, 1.6) * (0.6 + d), gapN(d), lerp(4.4, 2.8, d) * rr(0.9, 1.1), rr(2.3, 3));
@@ -69,60 +75,60 @@ export function makeCourse(seed = 1, moon = false) {
     zig(d) {
       let sg = x > 0 ? -1 : 1;
       const n = 3, w = lerp(3, 2.2, d);
-      for (let i = 0; i < n; i++) { slab(sg * rr(1.4, 2.1), rr(0.5, 0.9), w, 2.2); sg = -sg; }
+      for (let i = 0; i < n; i++) { slab(sg * rr(1.2, 1.8), rr(0.5, 0.9), w, 2.2); sg = -sg; }
       rest(d);
     },
     split(d) {
-      const e = last, n = 2, w = lerp(2.9, 2.3, d), side = rnd() < 0.5 ? -1 : 1;
+      const e = last, n = 2, w = lerp(2.6, 2.1, d), side = rnd() < 0.5 ? -1 : 1;
       let a = e, b = e, s1 = s;
       for (let i = 0; i < n; i++) {
         const g = rr(1.2, 1.9), dd = rr(2.1, 2.6);
-        const pa = add('fix', side * rr(2, 2.4), 0, s1 + g, w, dd), pb = add('fix', -side * rr(2, 2.4), 0, s1 + g, w, dd);
+        const pa = add('fix', side * XC(w), 0, s1 + g, w, dd), pb = add('fix', -side * XC(w), 0, s1 + g, w, dd);
         a.nx = pa; if (b !== e) b.nx = pb;
         a = pa; b = pb; s1 += g + dd;
       }
-      const o = add('fix', 0, 0, s1 + 1.4, 6, 2.5);
+      const o = add('fix', 0, 0, s1 + 1.4, 5.8, 2.5);
       a.nx = o; b.nx = o; last = null; link(o);
     },
     stairs(d) {
-      slab(x + rr(-0.8, 0.8), rr(1, 1.3), 3.2, 2.2, 0.85);
-      slab(x + rr(-0.8, 0.8), rr(1, 1.3), 3, 2.2, 1.7);
-      slab(x + rr(-1.2, 1.2), rr(1.2, 1.6), 3, 2.4, 1.7);
+      slab(x + rr(-0.8, 0.8), rr(1, 1.3), 3.2, 2.2, 0.35);
+      slab(x + rr(-0.8, 0.8), rr(1, 1.3), 3, 2.2, 0.7);
+      slab(x + rr(-1.2, 1.2), rr(1.2, 1.6), 3, 2.4, 0.7);
       rest(d, rr(1.8, 2.3));
     },
     lat(d) {
       const n = d > 0.22 && rnd() < 0.75 ? 2 : 1;
-      for (let i = 0; i < n; i++) link(add('lat', 0, 0, s + 1.5, 2.6, 2.4, { ax: lerp(1.5, 2.3, d), per: lerp(4.4, 3.2, d), ph: rr(0, TAU) + i * Math.PI }));
-      exitAt(rr(-0.6, 0.6), 1.5, 6.2, 2.5);
+      for (let i = 0; i < n; i++) link(add('lat', 0, 0, s + 1.5, 2.6, 2.4, { ax: lerp(1.3, 1.8, d), per: lerp(4.4, 3.2, d), ph: rr(0, TAU) + i * Math.PI }));
+      exitAt(0, 1.4, 5.8, 2.5);
     },
     bob(d) {
       const n = 2 + (d > 0.5 && rnd() < 0.5 ? 1 : 0);
-      for (let i = 0; i < n; i++) link(add('ver', clamp(x + rr(-1.2, 1.2), -3, 3), -0.8, s + 1.3, 2.5, 2.3, { ay: 1.7, per: lerp(3.6, 2.8, d), ph: rr(0, TAU) }));
+      for (let i = 0; i < n; i++) link(add('ver', clamp(x + rr(-1.1, 1.1), -XC(2.5), XC(2.5)), -0.6, s + 1.25, 2.5, 2.3, { ay: 1.5, per: lerp(3.6, 2.8, d), ph: rr(0, TAU) }));
       rest(d, 1.3);
     },
     lift(d) {
-      link(add('ver', clamp(x + rr(-0.5, 0.5), -3, 3), 0, s + 1.2, 2.5, 2.4, { ay: 2, per: lerp(4, 3, d), ph: rr(0, TAU) }));
-      slab(x + rr(-0.8, 0.8), 1.2, 3.2, 2.6, 2);
-      slab(x + rr(-1.4, 1.4), rr(1.4, 1.9), 3, 2.6, 2);
+      link(add('ver', clamp(x + rr(-0.5, 0.5), -XC(2.5), XC(2.5)), 0, s + 1.2, 2.5, 2.4, { ay: 1.9, per: lerp(4, 3, d), ph: rr(0, TAU) }));
+      slab(x + rr(-0.8, 0.8), 1.2, 3.2, 2.6, 1.7);
+      slab(x + rr(-1.4, 1.4), rr(1.4, 1.8), 3, 2.6, 1.5);
       rest(d, rr(1.8, 2.3));
     },
     pad(d) {
       link(add('pad', x, -0.05, s + 1.2, 1.7, 1.7));
-      slab(x + rr(-0.5, 0.5), 1, 3.4, 2.8, 2.1);
-      if (rnd() < 0.6) slab(x + rr(-1.5, 1.5), rr(1.5, 2), 3, 2.6, 2.1);
+      slab(x + rr(-0.5, 0.5), 1, 3.4, 2.8, 1.5);
+      if (rnd() < 0.6) slab(x + rr(-1.5, 1.5), rr(1.4, 1.8), 3, 2.6, 1.4);
       rest(d, rr(1.8, 2.3));
     },
     padgap(d) {
       link(add('pad', x, -0.05, s + 1.2, 1.7, 1.7));
-      exitAt(x, 3, 4.4, 3.2);
+      exitAt(x, 2.2, 4.2, 3.2);
     },
     fan(d) {
-      const w = lerp(2.7, 2.1, d), bx = clamp(x + rr(-0.6, 0.6), -1.4, 1.4), s0 = s + 1.3;
-      for (let i = 0; i < 3; i++) link(add('fix', bx, 0, i ? s : s0, w, 2.4, { br: 1 }));
+      const w = lerp(2.7, 2.1, d), bx = clamp(x + rr(-0.6, 0.6), -1.2, 1.2), s0 = s + 1.3;
+      for (let i = 0; i < 3; i++) link(add('fix', bx, 0, i ? s : s0, w, 2.2, { br: 1 }));
       const n = d < 0.25 ? 1 : 2;
       let sg = rnd() < 0.5 ? -1 : 1;
       for (let i = 0; i < n; i++) {
-        const fs = s0 + (n === 1 ? 3.6 : i ? 5.6 : 1.6);
+        const fs = s0 + (n === 1 ? 3.3 : i ? 5.1 : 1.5);
         fans.push({ k: 'side', x: bx + sg * (w / 2 + 2), y: 0.8, s: fs, dx: -sg, ds: 0, x0: bx - (w / 2 + 2), x1: bx + (w / 2 + 2), s0: fs - 1, s1: fs + 1, y0: -0.6, y1: 3, str: lerp(2.6, 3.8, d), on: 1.5, off: lerp(1.7, 1.1, d), ph: rr(0, 3) });
         sg = -sg;
       }
@@ -130,30 +136,31 @@ export function makeCourse(seed = 1, moon = false) {
     },
     up(d) {
       const L = 6, mid = s + L / 2, fx = x;
-      fans.push({ k: 'up', x: fx, y: P.LAVA + 0.45, s: mid, dx: 0, ds: 0, x0: fx - 1.6, x1: fx + 1.6, s0: mid - 1.5, s1: mid + 1.5, y0: P.LAVA, y1: 2.6, str: 0, on: 1, off: 0, ph: 0 });
+      fans.push({ k: 'up', x: fx, y: -1.4, s: mid, dx: 0, ds: 0, x0: fx - 1.6, x1: fx + 1.6, s0: mid - 1.5, s1: mid + 1.5, y0: -9, y1: 2.8, str: 0, on: 1, off: 0, ph: 0 });
       exitAt(fx, L, 4.4, 3);
     },
     tail(d) {
-      const L = 4, e = s, fx = x;
+      const L = 3.4, e = s, fx = x;
       fans.push({ k: 'tail', x: fx, y: -1.2, s: e + 0.55, dx: 0, ds: 1, x0: fx - 1.4, x1: fx + 1.4, s0: e - 0.6, s1: e + L + 0.2, y0: -1.6, y1: 3.4, str: 3.2, on: 1, off: 0, ph: 0 });
       exitAt(fx, L, 4.2, 3.2);
     },
     islets(d) {
-      const n = 3 + (rnd() < 0.5 ? 1 : 0), w = lerp(2, 1.6, d);
+      const n = 3 + (rnd() < 0.5 ? 1 : 0), w = lerp(2.1, 1.7, d);
       let sg = rnd() < 0.5 ? -1 : 1;
       for (let i = 0; i < n; i++) { slab(x + sg * rr(0.9, 1.6), rr(1.1, 1.6), w, w); if (rnd() < 0.7) sg = -sg; }
       rest(d, rr(1.3, 1.8));
     },
   };
   // Salida: losa grande. Los primeros tramos enseñan cada pieza por orden; luego, al azar y cada vez más difícil.
-  link(add('fix', 0, 0, -3.2, 9, 7.4));
+  link(add('fix', 0, 0, -5.4, 6.6, 8.2));
   const first = ['flat', 'lat', 'pad', 'bob', 'fan', 'up'];
   const pool = ['lat', 'lat', 'lat', 'pad', 'pad', 'fan', 'fan', 'fan', 'up', 'up', 'bob', 'bob', 'tail', 'tail', 'lift', 'lift', 'padgap', 'padgap', 'zig', 'islets', 'split', 'stairs'];
   const order = first.slice();
   while (order.length < 40) { let k; do k = pool[Math.floor(rnd() * pool.length)]; while (k === order[order.length - 1]); order.push(k); }
   // Antes de un tramo que pide entrada ancha, la losa anterior ya lo es (rest mira nextK)
+  const f = (v) => 0.5 + (v - 0.5) * MOON.K, fi = (v) => 0.5 + (v - 0.5) / MOON.K, FIN = (moon ? fi(P.TOP) : P.TOP) - 5;   // con gravedad lunar todo se estira hacia delante
   nextK = order[0];
-  for (let i = 0; i < order.length && s < P.LEN; i++) {
+  for (let i = 0; i < order.length && s < FIN; i++) {
     sec = order[i]; nextK = order[i + 1] || '';
     S[sec](D());
   }
@@ -164,7 +171,6 @@ export function makeCourse(seed = 1, moon = false) {
   fans.sort((a, b) => a.s0 - b.s0);
   if (moon) {
     // Mismo recorrido, estirado hacia delante: las losas miden igual y los huecos crecen
-    const f = (v) => 0.5 + (v - 0.5) * MOON.K;
     for (const p of sorted) p.s = f(p.s);
     for (const w of fans) { w.s = f(w.s); w.s0 = f(w.s0); w.s1 = f(w.s1); }
     sorted.sort((a, b) => (a.s - a.d / 2) - (b.s - b.d / 2));
@@ -173,7 +179,15 @@ export function makeCourse(seed = 1, moon = false) {
     sorted.forEach((p, i) => { p.i = i; });
     s = f(s);
   }
-  return { seed, plats: sorted, fans, len: s, first: 0, moon };
+  // La cima: una plataforma grande en lo alto de la torre, a un salto de la última. Quien la pisa, gana.
+  let u = sorted[sorted.length - 1]; for (const p of sorted) if (p.s + p.d / 2 > u.s + u.d / 2) u = p;
+  const top = { i: sorted.length, k: 'fix', x: 0, y: 0, rel: 0, s: u.s + u.d / 2 + (moon ? 2 : 1.4) + P.CUP / 2, w: P.XM * 2 + 1.2, d: P.CUP, h: 0.9, ax: 0, ay: 0, per: 1, ph: 0, nx: -1, sec: 'cima', top: 1 };
+  sorted.push(top); for (const p of sorted) if (p.nx < 0 && p !== top) p.nx = top.i;
+  // La escalera sube sin parar: cada plataforma, a la altura que le toca por donde está
+  for (const p of sorted) p.y = (p.s < 0 ? 0 : alt(p.s)) + p.rel;
+  top.y = alt(P.TOP) + 0.5; { const g0 = top.s - top.d / 2; top.y = Math.min(top.y, u.y + 1.05); top.s0 = g0; }
+  for (const w of fans) { const b = alt(w.s); w.y += b; w.y0 += b; w.y1 += b + (moon ? 1.2 : 0); }
+  return { seed, plats: sorted, fans, len: top.s, top: top.i, first: 0, moon };
 }
 
 // ---------- Partida ----------
@@ -182,7 +196,7 @@ export const newBrain = () => ({ T: -1, cur: -1, ox: 0, os: 0, wait: 0, tk: 0, s
 export function newGame(course, players, opt = {}) {
   const n = course.plats.length, F = () => new Float32Array(n);
   const g = {
-    c: course, t: 0, clock: 0, run: false, prac: !!opt.prac, cam: 0, v: 0, col: -P.BACK, gl: P.AHEAD, lo: 0, hi: 0, ev: [],
+    c: course, t: 0, clock: 0, run: false, prac: !!opt.prac, lava: lavaAt(0), nTop: 0, cam: 0, v: 0, col: -P.BACK, gl: P.AHEAD, lo: 0, hi: 0, ev: [],
     st: new Uint8Array(n), stT: new Float32Array(n), px: F(), py: F(), qx: F(), qy: F(),
     rnd: opt.rnd || Math.random, ghost: false,
     K: course.moon ? MOON : P,   // gravedad y saltos de esta partida
@@ -195,7 +209,7 @@ export function newGame(course, players, opt = {}) {
   g.pl = players.map((q, i) => ({
     id: q.id, team: q.team ?? i, lv: q.bot || 0, x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0,
     on: 0, coy: 0, buf: 0, ix: 0, is: 0, stun: 0, imm: 0, face: 0, alive: true, outT: 0, bnc: -1, stomps: 0, fan: 0,
-    bot: q.bot ? newBrain() : null,
+    bot: q.bot ? newBrain() : null, top: false, topT: 0,
   }));
   window1(g);
   return g;
@@ -250,7 +264,7 @@ function move(g, r, dt, W) {
   const y0 = r.y;
   if (r.on >= 0) { r.x += W.px[r.on] - W.qx[r.on]; r.y = W.py[r.on]; r.vy = 0; }
   else {
-    if (lift > 0) { const v0 = r.vy; r.vy += (g.K.G + P.LIFT) * lift * dt; if (r.vy > P.LIFTV) r.vy = Math.max(P.LIFTV, v0); }
+    if (lift > 0) { const v0 = r.vy; r.vy += (g.K.G + P.LIFT) * lift * dt; const lv = g.K.LIFTV; if (r.vy > lv) r.vy = Math.max(lv, v0); }
     r.vy = Math.max(-22, r.vy - g.K.G * dt);
     r.y += r.vy * dt;
   }
@@ -294,7 +308,7 @@ function move(g, r, dt, W) {
       }
     }
   }
-  if (r.y <= P.LAVA + 0.15) r.dead = true;
+  if (r.y <= g.lava + 0.15) r.dead = true;
 }
 
 function respawn(g, r) {
@@ -316,33 +330,36 @@ export function step(g, dt = P.H) {
   const PL = g.c.plats;
   g.clock += dt;
   if (g.run) { g.t += dt; g.cam = camAt(g.t); g.v = camV(g.t); } else g.v = 0;
-  g.col = g.cam - P.BACK; g.gl = g.cam + P.AHEAD;
+  g.col = g.cam - P.BACK; g.gl = g.cam + P.AHEAD; g.lava = lavaAt(g.cam);
   window1(g);
   for (let i = g.lo; i < g.hi; i++) {
     const p = PL[i];
     g.qx[i] = g.px[i]; g.qy[i] = g.py[i];
     if (p.k === 'lat') g.px[i] = platX(p, g.clock); else if (p.k === 'ver') g.py[i] = platY(p, g.clock);
-    if (!g.run || g.prac) continue;
-    // Hundimiento: tiembla y cae cuando la línea la alcanza
+    if (!g.run || g.prac || p.top) continue;
+    // La lava la toca: tiembla, se pone al rojo y se hunde
     if (g.st[i] === 0) { if (p.s + p.d / 2 < g.col + 0.8) { g.st[i] = 1; g.stT[i] = P.SHAKE; g.ev.push({ k: 'shake', i }); } }
     else if (g.st[i] === 1) { if ((g.stT[i] -= dt) <= 0) { g.st[i] = 2; g.stT[i] = 0; g.ev.push({ k: 'fall', i }); } }
     else if (g.st[i] === 2) { g.stT[i] += dt; if (g.stT[i] > 1.3) g.st[i] = 3; }
   }
   for (const r of g.pl) {
     if (!r.alive) continue;
-    if (r.bot) botThink(g, r, dt);
+    // Arriba del todo ya está a salvo: se va a su sitio en la cima y celebra
+    if (r.top) { const t = PL[g.c.top]; goTo(r, (r.slot % 2 ? 1 : -1) * (0.75 + (r.slot >> 1) * 1.5), t.s + 0.6, 2); r.buf = 0; } else if (r.bot) botThink(g, r, dt);
     r.dead = false;
     move(g, r, dt, g.W);
     if (r.dead) {
       if (g.prac || !g.run) respawn(g, r);
+      else if (r.top) respawn(g, r);
       else { r.alive = false; r.outT = g.t; g.ev.push({ k: 'out', id: r.id, x: r.x, s: r.s }); }
     }
   }
+  if (g.run && !g.prac) for (const r of g.pl) if (r.alive && !r.top && r.on === g.c.top && r.s > PL[g.c.top].s - P.CUP / 2 + 0.3) { r.top = true; r.topT = g.t; r.slot = g.nTop++; r.stun = 0; g.ev.push({ k: 'top', id: r.id }); }
   // Pisotones: quien cae sobre la cabeza de otro que está en el suelo lo aturde y rebota
   for (const a of g.pl) {
-    if (!a.alive || a.on >= 0 || a.vy > -0.5) continue;
+    if (!a.alive || a.top || a.on >= 0 || a.vy > -0.5) continue;
     for (const b of g.pl) {
-      if (b === a || !b.alive || b.on < 0 || b.imm > 0 || b.team === a.team) continue;
+      if (b === a || !b.alive || b.top || b.on < 0 || b.imm > 0 || b.team === a.team) continue;
       if (Math.hypot(a.x - b.x, a.s - b.s) > P.STOMP_R || a.y > b.y + P.HEAD + 0.1 || a.y < b.y + 0.35) continue;
       b.stun = P.STUN; b.imm = P.STUN + P.IMMUNE; b.vx = b.vs = 0; b.buf = 0;
       a.vy = g.K.STOMPV; a.y = b.y + P.HEAD; a.coy = 9; a.stomps++;
@@ -467,3 +484,4 @@ function botThink(g, r, dt) {
 }
 
 export const aliveN = (g) => g.pl.filter((r) => r.alive).length;
+export const decided = (g) => g.pl.every((r) => !r.alive || r.top);

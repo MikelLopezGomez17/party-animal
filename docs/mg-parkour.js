@@ -1,14 +1,14 @@
-// Parkour extremo: recorrido de plataformas dentro del volcán, sobre la lava. La cámara avanza sola y por detrás
-// el recorrido se hunde: hay que seguir adelante. Losas fijas, plataformas que van de lado a lado o suben y bajan,
-// trampolines y ventiladores (los rojos empujan fuera, los verdes ayudan). Quien cae encima de otro lo aturde 1 s.
-// Quien cae a la lava queda fuera. Gana quien más aguante en 1 minuto.
-// La física y los bots están en pksim.js (pasos fijos de 1/60 con tiempo real); aquí va el dibujo y el mando.
+// Parkour extremo: una escalera de caracol de plataformas alrededor de una torre, dentro del volcán, con la lava subiendo detrás.
+// Losas fijas, plataformas que van de lado a lado o suben y bajan, trampolines y ventiladores (los rojos empujan fuera, los verdes
+// ayudan). Quien cae encima de otro lo aturde 1 s. Quien toca la lava queda fuera. Ganan todos los que llegan a la cima.
+// La física y los bots están en pksim.js (pasos fijos de 1/60 con tiempo real y el camino desenrollado); aquí se enrolla, se dibuja y
+// está el mando: el joystick va con lo que se ve en pantalla, dé la vuelta que dé la torre.
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, mesh, G, flat } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { MGDBG, wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, nameTag, practice, dpad, holdBtn } from './mgkit.js';
-import { buildCanon, slabGeo, slabMat } from './pkmundo.js';
-import { P, makeCourse, newGame, newBrain, step, fanOn, LVS } from './pksim.js';
+import { buildVolcan, losa, lugar, slabMat, RA } from './pkmundo.js';
+import { P, makeCourse, newGame, newBrain, step, fanOn, alt, decided, LVS } from './pksim.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
 
 const AN = 0.6;                       // tamaño de los animales
@@ -34,15 +34,7 @@ function css() {
   document.head.appendChild(st);
 }
 
-// Textura de ruido repetible para la lava (dos canales)
 const noOutline = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
-function coneGeo(seg, top, bot, glow) {
-  const geo = new THREE.CylinderGeometry(top, 1, 1, seg, 1).translate(0, -0.5, 0);
-  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), a = new THREE.Color(bot), b = new THREE.Color(glow);
-  for (let i = 0; i < pos.count; i++) { const c = pos.getY(i) > -0.5 ? a : b; col.set([c.r, c.g, c.b], i * 3); }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return geo;
-}
 
 export async function play(stage, info) {
   css();
@@ -53,53 +45,44 @@ export async function play(stage, info) {
   let nb = 0;
   const g = newGame(course, pl.map((p) => ({ id: p.id, team: team.get(p.id), bot: p.bot ? (p.away || p.cid ? 2 : lvs[nb++ % 4]) : 0 })));
   const PL = course.plats, NP = PL.length, FANS = course.fans;
-  const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), E1 = new THREE.Euler(), C1 = new THREE.Color();
-  const setM = (im, i, x, y, z, sx, sy, sz, rx = 0, rz = 0) => { Q4.setFromEuler(E1.set(rx, 0, rz)); M4.compose(V1.set(x, y, z), Q4, V2.set(sx, sy, sz)); im.setMatrixAt(i, M4); };
+  const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), E1 = new THREE.Euler(0, 0, 0, 'YXZ'), C1 = new THREE.Color();
+  // Todo se piensa con el camino estirado (x hacia fuera, y altura, s avance) y se coloca enrollado en la torre
+  const giraY = (s, ry = 0) => s / RA - Math.PI / 2 + ry;
+  const pon = (o, x, y, s, ry = 0) => { lugar(x, y, s, o.position); o.rotation.y = giraY(s, ry); return o; };
+  const setM = (im, i, x, y, z, sx, sy, sz) => { M4.compose(V1.set(x, y, z), Q4.identity(), V2.set(sx, sy, sz)); im.setMatrixAt(i, M4); };
+  const setL = (im, i, x, y, s, sx, sy, sz) => { Q4.setFromEuler(E1.set(0, giraY(s), 0, 'YXZ')); M4.compose(lugar(x, y, s, V1), Q4, V2.set(sx, sy, sz)); im.setMatrixAt(i, M4); };
   const inst = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; S.add(im); return im; };
 
-  // ---------- Volcán: lago de lava, columnas, cascadas, tótems… (pkmundo.js) y brasas ----------
-  const mundo = buildCanon(S, { course, LAVA: P.LAVA, moon, seed: course.seed });
-  const NEMB = 70, embPos = new Float32Array(NEMB * 3), embV = [];
-  for (let i = 0; i < NEMB; i++) { embPos.set([rand(-11, 11), rand(P.LAVA, 8), rand(-24, 8)], i * 3); embV.push([rand(0.6, 1.8), rand(0, 6)]); }
+  // ---------- Volcán: torre, pared del cráter, lava… (pkmundo.js) y brasas ----------
+  const mundo = buildVolcan(S, { course, moon, seed: course.seed }), sun = S.children.find((l) => l.isDirectionalLight);
+  const NEMB = 90, embPos = new Float32Array(NEMB * 3), embV = Array.from({ length: NEMB }, () => ({ a: rand(-1, 1), q: rand(7.5, 24), y: rand(0, 13), v: rand(0.8, 2.2), f: rand(0, 6) }));
   const embGeo = new THREE.BufferGeometry();
   embGeo.setAttribute('position', new THREE.BufferAttribute(embPos, 3));
-  const embers = new THREE.Points(embGeo, new THREE.PointsMaterial({ color: moon ? '#d9b3ff' : '#ffb44a', size: 0.16, transparent: true, opacity: 0.9, depthWrite: false }));
+  const embers = new THREE.Points(embGeo, new THREE.PointsMaterial({ color: moon ? '#d9b3ff' : '#ffb44a', size: 0.18, transparent: true, opacity: 0.9, depthWrite: false }));
   embers.frustumCulled = false;
   S.add(embers);
-  // Línea de hundimiento: franja brillante sobre la lava
-  const strip = new THREE.Mesh(new THREE.PlaneGeometry(30, 2.4), flat('#ffe9a0', { transparent: true, opacity: 0.5, depthWrite: false }));
-  strip.rotation.x = -Math.PI / 2; strip.position.y = P.LAVA + 0.05;
-  S.add(strip);
 
-  // ---------- Plataformas (un dibujo por tipo, más el contorno, los pilares y los pistones) ----------
-  const sGeo = slabGeo(), kindOf = (p) => (p.k === 'fix' && p.br ? 'br' : p.k), slabs = {}, slot = new Int16Array(NP), pist = new Map();
-  { const n = {}; for (const p of PL) { const k = kindOf(p); slot[p.i] = n[k] = (n[k] ?? -1) + 1; if (p.k === 'ver') pist.set(p.i, pist.size); }
-    for (const k in n) slabs[k] = inst(sGeo, slabMat(k), n[k] + 1); }
-  const hull = inst(sGeo, noOutline(new THREE.MeshBasicMaterial({ color: '#1d1b3a', side: THREE.BackSide })), NP);
-  // Pistón de las que suben y bajan: camisa fija y vástago que se estira
-  const rods = inst(new THREE.CylinderGeometry(1, 1, 1, 10).translate(0, -0.5, 0), noOutline(new THREE.MeshBasicMaterial({ color: '#ffffff' })), Math.max(1, pist.size * 3));
-  const fixIdx = new Int16Array(NP).fill(-1);
-  let nfix = 0;
-  for (const p of PL) if (p.k === 'fix') fixIdx[p.i] = nfix++;
-  const pillars = inst(coneGeo(6, 0.8, moon ? '#4a4f96' : '#6b4650', moon ? '#a24bff' : '#ff6a1c'), noOutline(new THREE.MeshBasicMaterial({ vertexColors: true })), Math.max(1, nfix));
-  const rockC = moon ? ['#d6daee', '#bfc5de'] : COL.fix;
-  const baseCol = PL.map((p) => new THREE.Color(p.k === 'fix' ? (p.br ? COL.br : rockC[p.i % 2]) : COL[p.k]));
+  // ---------- Plataformas: cada una es una losa doblada con la curva, con su contorno ----------
+  const kindOf = (p) => (p.k === 'fix' && p.br ? 'br' : p.k), mats = {}, matH = {}, hullM = noOutline(new THREE.MeshBasicMaterial({ color: '#1d1b3a', side: THREE.BackSide }));
+  const rockC = moon ? ['#d6daee', '#bfc5de'] : COL.fix, colOf = (p) => (p.top ? '#ffd76a' : p.k === 'fix' ? (p.br ? COL.br : rockC[p.i % 2]) : COL[p.k]);
+  const matDe = (p) => { const c = colOf(p), k = kindOf(p) + c; if (!mats[k]) { mats[k] = slabMat(kindOf(p)); mats[k].color.set(c); matH[k] = slabMat(kindOf(p)); matH[k].color.set('#ff7a3a'); } return k; };
+  const pist = new Map(); for (const p of PL) if (p.k === 'ver') pist.set(p.i, pist.size);
+  const rods = inst(new THREE.CylinderGeometry(1, 1, 1, 10).translate(0, -0.5, 0), noOutline(new THREE.MeshBasicMaterial({ color: '#ffffff' })), Math.max(1, pist.size * 2));
+  for (let q = 0; q < Math.max(1, pist.size * 2); q++) { rods.setColorAt(q, C1.set(q % 2 ? '#ffc53d' : '#dfe5f2')); setM(rods, q, 0, -99, 0, 0, 0, 0); }
+  const loza = PL.map((p) => { const g0 = new THREE.Group(), k = matDe(p), m = new THREE.Mesh(losa(p), mats[k]); g0.add(m, new THREE.Mesh(losa(p, 0.12), hullM)); lugar(p.x, p.y, p.s, g0.position); g0.visible = false; S.add(g0); return { g: g0, m, k, c: lugar(p.x, 0, p.s) }; });
   const gone = new Uint8Array(NP);
   const putPlat = (i, clock) => {
-    const p = PL[i], st = g.st[i];
-    let x = g.px[i], y = g.py[i], z = -p.s, rx = 0, rz = 0, k = 1;
-    if (st === 1) { x += Math.sin(clock * 70 + i) * 0.05; z += Math.cos(clock * 53 + i) * 0.04; }
-    else if (st === 2) { const tt = g.stT[i]; y -= 1.2 * tt + 11 * tt * tt; rx = tt * (i % 2 ? 0.8 : -0.8); rz = tt * (i % 3 ? 0.5 : -0.6); }
-    else if (st === 3) { k = 0; gone[i] = 1; }
-    setM(slabs[kindOf(p)], slot[i], x, y, z, p.w * k, p.h * k, p.d * k, rx, rz);
-    setM(hull, i, x, y + 0.05, z, (p.w + 0.1) * k, (p.h + 0.1) * k, (p.d + 0.1) * k, rx, rz);
-    if (fixIdx[i] >= 0) setM(pillars, fixIdx[i], x, y - p.h + 0.05, z, p.w * 0.36 * k, Math.max(0.1, p.y - p.h - P.LAVA + 0.5) * k, p.d * 0.36 * k, rx * 0.4, rz * 0.4);
-    if (pist.has(i)) { const q = pist.get(i) * 3, lo = p.y - p.h - 0.15; setM(rods, q, x, y - p.h * 0.9, z, 0.24 * k, Math.max(0.1, y - p.h - lo + 0.5) * k, 0.24 * k); setM(rods, q + 1, x, lo, z, 0.42 * k, (lo - P.LAVA + 0.4) * k, 0.42 * k); setM(rods, q + 2, x, lo + 0.05, z, 0.52 * k, 0.22 * k, 0.52 * k); }
-    if (st === 1) slabs[kindOf(p)].setColorAt(slot[i], C1.set(Math.sin(clock * 24) > 0 ? '#ff8a4a' : '#ffd0a0'));
-    return [x, y, z];
+    const p = PL[i], st = g.st[i], o = loza[i];
+    let y = g.py[i];
+    if (st === 2) { const tt = g.stT[i]; y -= 0.9 * tt + 1.6 * tt * tt; o.g.rotation.x = tt * (i % 2 ? 0.16 : -0.16); o.g.rotation.z = tt * (i % 3 ? 0.12 : -0.14); }
+    else if (st === 3) { gone[i] = 1; o.g.visible = false; }
+    if (p.k === 'lat') { const a = p.s / RA, d = g.px[i] - p.x; o.g.position.set(o.c.x + Math.sin(a) * d, y, o.c.z + Math.cos(a) * d); } else o.g.position.set(o.c.x, y, o.c.z);
+    if (st === 1) { o.g.position.x += Math.sin(clock * 70 + i) * 0.05; o.g.position.z += Math.cos(clock * 53 + i) * 0.04; }
+    o.m.material = st === 1 ? (Math.sin(clock * 24) > -0.2 ? matH[o.k] : mats[o.k]) : st === 2 ? matH[o.k] : mats[o.k];
+    if (pist.has(i)) { const q = pist.get(i) * 2, lo = p.y - p.h - 0.35, k = st < 3 ? 1 : 0; setL(rods, q, p.x, y - p.h * 0.9, p.s, 0.24 * k, Math.max(0.1, y - p.h - lo + 0.3) * k, 0.24 * k); setL(rods, q + 1, p.x, lo + 0.3, p.s, 0.46 * k, 0.3 * k, 0.46 * k); }
+    return y;
   };
-  for (let i = 0; i < NP; i++) { putPlat(i, 0); slabs[kindOf(PL[i])].setColorAt(slot[i], baseCol[i]); }
-  for (let q = 0; q < pist.size * 3; q++) rods.setColorAt(q, C1.set(q % 3 === 0 ? '#dfe5f2' : q % 3 === 1 ? '#4d5578' : '#ffc53d'));
+  for (let i = 0; i < NP; i++) putPlat(i, 0);
   // Trampolines: lona redonda que se hunde al rebotar
   // Piezas pequeñas con pocas caras (las esferas y aros comunes tienen cientos de triángulos cada uno)
   const loSph = new THREE.IcosahedronGeometry(1, 1), loTor = new THREE.TorusGeometry(1, 0.13, 6, 18), loCyl = new THREE.CylinderGeometry(1, 1, 1, 14);
@@ -109,12 +92,12 @@ export async function play(stage, info) {
     const grp = new THREE.Group();
     const top = mesh(loCyl, padMat, [0, 0.07, 0], [0.7, 0.14, 0.7]);
     grp.add(top, mesh(loTor, padRing, [0, 0.1, 0], 0.72, [Math.PI / 2, 0, 0]));
-    grp.position.set(p.x, p.y, -p.s);
+    pon(grp, p.x, p.y, p.s);
     S.add(grp);
     pads.set(p.i, { grp, top, t: 0 });
   }
   // Ventiladores: aro rojo = estorba, aro verde = ayuda; rayas de aire en la dirección del chorro
-  const rock = toon('#4a3340'), bladeMat = toon('#eef3f8', { outline: false });
+  const rock = toon(moon ? '#41468c' : '#5e3a4a'), bladeMat = toon('#eef3f8', { outline: false });
   const bladeGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.05, 3).rotateX(Math.PI / 2);
   const NSTK = 6;
   const streaks = inst(new THREE.BoxGeometry(1, 1, 1), flat('#ffffff', { transparent: true, opacity: 0.62, depthWrite: false }), Math.max(1, FANS.length * NSTK));
@@ -122,13 +105,12 @@ export async function play(stage, info) {
   const fanObj = FANS.map((f, fi) => {
     const grp = new THREE.Group(), blades = new THREE.Mesh(bladeGeo, bladeMat);
     grp.add(mesh(loTor, toon(FANC[f.k]), [0, 0, 0], 0.64), mesh(loSph, toon('#3a3550'), [0, 0, 0], 0.17), blades);
-    grp.position.set(f.x, f.k === 'side' ? f.y : f.y + 0.5, -f.s);
     if (f.k === 'side') grp.rotation.y = f.dx > 0 ? Math.PI / 2 : -Math.PI / 2;
     else if (f.k === 'up') grp.rotation.x = -Math.PI / 2;
     else grp.rotation.x = Math.PI + 0.5;
-    const base = f.k === 'side' ? mesh(loCyl, rock, [f.x, (P.LAVA + f.y - 0.6) / 2, -f.s], [0.34, f.y - 0.6 - P.LAVA, 0.34]) : mesh(loSph, rock, [f.x, P.LAVA + 0.1, -f.s], [1, 0.55, 0.9]);
-    S.add(grp, base);
-    return { f, fi, grp, blades, base, on: false, dead: false, sp: 0 };
+    const gr2 = new THREE.Group(); gr2.add(grp); if (f.k !== 'side') gr2.add(mesh(loCyl, rock, [0, -0.35, 0], [0.8, 0.3, 0.8])); pon(gr2, f.x, f.k === 'side' ? f.y : f.y + 0.4, f.s);
+    S.add(gr2);
+    return { f, fi, grp: gr2, blades, on: false, dead: false, sp: 0 };
   });
   // Partículas (salpicaduras, polvo, estrellas): un solo dibujo
   const NPART = 72;
@@ -146,14 +128,14 @@ export async function play(stage, info) {
     }
     partIM.instanceColor.needsUpdate = true;
   };
-  const LAVAC = ['#ffb02e', '#ff6a1a', '#ffe08a'];
+  const burstL = (x, y, s, ...q) => { lugar(x, y, s, V3); burst(V3.x, V3.y, V3.z, ...q); };
+  const LAVAC = moon ? ['#d68bff', '#8a3df0', '#fbe2ff'] : ['#ffb02e', '#ff6a1a', '#ffe08a'];
 
-  // Roca de los quemados: va con la cámara, a la izquierda
-  const LEDGE_X = -7.9;
-  const ledge = mesh(G.box, toon('#5a3a40'), [LEDGE_X, 0, 0], [1.5, 0.5, 4.8]);
-  ledge.visible = false;
+  // Balsa de los quemados: flota en la lava, abajo a la izquierda, y va con la cámara
+  const balsa = new THREE.Group();
+  for (let k = 0; k < 4; k++) balsa.add(mesh(G.box, toon(k % 2 ? '#6b4350' : '#7d5058'), [(k - 1.5) * 1.15, 0, 0], [1.1, 0.5, 1.7]));
+  balsa.visible = false; S.add(balsa);
   let ledgeUp = 0;
-  S.add(ledge);
 
   // ---------- Animales ----------
   const shadowMat = flat('#000000', { transparent: true, opacity: 0.3, depthWrite: false });
@@ -169,13 +151,26 @@ export async function play(stage, info) {
     return { p, q: g.pl[i], a, tag, sh, ring, jn: null, ph: rand(0, 6), fly: null, seat: -1, hopT: 0, sq: 1 };
   });
   const byPid = new Map(rig.map((r) => [r.p.id, r]));
-  let phase = 'intro', seats = 0, simOn = true, lastMsg = 0;
+  for (const r of rig) r.jx = r.jy = 0;
+  let phase = 'intro', seats = 0, simOn = true, lastMsg = 0, bigT = 0;
   if (MGDBG.dbg) MGDBG.dbg.parkour = { g, rig, course, P, phase: () => phase, stats: info.stats };   // solo para las pruebas
 
-  let camK = 1;
+  // ---------- Cámara: fuera de la torre, mirando hacia ella; gira y sube con el grupo ----------
+  let camK = 1, camS = 1.5, camA = 1.5 / RA, camY = 0, camZ = 1, finK = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-  stage.onResize = (asp) => { camK = Math.max(1, 1.5 / asp); };
+  stage.onResize = (asp) => { camK = Math.max(1, 1.42 / asp); };
   stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight));
+  const mueveCam = (dt) => {
+    const en = rig.filter((r) => r.q.alive && !r.q.top).map((r) => r.q), run = phase === 'run' || phase === 'end';
+    let lo = 1e9, hi = -1e9; for (const q of en) { lo = Math.min(lo, q.s); hi = Math.max(hi, q.s); }
+    const arriba = !en.length && g.nTop > 0, cima = PL[course.top].s, S0 = arriba ? cima - 1 : !en.length ? g.cam + 3 : clamp((Math.max(lo, hi - 9) + hi) / 2 + 1, run ? g.cam + 0.5 : 0.5, run ? g.cam + 8 : 9);
+    const k = 1 - Math.exp(-dt * 3.2); camS += (S0 - camS) * k; camZ += ((en.length ? 1 + clamp((hi - lo - 6) / 16, 0, 0.3) : arriba ? 1.12 : 1) * (moon ? 1.16 : 1) - camZ) * k * 0.7;
+    finK += ((arriba ? 1 : 0) - finK) * (1 - Math.exp(-dt * 1.6)); camA = camS / RA; camY += (alt(camS) - camY) * k;
+    const z = camK * camZ, q = RA + 15.4 * z, sa = Math.sin(camA), co = Math.cos(camA);
+    camPos.set(q * sa, camY + 0.9 + 9 * z - finK * 3.6, q * co); const l = RA - 1.2 - finK * 3; camLook.set(l * sa, camY + 1.25 + finK * 1.9, l * co);
+    stage.setCam(camPos, camLook);
+    if (sun) sun.position.set(-6 * co + 12 * sa, 14, 6 * sa + 12 * co);   // el sol gira con la cámara: los animales se ven igual de claros en toda la vuelta
+  };
 
   const live = liveSender(info, 'parkour', 150);
   const aliveIds = () => rig.filter((r) => r.q.alive).map((r) => r.p.id);
@@ -183,24 +178,25 @@ export async function play(stage, info) {
     ph: phase, left: Math.max(0, Math.ceil(P.T - g.t)),
     out: rig.filter((r) => !r.q.alive).map((r) => r.p.id),
     stn: rig.filter((r) => r.q.alive && r.q.stun > 0).map((r) => r.p.id),
-    hot: rig.filter((r) => r.q.alive && phase === 'run' && r.q.s - g.col < 3).map((r) => r.p.id),
+    hot: rig.filter((r) => r.q.alive && !r.q.top && phase === 'run' && r.q.s - g.col < 3.4).map((r) => r.p.id),
+    top: rig.filter((r) => r.q.top).map((r) => r.p.id),
     fan: rig.filter((r) => r.q.alive && r.q.fan === 2).map((r) => r.p.id),
   }, force);
   const drawHud = () => {
     const al = (tm) => tm.ids.filter((id) => byPid.get(id).q.alive).length;
-    const txt = teams.map((tm) => (tm.ids.length === 1 ? (al(tm) ? 'en pie' : `${fmt1(byPid.get(tm.ids[0]).q.outT)} s`) : `${al(tm)} en pie`));
+    const txt = teams.map((tm) => { const q = byPid.get(tm.ids[0]).q; return q.top ? '¡Arriba!' : q.alive ? `${Math.max(0, Math.round(q.y))} m` : 'a la lava'; });
     const left = Math.max(0, Math.ceil(P.T - g.t));
     const extra = `<div class="sc clock${phase === 'run' && left <= 10 ? ' hurry' : ''}">${phase === 'run' || phase === 'end' ? `${left} s` : 'Parkour'}</div>`;
     scoreHud(stage, info, txt, extra, teams.map((tm, i) => (al(tm) ? i : -1)));
   };
 
   // Mando del móvil: joystick (x, y) y contador de saltos (j)
-  info.onSeat = (pid, bot) => { const r = byPid.get(pid); if (!r) return; r.jn = null; r.q.ix = r.q.is = 0; r.q.buf = 0; r.q.lv = bot ? 2 : 0; r.q.bot = bot ? newBrain() : null; };
+  info.onSeat = (pid, bot) => { const r = byPid.get(pid); if (!r) return; r.jn = null; r.jx = r.jy = 0; r.q.ix = r.q.is = 0; r.q.buf = 0; r.q.lv = bot ? 2 : 0; r.q.bot = bot ? newBrain() : null; };
   info.input = (pid, mi) => {
     if (!mi || mi.k !== 'pk') return;
     const r = byPid.get(pid);
     if (!r || r.p.bot) return;
-    r.q.ix = clamp(Number(mi.x) || 0, -1, 1); r.q.is = -clamp(Number(mi.y) || 0, -1, 1);
+    r.jx = clamp(Number(mi.x) || 0, -1, 1); r.jy = -clamp(Number(mi.y) || 0, -1, 1);
     const j = Number(mi.j) || 0;
     if (r.jn === null) r.jn = j;
     else if (j > r.jn) { r.jn = j; if (phase !== 'end') r.q.buf = P.BUFFER; }
@@ -211,16 +207,16 @@ export async function play(stage, info) {
     for (const e of g.ev) {
       const r = e.id ? byPid.get(e.id) : null;
       if (e.k === 'jump') { if (r.p.bot) tone(430, 0.05, 'triangle', 0.035); else sfx.hop(); r.hopT = 0; }
-      else if (e.k === 'land') burst(r.q.x, r.q.y + 0.05, -r.q.s, 3, ['#cfc6d6', '#a79fb0'], 1.6, 1.2, 0.09, 6, 0.35);
+      else if (e.k === 'land') burstL(r.q.x, r.q.y + 0.05, r.q.s, 3, ['#cfc6d6', '#a79fb0'], 1.6, 1.2, 0.09, 6, 0.35);
       else if (e.k === 'bounce') {
         const pd = pads.get(e.i);
         if (pd) pd.t = 0.32;
         tone(220, 0.2, 'sine', 0.2, 0, 640); tone(440, 0.12, 'triangle', 0.08, 0.03, 900);
-        burst(r.q.x, r.q.y + 0.1, -r.q.s, 6, ['#ff9fd0', '#ffffff', '#ffd23f'], 2.4, 3, 0.1, 8, 0.5);
+        burstL(r.q.x, r.q.y + 0.1, r.q.s, 6, ['#ff9fd0', '#ffffff', '#ffd23f'], 2.4, 3, 0.1, 8, 0.5);
       } else if (e.k === 'stomp') {
         const o = byPid.get(e.to);
         sfx.pop(); tone(160, 0.14, 'square', 0.12, 0, 70);
-        burst(o.q.x, o.q.y + 1.1, -o.q.s, 10, ['#ffd23f', '#ffffff', '#ff7ab8'], 3, 3.4, 0.12, 9, 0.6);
+        burstL(o.q.x, o.q.y + 1.1, o.q.s, 10, ['#ffd23f', '#ffffff', '#ff7ab8'], 3, 3.4, 0.12, 9, 0.6);
         o.sq = 0.45;
         if (phase === 'run') (info.stats[r.p.id] ||= {}).st = r.q.stomps;
         sendLive(true);
@@ -228,16 +224,21 @@ export async function play(stage, info) {
       else if (e.k === 'fall') {
         const p = PL[e.i];
         tone(82, 0.42, 'sawtooth', 0.07, 0, 38);
-        setTimeout(() => { if (stage.alive) { burst(g.px[e.i], P.LAVA + 0.1, -p.s, 7, LAVAC, 2.6, 5.5, 0.2, 16, 0.8); hiss(0.3, 0.07, 'lowpass', 900, 0, 200); } }, 420);
+        setTimeout(() => { if (stage.alive) { burstL(g.px[e.i], g.lava + 0.1, p.s, 7, LAVAC, 2.6, 5.5, 0.2, 16, 0.8); hiss(0.3, 0.07, 'lowpass', 900, 0, 200); } }, 420);
       } else if (e.k === 'out') {
-        burst(e.x, P.LAVA + 0.1, -e.s, 16, LAVAC, 3.4, 8, 0.24, 17, 1);
+        burstL(e.x, g.lava + 0.1, e.s, 16, LAVAC, 3.4, 8, 0.24, 17, 1);
         sfx.splash(); sfx.bad();
         if (!r.p.bot) vibrate([120, 60, 120]);
-        r.fly = { t: 0, x: e.x, z: -e.s };
+        lugar(e.x, 0, e.s, V3); r.fly = { t: 0, x: V3.x, y: g.lava, z: V3.z };
         r.seat = seats++;
         if (stage.alive && performance.now() - lastMsg > 900) { lastMsg = performance.now(); stage.sub(`¡${r.p.nm} a la lava!`); setTimeout(() => { if (stage.alive && phase === 'run') stage.sub(''); }, 1500); }
         drawHud(); sendLive(true);
-      } else if (e.k === 'respawn') { sfx.pop(); burst(r.q.x, r.q.y + 0.5, -r.q.s, 8, ['#ffffff', '#bfe8ff'], 2, 2.5, 0.1, 6, 0.5); }
+      } else if (e.k === 'top') {
+        const n = g.nTop; sfx.good(); if (!r.p.bot) vibrate([60, 40, 60, 40, 160]);
+        lugar(r.q.x, r.q.y + 1.6, r.q.s, V3); confetti(stage, V3.clone(), 30, 0.8);
+        stage.big(n === 1 ? `¡${r.p.nm} llega a la cima!` : `¡${r.p.nm} también!`, 'pop'); clearTimeout(bigT); bigT = setTimeout(() => { if (stage.alive && phase === 'run') stage.big(''); }, 1500);
+        drawHud(); sendLive(true);
+      } else if (e.k === 'respawn') { sfx.pop(); burstL(r.q.x, r.q.y + 0.5, r.q.s, 8, ['#ffffff', '#bfe8ff'], 2, 2.5, 0.1, 6, 0.5); }
     }
     g.ev.length = 0;
   }
@@ -250,41 +251,36 @@ export async function play(stage, info) {
     tAnim += real;
     if (simOn) {
       acc += real;
+      // El joystick va con la pantalla: se pasa a «avance» y «hacia fuera» según lo girado que esté cada uno respecto a la cámara
+      for (const r of rig) if (!r.p.bot && !r.q.bot && !r.q.top) { const d = r.q.s / RA - camA, c = Math.cos(d), n = Math.sin(d); r.q.is = r.jx * c + r.jy * n; r.q.ix = r.jx * n - r.jy * c; }
       let n = 0;
       while (acc >= P.H && n++ < 16) { step(g); acc -= P.H; onEvents(); }
       if (acc > P.H) acc = 0;
     }
     const clock = g.clock, cam = g.cam;
-    // Cámara: por detrás y desde arriba, avanzando sola
-    // (con gravedad lunar, más lejos: los saltos suben mucho y no se pueden salir por arriba)
-    const cs = cam + (moon ? 4.9 : 3.4), ck = camK * (moon ? 1.24 : 1);
-    camLook.set(0, 0.3, -cs);
-    camPos.set(0, 0.3 + 16.4 * ck, -cs + 11.9 * ck);
-    stage.setCam(camPos, camLook);
-    mundo(tAnim, cam);
-    strip.position.z = -(g.col - 0.5); strip.material.opacity = phase === 'run' ? 0.42 + Math.sin(tAnim * 7) * 0.14 : 0;
-    if (seats) { ledge.visible = true; ledgeUp = Math.min(1, ledgeUp + real * 1.6); }
-    ledge.position.set(LEDGE_X, P.LAVA + (0.2 - P.LAVA) * ledgeUp * (2 - ledgeUp) + Math.sin(tAnim * 1.3) * 0.08, -(cam + 3));
-    // Plataformas que se mueven o se hunden
-    let ch = false, cc = false;
-    while (loDraw < NP && gone[loDraw]) loDraw++;
-    for (let i = loDraw; i < g.hi; i++) {
+    mueveCam(real);
+    mundo.paso(tAnim, real, g.lava, camA, clamp(camY / mundo.YT, 0, 1));
+    if (seats) { balsa.visible = true; ledgeUp = Math.min(1, ledgeUp + real * 1.6); }
+    { const a = camA - 0.4, q = RA + 5; balsa.position.set(q * Math.sin(a), g.lava + 0.25 - 1.6 * (1 - ledgeUp) + Math.sin(tAnim * 1.3) * 0.08, q * Math.cos(a)); balsa.rotation.y = camA; }
+    // Plataformas: se ven las que quedan por delante hasta media vuelta; se mueven las que toca
+    let ch = false;
+    for (let i = 0; i < NP; i++) {
       if (gone[i]) continue;
-      const p = PL[i], st = g.st[i];
-      if (!st && (p.k === 'fix' || p.k === 'pad')) continue;
-      const [x, y, z] = putPlat(i, clock);
-      ch = true;
-      if (st === 1) cc = true;
+      const p = PL[i], st = g.st[i], ver = p.s < camS + 24;
+      if (loza[i].g.visible !== ver) { loza[i].g.visible = ver; const pd = pads.get(i); if (pd) pd.grp.visible = ver; }
+      if (!ver || (!st && (p.k === 'fix' || p.k === 'pad'))) continue;
+      const y = putPlat(i, clock);
+      if (p.k === 'ver') ch = true;
       const pd = pads.get(i);
-      if (pd) { pd.grp.position.set(x, y, z); pd.grp.visible = st < 2; }
+      if (pd) { pd.grp.position.y = y; pd.grp.visible = st < 2; }
     }
-    if (ch) { for (const k in slabs) slabs[k].instanceMatrix.needsUpdate = true; rods.instanceMatrix.needsUpdate = true; hull.instanceMatrix.needsUpdate = true; pillars.instanceMatrix.needsUpdate = true; }
-    if (cc) for (const k in slabs) slabs[k].instanceColor.needsUpdate = true;
+    if (ch) rods.instanceMatrix.needsUpdate = true;
     for (const pd of pads.values()) if (pd.t > 0) { pd.t = Math.max(0, pd.t - real); const k = Math.sin((pd.t / 0.32) * Math.PI); pd.top.scale.y = 0.14 * (1 - k * 0.7); pd.top.position.y = 0.07 - k * 0.12; }
     // Ventiladores y sus rayas de aire
     for (const F of fanObj) {
-      const f = F.f, near = f.s > cam - 9 && f.s < cam + 22;
-      if (!F.dead && f.s < g.col) { F.dead = true; F.grp.visible = F.base.visible = false; burst(f.x, f.y, -f.s, 6, ['#8a7f97', '#5a4a60'], 2.5, 3, 0.16, 14, 0.7); }
+      const f = F.f, near = f.s > cam - 9 && f.s < camS + 20;
+      if (!F.dead) F.grp.visible = near;
+      if (!F.dead && f.s < g.col) { F.dead = true; F.grp.visible = false; burstL(f.x, f.y, f.s, 6, ['#8a7f97', '#5a4a60'], 2.5, 3, 0.16, 14, 0.7); }
       const on = near && !F.dead && fanOn(f, clock);
       if (on && !F.on && near && phase !== 'end') hiss(0.5, f.k === 'side' ? 0.05 : 0.03, 'bandpass', 420, 0, 1100, 1.4);
       F.on = on;
@@ -294,9 +290,9 @@ export async function play(stage, info) {
       F.hid = !on;
       for (let k = 0; k < NSTK; k++) {
         const id = F.fi * NSTK + k, u = (clock * 1.5 + k / NSTK + F.fi * 0.37) % 1, h1 = ((k * 7 + F.fi * 3) % NSTK) / NSTK, h2 = ((k * 5 + 2) % NSTK) / NSTK, fd = on ? Math.sin(u * Math.PI) : 0;
-        if (f.k === 'side') setM(streaks, id, f.x + f.dx * (0.6 + u * (f.x1 - f.x0 - 1.4)), 0.25 + h1 * 1.3, -(f.s + (h2 - 0.5) * 1.6), 1.3 * fd, 0.08 * fd, 0.08 * fd);
-        else if (f.k === 'up') setM(streaks, id, f.x + (h1 - 0.5) * 2.4, f.y + 0.6 + u * (f.y1 - f.y + 0.6), -(f.s + (h2 - 0.5) * 2.2), 0.08 * fd, 1.2 * fd, 0.08 * fd);
-        else setM(streaks, id, f.x + (h1 - 0.5) * 2.2, -0.9 + u * 1.9 + h2 * 0.8, -(f.s0 + 0.4 + u * (f.s1 - f.s0 - 0.6)), 0.08 * fd, 0.08 * fd, 1.3 * fd);
+        if (f.k === 'side') setL(streaks, id, f.x + f.dx * (0.6 + u * (f.x1 - f.x0 - 1.4)), f.y - 0.55 + h1 * 1.3, f.s + (h2 - 0.5) * 1.6, 1.3 * fd, 0.08 * fd, 0.08 * fd);
+        else if (f.k === 'up') setL(streaks, id, f.x + (h1 - 0.5) * 2.4, f.y + 0.6 + u * (f.y1 - f.y + 0.6), f.s + (h2 - 0.5) * 2.2, 0.08 * fd, 1.2 * fd, 0.08 * fd);
+        else setL(streaks, id, f.x + (h1 - 0.5) * 2.2, f.y + 0.3 + u * 1.9 + h2 * 0.8, f.s0 + 0.4 + u * (f.s1 - f.s0 - 0.6), 0.08 * fd, 0.08 * fd, 1.3 * fd);
       }
       streaks.instanceMatrix.needsUpdate = true;
     }
@@ -311,48 +307,48 @@ export async function play(stage, info) {
       pch = true;
     }
     if (pch) partIM.instanceMatrix.needsUpdate = true;
-    for (let i = 0; i < NEMB; i++) {
-      let y = embPos[i * 3 + 1] + embV[i][0] * real;
-      if (y > 8 || embPos[i * 3 + 2] > -(cam - 9)) { y = P.LAVA + 0.1; embPos[i * 3] = rand(-11, 11); embPos[i * 3 + 2] = -(cam + rand(-7, 24)); }
-      embPos[i * 3 + 1] = y; embPos[i * 3] += Math.sin(tAnim * 1.4 + embV[i][1]) * real * 0.5;
-    }
+    embV.forEach((o, i) => {
+      o.y += o.v * real; if (o.y > 14) { o.y = 0; o.a = rand(-1, 1); o.q = rand(7.5, 24); }
+      const a = camA + o.a + Math.sin(tAnim * 0.9 + o.f) * 0.03; embPos[i * 3] = o.q * Math.sin(a); embPos[i * 3 + 1] = g.lava + o.y; embPos[i * 3 + 2] = o.q * Math.cos(a);
+    });
     embGeo.attributes.position.needsUpdate = true;
     // Animales
     for (const r of rig) {
       const q = r.q, a = r.a;
       r.sq += (1 - r.sq) * Math.min(1, real * 5);
-      if (r.fly) {            // sale despedido de la lava hasta la roca de los quemados
+      const sx = (r.seat - 1.5) * 1.15, bx = balsa.position.x + Math.cos(camA) * sx, by = balsa.position.y + 0.26, bz = balsa.position.z - Math.sin(camA) * sx;
+      if (r.fly) {            // sale despedido de la lava hasta la balsa de los quemados
         const f = r.fly;
         f.t += real;
-        const k = Math.min(1, f.t / 1.15), tx = LEDGE_X, tz = -(cam + 3) + (r.seat - 1.5) * 1.05;
-        a.position.set(f.x + (tx - f.x) * k, P.LAVA + (0.46 - P.LAVA) * k + Math.sin(k * Math.PI) * 5, f.z + (tz - f.z) * k);
+        const k = Math.min(1, f.t / 1.15);
+        a.position.set(f.x + (bx - f.x) * k, f.y + (by - f.y) * k + Math.sin(k * Math.PI) * 5, f.z + (bz - f.z) * k);
         a.rotation.set(f.t * 9, 0, f.t * 4);
         a.visible = true; r.sh.visible = r.ring.visible = false; r.tag.visible = false;
         if (Math.random() < real * 14) burst(a.position.x, a.position.y + 0.5, a.position.z, 1, ['#3a3038', '#5a5058'], 0.6, 1.5, 0.2, -2, 0.6);
         if (k >= 1) r.fly = null;
         continue;
       }
-      if (!q.alive) {         // mira desde su roca
-        a.position.set(LEDGE_X, ledge.position.y + 0.26, -(cam + 3) + (r.seat - 1.5) * 1.05);
-        a.rotation.set(0, Math.PI / 2, 0);
+      if (!q.alive) {         // mira desde su balsa
+        a.position.set(bx, by, bz);
+        a.rotation.set(0, camA + 0.3, 0);
         a.scale.setScalar(AN);
         animateAnimal(a, tAnim, (tAnim * 1.6 + r.ph) % 1, phase === 'end' ? -1 : 1, 0.25);
-        r.tag.position.set(a.position.x, a.position.y + 1.9, a.position.z); r.tag.visible = true;
+        r.tag.position.set(bx, by + 1.6, bz); r.tag.visible = true;
         r.sh.visible = r.ring.visible = false;
         continue;
       }
-      const z = -q.s, air = q.on < 0, sp = Math.hypot(q.vx, q.vs);
-      a.position.set(q.x, q.y, z);
+      const air = q.on < 0, sp = Math.hypot(q.vx, q.vs);
+      lugar(q.x, q.y, q.s, a.position);
       a.scale.set(AN * (1 + (1 - r.sq) * 0.5), AN * r.sq, AN * (1 + (1 - r.sq) * 0.5));
-      const ry = Math.PI - q.face;
-      if (phase === 'end') { a.rotation.set(0, Math.sin(tAnim * 4 + r.ph) * 0.8, 0); animateAnimal(a, tAnim, (tAnim * 2.2 + r.ph) % 1, 1, 0.5); }
+      const ry = giraY(q.s, Math.PI - q.face);
+      if (phase === 'end' || q.top) { a.rotation.set(0, camA + Math.sin(tAnim * 4 + r.ph) * 0.8, 0); animateAnimal(a, tAnim, (tAnim * 2.2 + r.ph) % 1, 1, 0.5); }
       else if (q.stun > 0) { a.rotation.set(0, ry + Math.sin(tAnim * 30) * 0.25, 0); animateAnimal(a, tAnim * 2, 0, -1); r.sq = Math.min(r.sq, 0.62); }
       else if (air) { a.rotation.set(q.vy > 0 ? 0.3 : -0.15, ry, 0); animateAnimal(a, tAnim, 0, 2); }
       else if (sp > 0.6) { a.rotation.set(0, ry, 0); animateAnimal(a, tAnim, (tAnim * 3.4 + r.ph) % 1, 0, 0.28); }
       else { a.rotation.set(0, ry, 0); animateAnimal(a, tAnim, 0, 0); }
       a.visible = q.stun > 0 || q.imm <= 0 ? true : Math.sin(tAnim * 40) > -0.4;
       // Sombra y aro de su color en la plataforma que tiene debajo (o en la lava si no hay ninguna)
-      let gy = P.LAVA, hit = false;
+      let gy = g.lava, hit = false;
       for (let i = g.lo; i < g.hi; i++) {
         if (g.st[i] >= 2) continue;
         const p = PL[i];
@@ -360,22 +356,22 @@ export async function play(stage, info) {
       }
       const hk = clamp(1 - (q.y - gy) * 0.16, 0.45, 1) * (hit ? 1 : 0.7);
       r.sh.visible = r.ring.visible = true;
-      r.sh.position.set(q.x, gy + 0.04, z); r.sh.scale.set(0.36 * hk, 0.01, 0.36 * hk);
-      r.ring.position.set(q.x, gy + 0.06, z); r.ring.scale.setScalar(hk * (hit ? 1 : 0.8));
-      r.tag.position.set(q.x, q.y + 1.95, z); r.tag.visible = true;
+      lugar(q.x, gy + 0.04, q.s, r.sh.position); r.sh.scale.set(0.36 * hk, 0.01, 0.36 * hk);
+      lugar(q.x, gy + 0.06, q.s, r.ring.position); r.ring.scale.setScalar(hk * (hit ? 1 : 0.8));
+      lugar(q.x, q.y + 1.95, q.s, r.tag.position); r.tag.visible = true;
     }
     stepFx(stage, dtS);
   };
 
   const resetPlayers = () => {
     const m = rig.length;
-    rig.forEach((r, i) => Object.assign(r.q, { x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: 0, coy: 0, buf: 0, stun: 0, imm: 0, face: 0, ix: r.p.bot ? 0 : r.q.ix, is: r.p.bot ? 0 : r.q.is }));
+    rig.forEach((r, i) => Object.assign(r.q, { x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: 0, coy: 0, buf: 0, stun: 0, imm: 0, face: 0, ix: 0, is: 0 }));
   };
 
   // ---------- Partida ----------
   drawHud();
   stage.help('Joystick para moverte · botón para saltar · caer encima de otro lo aturde');
-  stage.big('Parkour extremo', 'pop'); stage.sub(moon ? 'Gravedad lunar: ¡saltos altísimos y larguísimos!' : '¡No te quedes atrás ni caigas a la lava!');
+  stage.big('Parkour extremo', 'pop'); stage.sub(moon ? 'Gravedad lunar: ¡saltos altísimos! Llegad a la cima antes que la lava' : 'La lava sube: ¡llegad a la cima!');
   sendLive(true);
   const liveT = setInterval(() => sendLive(), 220);
   await wait(2600);
@@ -393,33 +389,32 @@ export async function play(stage, info) {
   phase = 'run'; g.run = true;
   drawHud(); sendLive(true);
   setTimeout(() => { if (stage.alive && phase === 'run') stage.big(''); }, 900);
-  const teamsAlive = () => new Set(rig.filter((r) => r.q.alive).map((r) => team.get(r.p.id))).size;
   let lastSec = -1, endAt = 0;
-  while (stage.alive && g.t < P.T) {
+  while (stage.alive && g.t < P.T + 6) {
     await wait(100);
-    const left = Math.ceil(P.T - g.t);
-    if (left !== lastSec) { lastSec = left; drawHud(); if (left <= 5 && left > 0) { sfx.tick(); stage.big(String(left), 'pop'); } }
-    // Si ya solo queda un bando en pie, se acaba (un momento después, para ver la última caída)
-    if (teamsAlive() <= 1 && !endAt) endAt = performance.now() + (aliveIds().length ? 1400 : 1900);
+    const left = Math.max(0, Math.ceil(P.T - g.t));
+    if (left !== lastSec) { lastSec = left; if (left <= 5 && left > 0) sfx.tick(); }
+    drawHud();
+    // Se acaba cuando ya no queda nadie por el camino: unos en la cima y otros en la lava
+    if (decided(g) && !endAt) endAt = performance.now() + (g.nTop ? 1700 : 1900);
     if (endAt && performance.now() >= endAt) break;
   }
   clearInterval(liveT);
-  const full = g.t >= P.T - 0.05;
   g.run = false;
   phase = 'end';
-  for (const r of rig) { r.q.ix = r.q.is = 0; r.q.buf = 0; }
-  const winners = rig.filter((r) => r.q.alive);
-  const endTxt = full ? '¡Tiempo!' : winners.length ? (winners.length === 1 ? `¡${winners[0].p.nm} aguanta!` : '¡Supervivientes!') : '¡Todos a la lava!';
-  stage.big(endTxt, endTxt.length > 9 ? 'pop' : 'pop go');
-  stage.sub(full && winners.length ? (winners.length === 1 ? `${winners[0].p.nm} ha aguantado el minuto` : `${winners.length} han aguantado el minuto`) : '');
-  for (const r of winners) confetti(stage, new THREE.Vector3(r.q.x, r.q.y + 1.6, -r.q.s), 30, 0.8);
+  for (const r of rig) { r.jx = r.jy = 0; r.q.ix = r.q.is = 0; r.q.buf = 0; }
+  const winners = rig.filter((r) => r.q.top), W = winners.map((r) => r.p.nm), quien = W.length > 1 ? `${W.slice(0, -1).join(', ')} y ${W[W.length - 1]}` : W[0];
+  const lejos = rig.slice().sort((a, b) => b.q.outT - a.q.outT)[0];
+  stage.big(W.length > 1 ? '¡En la cima!' : W.length ? `¡Gana ${quien}!` : '¡Todos a la lava!', 'pop');
+  stage.sub(W.length > 1 ? `Ganan ${quien}: se reparten el premio` : W.length ? 'Ha llegado a la cima' : `Quien más ha subido: ${lejos.p.nm}`);
+  for (const r of winners) { lugar(r.q.x, r.q.y + 1.6, r.q.s, V3); confetti(stage, V3.clone(), 30, 0.8); }
   if (winners.length) sfx.good(); else sfx.lose();
   drawHud();
   live({ ph: 'end', out: rig.filter((r) => !r.q.alive).map((r) => r.p.id) }, true);
   await wait(2700);
   simOn = false;
-  // Puntos: segundos aguantados; quien sigue en pie al final, por lo adelantado que va (casi juntos = empate)
-  const val = (r) => (r.q.alive ? P.T + 1 + clamp((r.q.s - g.col) / 16, 0, 1) : r.q.outT);
+  // Puntos: todos los que llegan a la cima empatan en el primer puesto; los demás, por los segundos que han aguantado
+  const val = (r) => (r.q.top ? P.T + 20 : r.q.alive ? P.T + 1 : r.q.outT);
   const vals = teamAvg(teams, (id) => val(byPid.get(id)));
   const rank = rankBy(vals);
   rank.pos = [];
@@ -467,12 +462,13 @@ export function ctrl(c) {
   let txt = '', cls = 'pkst';
   if (L.ph === 'end') txt = 'Mira el podio en la tablet';
   else if (dead) { txt = '¡A la lava! Anima a los demás'; cls += ' dead'; }
+  else if (has('top')) { txt = '¡Estás en la cima!'; cls += ' hot'; }
   else if (stunned) { txt = '¡Te han pisado!'; cls += ' dead'; }
   else if (L.ph === 'prac') txt = 'Prueba a moverte y a saltar';
   else if (L.ph === 'intro' || L.ph === 'count') txt = '¡Preparados!';
-  else if (has('hot')) { txt = '¡Corre, que se hunde!'; cls += ' hot'; }
+  else if (has('hot')) { txt = '¡Corre, que sube la lava!'; cls += ' hot'; }
   else if (has('fan')) { txt = '¡Viento! No te pares'; cls += ' hot'; }
-  else if (L.ph === 'run') txt = `¡Sigue adelante! ${Number(L.left) || 0} s`;
+  else if (L.ph === 'run') txt = `¡Sube! La lava llega en ${Number(L.left) || 0} s`;
   if (st.textContent !== txt) st.textContent = txt;
   st.className = cls;
   el.querySelector('#pkjump').classList.toggle('off', dead && L.ph !== 'end');
