@@ -191,6 +191,7 @@ export async function play(stage, info) {
   };
 
   // Mando del móvil: joystick (x, y) y contador de saltos (j)
+  info.fuera = () => rig.filter((r) => !r.q.alive).map((r) => r.p.id); info.sigue = true; info.figura = (id) => byPid.get(id);   // al palco (aquí se sigue aunque quede uno solo subiendo)
   info.onSeat = (pid, bot) => { const r = byPid.get(pid); if (!r) return; r.jn = null; r.jx = r.jy = 0; r.q.ix = r.q.is = 0; r.q.buf = 0; r.q.lv = bot ? 2 : 0; r.q.bot = bot ? newBrain() : null; };
   info.input = (pid, mi) => {
     if (!mi || mi.k !== 'pk') return;

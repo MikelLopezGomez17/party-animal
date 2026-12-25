@@ -3,6 +3,7 @@
 import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
+import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
 import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowReal } from './mgkit.js';
 import * as RJ from './reloj.js';
 import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, canVibrate } from './sfx.js';
@@ -635,8 +636,10 @@ function hostRe(pc, re) {
   if (!rn || lastA.get(rpc) >= rn) return;
   lastA.set(rpc, rn);
   const p = S.st.pl.find((q) => q.cid === pc);
-  const ok = (Number.isInteger(re.i) && REACTS[re.i]) || (Number.isInteger(re.f) && PHRASES[re.f]) || EMOTES.some((x) => x.k === re.e);
-  if (p && ok) showReact(p.id, re);
+  if (!p || !gestoOk(re)) return;
+  // En un minijuego los gestos son de quien está en el palco (eliminado)
+  if (S.st.ph === 'mg') { if (MG?.gesto(p.id, re)) sfx.react(); return; }
+  showReact(p.id, re);
 }
 function hostSkip(pc, n) {
   if (!MG || S.st.ph !== 'mg' || n !== S.st.mg.n) return;
@@ -1798,7 +1801,6 @@ const dieHtml = (tap) => `<button class="d3${tap ? ' idle" data-roll aria-label=
   [1, 2, 3, 4, 5, 6].map((n) => `<span class="f f${n}">${Array.from({ length: 9 }, (_, i) => (PIPS[n].includes(i) ? '<i></i>' : '<b></b>')).join('')}</span>`).join('')}</span></span></span></button>`;
 const DIE = { key: '', t: 0 };
 // Reacciones que se mandan desde el móvil y salen en grande encima del animal.
-const REACTS = ['😂', '😮', '👏', '😡', '😭', '🥳', '🔥', '😎'];
 function diceOff() { clearTimeout(DIE.t); DIE.key = ''; $('cdice').hidden = true; }
 function ctrlDice(s, mine) {
   const box = $('cdice'), wrap = $('cdwrap'), lab = $('cdlabel'), res = $('cdres');
@@ -2053,7 +2055,7 @@ function renderCtrl() {
   // Minijuego a pantalla completa en el móvil
   let inMg = false;
   try {
-    inMg = ctrlMinigame(s && mine ? s : null, mine, h && h.mgl, sendMi, sendSkip);
+    inMg = ctrlMinigame(s && mine ? s : null, mine, h && h.mgl, sendMi, sendSkip, sendRe);
   } catch (e) { console.warn(e); }
   drawPing();   // el ping pasa a la barra del mando durante el minijuego y vuelve a su esquina al salir
   if (inMg && C.view) { toggleView(false); return; }
@@ -2088,7 +2090,6 @@ function renderCtrl() {
 }
 
 // ---------- Pestañas del mando: objetos, clasificación, fiesta (emojis, frases, bailes) y ayuda ----------
-const PHRASES = ['¡Vamos!', '¡Qué suerte!', '¡Nooo!', 'Bien jugado', '¡Voy a por ti!', '¡Ja, ja, ja!', '¡Venga ya!', '¡Toma ya!'];
 // Iconos sencillos en negro (trazo) para la interfaz del mando
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -2097,10 +2098,7 @@ const ICONS = {
   rk: SV('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z"/>'),
   fx: SV('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/>'),
   help: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01" stroke-width="3"/>'),
-  baile: SV('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
-  saludo: SV('<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M10 10V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M13 10V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L4 15.2a1.5 1.5 0 0 1 2.2-2L7 14"/>'),
-  salto: SV('<path d="M12 20V6"/><path d="M6 11l6-6 6 6"/><path d="M5 21h14"/>'),
-  giro: SV('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),
+  ...EMO_IC,
   x: SV('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>'),
   edit: SV('<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>'),
   meta: SV('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 11.5v1" stroke-width="3.2"/>'),
@@ -2118,7 +2116,6 @@ const ICONS = {
   exit: SV('<path d="M10 4H5.5v16H10"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
 };
 document.querySelectorAll('[data-ic]').forEach((e) => { e.innerHTML = ICONS[e.dataset.ic] || ''; });
-const EMOTES = [{ k: 'baile', nm: 'Bailar' }, { k: 'saludo', nm: 'Saludar' }, { k: 'salto', nm: 'Saltar' }, { k: 'giro', nm: 'Girar' }];
 C.tab = 'home'; C.fxTab = 'anim';
 function renderTab(s, mine) {
   const el = $('ctab');
@@ -2177,8 +2174,7 @@ $('ctab').addEventListener('click', (e) => {
   if (b.dataset.re !== undefined) re.i = +b.dataset.re;
   else if (b.dataset.emo) re.e = b.dataset.emo;
   else re.f = +b.dataset.ph;
-  fastEmit('mi', { c: cid, re });
-  ctrlRoom.presence({ re }).catch(() => {});
+  sendRe(re);
 });
 $('cview').onclick = () => { sfx.tap(); toggleView(); };
 // Ajustes del móvil: sonidos, vibración y salir de la partida
@@ -2388,6 +2384,8 @@ function drawPing() {
 // Vía rápida de las jugadas: todas van en la presencia (lo seguro: si se pierde una, la siguiente la corrige) y las
 // pulsaciones sueltas (now) salen además como aviso directo, que llega antes. Cada una lleva su número de orden.
 const FAST = { ok: true, q: Date.now(), win: [] };
+// Un gesto (baile, emoji o frase): directo a la pantalla, y la presencia queda de copia segura
+function sendRe(re) { if (!ctrlRoom) return; fastEmit('mi', { c: cid, re }); ctrlRoom.presence({ re }).catch(() => {}); }
 function fastEmit(topic, data) {
   if (!FAST.ok || !ctrlRoom || typeof ctrlRoom.emit !== 'function') return false;
   const now = performance.now();
@@ -2420,7 +2418,7 @@ function sendSkip(n) {
 function ctrlLive() {
   const h = C.host, s = h && h.s, mine = s && Array.isArray(s.pl) ? s.pl.find((q) => q && q.cid === cid) : null;
   if (!mine) return;
-  try { ctrlMinigame(s, mine, h.mgl, sendMi, sendSkip); } catch (e) { console.warn(e); }
+  try { ctrlMinigame(s, mine, h.mgl, sendMi, sendSkip, sendRe); } catch (e) { console.warn(e); }
 }
 // Pausa vista desde el móvil: el mando se para y sigue a la misma hora que la tablet (ver setPause). Lo que dice la tablet va en C.host.pau
 const CP = { z: 0, a: 0, r: 0, t: 0 };

@@ -969,6 +969,7 @@ export async function play(stage, info) {
   const canMove = () => phase === 'prac' || phase === 'music' || phase === 'stop' || phase === 'intro';
 
   // Mando del móvil: joystick (x, y) y contador de saltos (j). La misma jugada puede llegar dos veces (vía rápida y normal): no pasa nada.
+  info.fuera = () => rig.filter((r) => !r.alive).map((r) => r.p.id); info.figura = (id) => byPid.get(id);   // al palco
   info.onSeat = (pid) => { const r = byPid.get(pid); if (r) { r.jn = null; r.ix = r.iz = 0; r.vx = r.vz = 0; r.bot.goal = -1; r.bot.react = 0; } };
   info.input = (pid, mi) => {
     if (!mi || mi.k !== 'lv') return;

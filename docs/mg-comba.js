@@ -531,6 +531,7 @@ export async function play(stage, info) {
     setHp(r); drawHud();
   }
   // Cambia quien juega en un sitio (un bot por quien se fue, o quien ha vuelto): se empieza de limpio desde la próxima pasada
+  info.fuera = () => rig.filter((r) => !r.alive).map((r) => r.p.id); info.figura = (id) => byPid.get(id);   // al palco
   info.onSeat = (pid) => {
     const r = byPid.get(pid);
     if (!r) return;

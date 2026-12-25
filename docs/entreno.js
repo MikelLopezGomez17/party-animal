@@ -165,7 +165,7 @@ export function monta(g) {
   const manda = (mi) => { const x = { ...mi, sq: ++T.q }; queueMicrotask(() => { if (S.st?.tr && x.g === S.st.mg.n) g.mg()?.input(T.yo, x); }); };
   function live() {
     if (!S.st?.tr || !T.yo || !g.mg()) return;
-    try { ctrlMinigame(T.pub, T.pub.pl.find((p) => p.id === T.yo), S.mgl ? JSON.parse(JSON.stringify(S.mgl)) : null, manda, () => g.mg()?.skip(T.yo)); } catch (e) { console.warn(e); }
+    try { ctrlMinigame(T.pub, T.pub.pl.find((p) => p.id === T.yo), S.mgl ? JSON.parse(JSON.stringify(S.mgl)) : null, manda, () => g.mg()?.skip(T.yo), (re) => { if (g.mg()?.gesto(T.yo, re)) sfx.react(); }); } catch (e) { console.warn(e); }
   }
   // Se acabó (o se ha dejado a medias: rank = null). La cortina está echada: se vuelve a la ficha del minijuego con el resultado.
   function fin(s, rank) {

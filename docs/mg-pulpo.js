@@ -188,6 +188,7 @@ export async function play(stage, info) {
     if (pid === bossId) { if (mi.k !== 'pp' || C.bot()) return; const s = Number(mi.s) || 0; if (C.seq !== null && s <= C.seq) return; C.seq = s; attack(Math.floor(clamp(Number(mi.f) || 0, 0, 3)), clamp(Number(mi.x) || 0, -1, 1) * BX, clamp(Number(mi.z) || 0, -1, 1) * BZ, [clamp(Number(mi.dx) || 0, -1, 1), clamp(Number(mi.dz) || 0, -1, 1)]); return; }
     const r = byPid.get(pid); if (!r || r.p.bot || mi.k !== 'pn') return; r.ix = clamp(Number(mi.x) || 0, -1, 1); r.iz = clamp(Number(mi.y) || 0, -1, 1); const j = Number(mi.j) || 0; if (r.jn === null) r.jn = j; else if (j !== r.jn) { r.jn = j; r.want = performance.now(); }
   };
+  info.fuera = () => rig.filter((r) => !r.alive).map((r) => r.p.id); info.figura = (id) => byPid.get(id);   // al palco
   info.onSeat = (pid) => { const r = byPid.get(pid); if (r) { r.ix = r.iz = 0; r.jn = null; } else C.seq = null; };
   // Avisos en la balsa: diana que se va llenando, sombra de la mancha y flechas que corren hacia donde va el ataque
   const lisa = (c, o) => noInk(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })), aroG = new THREE.RingGeometry(0.9, 1, 44).rotateX(-Math.PI / 2), marcoG = (() => { const q = new THREE.Shape(), h = new THREE.Path(), a = TS / 2; q.moveTo(-a, -a); q.lineTo(a, -a); q.lineTo(a, a); q.lineTo(-a, a); h.moveTo(-a + 0.12, -a + 0.12); h.lineTo(-a + 0.12, a - 0.12); h.lineTo(a - 0.12, a - 0.12); h.lineTo(a - 0.12, -a + 0.12); q.holes.push(h); return new THREE.ShapeGeometry(q).rotateX(-Math.PI / 2); })();

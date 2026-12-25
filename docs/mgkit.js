@@ -299,8 +299,9 @@ export class Stage {
       }
       MGDBG.frames++;
       try { if (this.frame && !quieto) this.frame(dt, this.t); } catch (e) { console.error(e); }
+      if (!quieto) this.palco?.paso(dt);
       if (MGDBG.norender || !this.w) return;
-      try { if (this.draw) this.draw(dt, this.t); else if (Q.lvl >= 3) this.renderer.render(this.scene, this.camera); else this.effect.render(this.scene, this.camera); } catch (e) { console.error(e); }
+      try { if (this.draw) this.draw(dt, this.t); else if (Q.lvl >= 3) this.renderer.render(this.scene, this.camera); else this.effect.render(this.scene, this.camera); this.palco?.dibuja(); } catch (e) { console.error(e); }
     };
     window.requestAnimationFrame(loop);
   }
@@ -339,6 +340,7 @@ export class Stage {
     // Si ha ido muy sobrado toda la partida, la próxima vez prueba un nivel mejor
     const Q = this.q;
     if (Q && Q.auto && Q.lvl > 0 && Q.cnt >= 5 && Q.sum / Q.cnt > 50) { try { localStorage.setItem(Q.key, String(Q.lvl - 1)); } catch { /* */ } }
+    this.palco?.cierra();
     this.frame = this.draw = this.onResize = null;
     freeTree(this.scene);
     this.scene.clear();

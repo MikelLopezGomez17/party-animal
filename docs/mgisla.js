@@ -84,6 +84,7 @@ export function parpadea(r, on, t) { setGhost(r.a, on); if (on) ghostOpacity(r.a
 export async function partido(stage, info, J) {
   const { mg, pl } = info, clock = J.clock || { value: 0 }, E = J.E = { ph: 'intro', go: false, prac: false, T0: 0, t: () => (E.go ? (performance.now() - E.T0) / 1000 : 0) };
   const live = liveSender(info, J.id, J.ms || 100), envia = (f) => live({ ph: E.ph, left: Math.max(0, Math.ceil(J.T - E.t())), ...J.vivo() }, f); J.envia = envia;
+  info.fuera = () => (J.rig || []).filter((r) => r.alive === false).map((r) => r.p.id); info.figura = (id) => J.rig.find((r) => r.p.id === id);   // al palco (mgpalco.js)
   let hudK = '', beep = 6, fin = 0;
   const hud = () => { const l = E.ph === 'go' ? Math.max(0, Math.ceil(J.T - E.t())) : E.ph === 'end' ? fin : J.T, m = J.marca(), ld = J.lider ? J.lider() : [], rj = E.prac ? 'Ensayo' : J.reloj ? J.reloj() : `${l} s`, k = `${m.join('·')}|${ld}|${rj}`; if (k === hudK) return; hudK = k; scoreHud(stage, info, m, `<div class="sc clock${!E.prac && !J.reloj && E.ph === 'go' && l <= 10 ? ' hurry' : ''}">${rj}</div>`, ld); };
   if (MGDBG.dbg) MGDBG.dbg[J.id] = J;
