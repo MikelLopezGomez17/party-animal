@@ -95,6 +95,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:480px){
   #mgs .mgsbox .hhead{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px}.mgsbox .hhead h2{font-size:24px}#mgs .mgsbox .mgn{grid-row:2;grid-column:1/4}
   .mgsbox .hhead .btn{white-space:nowrap;padding-inline:10px}
+  @media(max-width:379px){.mgsbox .hhead h2{font-size:20px}#mgs .mgsbox .hhead #mgsAll{grid-row:2;grid-column:2/4;font-size:14px}#mgs .mgsbox .hhead #mgsX{grid-row:1;grid-column:3}#mgs .mgsbox .mgn{grid-column:1}}
   .mgcards{grid-template-columns:1fr 1fr;gap:10px}.mgc b{font-size:17px;padding:0 8px}.mgc small{font-size:12px;padding:0 8px}.mgmd{padding:4px 8px 0;gap:4px}.mgmd em{font-size:10px;padding:3px 6px}
   .gopt .orow:has(.seg){flex-wrap:wrap}.gopt .orow:has(.seg) .olab2{flex:1 1 100%}.gopt .orow .seg{width:100%}.gopt .orow .seg .chip{flex:1}
   .stepr{gap:6px;flex:none}.stepr .btn.small{min-width:44px!important}.stepr b{min-width:22px}
@@ -488,6 +489,7 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 #help .hitem .price{flex:none;font:400 18px "Lilita One";color:var(--ink);min-width:46px;text-align:center}
 #help .hitem .price .coin{font-size:18px}
 .htabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 6px;position:sticky;top:0}.htabs button{flex:1 0 auto;padding:6px 10px;font-size:15px}@media (max-width:430px){.htabs{flex-wrap:wrap}.htabs button{padding:4px 8px;font-size:14px;min-height:40px}}
+#help .hhead{z-index:2}#help .htabs{top:37px;z-index:1;background:var(--paper)}@media (max-height:480px){#help .htabs{position:static}}
 .hpart{display:grid;gap:8px}
 .hq{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:6px 2px}
 .hqc{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;padding:14px 12px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink)}
