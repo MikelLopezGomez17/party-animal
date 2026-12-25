@@ -2,20 +2,22 @@
 // flechas (arriba, derecha, abajo, izquierda). Después cada jugador lo repite en su móvil, en el mismo orden.
 // Se empieza con dos flechas y cada ronda es la anterior entera con dos flechas nuevas al final.
 // Un punto por cada flecha acertada, sumando todas las rondas. Al primer fallo se conserva lo acertado y se espera a la ronda siguiente.
-// Versión sorpresa «Al revés» (mg.vr = 1): se pulsa la contraria de cada flecha.
+// Versión sorpresa «Pata rápida» (mg.vr = 1): nada que memorizar, solo reflejos. La pata señala una flecha cuando menos te lo esperas
+// y hay que pulsarla ya: el más rápido se lleva 3 puntos, el segundo 2 y los demás 1. Cada móvil manda la hora de su toque en el
+// reloj común de la partida, así que la conexión de cada uno no cuenta. Los últimos tiros valen doble.
 // El móvil comprueba cada toque al momento (la respuesta no espera a la red) y manda siempre el estado entero
 // (ronda y flechas pulsadas hasta ahora), así que da igual que un aviso llegue dos veces o desordenado.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, frond, glows, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, tone, hiss, seq } from './sfx.js';
-import { esc, wait, rand, clamp, lerp, ease, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, vibrate, seeded, liveSender, practice, MGDBG } from './mgkit.js';
+import { esc, wait, rand, clamp, lerp, ease, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, vibrate, seeded, liveSender, practice, clockOk, hostNow, MGDBG } from './mgkit.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 
 const ROUNDS = 6;          // rondas: 2, 4, 6, 8, 10 y 12 flechas
 const NEW = 2;             // flechas nuevas en cada ronda
 const lenOf = (r) => r * NEW;
-const OPP = { u: 'd', d: 'u', l: 'r', r: 'l' };
+const TIROS = 14, DOBLES = 4, VENT = 1800, PREMIO = [3, 2, 1, 1];   // Pata rápida: tiros, cuántos valen doble al final, ms para pulsar y puntos por orden
 const LIMIT = 30000;       // tiempo máximo para repetir el patrón
 const GRACE = 700;         // margen para los toques que vienen de camino cuando se acaba el tiempo
 const ABSENT = 8000;       // si solo falta alguien que lleva dos rondas sin tocar nada, no se le esperan los 30 s
@@ -36,7 +38,6 @@ const hash01 = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= c
 const nFl = (n) => (n === 1 ? '1 flecha' : `${n} flechas`);
 
 const ARROW = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 9 91 53H67v38H33V53H9Z" fill="#fff" stroke="#1d1b3a" stroke-width="7" stroke-linejoin="round"/></svg>';
-const FLIP = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M18 4 32 22H24V54H12V22H4Z" fill="#ffd23f" stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"/><path d="M42 56 28 38h8V6h12v32h8Z" fill="#ff5d9a" stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"/></svg>';
 const MARK = {
   1: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   2: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>',
@@ -65,7 +66,7 @@ const HC = new THREE.Vector3(0, 4.5, -2.3);     // centro de la mano
 const AZ = -1.3;                                 // fila de los animales
 const TAB = { u: [0, 7.15, -4.18], r: [3.75, 4.5, -4.86], d: [0, 1.88, -1.1], l: [-3.75, 4.5, -4.86] };   // losas con cada flecha
 
-// De día, luz dorada que se cuela entre las copas; en «Al revés», noche morada con el templo alumbrado por las hogueras.
+// De día, luz dorada que se cuela entre las copas; en «Pata rápida», noche morada con el templo alumbrado por las hogueras.
 function decor(S, night, spots) {
   const clock = { value: 0 }, hop = { value: 0.2 }, R = rng(29);
   const bowls = [[-7.2, 5.32, -3.2], [7.2, 5.32, -3.2], [-5.1, 5.8, -5.6], [5.1, 5.8, -5.6]];
@@ -331,8 +332,8 @@ function css() {
 .mgx .fzseen i.nw.on{background:#2fcf76}
 .mgx .fznew{transform:rotate(-3deg);background:#2fcf76;border:3px solid #1d1b3a;border-radius:13px;box-shadow:0 4px 0 #1d1b3a;padding:1px 16px 4px;font:400 clamp(22px,2.9vw,36px)/1.15 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;animation:fznew .3s both}
 @keyframes fznew{0%{scale:.4;opacity:0}60%{scale:1.15;opacity:1}100%{scale:1;opacity:1}}
-.mgx .fzx.res .fzrv{display:none}
-.mgx .fzrv{position:absolute;right:2.2%;top:17%;display:flex;align-items:center;gap:12px;background:#7a2cff;border:4px solid #1d1b3a;border-radius:18px;box-shadow:0 5px 0 #1d1b3a;padding:6px 18px 8px;transform:rotate(3deg);font:400 clamp(24px,3.3vw,42px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;animation:fzrv 1.1s ease-in-out infinite alternate}
+.mgx .fzx.res .fzrv,.mgx .fzrv[hidden]{display:none}
+.mgx .fzrv{position:absolute;right:2.2%;top:calc(var(--top,17%) + 10px);display:flex;align-items:center;gap:12px;background:#7a2cff;border:4px solid #1d1b3a;border-radius:18px;box-shadow:0 5px 0 #1d1b3a;padding:6px 18px 8px;transform:rotate(3deg);font:400 clamp(24px,3.3vw,42px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;animation:fzrv 1.1s ease-in-out infinite alternate}
 .mgx .fzrv small{display:block;font-size:.5em;-webkit-text-stroke-width:3px;margin-top:3px}
 .mgx .fzrv svg{width:1.5em;height:1.5em;overflow:visible}
 @keyframes fzrv{to{transform:rotate(3deg) scale(1.05)}}
@@ -428,7 +429,7 @@ export async function play(stage, info) {
   const teamMode = teams.some((tm) => tm.ids.length > 1);
   const ov = document.createElement('div');
   ov.className = 'fzx';
-  ov.innerHTML = '<div class="fztop"></div><div class="fzpat"></div>' + (info.mg.vr === 1 ? `<div class="fzrv">${FLIP}<span>¡AL REVÉS!<small>Pulsad la contraria</small></span></div>` : '');
+  ov.innerHTML = '<div class="fztop"></div><div class="fzpat"></div>' + (info.mg.vr === 1 ? '<div class="fzrv" hidden><span>¡VALE DOBLE!</span></div>' : '');
   stage.el.appendChild(ov);
   const topEl = ov.querySelector('.fztop'), patEl = ov.querySelector('.fzpat');
   const rig = order.map((p, i) => {
@@ -471,8 +472,7 @@ export async function play(stage, info) {
   let phase = 'intro', round = 0, qn = 0, curPat = '', shownPat = '', inAt = 0, cut = false, cur = null, shown = 0, fresh = false, pracOn = false;
   let barEl = null, secEl = null, lastSec = -1;
   const hs = { out: false, riseAt: 0, rot: 0, from: 0, to: 0, mode: '' };
-  const REV = info.mg.vr === 1;                              // sorpresa: hay que pulsar la contraria
-  const answer = (pat) => (REV ? pat.split('').map((d) => OPP[d]).join('') : pat);
+  const FAST = info.mg.vr === 1, dobEl = ov.querySelector('.fzrv');   // sorpresa: Pata rápida
   const lvOf = (p) => (p.away || ![0, 2].includes(info.mg.lv) ? 1 : info.mg.lv);   // dificultad: 0 fácil, 1 normal, 2 difícil
   const alive = () => stage.alive && !cut;
   const nap = async (ms) => { const t0 = performance.now(); for (;;) { const left = ms - (performance.now() - t0); if (!alive() || left <= 0) break; await wait(Math.min(40, left)); } return alive(); };
@@ -481,14 +481,14 @@ export async function play(stage, info) {
     const o = { ph: phase, r: round, q: qn, len: curPat.length, st: {}, sc: {} };   // ojo: «n» y «g» son del envío común (número de minijuego y clave)
     if (phase === 'in' || phase === 'res') o.pat = curPat;
     if (phase === 'in') o.el = Math.round(performance.now() - inAt);
-    for (const r of rig) { o.st[r.p.id] = [r.cnt, r.fin]; o.sc[r.p.id] = r.pts; }
+    for (const r of rig) { o.st[r.p.id] = FAST ? [r.cnt, r.fin, r.last] : [r.cnt, r.fin]; o.sc[r.p.id] = r.pts; }
     return o;
   };
   const push = (force = true) => sender(state(), force);
   const drawHud = () => {
     const v = teamAvg(teams, (id) => byPid.get(id)?.pts || 0), mx = Math.max(...v);
     const plus = phase === 'res' && round > 0 ? teamAvg(teams, (id) => byPid.get(id)?.cnt || 0) : null;   // lo ganado en la ronda
-    scoreHud(stage, info, v.map((x, i) => fmtV(x) + (plus ? `<em class="fzplus">+${fmtV(plus[i])}</em>` : '')), `<div class="sc clock">${round > 0 ? `Ronda ${Math.min(round, ROUNDS)}/${ROUNDS}` : 'Flechas'}</div>`, v.map((x, i) => (x > 0 && x === mx ? i : -1)));
+    scoreHud(stage, info, v.map((x, i) => fmtV(x) + (plus ? `<em class="fzplus">+${fmtV(plus[i])}</em>` : '')), `<div class="sc clock">${round > 0 ? FAST ? `Tiro ${Math.min(round, TIROS)}/${TIROS}` : `Ronda ${Math.min(round, ROUNDS)}/${ROUNDS}` : 'Flechas'}</div>`, v.map((x, i) => (x > 0 && x === mx ? i : -1)));
     // Lo de arriba va justo debajo del marcador, ocupe una fila o dos (tablet en vertical)
     const hb = stage.hud.getBoundingClientRect(), eb = stage.el.getBoundingClientRect();
     if (hb.height) ov.style.setProperty('--top', `${Math.max(58, Math.round(hb.bottom - eb.top + 6))}px`);
@@ -544,6 +544,7 @@ export async function play(stage, info) {
     const r = byPid.get(pid);
     if (!r) return;
     r.seq = 0; r.plan = null; r.away = 0;
+    if (FAST) { push(); return; }
     if (!bot || phase !== 'in' || r.fin) return;
     const p = botPlan(r, curPat), el = performance.now() - inAt;
     if (p.fail >= 0 && p.fail < r.cnt) p.fail = -1;
@@ -555,6 +556,7 @@ export async function play(stage, info) {
     const r = byPid.get(pid);
     if (!r || r.bot || mi.s <= r.seq) return;
     r.seq = mi.s;
+    if (FAST) { if (phase === 'rap' && mi.q === qn && !r.ans && DIRS.includes(mi.a[0])) responde(r, mi.a[0], typeof mi.h === 'number' && isFinite(mi.h) ? Math.min(mi.h, hostNow()) : hostNow() - 60); return; }
     if (phase !== 'in' || mi.q !== qn || r.fin) return;
     judge(r, mi.a.slice(0, 14), mi.t);
   };
@@ -638,7 +640,7 @@ export async function play(stage, info) {
   // ---------- Fases ----------
   // Enseñar: la mano señala las flechas del patrón, una a una
   async function showPhase(pat, title) {
-    qn++; shownPat = pat; curPat = answer(pat); phase = 'show'; shown = 0; cur = null; hs.mode = '';
+    qn++; shownPat = pat; curPat = pat; phase = 'show'; shown = 0; cur = null; hs.mode = '';
     patEl.innerHTML = '';
     for (const r of rig) { r.cnt = 0; r.fin = 0; r.last = 0; r.touched = false; r.st = 'watch'; paintCard(r); }
     drawHud(); paintTop(); push();
@@ -669,11 +671,11 @@ export async function play(stage, info) {
     phase = 'in'; inAt = performance.now();
     for (const r of rig) { r.st = 'think'; r.cnt = 0; r.fin = 0; r.last = 0; r.touched = false; r.plan = r.bot ? botPlan(r, curPat) : null; r.bi = 0; paintCard(r); }
     paintTop(); push();
-    stage.big(REV ? '¡Al revés!' : '¡Ahora vosotros!', 'pop'); if (REV) stage.sub('Pulsad la contraria de cada flecha'); snd.turn();
+    stage.big('¡Ahora vosotros!', 'pop'); snd.turn();
     let cleared = false, tickSec = 99, lastPush = 0;
     while (alive()) {
       const el = performance.now() - inAt;
-      if (!cleared && el > (REV ? 1500 : 900)) { cleared = true; stage.big(''); if (REV) stage.sub(''); }
+      if (!cleared && el > 900) { cleared = true; stage.big(''); }
       for (const r of rig) {
         if (!r.plan || r.fin) continue;
         while (!r.fin && r.bi < r.plan.at.length && el >= r.plan.at[r.bi]) {
@@ -695,6 +697,43 @@ export async function play(stage, info) {
     for (const r of rig) if (!r.fin) finish(r, 3);
     return true;
   }
+  // ---------- Pata rápida ----------
+  function responde(r, d, h) { r.ans = { d, h }; r.st = 'idle'; r.hop = 1; r.card.className = 'fzc' + (teamMode ? ' tm' : ''); r.got.textContent = '…'; }
+  // Un tiro: la pata se esconde, señala cuando quiere y se mira quién ha pulsado antes la flecha buena
+  async function tiro(trial) {
+    qn++; phase = 'rap'; cur = null; hs.mode = ''; hs.to = near(0, hs.rot); calm(); patEl.innerHTML = ''; stage.big(''); if (round > 1 || trial) stage.help('');
+    const doble = !trial && round > TIROS - DOBLES, k0 = trial ? 0 : round / TIROS, lee = (a) => a[Math.floor(Math.random() * a.length)];
+    if (dobEl) dobEl.hidden = !doble;
+    for (const r of rig) { r.cnt = 0; r.fin = 0; r.last = 0; r.ans = null; r.plan = null; r.st = 'watch'; r.card.className = 'fzc' + (teamMode ? ' tm' : ''); r.got.textContent = ''; r.mk.innerHTML = ''; }
+    drawHud(); push();
+    if (!hs.out) { hs.out = true; hs.riseAt = performance.now(); H.root.visible = true; snd.rise(); if (!(await nap(800))) return false; }
+    if (!(await nap(rand(650, 1900 - 500 * k0)))) return false;
+    let d; do d = lee(DIRS); while (d === tiro.ant && Math.random() < 0.6); tiro.ant = d;
+    const t0 = hostNow(), p0 = performance.now();
+    hs.from = hs.rot; hs.to = near(DIR[d].rot, hs.rot); H.auraMat.color.set(DIR[d].col); setGlow(DIR[d].col); cur = { d, t0: p0, D: 1100 }; note(d);
+    patEl.innerHTML = `<i class="fza ${d}" style="background:${DIR[d].col};scale:1.7;translate:0 45%">${ARROW}</i>`;
+    for (;;) {
+      if (!(await nap(12))) return false;
+      const el = performance.now() - p0;
+      for (const r of rig) if (r.bot && !r.ans) { const lv = lvOf(r.p); r.plan ||= { t: [720, 560, 440][lv] + rand(-130, 260), d: Math.random() < [0.14, 0.07, 0.03][lv] ? lee(DIRS) : d }; if (el >= r.plan.t) responde(r, r.plan.d, t0 + r.plan.t); }
+      if (rig.every((r) => r.ans) || el >= VENT + (remote ? 350 : 0)) break;
+    }
+    cur = null; hs.to = near(0, hs.rot);
+    // Reparto: de los que han acertado, por orden de rapidez
+    phase = 'rapr'; patEl.innerHTML = '';
+    const bien = rig.filter((r) => r.ans && r.ans.d === d && r.ans.h >= t0 + 90 && r.ans.h <= t0 + VENT).sort((a, b) => a.ans.h - b.ans.h);
+    for (const r of rig) {
+      const i = bien.indexOf(r); r.last = r.ans ? Math.round(clamp(r.ans.h - t0, 0, VENT)) : VENT;
+      r.cnt = i < 0 ? 0 : PREMIO[i] * (doble ? 2 : 1); r.fin = i >= 0 ? 1 : !r.ans ? 3 : r.ans.h < t0 + 90 ? 4 : 2;
+      if (!trial) { r.pts += r.cnt; r.tOk += i < 0 ? VENT : r.last; }
+      r.st = r.fin === 1 ? 'ok' : 'bad'; r.card.className = 'fzc' + (teamMode ? ' tm' : '') + (r.fin === 1 ? ' ok' : ' bad');
+      r.got.textContent = r.fin === 1 ? `+${r.cnt} · ${(r.last / 1000).toFixed(2).replace('.', ',')} s` : r.fin === 4 ? '¡Muy pronto!' : r.fin === 3 ? 'Tarde' : 'Fallo';
+      r.mk.innerHTML = MARK[r.fin === 1 ? 1 : 2] || '';
+    }
+    if (bien.length) { confetti(stage, v3.set(bien[0].x, 2.6, AZ), doble ? 16 : 9, 0.6); snd.ok(); stage.big(`¡${bien[0].p.nm}!`, 'pop'); } else { snd.bad(); stage.big('¡Nadie!', 'pop'); }
+    drawHud(); push();
+    return nap(1050);
+  }
   // Resultado de la ronda
   async function resultPhase(trial) {
     phase = 'res';
@@ -714,8 +753,8 @@ export async function play(stage, info) {
 
   // ---------- Partida ----------
   drawHud();
-  stage.big('Flechas Temporales', 'pop'); stage.sub(REV ? '¡Al revés! Pulsad la contraria: si señala arriba, abajo' : 'Memorizad las flechas y repetidlas en el móvil');
-  stage.help(REV ? '¡Al revés! La pata señala y vosotros pulsáis la flecha contraria. Un punto por acierto; si fallas, esperas a la siguiente ronda' : 'Un punto por cada flecha acertada. Si fallas, esperas a la siguiente ronda');
+  stage.big(FAST ? '¡Pata rápida!' : 'Flechas Temporales', 'pop'); stage.sub(FAST ? 'Pulsad la flecha que señale la pata, ¡cuanto antes!' : 'Memorizad las flechas y repetidlas en el móvil');
+  stage.help(FAST ? 'El más rápido, 3 puntos; el segundo, 2; los demás, 1. Si pulsas antes de tiempo o fallas, 0' : 'Un punto por cada flecha acertada. Si fallas, esperas a la siguiente ronda');
   push();
   await wait(2400);
   stage.sub('');
@@ -726,6 +765,7 @@ export async function play(stage, info) {
       let pat = '';
       while (alive()) {
         round = 0;
+        if (FAST) { if (!(await tiro(true))) break; continue; }
         if (pat.length >= NEW * 2) pat = '';
         for (let i = 0; i < NEW; i++) pat += DIRS[Math.floor(Math.random() * 4)];
         if (!(await showPhase(pat, 'Prueba')) || !(await inputPhase()) || !(await resultPhase(true))) break;
@@ -737,7 +777,7 @@ export async function play(stage, info) {
     cut = false; pracOn = false; cur = null; hs.mode = ''; hs.to = near(0, hs.rot); calm();
     phase = 'intro'; curPat = ''; round = 0;
     patEl.innerHTML = '';
-    for (const r of rig) { r.st = 'idle'; r.cnt = 0; r.fin = 0; r.last = 0; r.away = 0; paintCard(r); }
+    for (const r of rig) { r.st = 'idle'; r.cnt = 0; r.fin = 0; r.last = 0; r.away = 0; r.ans = null; paintCard(r); }
     paintTop(); push();
     stage.big('¡Ahora va en serio!', 'pop'); stage.sub('');
     await wait(1300);
@@ -752,12 +792,15 @@ export async function play(stage, info) {
     acc = p;
     return p;
   };
-  for (round = 1; round <= ROUNDS && stage.alive; round++) {
+  if (FAST) for (round = 1; round <= TIROS && stage.alive; round++) {
+    if (round === TIROS - DOBLES + 1) { stage.big('¡Los últimos valen doble!', 'pop'); if (dobEl) dobEl.hidden = false; sfx.good(); if (!(await nap(1500))) break; }
+    if (!(await tiro(false))) break;
+  } else for (round = 1; round <= ROUNDS && stage.alive; round++) {
     if (!(await showPhase(nextPat(lenOf(round)), `Ronda ${round}`))) break;
     if (!(await inputPhase())) break;
     if (!(await resultPhase(false))) break;
   }
-  round = ROUNDS;
+  round = FAST ? TIROS : ROUNDS; patEl.innerHTML = ''; if (dobEl) dobEl.hidden = true;
   // Final: gana quien más flechas ha acertado en total; a igualdad, quien ha tardado menos en sus aciertos
   phase = 'end';
   const val = (id) => byPid.get(id)?.pts || 0;
@@ -773,7 +816,7 @@ export async function play(stage, info) {
     r.st = best > 0 && vals[team.get(r.p.id)] === best ? 'ok' : 'idle';
     if (r.st === 'ok') confetti(stage, new THREE.Vector3(r.x, 2.8, AZ), 24, 0.8);
   }
-  stage.big(best > 0 ? `¡${firsts.length === 1 && teams.length > 1 ? `${firsts[0].nm}: ` : ''}${fmtV(best)} ${best === 1 ? 'acierto' : 'aciertos'}!` : '¡Fin!', 'pop');
+  stage.big(best > 0 ? `¡${firsts.length === 1 && teams.length > 1 ? `${firsts[0].nm}: ` : ''}${fmtV(best)} ${FAST ? 'puntos' : best === 1 ? 'acierto' : 'aciertos'}!` : '¡Fin!', 'pop');
   if (teamMode && best > 0) stage.sub('De media por jugador');
   if (best > 0) { hs.mode = 'cheer'; sfx.good(); }
   push();
@@ -792,7 +835,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="fzw"><div class="fzinfo">${mg.vr === 1 ? '<div class="fzrev">¡Al revés!<small>Pulsa la contraria</small></div>' : ''}<div class="fztot">Aciertos <b id="fztot">0</b><em id="fzplus"></em></div><div class="st" id="fzst">¡Mira la pantalla!</div><div class="fzdots" id="fzdots"></div><div class="fzbar"><i id="fzbar"></i></div><p id="fzmsg">La mano te enseña las flechas</p></div>
+    el.innerHTML = `<div class="fzw"><div class="fzinfo">${mg.vr === 1 ? '<div class="fzrev">¡Pata rápida!<small>Pulsa hacia donde señale</small></div>' : ''}<div class="fztot">${mg.vr === 1 ? 'Puntos' : 'Aciertos'} <b id="fztot">0</b><em id="fzplus"></em></div><div class="st" id="fzst">¡Mira la pantalla!</div><div class="fzdots" id="fzdots"></div><div class="fzbar"><i id="fzbar"></i></div><p id="fzmsg">La mano te enseña las flechas</p></div>
       <div class="fzpad off" id="fzpad">${DIRS.split('').map((d) => `<button class="fzb ${d}" data-d="${d}" aria-label="Flecha ${DIR[d].nm.toLowerCase()}">${ARROW}</button>`).join('')}<div class="fzmid" id="fzmid"></div></div></div>`;
     const q = (s) => el.querySelector(s);
     Object.assign(g, { seq: Date.now(), q: null, seenQ: null, resQ: null, pat: '', a: '', n: 0, fin: 0, t0: 0, on: false, base: 0, trial: true,
@@ -807,10 +850,16 @@ export function ctrl(c) {
       u.mid.className = 'fzmid' + (g.fin === 1 ? ' ok' : g.fin ? ' bad' : '');
       u.mid.innerHTML = g.fin ? MARK[g.fin] : g.on ? `<span>${k}<small>/${g.n}</small></span>` : '';
     };
+    // Pata rápida: solo total, marca del último tiro y si el mando está encendido
+    g.rap = () => { u.dots.innerHTML = ''; u.bar.style.width = '0'; u.pad.classList.toggle('off', !g.on); u.mid.className = 'fzmid' + (g.fin === 1 ? ' ok' : g.fin ? ' bad' : ''); u.mid.innerHTML = g.fin ? MARK[g.fin === 1 ? 1 : 2] : ''; };
     const press = (d, b) => {
       if (!g.on) return;
       vibrate(18);                                  // primero la respuesta al dedo; luego todo lo demás
       b.classList.add('dn');
+      if (mg.vr === 1) {
+        g.on = false; send({ g: mg.n, k: 'fl', s: ++g.seq, q: g.q, a: d, ...(clockOk() ? { h: Math.round(hostNow()) } : {}) }, true);
+        note(d); g.say(`¡${DIR[d].nm}!`, 'A ver quién ha sido el más rápido…'); g.rap(); return;
+      }
       const want = g.pat[g.a.length];
       g.a += d;
       const t = Math.round(performance.now() - g.t0);
@@ -832,7 +881,7 @@ export function ctrl(c) {
     }
     // Barra de tiempo del móvil: cuenta con su propio reloj desde que ve empezar el turno
     g.iv = setInterval(() => {
-      if (!g.on) return;
+      if (!g.on || mg.vr === 1) return;
       const left = LIMIT - (performance.now() - g.t0);
       u.bar.style.width = `${(clamp(left / LIMIT, 0, 1) * 100).toFixed(1)}%`;
       if (left <= 0) { g.on = false; g.fin = 3; vibrate([80, 60, 80]); sfx.bad(); g.say('¡Tiempo!', `Se acabaron los 30 segundos. ${won(g.a.length, g.trial)}`); g.paint(); }
@@ -847,7 +896,15 @@ export function ctrl(c) {
   g.trial = trial;
   if (lv.ph === 'show' || lv.ph === 'intro') g.base = pts;
   else if (lv.ph === 'in' || lv.ph === 'res') g.base = trial ? pts : Math.max(0, pts - (mineSt ? mineSt[0] | 0 : 0));
-  if (lv.ph === 'show') {
+  if (lv.ph === 'rap') {
+    if (g.q !== lv.q) { g.q = g.seenQ = lv.q; g.on = true; g.fin = 0; g.say('¡Atento a la pata!', trial ? 'Prueba: no cuenta' : lv.r > TIROS - DOBLES ? '¡Este vale doble!' : `Tiro ${lv.r} de ${TIROS}`, 'go'); u.tot.textContent = String(pts); u.plus.textContent = ''; g.rap(); }
+  } else if (lv.ph === 'rapr') {
+    if (g.resQ !== lv.q && mineSt) {
+      g.resQ = g.q = lv.q; g.on = false; g.fin = mineSt[1]; const k = mineSt[0] | 0, s = `${((Number(mineSt[2]) || 0) / 1000).toFixed(2).replace('.', ',')} s`, uno = Object.values(lv.st).every((q) => (q[0] | 0) <= k);
+      g.say(g.fin === 1 ? (uno ? `¡El más rápido! +${k}` : `+${k}`) : g.fin === 4 ? '¡Muy pronto!' : g.fin === 3 ? '¡Tarde!' : '¡Esa no era!', g.fin === 1 ? s : g.fin === 4 ? 'Espera a que la pata señale' : '', g.fin === 1 ? '' : 'bad');
+      u.tot.textContent = String(pts); u.plus.textContent = k ? `+${k}` : ''; if (g.fin === 1) { vibrate(uno ? [30, 40, 30, 40, 60] : 40); if (uno) sfx.good(); } else { vibrate([70, 50, 140]); sfx.bad(); } g.rap();
+    }
+  } else if (lv.ph === 'show') {
     if (g.seenQ !== lv.q) {
       g.seenQ = lv.q; g.on = false; g.fin = 0; g.a = ''; g.pat = ''; g.n = Number(lv.len) || 0;
       g.say('¡Mira la pantalla!', trial ? `Prueba: ${nFl(g.n)}` : `Ronda ${lv.r} de ${ROUNDS} · ${g.n > NEW ? `las ${g.n - NEW} de antes y ${NEW} nuevas` : nFl(g.n)}`);
@@ -861,7 +918,7 @@ export function ctrl(c) {
       // Si el móvil se recargó a media ronda, sigue por donde iba (o no juega si ya había terminado)
       g.a = g.pat.slice(0, mineSt ? clamp(mineSt[0] | 0, 0, g.n) : 0);
       if (mineSt && mineSt[1]) { g.fin = mineSt[1]; g.on = false; if (g.fin === 2) g.a += '?'; g.say(g.fin === 1 ? '¡Entera!' : g.fin === 2 ? FAIL : '¡Tiempo!', `${won(mineSt[0] | 0, trial)} Espera a los demás…`, g.fin === 2 ? 'bad' : ''); }
-      else { g.on = true; g.say('¡Tu turno!', mg.vr === 1 ? 'Pulsa la contraria de cada flecha, en orden' : 'Pulsa las flechas en el mismo orden', 'go'); vibrate(50); snd.turn(); }
+      else { g.on = true; g.say('¡Tu turno!', 'Pulsa las flechas en el mismo orden', 'go'); vibrate(50); snd.turn(); }
       g.paint();
     } else if (mineSt && mineSt[1] && !g.fin) {
       g.fin = mineSt[1]; g.on = false;
@@ -882,7 +939,7 @@ export function ctrl(c) {
       g.paint();
     }
   } else if (lv.ph === 'end') {
-    if (g.on || g.resQ !== 'end') { g.resQ = 'end'; g.on = false; g.say('¡Mira el podio en la tablet!', `Has acertado ${nFl(pts)} en total`); g.fin = 0; g.a = ''; g.n = 0; g.base = pts; g.paint(); }
+    if (g.on || g.resQ !== 'end') { g.resQ = 'end'; g.on = false; g.say('¡Mira el podio en la tablet!', mg.vr === 1 ? `Has conseguido ${pts} puntos` : `Has acertado ${nFl(pts)} en total`); g.fin = 0; g.a = ''; g.n = 0; g.base = pts; g.paint(); }
   } else if (lv.ph === 'intro' && g.seenQ !== null && g.resQ !== 'intro') {
     g.resQ = 'intro'; g.on = false; g.fin = 0; g.a = ''; g.n = 0;
     g.say('¡Ahora va en serio!', 'Mira la pantalla');

@@ -100,7 +100,7 @@ export const MINIGAMES = [
   {
     id: 'canoas', nm: 'Canoas Perdidas', pose: 'any', md: ['todos', '1v1'],
     br: 'Elige camino en el río: uno acaba en catarata.',
-    vr: { nm: 'Río traicionero', txt: 'Esta vez solo se salva uno de los tres caminos.' },
+    vr: { nm: 'Los trileros', txt: 'Tres cocos enseñan cuál es el único camino bueno: el que tapa la estrella. Se mezclan, cada ronda más rápido, y tienes que seguirlo con la vista. Al parar, cada coco queda en su camino.' },
     txt: 'Bajáis el río en canoa y el río se parte en tres caminos. Un banco de niebla tapa lo que viene y, mientras tanto, cada uno elige en secreto: izquierda, medio o derecha. Cuando se acaba el tiempo la niebla se deshace… y a ver quién ha acertado: un tronco cruzado o una catarata te mandan al agua y quedas fuera. Las 4 primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote. Si caéis a la vez todos los que quedáis, esa ronda no cuenta.',
     ph: 'Toca el cartel del camino que eliges antes de que se acabe el tiempo.',
   },
@@ -122,7 +122,7 @@ export const MINIGAMES = [
   {
     id: 'flechas', nm: 'Flechas Temporales', pose: 'any', md: ['todos', '1v1'],
     br: 'Memoriza las flechas y repítelas en orden.',
-    vr: { nm: 'Al revés', txt: 'Hay que pulsar la flecha contraria: si señala arriba, pulsa abajo.' },
+    vr: { nm: 'Pata rápida', txt: 'Nada que memorizar: la pata señala una flecha y hay que pulsarla cuanto antes. El más rápido gana 3 puntos, el segundo 2 y los demás 1; si fallas o te adelantas, 0. Los 4 últimos tiros valen doble.' },
     txt: 'Juego de memoria. En la pantalla una pata de piedra señala hacia arriba, abajo, izquierda o derecha. Cuando termine, pulsa en tu móvil esas flechas en el mismo orden. Son 6 rondas: empieza con 2 flechas y cada ronda repite las de antes, en el mismo orden, y añade 2 nuevas al final. Tienes 30 segundos por ronda como mucho (si acabáis todos antes, se sigue). Cada flecha acertada es un punto; si fallas una, te quedas con los puntos que lleves y esperas a la ronda siguiente. Gana quien acierte más flechas entre todas las rondas; si hay empate, quien haya tardado menos.',
     ph: 'Memoriza las flechas y púlsalas en orden. Cada acierto es un punto; si fallas, esperas a la siguiente ronda.',
   },
@@ -143,7 +143,7 @@ export const MINIGAMES = [
   {
     id: 'remo', nm: 'Remo a dúo', pose: 'any', md: ['2v2'],
     br: 'Remad los dos a la vez para ganar la carrera.',
-    vr: { nm: 'Cocodrilos', txt: 'Hay cocodrilos que cruzan el lago de lado a lado. ¡No os los llevéis por delante!' },
+    vr: { nm: 'Batalla naval', txt: 'En el agua hay cajas de cocos: cada una carga vuestro cañón. Con el botón ¡FUEGO! le tiráis un coco a la otra barca, que se queda dando vueltas si le da. Si veis una diana en el agua, ¡apartaos!' },
     txt: 'Carrera de barcas por parejas. Uno lleva el remo izquierdo y el otro, el derecho. Si remáis a la vez, la barca sale disparada, y cuantas más veces seguidas lo hagáis, más corre. Si rema solo uno, la barca gira: el remo izquierdo la lleva a la derecha y el derecho, a la izquierda. Así se esquivan las rocas. Pasad por las flechas amarillas del agua para coger la corriente. Gana la primera barca que cruce la meta.',
     ph: 'Pulsa REMA a la vez que tu pareja: el aro se cierra con cada golpe de tambor. Para girar, que reme solo uno.',
   },

@@ -3,12 +3,12 @@
 // Quien entra en un camino malo se va al agua y queda fuera. Si caen a la vez todos los que quedan,
 // esa ronda no cuenta. Gana la última canoa a flote (o el último bando con alguna).
 export const SAFE2 = 4;     // rondas con dos caminos buenos y uno malo
-export const MAX_ONE = 8;   // y el tope del «Río traicionero», donde es más fácil que caigan todos a la vez
+export const MAX_ONE = 6;   // y el tope del «Los trileros», donde es más fácil que caigan todos a la vez
 export const MAX_RD = 12;   // tope de rondas: si aún quedan varios, se reparten el premio
 export const OK = 0, LOG = 1, FALL = 2;   // camino libre, tronco cruzado o catarata
 
 // Qué hay en cada camino en la ronda rd (1, 2, 3…): [izquierda, medio, derecha].
-// one: versión sorpresa «Río traicionero», con un solo camino bueno desde la primera ronda.
+// one: versión sorpresa «Los trileros», con un solo camino bueno desde la primera ronda.
 export function layout(rd, rnd = Math.random, one = false) {
   const lay = [OK, OK, OK];
   const good = Math.floor(rnd() * 3);
