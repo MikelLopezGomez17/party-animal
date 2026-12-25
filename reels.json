@@ -1,0 +1,69 @@
+{
+ "reels": [
+  {
+   "id": "pulpo",
+   "nm": "El pulpo del muelle",
+   "sub": "El peor crucero del mundo",
+   "es": {
+    "v": 1,
+    "texto": "Si Jack llega a ser un pato, Titanic es una comedia 🦆🚢 #cocoparty #titanic #juegosconamigos #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "If Jack had been a duck, Titanic's a comedy 🦆🚢 #cocoparty #titanic #partygame #funny #gaming"
+   }
+  },
+  {
+   "id": "chef",
+   "nm": "La cinta del chef",
+   "sub": "Pesadilla en la cocina",
+   "es": {
+    "v": 1,
+    "texto": "«Había una cabra en mi sopa. Era yo.» ⭐ #cocoparty #pesadillaenlacocina #capibara #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "\"There was a goat in my soup. It was me.\" ⭐ #cocoparty #kitchennightmares #capybara #funny #gaming"
+   }
+  },
+  {
+   "id": "mates",
+   "nm": "Mates Salvajes",
+   "sub": "Paco en la NBA",
+   "es": {
+    "v": 1,
+    "texto": "Ni Paco se lo cree 🏀 #cocoparty #baloncesto #nba #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Even Paco can't believe it 🏀 #cocoparty #basketball #nba #funny #gaming"
+   }
+  },
+  {
+   "id": "karts",
+   "nm": "Gran Premio Animal",
+   "sub": "Estrategia Ferrari",
+   "es": {
+    "v": 1,
+    "texto": "Estrategia Ferrari, pero con plátanos 🍌🏎️ #cocoparty #formula1 #karts #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Ferrari strategy, but with bananas 🍌🏎️ #cocoparty #f1 #karting #funny #gaming"
+   }
+  },
+  {
+   "id": "lava",
+   "nm": "Baile volcánico",
+   "sub": "Entraron cuatro, salió un pato",
+   "es": {
+    "v": 1,
+    "texto": "Entraron cuatro. Salió un pato. 🦆🌋 #cocoparty #elsueloeslava #juegosconamigos #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Four went in. One duck came out. 🦆🌋 #cocoparty #floorislava #partygame #funny #gaming"
+   }
+  }
+ ]
+}
