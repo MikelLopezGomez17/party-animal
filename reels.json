@@ -1,6 +1,32 @@
 {
  "reels": [
   {
+   "id": "conecta",
+   "nm": "La consola que ya tienes",
+   "sub": "Cómo conectarse: códigos, QR y tele",
+   "es": {
+    "v": 1,
+    "texto": "Los mandos ya los tenéis en el bolsillo 📱🎮 #cocoparty #juegosconamigos #juegosmoviles #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "The controllers are already in your pocket 📱🎮 (menus in Spanish for now) #cocoparty #partygame #mobilegames #funny #gaming"
+   }
+  },
+  {
+   "id": "isla",
+   "nm": "El juego de la isla",
+   "sub": "Supervivientes con dados",
+   "es": {
+    "v": 1,
+    "texto": "Supervivientes, pero con dados y una cabra 🏝️🎲 #cocoparty #supervivientes #juegosdemesa #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Survivor, but with dice and a goat 🏝️🎲 #cocoparty #survivor #boardgames #funny #gaming"
+   }
+  },
+  {
    "id": "pulpo",
    "nm": "El pulpo del muelle",
    "sub": "El peor crucero del mundo",
