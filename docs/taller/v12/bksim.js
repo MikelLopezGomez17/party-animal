@@ -118,15 +118,10 @@ export function press(g, p) {
   if (p.y <= 0.01) p.vy = P.LJ;
   g.ev.push({ k: 'lunge', id: p.id });
 }
-// res: 2 dentro, 1 casi, 0 fuera; null = el móvil no sabía que tenía la pelota (se cancela). tap: toque corto (pase)
-export function release(g, p, res, tap = false) {
+// res: 2 dentro, 1 casi, 0 fuera; null = el móvil no sabía que tenía la pelota (se cancela)
+export function release(g, p, res) {
   if (p.ch < 0 || p.b < 0 || p.dk) { p.ch = -1; return; }
   p.ch = -1;
-  if (tap) {
-    const to = mateFor(g, p);
-    if (to) pass(g, p, to);
-    return;
-  }
   if (res === null || res === undefined) return;
   shoot(g, p, res);
 }
@@ -138,6 +133,12 @@ export function mateFor(g, p) {
     if (s > bs) { bs = s; best = o; }
   }
   return best;
+}
+// Botón PASA (por parejas): se la da al compañero, aunque estuviera apuntando
+export function passBtn(g, p) {
+  if (p.b < 0 || p.dk || p.stun > 0) return;
+  const to = mateFor(g, p);
+  if (to) { p.ch = -1; pass(g, p, to); }
 }
 function pass(g, p, o) {
   const b = g.balls[p.b];

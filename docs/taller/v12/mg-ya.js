@@ -706,7 +706,7 @@ export async function play(stage, info) {
   async function giveGo(lead, keep) {
     goHost = Math.round(hostNow() + lead); beeped = false;
     phase = 'ready';
-    dkMs = DARK ? Math.round(clamp(target * rand(0.36, 0.56), 450, 5200)) : 0; runT = -1;
+    dkMs = DARK ? Math.round(clamp(target * rand(0.36, 0.56), 220, 3400)) : 0; runT = -1;
     live({ ph: 'ready', r: round, tg: target, go: goHost, ...(dkMs ? { dk: dkMs } : {}) });
     await new Promise((res) => {
       goDone = res;
@@ -896,7 +896,7 @@ export async function play(stage, info) {
     if (!stage.alive) break;
     presses = {};
     resetRig();
-    target = Math.round(rand(100, 999.49)) * 10;
+    target = Math.round(rand(50, 600)) * 10;   // de 0,50 a 6,00 s
     phase = 'tgt';
     tvSet({ mode: 'tgt', tone: 'idle', head: `RONDA ${round}`, tag: '', tg: target, foot: DARK ? 'Memorizadlo: a mitad de la cuenta se va la luz' : 'Gana quien pulse más cerca de ese tiempo' });
     stage.big(`Ronda ${round}`, 'pop');

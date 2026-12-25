@@ -20,7 +20,7 @@ export async function play(stage, info) {
   S.background = new THREE.Color('#ffb98a'); S.add(world); const splat = splats(stage);
   for (const l of S.children) if (l.isDirectionalLight) l.color.set('#ffe0b0');
   // ---------- Islote al atardecer ----------
-  isla(world, clock, R, R, R, { agua: ['#7fe0cf', '#4aa7dc', '#5a6fd0'] }); cielo(world, ['#6a5fd8', '#d98be0', '#ffa48f', '#ffd79a'], -58, 10);
+  isla(world, clock, R, R, R, {  }); cielo(world, ['#6a5fd8', '#d98be0', '#ffa48f', '#ffd79a'], -58, 10);
   const suelo = new THREE.Mesh(new THREE.CircleGeometry(R, 56).rotateX(-Math.PI / 2), skin(paint(1024, 1024, (c, w) => {
     pintaArena(c, w, w, '#ffd994', 8); c.translate(w / 2, w / 2); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 12; c.setLineDash([46, 30]); c.beginPath(); c.arc(0, 0, w * 0.455, 0, 7); c.stroke(); c.setLineDash([]);
     c.strokeStyle = 'rgba(206,132,66,.55)'; c.lineWidth = 20; c.lineJoin = c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2, q = i % 2 ? 84 : 158; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } c.stroke(); c.beginPath(); c.arc(0, 0, 46, 0, 7); c.stroke();

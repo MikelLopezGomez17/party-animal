@@ -16,7 +16,7 @@ export async function play(stage, info) {
   const { mg, pl } = info, S = stage.scene, MONO = mg.vr === 1, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, N = pl.length, X = (i) => (i - (N - 1) / 2) * SEP, ALTO = BASE + META * PASO;
   S.background = new THREE.Color('#ffd9a8'); S.add(world); const splat = splats(stage);
   // ---------- Playa al amanecer ----------
-  isla(world, clock, N * SEP * 0.5 + 2.6, 3.4, 2.6, { agua: ['#8fe6d6', '#5cc0e0', '#7f9ce8'] });
+  isla(world, clock, N * SEP * 0.5 + 2.6, 3.4, 2.6, {  });
   cielo(world, ['#5aa7f0', '#a9d8ff', '#ffe3b8', '#ffc58f'], -58, 16, (c, w, h) => { for (const [q, a] of [[150, 0.25], [100, 0.4], [62, 1]]) { c.fillStyle = `rgba(255,250,224,${a})`; c.beginPath(); c.arc(w * 0.72, h * 0.6, q * 0.62, 0, 7); c.fill(); } for (const [x, y, s] of [[180, 70, 24], [430, 110, 16], [560, 50, 20], [900, 60, 18], [60, 150, 14], [980, 140, 14]]) nube(c, x, y, s, '#ffffff', '#ffd9c8'); c.fillStyle = '#7fb6a8'; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 12) c.lineTo(x, h * 0.86 - 26 * Math.max(0, Math.sin(x * 0.011 + 1)) - 9 * Math.sin(x * 0.03)); c.lineTo(w, h); c.fill(); });
   { const B = bag(SOL), F = bag({ ...SOL, k: 0.95 }), q = cosas(B);
     for (let i = 0; i < N; i++) { palmTree(B, F, X(i), -0.55, (ALTO + 1.35) / 1.3, 0, i * 1.3, 1.3); for (let k = 3; k < META; k += 3) { const y = BASE + k * PASO; B.add(D.cyl, '#ffffff', [X(i), y, -0.55], [0.36, 0.13, 0.36]).add(D.cyl, info.pl[i].co, [X(i), y, -0.55], [0.37, 0.07, 0.37]); } }

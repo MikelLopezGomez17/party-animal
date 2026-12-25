@@ -4,9 +4,11 @@
 // y se ve lo que hay: un tronco cruzado o una catarata mandan al agua a quien entre ahí.
 // Las primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote.
 // Si caen a la vez todos los que quedan, esa ronda no cuenta. Los que caen juntos se reparten el premio de sus puestos.
+// Versión sorpresa «Los trileros» (mg.vr = 1): solo hay un camino bueno, pero no se elige a ciegas: tres cocos sobre una balsa enseñan
+// cuál es (debajo hay una estrella), se mezclan cada ronda más rápido y al parar cada coco queda en su camino.
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
-import { sfx, hiss, tone } from './sfx.js';
+import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, liveSender, vibrate, practice, MGDBG, seeded } from './mgkit.js';
 import { SAFE2, MAX_ONE, OK, LOG, FALL, layout, newRace, afloat, resolve, standing } from './cnsim.js';
 import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from './reloj.js';
@@ -18,7 +20,9 @@ const T0 = 70;                         // dónde está la primera bifurcación
 const OBST = 22;                       // el tronco, contado desde la punta de las isletas
 const PIT0 = 20, PIT1 = 30;            // la catarata: del borde al muro de roca
 const DEEP = 8;                        // lo que cae la catarata
-const PICK = 8;                        // segundos para elegir
+const PICK = 8, PICK1 = 5.5;           // segundos para elegir (y en Los trileros)
+// Los trileros: cuántos cambios hay en cada ronda y lo que dura cada uno
+const CAMB = [4, 6, 8, 9, 10, 11], CAMB_S = [0.5, 0.36, 0.28, 0.24, 0.21, 0.19], ENSENA = 1.5;
 const FOG_CLEAR = [46, 100];           // niebla normal del río (desde dónde empieza y dónde ya no se ve nada)
 const FOG_IN = 1.0, FOG_OUT = 1.15;    // segundos que tarda el banco de niebla en llegar y en deshacerse
 const REVEAL = 17;                     // a cuántos metros de las isletas están las canoas cuando se deshace la niebla
@@ -76,11 +80,11 @@ function css() {
 .mgx .cnlab.ok b{color:#7dff9a}.mgx .cnlab.bad b{color:#ff5a5a}
 .mgx .cnlab.c0 b{color:#ffa45c}.mgx .cnlab.c1 b{color:#ffd23f}.mgx .cnlab.c2 b{color:#6fe6c4}
 .mgx .cnlab span{display:flex;align-items:center;gap:6px;font:400 clamp(13px,1.7vw,20px)/1.25 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;background:var(--c);border:3px solid #1d1b3a;border-radius:10px;padding:0 9px;margin-top:3px;white-space:nowrap}
+.cnby[hidden]{display:none!important}
 .cnby{display:inline-block;box-sizing:border-box;width:1em;height:1em;border-radius:50%;border:.27em solid;border-color:#ff4d4d #fff #ff4d4d #fff;outline:2px solid #1d1b3a;vertical-align:-.12em}
 #cmg .cnw{display:flex;flex-direction:column;gap:1.6cqh;flex:1;min-height:0;width:100%}
 #cmg .cntop{display:grid;justify-items:center;gap:1cqh;flex:none}
 #cmg .cntop .st{text-align:center}
-.mgx .cnfl{position:absolute;inset:0;pointer-events:none;opacity:0;background:#eae4ff}
 #cmg .cntr{font:400 clamp(17px,6.2cqmin,30px)/1.05 "Lilita One",sans-serif;color:#fff;background:#5b3fa8;border:3px solid #ffd23f;border-radius:14px;padding:.4cqh 4cqmin .7cqh;text-align:center}
 #cmg .cntr small{display:block;font-size:.58em;color:#ffd23f}
 #cmg .cnbar{width:min(92%,460px);height:clamp(12px,3cqmin,18px);border-radius:99px;border:3px solid #1d1b3a;background:rgba(255,255,255,.22);overflow:hidden;opacity:0;transition:opacity .2s}
@@ -250,7 +254,7 @@ export async function play(stage, info) {
   const world = new THREE.Group();
   S.add(world);
   const rnd = seeded(20270), rr = (a, b) => a + rnd() * (b - a), pick = (a) => a[Math.floor(rnd() * a.length)];
-  // Versión sorpresa «Río traicionero» (mg.vr = 1): tormenta y un solo camino bueno desde la primera ronda
+  // Versión sorpresa «Los trileros» (mg.vr = 1): un solo camino bueno desde la primera ronda, el del coco de la estrella
   const ONE = info.mg.vr === 1, one = (k) => ONE || k > SAFE2;
   if (ONE) race.max = MAX_ONE;
   const lvOf = (p) => (p.away || ![0, 2].includes(info.mg.lv) ? 1 : info.mg.lv);   // dificultad: 0 fácil, 1 normal, 2 difícil
@@ -258,17 +262,18 @@ export async function play(stage, info) {
   const botPick = (p) => {
     const lv = lvOf(p), all = [0, 1, 2], good = all.filter((k) => lay[k] === OK), bad = all.filter((k) => lay[k] !== OK), any = (a) => a[Math.floor(Math.random() * a.length)];
     const k = any(all);
-    if (lv === 0 && lay[k] === OK && bad.length && Math.random() < (ONE ? 0.45 : 0.6)) return any(bad);
+    if (ONE) return Math.random() < clamp([0.8, 0.95, 0.99][lv] - [0.13, 0.1, 0.075][lv] * (rd - 1), 0.3, 1) ? any(good) : any(bad);   // sigue el coco con la vista, cada ronda peor
+    if (lv === 0 && lay[k] === OK && bad.length && Math.random() < 0.6) return any(bad);
     if (lv === 2 && lay[k] !== OK && good.length && Math.random() < 0.35) return any(good);
     return k;
   };
-  const HAZE = ONE ? '#a093bd' : '#e3f1cf';   // bruma cálida y húmeda del fondo (la niebla de la elección es otra cosa: un banco de nubes blancas)
+  const HAZE = '#e3f1cf';   // bruma cálida y húmeda del fondo (la niebla de la elección es otra cosa: un banco de nubes blancas)
   S.background = new THREE.Color(HAZE);
   S.fog = new THREE.Fog(HAZE, FOG_CLEAR[0], FOG_CLEAR[1]);
   // Luz de selva: el sol más cálido y, desde abajo, el verde que rebota en las hojas (son las luces del escenario, no se añade ninguna)
   const lights = [];   // para el podio se devuelven a su color
   for (const l of S.children) {
-    if (l.isDirectionalLight) { lights.push([l.color, l.color.clone()]); l.color.set(ONE ? '#cfc4ff' : '#ffe9bd'); }
+    if (l.isDirectionalLight) { lights.push([l.color, l.color.clone()]); l.color.set('#ffe9bd'); }
     else if (l.isHemisphereLight) { lights.push([l.groundColor, l.groundColor.clone()]); l.groundColor.set('#7f9f86'); }
   }
   const noLine = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
@@ -281,7 +286,6 @@ export async function play(stage, info) {
   // Agua: el color va en los vértices (más turbia o más limpia según la zona) y encima corren dos capas de vetas a distinta velocidad
   const flowT = flowTexture(rnd), flowU = { value: 0 };
   const waterM = noLine(new THREE.MeshBasicMaterial({ vertexColors: true, map: flowT, side: THREE.DoubleSide }));
-  if (ONE) waterM.color.set('#a99ad6');
   waterM.onBeforeCompile = (sh) => {
     sh.uniforms.uFlow = flowU;
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uFlow;\nvoid main() {').replace('#include <map_fragment>', `#ifdef USE_MAP
@@ -404,7 +408,7 @@ export async function play(stage, info) {
   const sky = new THREE.Group();
   {
     const geo = new THREE.SphereGeometry(330, 20, 10, 0, TAU, 0, Math.PI * 0.56), p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
-    const stops = [[-0.2, HAZE], [0.015, HAZE], ...(ONE ? [[0.11, '#8579ad'], [0.34, '#544c8c'], [1, '#2d2b62']] : [[0.11, '#c6ecdf'], [0.34, '#7fd0ee'], [1, '#3fa6e8']])].map(([h, x]) => [h, new THREE.Color(x)]);
+    const stops = [[-0.2, HAZE], [0.015, HAZE], [0.11, '#c6ecdf'], [0.34, '#7fd0ee'], [1, '#3fa6e8']].map(([h, x]) => [h, new THREE.Color(x)]);
     for (let i = 0; i < p.count; i++) {
       const h = p.getY(i) / 330;
       let k = 1; while (k < stops.length - 1 && h > stops[k][0]) k++;
@@ -436,7 +440,7 @@ export async function play(stage, info) {
   for (const sx of [-1, 1]) world.add(mesh(G.box, backM, [sx * 101, 1.55 - 4, 0], [120, 8, 500]));
 
   // Color del agua: verde jade de río de selva, con zonas más turbias (oliva) y otras más limpias (turquesa); junto a la orilla, la sombra de los árboles
-  const WCOL = ['#8ec7a0', '#b3bf86', '#62c9c4', '#5aa58a'].map((h) => new THREE.Color(h)), wc = new THREE.Color();
+  const WCOL = ['#2fb3e2', '#1d92d4', '#57cbe6', '#6fe3de'].map((h) => new THREE.Color(h)), wc = new THREE.Color();
   const waterCol = (u, s) => {
     const a = (TAU * s) / LOOP;
     const n1 = 0.5 + 0.5 * Math.sin(a * 9 + u * 0.42 + 1.3 * Math.sin(a * 4 + u * 0.2)), n2 = 0.5 + 0.5 * Math.sin(a * 6 - u * 0.55 + 2.1);
@@ -742,19 +746,52 @@ export async function play(stage, info) {
   sign.className = 'cnsg';
   sign.innerHTML = `<p></p><div class="row">${board(0, 'div')}${board(1, 'div')}${board(2, 'div')}</div><div class="cntm"><u></u></div>`;
   stage.el.insertBefore(sign, stage.hud);
-  // Relámpagos de la tormenta (un fogonazo y, al rato, el trueno)
-  const bolt = document.createElement('div');
-  bolt.className = 'cnfl';
-  if (ONE) stage.el.insertBefore(bolt, stage.hud);
-  let boltAt = performance.now() + 700;
-  const boltStep = (now) => {
-    if (!ONE || now < boltAt) return;
-    boltAt = now + rand(5200, 9500);
-    try { bolt.animate([{ opacity: 0.75 }, { opacity: 0.1, offset: 0.25 }, { opacity: 0.55, offset: 0.4 }, { opacity: 0 }], { duration: 520, easing: 'linear' }); } catch { /* sin animaciones */ }
-    hiss(1.3, 0.14, 'lowpass', 210, 0.35, 70, 0.7); tone(58, 1.0, 'triangle', 0.13, 0.35, -22);
-  };
+  // ---------- Los trileros: una balsa con tres cocos partidos y una estrella debajo del bueno ----------
+  const TRI = ONE ? { g: new THREE.Group(), cu: [], seq: [], t0: 0, s0: 0, dur: 0, on: 0, up: 0, goal: 0, vis: 0 } : null;
+  if (TRI) {
+    const nf = (m) => { m.fog = false; return m; }, B = bag();
+    for (let k = 0; k < 5; k++) B.add(T.cyl, [0, 0.18, (k - 2) * 0.72], [0.38, 13.4, 0.38], [0, 0, Math.PI / 2], k % 2 ? '#c98d4f' : '#b57a40', 0.75);
+    for (const x of [-5.6, 0, 5.6]) B.add(T.box, [x, 0.52, 0], [0.5, 0.14, 3.7], null, '#8a5a33');
+    const mv = nf(vegM.clone()); TRI.g.add(new THREE.Mesh(B.geo(), mv));
+    const dome = new THREE.SphereGeometry(1, 24, 12, 0, TAU, 0, Math.PI / 2), piel = nf(toon('#8a5229')), pelo = nf(toon('#a96a38')), blanco = nf(toon('#fff6e6')), ojo = nf(toon('#3a2012', { outline: false }));
+    const sh = new THREE.Shape(); for (let q = 0; q < 10; q++) { const a = (q / 10) * TAU + Math.PI / 2, d = q % 2 ? 0.44 : 1; if (q) sh.lineTo(Math.cos(a) * d, Math.sin(a) * d); else sh.moveTo(Math.cos(a) * d, Math.sin(a) * d); }
+    const est = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.34, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 }).translate(0, 0, -0.17), nf(toon('#ffd23f'))); est.scale.setScalar(0.72); TRI.est = est; TRI.g.add(est);
+    for (let k = 0; k < 3; k++) {
+      const o = new THREE.Group(), c = new THREE.Mesh(dome, piel); c.scale.set(1.42, 1.72, 1.42); o.add(c, mesh(G.torus, blanco, [0, 0.06, 0], [1.3, 1.3, 1.3], [Math.PI / 2, 0, 0]));
+      for (const [x, y] of [[-0.42, 1.02], [0.42, 1.02], [0, 0.55]]) o.add(mesh(G.sphere, ojo, [x, y, 1.42 * Math.sqrt(Math.max(0, 1 - (y / 1.72) ** 2 - (x / 1.42) ** 2)) - 0.02], [0.2, 0.24, 0.1]));
+      for (let q = 0; q < 6; q++) { const a = (q / 6) * TAU + 0.3; o.add(mesh(G.sphere, pelo, [Math.cos(a) * 0.16, 1.74, Math.sin(a) * 0.16], [0.07, 0.24, 0.07], [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6])); }
+      TRI.g.add(o); TRI.cu.push(o);
+    }
+    TRI.g.visible = false; S.add(TRI.g);
+    // Prepara una ronda: cambios al azar y en qué sitio empieza el bueno para acabar en «good»
+    TRI.baraja = (rd, good) => {
+      const q = Math.min(CAMB.length, rd) - 1, n = CAMB[q]; TRI.cs = CAMB_S[q]; TRI.seq = []; let ant = -1, p = good;
+      for (let i = 0; i < n; i++) { let f; do f = Math.floor(Math.random() * 3); while (f === ant && Math.random() < 0.7); ant = f; TRI.seq.push([[0, 1], [1, 2], [0, 2]][f]); }   // qué dos sitios se cambian
+      for (let i = n - 1; i >= 0; i--) { const [a, b] = TRI.seq[i]; p = p === a ? b : p === b ? a : p; }
+      TRI.s0 = p; TRI.t0 = performance.now(); TRI.dur = ENSENA + 0.45 + n * TRI.cs + 0.25; TRI.on = 1; TRI.goal = 1; TRI.last = -1;
+      return TRI.dur;
+    };
+    TRI.paso = (dt, t) => {
+      TRI.vis += ((TRI.on ? 1 : 0) - TRI.vis) * (1 - Math.exp(-dt * 6)); TRI.g.visible = TRI.vis > 0.02; if (!TRI.g.visible) return;
+      const e = (performance.now() - TRI.t0) / 1000 - ENSENA - 0.45, z = -5.2 + camZ;
+      TRI.g.position.set(meander(dist - z), Math.sin(t * 1.7) * 0.07 - (1 - TRI.vis) * 3.4, z); TRI.g.rotation.z = Math.sin(t * 1.1) * 0.012;
+      TRI.goal = TRI.fin ? 1 : e < -0.45 ? 1 : 0; TRI.up += (TRI.goal - TRI.up) * (1 - Math.exp(-dt * 9));
+      const at = [0, 1, 2]; let i = clamp(Math.floor(e / TRI.cs), 0, TRI.seq.length), u = clamp(e / TRI.cs - i, 0, 1);
+      for (let q = 0; q < i; q++) { const [a, b] = TRI.seq[q], x = at[a]; at[a] = at[b]; at[b] = x; }
+      if (e >= 0 && i < TRI.seq.length && i !== TRI.last) { TRI.last = i; sfx.hop(); }
+      const sw = e >= 0 && i < TRI.seq.length ? TRI.seq[i] : null, k = u * u * (3 - 2 * u);
+      at.forEach((c, s) => {
+        let x = (s - 1) * 4.1, zz = 0;
+        if (sw && (s === sw[0] || s === sw[1])) { const o = s === sw[0] ? sw[1] : sw[0], d = (o - s) * 4.1; x += d * k; zz = Math.sin(Math.PI * k) * (s === sw[0] ? 1.5 : -1.5); }
+        const m = TRI.cu[c]; m.position.set(x, 0.55 + TRI.up * 2.5, zz); m.rotation.set(TRI.up * -0.35, 0, sw && zz ? Math.sin(u * Math.PI * 2) * 0.1 : 0);
+        if (c === TRI.s0) TRI.est.position.set(x, 1.28 + Math.sin(t * 3) * 0.08, zz);
+      });
+      TRI.est.rotation.y = Math.sin(t * 2.4) * 0.7; TRI.est.visible = TRI.up > 0.06;
+    };
+  }
   const signP = sign.querySelector('p'), signBar = sign.querySelector('u');
 
+  const pickS = ONE ? PICK1 : PICK;
   let phase = 'intro', rd = 0, lay = [OK, OK, OK], picks = {}, cdEnd = 0, last = null, winners = [], tiedEnd = false, tip = tipOf(0), asp = 1.5;
   const cam = { u: 0, a: 0, b: 0, t: 1, dur: 1 };   // 0: por delante, mirando a las canoas (presentación, ensayo y final); 1: por detrás, mirando río abajo (toda la carrera)
   const camTo = (b, dur = 1.3) => { cam.a = cam.u; cam.b = b; cam.t = 0; cam.dur = dur; };
@@ -860,7 +897,7 @@ export async function play(stage, info) {
       sg.isles.visible = sg.seg >= 0 && seen(gz - FORK - 3, gz + 3);
       for (const l of sg.lianas) {
         const z = gz + l.z;
-        l.o.visible = (!l.pre || sg.seg < 0) && seen(z, z);
+        l.o.visible = (!l.pre || sg.seg < 0) && seen(z, z) && !(TRI && (phase === 'mix' || phase === 'pick'));   // que no tapen los cocos
         if (l.o.visible) l.o.quaternion.copy(l.q).multiply(QS.setFromAxisAngle(AX, 0.1 * Math.sin(t * 0.9 + l.p) + 0.04 * Math.sin(t * 2.3 + l.p * 1.7)));
       }
       // la bruma que sube de la catarata
@@ -984,8 +1021,8 @@ export async function play(stage, info) {
         c.lab.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
       }
     }
-    boltStep(performance.now());
-    if (phase === 'pick') signBar.style.transform = `scaleX(${clamp((cdEnd - performance.now()) / (PICK * 1000), 0, 1).toFixed(3)})`;
+    TRI?.paso(dt, t);
+    if (phase === 'pick') signBar.style.transform = `scaleX(${clamp((cdEnd - performance.now()) / (pickS * 1000), 0, 1).toFixed(3)})`;
     stepFx(stage, dt);
   };
   const until = async (f) => { while (stage.alive && !f()) await wait(30); };
@@ -995,8 +1032,8 @@ export async function play(stage, info) {
   placeSegs();
   drawHud();
   const solo = race.ids.find((id) => race.lives[id] > 1);
-  stage.big(ONE ? '¡Río traicionero!' : 'Canoas Perdidas', 'pop'); stage.sub(ONE ? 'Solo se salva uno de los tres caminos' : 'Elige bien el camino');
-  stage.help(solo ? `Elige en secreto un camino en tu móvil · ${info.nmOf(solo)} va solo y lleva un flotador: aguanta una caída` : teamed ? 'Elige en secreto un camino en tu móvil · gana el último equipo con alguna canoa a flote' : 'Elige en secreto un camino en tu móvil antes de que se vaya la niebla');
+  stage.big(ONE ? '¡Los trileros!' : 'Canoas Perdidas', 'pop'); stage.sub(ONE ? 'Sigue con la vista el coco de la estrella: ese es el camino bueno' : 'Elige bien el camino');
+  stage.help(ONE ? 'Sigue el coco de la estrella y elige ese camino en tu móvil' : solo ? `Elige en secreto un camino en tu móvil · ${info.nmOf(solo)} va solo y lleva un flotador: aguanta una caída` : teamed ? 'Elige en secreto un camino en tu móvil · gana el último equipo con alguna canoa a flote' : 'Elige en secreto un camino en tu móvil antes de que se vaya la niebla');
   sendLive(true);
   const hudT = setInterval(() => { if (stage.alive) drawHud(); }, 150);
   await wait(2600);
@@ -1016,19 +1053,29 @@ export async function play(stage, info) {
   while (stage.alive && !race.over) {
     // --- Elegir: la cámara mira río abajo, pero la niebla tapa lo que viene ---
     rd = race.rd + 1; tip = tipOf(rd - 1);
-    if (cam.b !== 1) camTo(1, 1.5);
+    const viene = cam.b !== 1; if (viene) camTo(1, 1.5);
     fogTo(1, FOG_IN);
     lay = MGDBG.dbg?.cn?.force || layout(rd, Math.random, ONE);
     picks = {}; last = null;
-    const up = afloat(race), now0 = performance.now();
-    for (const c of canoes) { c.pick = -1; c.done = false; c.fate = OK; c.botAt = c.p.bot ? now0 + rand(900, 3600) : 0; }
-    cdEnd = now0 + PICK * 1000;
-    phase = 'pick';
+    const up = afloat(race);
+    for (const c of canoes) { c.pick = -1; c.done = false; c.fate = OK; c.botAt = 0; }
     // Dentro de la niebla las canoas se van acercando a la bifurcación: al acabarse el tiempo están casi encima
     const goal = tip - REVEAL;
-    speedK = 2.2; speedGoal = clamp((goal - dist) / (PICK - 0.6), V_SLOW, 9);
+    speedK = 2.2; speedGoal = clamp((goal - dist) / (pickS + (ONE ? 5 : 0) - 0.6), V_SLOW, 9);
     stage.big(`Ronda ${rd}`, 'pop'); stage.sub('');
-    signP.textContent = !one(rd) ? `Ronda ${rd} · dos caminos buenos y uno malo` : `Ronda ${rd} · ¡solo un camino es bueno!`;
+    if (ONE) {
+      // Los trileros: se enseña la estrella, se tapan los cocos y se mezclan
+      phase = 'mix'; sign.classList.remove('on'); TRI.fin = 0; sendLive(true); if (viene) await wait(1400);   // la balsa sale cuando la cámara ya está en su sitio
+      const dur = TRI.baraja(rd, lay.indexOf(OK)); stage.sub('¡No pierdas de vista la estrella!'); sfx.turn(); sendLive(true);
+      setTimeout(() => { if (phase === 'mix') { stage.big(''); stage.sub(''); } }, 1500);
+      const t1 = performance.now() + dur * 1000; while (stage.alive && performance.now() < t1) await wait(40);
+      if (!stage.alive) break;
+    }
+    const now0 = performance.now();
+    for (const c of canoes) c.botAt = c.p.bot ? now0 + (ONE ? rand(500, 2000) : rand(900, 3600)) : 0;
+    cdEnd = now0 + pickS * 1000;
+    phase = 'pick';
+    signP.textContent = ONE ? `Ronda ${rd} · ¿dónde está la estrella?` : !one(rd) ? `Ronda ${rd} · dos caminos buenos y uno malo` : `Ronda ${rd} · ¡solo un camino es bueno!`;
     signP.className = one(rd) ? 'hard' : '';
     placeSign();
     sign.classList.add('on');
@@ -1055,7 +1102,7 @@ export async function play(stage, info) {
     const lanes = [[], [], []];
     for (const c of canoes) if (c.st === 'pad' && picks[c.p.id] !== undefined) { c.pick = picks[c.p.id]; c.fate = lay[c.pick]; c.after = c.fate === OK ? 'ok' : res.nul ? 'nul' : res.saved.includes(c.p.id) ? 'saved' : 'out'; lanes[c.pick].push(c); }
     lanes.forEach((L, k) => L.forEach((c, j) => { c.tx = (k - 1) * CH + (L.length === 1 ? 0 : j % 2 ? 1.05 : -1.05); c.tz = Math.floor(j / 2) * 3.4 + (j % 2) * 1.2; c.kx = 1.5; }));
-    phase = 'run';
+    phase = 'run'; if (TRI) { TRI.fin = 1; setTimeout(() => { TRI.on = 0; }, 2300); }
     sign.classList.remove('on');
     stage.el.classList.add('cnup');
     sendLive(true);
@@ -1139,7 +1186,7 @@ export async function play(stage, info) {
   clearInterval(hudT);
   // El podio coloca a los animales: se sacan de las canoas y se deja de animar aquí
   stage.frame = null;
-  sign.remove(); bolt.remove();
+  sign.remove(); if (TRI) S.remove(TRI.g);
   S.fog = null;
   world.visible = false;
   for (const [c, was] of lights) c.copy(was);
@@ -1153,7 +1200,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="cnw"><div class="cntop">${mg.vr === 1 ? '<div class="cntr">Río traicionero<small>solo un camino es bueno</small></div>' : ''}<div class="st" id="cnst">Mira la tablet…</div><div class="cnbar" id="cnbar"><u></u></div></div>
+    el.innerHTML = `<div class="cnw"><div class="cntop">${mg.vr === 1 ? '<div class="cntr">Los trileros<small>sigue el coco de la estrella en la tablet</small></div>' : ''}<div class="st" id="cnst">Mira la tablet…</div><div class="cnbar" id="cnbar"><u></u></div></div>
       <div class="cnsgn"><i class="cnpost"></i>${board(0)}${board(1)}${board(2)}</div></div>`;
     const ids = mg.tm.flat();
     Object.assign(g, { ids, me: Math.max(0, ids.indexOf(mine.id)), rd: -1, pick: -1, seq: 0, can: false, prac: false, t0: 0, dur: 0, key: '', hitRd: -1, bad: null, lay: null });
@@ -1203,11 +1250,13 @@ export function ctrl(c) {
   const nmOf = (i) => c.nmOf(g.ids[i]);
   if (lv.ph === 'prac') {
     if (fresh) { g.prac = true; g.can = true; g.pick = -1; g.bad = null; g.dur = 0; st.textContent = 'Ensayo: toca un cartel'; }
+  } else if (lv.ph === 'mix') {
+    if (fresh) { Object.assign(g, { prac: false, can: false, pick: -1, bad: null, dur: 0 }); if (alive) vibrate(35); st.textContent = alive ? '¡Mira la tablet y sigue la estrella!' : `Estás fuera · quedan ${up.length}`; }
   } else if (lv.ph === 'pick') {
     if (fresh) {
-      Object.assign(g, { prac: false, rd: lv.rd, pick: -1, bad: null, can: alive, t0: performance.now(), dur: (Number(lv.cd) || PICK) * 1000 });
+      Object.assign(g, { prac: false, rd: lv.rd, pick: -1, bad: null, can: alive, t0: performance.now(), dur: (Number(lv.cd) || (mg.vr === 1 ? PICK1 : PICK)) * 1000 });
       if (alive) vibrate(35);
-      st.textContent = !alive ? '' : lv.hard ? `Ronda ${lv.rd} · ¡solo un camino es bueno!` : `Ronda ${lv.rd} · ¿por dónde vas?`;
+      st.textContent = !alive ? '' : mg.vr === 1 ? '¿Dónde está la estrella?' : lv.hard ? `Ronda ${lv.rd} · ¡solo un camino es bueno!` : `Ronda ${lv.rd} · ¿por dónde vas?`;
     }
     if (!alive) st.textContent = `Estás fuera · quedan ${up.length}`;
   } else if (lv.ph === 'run') {
