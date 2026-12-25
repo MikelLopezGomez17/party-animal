@@ -361,7 +361,7 @@ input[type=range]:disabled{opacity:.4}
 .edit.on{background:var(--yellow);box-shadow:0 1px 0 var(--ink);transform:translateY(2px)}
 .edit .edim{width:100%;aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 50% 40%,#fff,#cdeeff);overflow:hidden;display:block}
 .edit .edim img{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .2s}
-.edit b{font:400 14px/1.1 "Lilita One",sans-serif}
+.edgrid.liso{display:flex;flex-direction:column;overflow:hidden;padding:0}.edgrid.liso .pal{flex:1;min-height:0}.pala{align-self:flex-start;margin:3px}.edit b{font:400 14px/1.1 "Lilita One",sans-serif}
 .edbtns{display:flex;gap:8px;flex-wrap:wrap}.edbtns #edok{flex:1}
 .sw{width:40px;height:40px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
 .sw.on{outline:4px solid var(--ink);outline-offset:2px}
@@ -793,6 +793,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   .lobset .gob{min-height:50px}.lobset .gob .sub{font-size:11px}
   #bStart{min-height:42px;font-size:20px}
 }
+@media (max-height:700px) and (orientation:portrait){.brand img{width:126px}#home{gap:8px}}
 /* Portada en pantallas apaisadas y bajas: logo a un lado y botones al otro */
 @media (max-height:520px) and (orientation:landscape){
   #home{flex-direction:row;gap:clamp(10px,3vw,28px);padding:10px 16px}
@@ -849,7 +850,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <canvas id="board" aria-label="Tablero 3D de la isla"></canvas>
 
 <section id="home" class="screen on">
-  <div class="brand"><img src="./img/cocos.png" alt="" width="520" height="384"><h1 class="logo">CoCo <b>Party</b></h1></div>
+  <div class="brand"><img src="./img/logo.png" alt="" width="520" height="486"><h1 class="logo">CoCo <b>Party</b></h1></div>
   <div class="card panel" id="hmain">
     <button class="btn pink hb hbig" id="bPlay"><span class="ic" data-ic="play"></span><span>Jugar<span class="sub" id="playsub" hidden></span></span></button>
     <button class="btn hb" id="bProf"><span class="ic" data-ic="fx"></span><span id="proftx">Perfil</span></button>
@@ -935,11 +936,11 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <p class="muted" style="margin:0">Toca un minijuego para quitarlo o ponerlo. Tienen que quedar al menos 3.</p>
   <div class="mgcards" id="goptmg"></div>
 </div></div>
-<div class="over" id="escan"><div class="wrap panel byeb"><h2>Escanear QR</h2><div class="visor"><video id="escanv" playsinline muted></video><i></i></div><p id="escant" role="status" style="margin:0"></p><a class="btn yellow" id="escanb" href="https://mikellopezgomez17.github.io/party-animal/PartyAnimal.apk" hidden>Descargar la app nueva</a><button class="btn" id="escanX">Cerrar</button></div></div>
+<div class="over" id="escan"><div class="wrap panel byeb"><h2>Escanear QR</h2><div class="visor"><video id="escanv" playsinline muted></video><i></i></div><p id="escant" role="status" style="margin:0"></p><a class="btn yellow" id="escanb" href="https://mikellopezgomez17.github.io/party-animal/CoCoParty.apk" hidden>Descargar la app nueva</a><button class="btn" id="escanX">Cerrar</button></div></div>
 <div class="over" id="donde"><div class="wrap panel byeb"><h2>Entrar en la sala</h2><b id="dondec"></b><p id="dondet" style="margin:0"></p>
-  <button class="btn green" id="dondea">Abrir en el juego<span class="sub">La app que tienes instalada</span></button><a class="btn yellow" id="dondeb" href="./PartyAnimal.apk" hidden>Descargar el juego</a><button class="btn" id="donden">Seguir en el navegador</button></div></div>
+  <button class="btn green" id="dondea">Abrir en el juego<span class="sub">La app que tienes instalada</span></button><a class="btn yellow" id="dondeb" href="./CoCoParty.apk" hidden>Descargar el juego</a><button class="btn" id="donden">Seguir en el navegador</button></div></div>
 <div class="over" id="qrz"><div class="wrap panel qrzb"><div class="qrbox" id="qrzq"></div><b id="qrzc"></b><p class="muted" style="margin:0">Apunta con la cámara del móvil</p><button class="btn small" id="qrzX">Cerrar</button></div></div>
-<div class="over" id="bye"><div class="wrap panel byeb"><img src="./img/cocos.png" alt="" width="520" height="384"><h2>¡Hasta la próxima!</h2><p id="byetx" style="margin:0"></p><button class="btn" id="byeX">Volver al juego</button></div></div>
+<div class="over" id="bye"><div class="wrap panel byeb"><img src="./img/logo.png" alt="" width="520" height="486"><h2>¡Hasta la próxima!</h2><p id="byetx" style="margin:0"></p><button class="btn" id="byeX">Volver al juego</button></div></div>
 <div class="over" id="cnet"><div class="wrap panel optbox"><div class="hhead"><h2>Conexión</h2><button class="btn small" id="cnetX">Cerrar</button></div><div id="cnetb"></div></div></div>
 <div class="over" id="opts"><div class="wrap panel optbox">
   <div class="hhead"><h2>Opciones</h2><button class="btn small" id="optX">Cerrar</button></div>

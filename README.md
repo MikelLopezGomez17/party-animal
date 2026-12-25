@@ -8,7 +8,7 @@ En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunt
 
 | Dispositivo | Cómo |
 |---|---|
-| **Android** | Descarga [PartyAnimal.apk](https://mikellopezgomez17.github.io/party-animal/PartyAnimal.apk), ábrelo y acepta instalar apps de tu navegador |
+| **Android** | Descarga [CoCoParty.apk](https://mikellopezgomez17.github.io/party-animal/CoCoParty.apk), ábrelo y acepta instalar apps de tu navegador |
 | **iPhone y iPad** | Abre [la web del juego](https://mikellopezgomez17.github.io/party-animal/) en Safari, toca Compartir y luego «Añadir a pantalla de inicio» |
 | **Ordenador** | Abre [la web del juego](https://mikellopezgomez17.github.io/party-animal/) |
 
@@ -79,7 +79,8 @@ cd android && PA_FIRMA=/ruta/a/firma.properties gradle :app:assembleRelease
 ```
 
 ```bash
-cp android/app/build/outputs/apk/release/app-release.apk docs/PartyAnimal.apk
+cp android/app/build/outputs/apk/release/app-release.apk docs/CoCoParty.apk
+cp docs/CoCoParty.apk docs/PartyAnimal.apk   # el enlace antiguo sigue valiendo
 ```
 
 Instalar la app nueva es opcional: las que ya están instaladas siguen actualizando el juego desde dentro. Lo que necesite la app nueva se ofrece en el propio juego. Solo si el juego dejara de funcionar en las antiguas se obligaría a descargarla, con `--app N --obligatoria`.

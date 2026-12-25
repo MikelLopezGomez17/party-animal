@@ -68,7 +68,7 @@ export function monta(g) {
   let V = null;   // el probador: { x: lo que se mira, pide: falta confirmar, va: comprando, nuevo: recién comprado, mal: por qué no se ha podido }
   let previa = null, turno = 0;
   const TIPO = (x) => `${RAREZA[x.r].nm} · ${HUECO[x.k]}`;
-  const POD = ['pb', 'pa', 'pl'];   // piezas del podio: van juntas en el perfil (po)
+  const POD = ['pb', 'pa'];   // piezas del podio: van juntas en el perfil (po)
   const vestido = (x) => { const p = g.perfil(); return POD.includes(x.k) ? { ...p, po: juntaPo({ ...partesPo(p.po), [x.k]: x.id }) } : { ...p, [x.k]: x.id }; };
   const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:11px" src="${g.retrato(p)}" alt="">`; };
   const puesto = (x) => (POD.includes(x.k) ? partesPo(g.perfil().po)[x.k] : g.perfil()[x.k]) === x.id;
