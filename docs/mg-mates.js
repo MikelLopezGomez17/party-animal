@@ -332,29 +332,36 @@ export function planks(c, w, h, n, cols, seed = 3, dir = 1) {
   }
   c.restore();
 }
-// Mar de dibujos: del agua clara de la orilla al azul del fondo, rizos que corren, reflejo del sol y espuma que va y viene
-export function sea(clock, { x = 0, y = 0, near, far, w = 160, cNear = '#5fd8d0', cMid = '#2aa5c9', cFar = '#2a6fb0', glint = '#fff2c0', sunX = 0, sunW = 5, foam = '#ffffff' }) {
-  const c3 = (c) => ({ value: new THREE.Color(c) }), d = near - far;
+// ---------- El agua del juego ----------
+// La misma en el tablero y en todos los minijuegos (la referencia es WATER_FS, en island.js): turquesa claro en la orilla, azul
+// vivo y azul hondo; borde blanco que va y viene, una segunda raya de espuma cortada y brillos suaves, sin dibujos raros.
+// p = sitio, d = lo lejos que está de la orilla, L = a qué distancia ya es azul hondo, cer = 1 cerca de la cámara y 0 lejos
+export const AGUA = `vec3 aguaCoco(vec2 p, float d, float t, float L, float cer) {
+  float s = clamp(d / L, 0.0, 1.0);
+  vec3 c = s < 0.35 ? mix(vec3(0.36, 0.86, 0.86), vec3(0.13, 0.62, 0.86), s / 0.35) : mix(vec3(0.13, 0.62, 0.86), vec3(0.05, 0.36, 0.72), (s - 0.35) / 0.65);
+  float wob = 0.26 * sin(p.x * 0.8 + p.y * 0.55 + t * 1.3) + 0.2 * sin(p.y * 1.6 - p.x * 0.35 - t * 0.9);
+  float foam = 1.0 - smoothstep(0.42, 0.62, d + wob);
+  float raya = (1.0 - smoothstep(0.03, 0.2, abs(d - 1.65 - wob * 1.5 - 0.16 * sin(t * 0.7)))) * smoothstep(0.32, 0.4, fract(p.x * 0.13 + p.y * 0.08 + 0.16 * sin(p.y * 0.4) + t * 0.03));
+  float bri = smoothstep(0.86, 1.0, sin(p.x * 1.1 + sin(p.y * 0.7 + t * 0.4) * 2.4) * sin(p.y * 1.5 + sin(p.x * 0.45 - t * 0.3) * 1.7)) * smoothstep(1.6, 3.2, d) * cer;
+  return mix(c, vec3(1.0), max(foam * 0.95, raya * 0.7)) + bri * 0.2;
+}
+`;
+// Mar que llega hasta el horizonte, con el reflejo del sol
+export function sea(clock, { x = 0, y = 0, near, far, w = 160, sunX = 0, sunW = 5, tarde = 0 }) {
+  const d = near - far;
   const m = noInk(new THREE.ShaderMaterial({
-    uniforms: { uT: clock, cA: c3(cNear), cB: c3(cMid), cC: c3(cFar), cG: c3(glint), cF: c3(foam) },
+    uniforms: { uT: clock },
     vertexShader: 'varying vec2 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float uT; uniform vec3 cA; uniform vec3 cB; uniform vec3 cC; uniform vec3 cG; uniform vec3 cF; varying vec2 vP;
-float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+    fragmentShader: `uniform float uT; varying vec2 vP;
+${AGUA}float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 void main() {
   float z = ${near.toFixed(2)} - vP.y, k = z / ${d.toFixed(2)};
-  vec3 col = mix(mix(cA, cB, smoothstep(0.02, 0.28, k)), cC, smoothstep(0.25, 0.95, k));
-  float fade = 1.0 - smoothstep(0.3, 0.8, k);
-  float r1 = sin(vP.x * 0.8 + sin(z * 0.9 + uT * 0.5) * 1.7) * sin(z * 2.1 - uT * 0.9 + sin(vP.x * 0.45) * 1.2);
-  col = mix(col, cG, smoothstep(0.78, 0.86, r1) * 0.32 * fade);
-  col = mix(col, cC, smoothstep(0.74, 0.9, sin(vP.x * 0.5 + 2.0 + sin(z * 0.6 - uT * 0.3) * 1.5) * sin(z * 1.5 - uT * 0.6)) * 0.3 * fade);
+  vec3 c = aguaCoco(vP, z, uT, 26.0, 1.0 - smoothstep(0.3, 0.8, k));
+  c = mix(c, vec3(1.0, 0.72, 0.56), ${tarde.toFixed(2)} * (0.35 + 0.65 * smoothstep(0.1, 0.9, k)));
   float w = ${sunW.toFixed(2)} * (0.4 + k * 1.2), off = abs(vP.x - (${sunX.toFixed(2)}) * k) / w;
   vec2 cell = vec2(floor(vP.x * mix(1.6, 0.45, k)), floor(z * mix(3.0, 0.9, k)));
-  float tw = h2(cell); col = mix(col, cG, step(off + tw * 0.75, 0.95) * (0.35 + 0.6 * step(0.0, sin(uT * (1.2 + tw * 2.0) + tw * 40.0))));
-  float e = 0.45 * sin(vP.x * 0.5 + uT * 0.35) + 0.3 * sin(vP.x * 1.3 - uT * 0.5) + 0.35 * sin(uT * 0.8);
-  float f1 = 1.0 - smoothstep(0.9, 1.0, z - e - 0.2), f2 = smoothstep(2.0, 2.06, z - e) * (1.0 - smoothstep(2.3, 2.4, z - e + 0.25 * sin(vP.x * 2.3)));
-  col = mix(col, cF, clamp(f1 + f2 * 0.6, 0.0, 1.0));
-  gl_FragColor = vec4(col, 1.0);
-  #include <colorspace_fragment>
+  float tw = h2(cell); c = mix(c, vec3(1.0, 0.97, 0.84), step(off + tw * 0.75, 0.95) * (0.25 + 0.5 * step(0.0, sin(uT * (1.2 + tw * 2.0) + tw * 40.0))));
+  gl_FragColor = vec4(c, 1.0);
 }`,
   }));
   const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m);
@@ -537,7 +544,7 @@ function barrio(S, fever) {
   const court = new THREE.Mesh(SUELO(X1 - X0, ZB - ZA), skin(courtTex(fever))); court.position.set(0, 0, (ZA + ZB) / 2);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(WW, 3.4), skin(wallTex())); wall.position.set(0, 1.65, -4.9);
   const sky = new THREE.Group(), dome = new THREE.Mesh(new THREE.PlaneGeometry(130, 60), skin(skyTex(), { depthWrite: false })); dome.position.set(0, 18, -46); dome.renderOrder = -5;
-  sky.add(dome, sea(clock, { y: -0.5, near: -10, far: -46, w: 130, cNear: '#e08a86', cMid: '#7f5fb0', cFar: '#ff9f7a', glint: '#ffe9a8', sunX: 12, sunW: 5, foam: '#ffd9c0' }));
+  sky.add(dome, sea(clock, { y: -0.5, near: -10, far: -46, w: 130, sunX: 12, sunW: 5, tarde: 0.6 }));
   const land = new THREE.Mesh(SUELO(130, 60), noInk(new THREE.MeshBasicMaterial({ color: '#b9745a' }))); land.position.set(0, -0.09, 19);
   S.add(sky, land, street, court, wall);
   // Bordillo de la cancha

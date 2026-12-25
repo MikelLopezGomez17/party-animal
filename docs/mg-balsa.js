@@ -17,7 +17,7 @@ export async function play(stage, info) {
   css();
   const { pl, mg } = info, S = stage.scene, JABON = mg.vr === 1, lv = nivel(info), world = new THREE.Group(), bal = new THREE.Group(), clock = { value: 0 }, N = pl.length, splat = splats(stage), warn = aviso(stage), let3 = letreros(stage, world);
   S.background = new THREE.Color('#8fdcff'); S.add(world); world.add(bal);
-  { const m = mar(clock, 6.4, 6.4, 6.4, { agua: ['#5fe3d8', '#2fb4dc', '#1c7fc4'] }); m.position.set(0, -0.75, 0); world.add(m); } cielo(world, ['#3fb2f5', '#9be3ff', '#e6fbff'], -58, 10);
+  { const m = mar(clock, 5.9, 5.9, 5.9, 0); m.position.set(0, -0.75, 0); world.add(m); } cielo(world, ['#3fb2f5', '#9be3ff', '#e6fbff'], -58, 10);
   // ---------- Islas del fondo ----------
   { const B = bag(SOL), F = bag({ ...SOL, k: 0.9 }), q = cosas(B);
     for (const [x, z, s] of [[-12.5, -13, 3.4], [13, -12, 3], [2, -21, 4.6]]) { B.add(D.ball, '#ffe2a0', [x, -1, z], [s, 0.95, s * 0.7], null, { low: '#e0ae66' }); B.add(D.ball, '#58c878', [x + 0.2, -0.45, z - 0.3], [s * 0.6, 0.85, s * 0.42], null, { low: '#2f9e57' }); palmTree(B, F, x - s * 0.35, z, 3.8, 1, 2.6, 1.1, -0.3); palmTree(B, F, x + s * 0.3, z + 0.3, 3, 0.9, 0.4, 1, -0.3); q.roca(x + s * 0.7, z + 0.9, 0.9, '#b59a90', -0.6); }

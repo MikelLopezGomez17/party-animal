@@ -85,7 +85,6 @@ function css() {
 #cmg .cnw{display:flex;flex-direction:column;gap:1.6cqh;flex:1;min-height:0;width:100%}
 #cmg .cntop{display:grid;justify-items:center;gap:1cqh;flex:none}
 #cmg .cntop .st{text-align:center}
-.mgx .cnfl{position:absolute;inset:0;pointer-events:none;opacity:0;background:#eae4ff}
 #cmg .cntr{font:400 clamp(17px,6.2cqmin,30px)/1.05 "Lilita One",sans-serif;color:#fff;background:#5b3fa8;border:3px solid #ffd23f;border-radius:14px;padding:.4cqh 4cqmin .7cqh;text-align:center}
 #cmg .cntr small{display:block;font-size:.58em;color:#ffd23f}
 #cmg .cnbar{width:min(92%,460px);height:clamp(12px,3cqmin,18px);border-radius:99px;border:3px solid #1d1b3a;background:rgba(255,255,255,.22);overflow:hidden;opacity:0;transition:opacity .2s}
@@ -441,7 +440,7 @@ export async function play(stage, info) {
   for (const sx of [-1, 1]) world.add(mesh(G.box, backM, [sx * 101, 1.55 - 4, 0], [120, 8, 500]));
 
   // Color del agua: verde jade de río de selva, con zonas más turbias (oliva) y otras más limpias (turquesa); junto a la orilla, la sombra de los árboles
-  const WCOL = ['#8ec7a0', '#b3bf86', '#62c9c4', '#5aa58a'].map((h) => new THREE.Color(h)), wc = new THREE.Color();
+  const WCOL = ['#2fb3e2', '#1d92d4', '#57cbe6', '#6fe3de'].map((h) => new THREE.Color(h)), wc = new THREE.Color();
   const waterCol = (u, s) => {
     const a = (TAU * s) / LOOP;
     const n1 = 0.5 + 0.5 * Math.sin(a * 9 + u * 0.42 + 1.3 * Math.sin(a * 4 + u * 0.2)), n2 = 0.5 + 0.5 * Math.sin(a * 6 - u * 0.55 + 2.1);

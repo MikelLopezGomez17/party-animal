@@ -103,7 +103,7 @@ function gym(S, W, BZ, n, X0) {
     c.fillStyle = 'rgba(255,238,200,.55)'; for (const [x, y, l] of [[470, 262, 60], [350, 276, 44], [600, 296, 70], [240, 256, 40], [790, 290, 60]]) { c.beginPath(); c.ellipse(x, y, l, 2.4, 0, 0, 7); c.fill(); }
   }), { depthWrite: false }));
   sky.position.set(0, 28, -62); sky.renderOrder = -5;
-  S.add(sky, sea(clock, { y: SY - 0.12, near: -13.5, far: -60, w: 200, cNear: '#7fe0c8', cMid: '#2ca0bd', cFar: '#3b6fb4', glint: '#ffeeb4', sunX: -17.5, sunW: 4.5 }));
+  S.add(sky, sea(clock, { y: SY - 0.12, near: -13.5, far: -60, w: 200, sunX: -17.5, sunW: 4.5 }));
   // Cabos a lo lejos, barcas y boya
   for (const [x, z, a, b, h, c] of [[-46, -57, 15, 5, 5.6, '#8a6bb4'], [-60, -55, 14, 6, 8.5, '#7a5ba8'], [36, -57, 16, 5, 6.4, '#9a72b4'], [52, -55, 16, 6, 10, '#7f5ea9'], [25, -58, 9, 3, 2.8, '#b487b8']]) B.add(lump(x | 0, 1, 0.3), c, [x, SY, z], [a, h, b], null, { low: '#d79aa8', lk: 0.75 });
   for (const [x, z, s, c] of [[-27, -47, 1.5, '#fff3df'], [15, -50, 1.9, '#ff8fa8'], [6, -40, 1.1, '#fff3df']]) {

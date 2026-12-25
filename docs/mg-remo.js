@@ -7,7 +7,7 @@
 // Versión sorpresa «Batalla naval» (mg.vr = 1): hay cajas de cocos flotando. Cada caja carga el cañón y cualquiera de los dos
 // dispara al otro equipo con el botón ¡FUEGO! En el agua se ve dónde va a caer el coco; si acierta, la barca da vueltas y se para.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, FUR, grupo, franja, tejado, LD, D } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, AGUA, FUR, grupo, franja, tejado, LD, D } from './mg-mates.js';
 import { splats } from './mgequipo.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
@@ -86,14 +86,9 @@ function cielo() {
 const agua = (clock, uB) => new THREE.Mesh(new THREE.PlaneGeometry(70, 150).rotateX(-Math.PI / 2), noInk(new THREE.ShaderMaterial({ uniforms: { uT: clock, uC: { value: new THREE.Vector3() }, uB },
   vertexShader: 'varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `uniform float uT; uniform vec3 uC; uniform vec4 uB[2]; varying vec2 vP;
-float hs(vec2 p){ return fract(sin(dot(mod(p, 61.0), vec2(12.9898, 78.233))) * 43758.5453); }
-void main(){ float d = distance(vP, uC.xz), ax = abs(vP.x), e = min(abs(ax - ${EDGE.toFixed(1)}), abs(ax - ${MID.toFixed(1)})); vec2 p = vP + vec2(0.0, -uT * 0.45); float cer = 1.0 - smoothstep(16.0, 52.0, d);
- float w1 = sin(p.x * 1.1 + sin(p.y * 0.8 + uT * 0.5) * 1.6), a = w1 * sin(p.y * 1.7 + sin(p.x * 0.7) * 1.1), b = sin(p.x * 0.6 + 2.0 + sin(p.y * 0.5) * 1.5) * sin(p.y * 0.9 - uT * 0.3);
- vec3 c = mix(vec3(0.05, 0.50, 0.68), vec3(0.10, 0.64, 0.75), smoothstep(-0.7, 0.7, b)); c = mix(vec3(0.42, 0.86, 0.80), c, smoothstep(0.0, 2.3, e + 0.25 * w1));
- float rf = smoothstep(2.6, 0.5, e + 0.3 * sin(p.y * 2.6 + uT * 1.4)) * (0.5 + 0.5 * sin(vP.y * 0.42 + sin(vP.y * 1.3) * 0.8)); c = mix(c, vec3(0.98, 0.62, 0.80), rf * 0.34);
- c = mix(c, vec3(0.66, 0.96, 0.95), smoothstep(0.78, 0.83, a) * 0.7 * cer); c = mix(c, vec3(0.05, 0.42, 0.62), smoothstep(0.72, 0.8, -a) * 0.45 * cer);
- vec2 g = p * vec2(1.7, 1.1), id = floor(g); float r = hs(id), tw = max(0.0, sin(uT * (2.0 + r * 3.0) + r * 40.0)); vec2 f = abs(fract(g) - 0.5); c += vec3(1.0, 0.95, 0.75) * step(0.86, r) * tw * smoothstep(0.3, 0.0, f.x * 3.0 + f.y * 7.0) * cer * 0.9;
- c += vec3(1.0, 0.72, 0.45) * smoothstep(0.55, 0.95, w1 * sin(p.y * 2.9 + p.x)) * smoothstep(12.0, 48.0, d) * 0.28;
+${AGUA}void main(){ float d = distance(vP, uC.xz), ax = abs(vP.x), e = min(abs(ax - ${EDGE.toFixed(1)}), abs(ax - ${MID.toFixed(1)})); vec2 p = vP + vec2(0.0, -uT * 0.45); float cer = 1.0 - smoothstep(16.0, 52.0, d);
+ float dn = e + 0.35; vec3 c = aguaCoco(p, dn + 1.6, uT, 8.0, cer); c = mix(vec3(0.36, 0.86, 0.86), c, smoothstep(0.0, 1.5, e));
+ float rf = smoothstep(2.4, 0.5, e + 0.3 * sin(p.y * 2.6 + uT * 1.4)) * (0.5 + 0.5 * sin(vP.y * 0.42 + sin(vP.y * 1.3) * 0.8)); c = mix(c, vec3(0.98, 0.62, 0.80), rf * 0.24);
  float l = 0.16 + 0.1 * sin(vP.y * 1.4 + uT * 1.1) + 0.07 * sin(vP.y * 3.3 - uT); float fo = smoothstep(l + 0.05, l, e), q = fract(e * 0.75 - uT * 0.16 + 0.12 * sin(vP.y * 0.9)); fo = max(fo, smoothstep(0.86, 0.9, q) * smoothstep(1.7, 0.5, e) * smoothstep(-0.3, 0.3, sin(vP.y * 2.1 + floor(e * 0.75 - uT * 0.16) * 2.0)) * 0.7);
  for (int i = 0; i < 2; i++) { vec2 o = vP - uB[i].xy; float s = sin(uB[i].z), k = cos(uB[i].z); float al = o.y * k - o.x * s, la = abs(o.x * k + o.y * s), v = clamp(uB[i].w / 3.5, 0.0, 1.25);
   float n = 0.12 * sin(al * 4.0 - uT * 9.0), ar = 0.75 + al * 0.3 + n, br = 1.0 - smoothstep(1.0, 11.0, al); fo = max(fo, smoothstep(0.2 + 0.02 * al, 0.05, abs(la - ar)) * step(-1.4, al) * br * min(1.0, v * 1.3)); fo = max(fo, smoothstep(0.55, 0.2, la + n) * step(1.6, al) * (1.0 - smoothstep(1.6, 7.5, al)) * v * (0.55 + 0.45 * sin(al * 5.0 - uT * 11.0 + la * 9.0)));

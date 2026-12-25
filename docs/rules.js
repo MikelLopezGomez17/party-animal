@@ -117,7 +117,7 @@ export const MINIGAMES = [
     br: 'Sube a saltos a lo alto del volcán antes que la lava.',
     vr: { nm: 'Gravedad lunar', txt: 'Casi no pesáis: los saltos son altísimos y larguísimos.' },
     txt: 'Una escalera de caracol de plataformas alrededor de una torre, dentro del volcán, con la lava subiendo sin parar. Ganan todos los que lleguen a la cima, donde la lava no alcanza; si llegan varios, se reparten el premio. Hay plataformas fijas, otras que se mueven de lado o suben y bajan, trampolines que te lanzan más alto y ventiladores: los de aro rojo te empujan fuera y los de aro verde te ayudan a cruzar. Si caes encima de otro lo dejas aturdido 1 segundo. Quien toca la lava queda fuera.',
-    ph: 'Joystick para moverte y botón para saltar. Toca donde quieras y el joystick aparece ahí. Con «Lado», arriba, eliges a qué mano va.',
+    ph: 'Joystick para moverte hacia donde lo ves en la pantalla (a la derecha se sube) y botón para saltar. Toca donde quieras y el joystick aparece ahí.',
   },
   {
     id: 'flechas', nm: 'Flechas Temporales', pose: 'any', md: ['todos', '1v1'],
