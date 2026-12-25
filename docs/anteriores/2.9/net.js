@@ -5,7 +5,7 @@
 //       por ella va cifrado con una clave larga al azar, distinta en cada sala, y se borra solo cuando cada uno se va;
 //     · cada aparato tiene una identidad anónima (un número que da Firebase, sin nombre ni correo). Las reglas de la base
 //       de datos solo le dejan escribir en su propio sitio, y así nadie puede hacerse pasar por otro;
-//     · la clave de la sala solo se entrega a quien acierta el código de 5 números, y se pueden probar 30 por hora;
+//     · la clave de la sala solo se entrega a quien acierta el código de 5 letras y números, y se pueden probar 30 por hora;
 //     · cuando se alcanzan entre sí (lo normal en la misma wifi) se abre además una conexión directa entre ellos
 //       (WebRTC), mucho más rápida. Si esa vía duda o se corta, se sigue por la base de datos sin que se note.
 // La sala propia ofrece lo mismo que el juego usa de la de Claude: presence(), emit(), on(), onPeers(), onConnection() y leave().
@@ -144,8 +144,22 @@ const usa = () => { clearTimeout(FB.off); if (FB.n++ === 0) { FB.m.goOnline(FB.d
 const suelta = () => { if (--FB.n === 0) FB.off = setTimeout(() => { if (!FB.n) { clearTimeout(anonT); FB.m.goOffline(FB.db); } }, 4000); };
 
 // ---------- El código de la sala ----------
+// Cinco letras mayúsculas y números mezclados, con al menos uno de cada: casi 10 millones de códigos. No lleva vocales (así no
+// sale ninguna palabra) ni lo que se confunde al leerlo de lejos: I, O, 0 y 1, y S, Z y B, que parecen un 5, un 2 y un 8.
+const LETRAS = 'CDFGHJKLMNPQRTVWXY', SIGNOS = LETRAS + '23456789';
+export const esCod = (c) => /^(?=.*\d)(?=.*[A-Z])[CDFGHJKLMNPQRTVWXY2-9]{5}$/.test(c || '');
+export function nuevoCod() {
+  for (;;) {
+    const c = [...crypto.getRandomValues(new Uint8Array(40))].filter((x) => x < SIGNOS.length * 9).slice(0, 5).map((x) => SIGNOS[x % SIGNOS.length]).join('');
+    if (esCod(c)) return c;
+  }
+}
+/** Lo que se ha escrito, como código: en mayúsculas y con las letras que parecen números cambiadas por ellos. */
+export const limpiaCod = (t) => String(t || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/[SZB]/g, (c) => ({ S: '5', Z: '2', B: '8' })[c]).slice(0, 5);
+
 //   cod/<código>  = { u: la pantalla que la ha abierto, k: la clave de la sala, t }   (solo lo lee quien lo ha escrito en int/)
 //   int/<aparato> = { c: el último código probado, i: cuándo empezó a contar, n: cuántos lleva }
+//   pas/<5 números> = { c: el código, u: quién lo ha hecho, t }: un pase de un solo uso que caduca en 3 minutos (ver daPase)
 //   sala/<pantalla> = { cod, h: lo que manda la pantalla, c: { <móvil>: lo que manda cada móvil } }
 const MAX_INT = 30;
 const leeN = (ruta) => FB.m.get(FB.m.ref(FB.db, ruta)).then((s) => s.val());
@@ -168,6 +182,27 @@ async function abreSala(uid, cod) {
   } catch (e) { throw noDeja(e) ? fail('ocupado', 'ese código ya es de otra sala') : e; }
   return { u: uid, k };
 }
+// La app de Android ya instalada solo admite 5 números cuando la abre un enlace. Para no tener que instalar otra, el navegador
+// deja el código en un pase con número y la app lo recoge.
+async function conBase(f) {
+  const cfg = config(); if (!cfg.db) throw fail('unavailable', 'todavía no hay base de datos');
+  const [yo] = await Promise.all([pasaporte(false, 60e3), fbLoad(cfg.db)]);
+  usa();
+  try { return await f(yo.uid); } finally { suelta(); }
+}
+export const daPase = (cod) => conBase(async (uid) => {
+  for (let k = 0; ; k++) {
+    const n = String(10000 + Math.floor(Math.random() * 90000)), m = FB.m;
+    try { await intenta(uid, cod, (i) => m.update(m.ref(FB.db), { ['int/' + uid]: i, ['pas/' + n]: { c: cod, u: uid, t: m.serverTimestamp() } })); return n; } catch (e) { if (k > 2 || !noDeja(e)) throw e; }   // ese número lo tenía otro
+  }
+});
+export const leePase = (n) => conBase(async (uid) => {
+  await intenta(uid, n, (i) => FB.m.set(FB.m.ref(FB.db, 'int/' + uid), i));
+  const v = await leeN('pas/' + n).catch((e) => { if (noDeja(e)) return null; throw e; });
+  if (!v || !esCod(v.c)) throw fail('noexiste', 'ese pase ya no vale');
+  FB.m.set(FB.m.ref(FB.db, 'pas/' + n), null).catch(() => {});
+  return v.c;
+});
 /** El móvil busca la sala de un código. */
 async function buscaSala(uid, cod) {
   const i = await leeN('int/' + uid);
@@ -659,8 +694,8 @@ async function join(name, role) {
   if (typeof name !== 'string' || !/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(name)) throw fail('invalid_argument', 'nombre de sala no válido');
   const cfg = config();
   if (!cfg.db) throw fail('unavailable', 'todavía no hay base de datos');
-  const cod = name.slice(3), esH = role === 'h';
-  if (!/^pa-\d{5}$/.test(name)) throw fail('invalid_argument', 'código de sala no válido');
+  const cod = name.slice(3).toUpperCase(), esH = role === 'h';
+  if (!/^pa-[a-z0-9]{5}$/.test(name)) throw fail('invalid_argument', 'código de sala no válido');
   const [yo] = await Promise.all([pasaporte(false, 15 * 60e3), fbLoad(cfg.db)]);
   let room;
   usa();

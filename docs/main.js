@@ -9,7 +9,7 @@ import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, can
 import { TILES } from './board.js';
 import { monta as montaEntreno } from './entreno.js';
 import { drawIcon } from './island.js';
-import { roomNs, ownNet, hasNet } from './net.js';
+import { roomNs, ownNet, hasNet, esCod, nuevoCod, limpiaCod, daPase, leePase } from './net.js';
 import { abre as abreLegal } from './legal.js';
 import { hayCuentas, sesion, alCambiar } from './cuenta.js';
 import { monta as montaPerfil, COCO } from './perfil.js';
@@ -59,14 +59,14 @@ guiaInicio();
 store.del('pa.live');   // (las versiones anteriores lo guardaban también en el dispositivo)
 const validSave = (sv) => !!(sv && sv.v === 2 && sv.st && sv.st.v === 3 && Array.isArray(sv.st.pl) && sv.st.ph !== 'over');
 
-// El código de la sala: 5 números
-const esCod = (c) => /^\d{5}$/.test(c || '');
 // ---------- Sala: la de la página dentro de Claude, la propia (net.js) en la web, el iPhone y la app de Android ----------
 const roomName = (code) => 'pa-' + code.toLowerCase();
 const NO_ROOM_H = hasNet() ? 'Los móviles no pueden conectarse ahora. Comprueba la conexión a internet y vuelve a abrir la sala.' : 'Las salas con móviles aún no están listas en esta versión: de momento, solo con bots.';
 const NO_ROOM_C = !ownNet() ? 'Este dispositivo no puede conectarse a la sala. Abre el enlace con la cuenta de Claude iniciada.' : hasNet() ? 'Este móvil no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.' : 'Las salas aún no están listas en esta versión. Llegarán en una próxima actualización.';
 
 // Fuera de Claude, para unirse sin escribir nada: un código QR con la dirección del juego y la sala
+// (con «index.html» a propósito: así el QR abre siempre el navegador, que es quien sabe pasarle el código a la app)
+const enlace = (code) => `${SITE}index.html?sala=${code}`;
 const SITE = window.PAApp ? 'https://mikellopezgomez17.github.io/party-animal/' : location.origin + location.pathname.replace(/index\.html$/, '');
 const withQr = () => ownNet() && hasNet();
 let qrLib = null;
@@ -87,7 +87,7 @@ async function drawQr(el, code) {
   if (el.dataset.c === code) { el.hidden = false; return; }
   el.dataset.c = code;
   try {
-    const svg = await qrSvg(SITE + '?sala=' + code);
+    const svg = await qrSvg(enlace(code));
     if (el.dataset.c === code) { el.innerHTML = svg; el.hidden = false; }
   } catch (e) { console.warn(e); qrLib = null; delete el.dataset.c; el.hidden = true; }
 }
@@ -207,7 +207,7 @@ $('byeX').onclick = () => { sfx.open(); $('bye').classList.remove('on'); };
 $('bHost').onclick = () => {
   unlockAudio(); sfx.tap(); keepAwake();
   S.lob = []; S.st = null; S.goal = lastGoal();
-  S.code = makeCode();
+  S.code = nuevoCod();
   lastA.clear();
   sfx.whoosh();
   renderSetup();
@@ -216,7 +216,7 @@ const lastGoal = () => { const g = store.get('pa.goal'); return GOALS.find((x) =
 function resumeHost() {
   const sv = store.get('pa.save');
   if (!validSave(sv)) return false;
-  Object.assign(S, { lob: sv.lob || [], goal: cleanGoal(sv.goal), code: esCod(sv.code) ? sv.code : makeCode(), st: sv.st });
+  Object.assign(S, { lob: sv.lob || [], goal: cleanGoal(sv.goal), code: esCod(sv.code) ? sv.code : nuevoCod(), st: sv.st });
   lastA.clear();
   startGameView();
   openHostRoom();
@@ -299,7 +299,7 @@ $('qrz').onclick = (e) => { if (e.target === $('qrz') || e.target.closest('#qrzX
 
 // Salas abiertas: la tablet apunta su código en una sala común y los móviles la encuentran sin tener que escribirlo.
 const DIR = { room: null, role: '', n: 0, list: [], last: '', t: 0 };
-// (fuera de Claude no hay lista: la web es pública y enseñaría vuestros nombres; ahí se entra con el código QR o los 5 números)
+// (fuera de Claude no hay lista: la web es pública y enseñaría vuestros nombres; ahí se entra con el QR o el código)
 const dirWant = () => (ownNet() ? '' : hostWanted() ? 'h' : S.mode === 'home' || (S.mode === 'ctrl' && !C.joined) ? 'c' : '');
 async function dirSync() {
   const role = dirWant();
@@ -346,7 +346,6 @@ $('bJoin').onclick = () => {
   else goJoin();
 };
 
-const makeCode = () => String(10000 + Math.floor(Math.random() * 90000));
 async function keepAwake() {
   try { await navigator.wakeLock?.request('screen'); } catch { /* no permitido */ }
 }
@@ -455,7 +454,7 @@ function renderSetup() {
   $('code').textContent = S.code;
   if (withQr() && !$('lobcode').classList.contains('qr')) {
     $('lobcode').classList.add('qr');
-    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirme a una partida</b> y escanéalo desde ahí o escribe los 5 números.';
+    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirme a una partida</b> y escanéalo desde ahí o escribe el código.';
   }
   drawQr($('lobqr'), S.code);
   ensureLobStage()?.set(S.lob);
@@ -560,7 +559,7 @@ async function openHostRoom() {
     try { r = await ns.join(roomName(code), 'h'); } catch (e) {
       if (stale()) return;
       // Ese código lo tiene ya otra sala: se coge otro
-      if (e && e.code === 'ocupado' && hostOcup++ < 5) { hostBusy = 0; S.code = makeCode(); if (S.mode === 'setup') renderSetup(); else if (S.mode === 'train') TR.pinta(); openHostRoom(); return; }
+      if (e && e.code === 'ocupado' && hostOcup++ < 5) { hostBusy = 0; S.code = nuevoCod(); if (S.mode === 'setup') renderSetup(); else if (S.mode === 'train') TR.pinta(); openHostRoom(); return; }
       retryHost(e); return;
     }
   } finally { if (hostBusy === my) hostBusy = 0; }
@@ -1955,16 +1954,17 @@ function renderCtrl() {
         <p class="muted" id="cjtr" style="margin:0;font-size:14px">En el otro dispositivo entra en Jugar → Entrenamiento y toca «Utilizar este dispositivo como juego». Te dará un código${withQr() ? ' y un QR' : ''}.</p>
         <div id="copen"></div>
         <label class="muted" for="ccode" id="cjl" style="font-size:13px"></label>
-        <input type="text" id="ccode" class="codein" maxlength="5" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false">
+        <input type="text" id="ccode" class="codein" maxlength="5" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false">
         <div class="prow asme" id="cprof"></div>
         <button class="btn pink" id="cgo">Entrar</button>
         ${withQr() ? `<button class="btn yellow" id="cscan"><span class="ic">${ICONS.qr}</span><span>Escanear QR</span></button>` : ''}
         <div class="muted" id="cerr" style="font-size:14px"></div>`;
-      $('ccode').oninput = () => { $('ccode').value = $('ccode').value.replace(/\D/g, ''); };
+      // (las mayúsculas las pone el estilo: cambiar el texto mientras se escribe duplica letras en algunos teclados de Android)
+      $('ccode').oninput = () => { const v = $('ccode').value, l = v.replace(/[^0-9a-z]/gi, ''); if (l !== v) $('ccode').value = l; };
       $('cgo').onclick = () => {
         unlockAudio();
-        const code = $('ccode').value.trim();
-        if (!esCod(code)) { $('cerr').textContent = 'Escribe los 5 números del código.'; return; }
+        const code = limpiaCod($('ccode').value);
+        if (!esCod(code)) { $('cerr').textContent = code.length < 5 ? 'El código son 5 letras y números.' : 'Ese código no puede ser. Míralo otra vez en la pantalla grande.'; return; }
         sfx.go();
         enterCtrl(code);
       };
@@ -2746,16 +2746,28 @@ function preguntaDonde(sala, noApp, sigue) {
   $('dondea').hidden = esIphone; $('dondeb').hidden = true;
   $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar», «Unirme a una partida» y «Escanear QR», o escribe este código. También puedes seguir aquí.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
   if (noApp && !esIphone) falta();
-  $('dondea').onclick = () => {
+  let pase = null, desde = 0;
+  const pide = () => { if (!pase || Date.now() - desde > 120e3) { desde = Date.now(); pase = daPase(sala).catch((e) => { console.warn(e); pase = null; return ''; }); } return pase; };
+  if (!esIphone) pide();   // se pide ya, para que al tocar el botón no haya que esperar
+  $('dondea').onclick = async () => {
     sfx.go();
-    location.href = `intent://sala/${sala}#Intent;scheme=partyanimal;package=com.partyanimal.juego;S.browser_fallback_url=${encodeURIComponent(`${SITE}?sala=${sala}&app=no`)};end`;
+    const n = await Promise.race([pide(), new Promise((r) => setTimeout(r, 5000, ''))]); pase = null;   // cada pase vale una vez
+    if (!n) { $('dondet').textContent = 'No se ha podido abrir el juego. Comprueba la conexión, ábrelo tú y escribe este código, o sigue en el navegador.'; return; }
+    location.href = `intent://sala/${n}#Intent;scheme=partyanimal;package=com.partyanimal.juego;S.browser_fallback_url=${encodeURIComponent(enlace(sala) + '&app=no')};end`;
     setTimeout(() => { if (!document.hidden && el.classList.contains('on')) falta(); }, 2500);
   };
   $('donden').onclick = () => { unlockAudio(); sfx.tap(); el.classList.remove('on'); sigue(); };
   el.classList.add('on');
 }
+// La app de Android recibe del navegador un pase de 5 números y lo cambia por el código de la sala
+const esPase = (c) => !!window.PAApp && /^\d{5}$/.test(c || '');
+async function dePase(n) {
+  toast('Entrando en la sala…');
+  try { window.paSala(await leePase(n)); } catch (e) { console.warn(e); toast(e && e.code === 'noexiste' ? 'Ese enlace ha caducado. Escanea otra vez el QR' : 'No se ha podido entrar. Comprueba la conexión y escanea otra vez el QR'); }
+}
 // La app de Android avisa por aquí cuando se abre desde un QR y ya estaba en marcha
 window.paSala = (code) => {
+  if (esPase(code)) { dePase(code); return true; }
   if (!esCod(code) || (S.mode === 'ctrl' && C.joined && C.code === code)) return true;
   if (S.mode === 'game') { toast('Este aparato tiene una partida abierta. Sal de ella para entrar en otra'); return true; }
   if (S.mode === 'ctrl' && C.joined) leaveCtrl();
@@ -2783,9 +2795,10 @@ function start(d) {
     C.code = hc.code || ''; show('ctrl');
     return renderCtrl();
   }
-  // Código QR (…?sala=12345): entra directo a esa partida como mando
-  const qs = new URLSearchParams(location.search), sala = qs.get('sala') || '', noApp = qs.get('app') === 'no';
+  // Código QR (…?sala=K7M2P): entra directo a esa partida como mando
+  const qs = new URLSearchParams(location.search), sala = esPase(qs.get('sala')) ? qs.get('sala') : limpiaCod(qs.get('sala')), noApp = qs.get('app') === 'no';
   if (qs.has('sala')) { qs.delete('sala'); qs.delete('app'); history.replaceState(null, '', location.pathname + (String(qs) ? '?' + qs : '') + location.hash); }
+  if (esPase(sala)) { renderHome(); dePase(sala); return; }
   if (esCod(sala)) {
     const entra = () => {
       if (hasProf()) return enterCtrl(sala);
@@ -2815,7 +2828,7 @@ window.claude?.hot?.snapshot?.(() => ({
 const TR = montaEntreno({
   $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS, MD_NM,
   yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, pausa: () => setPause(true), corre: runMinigame, sitios: mgSeats,
-  abreSala: (c) => { S.code = c || makeCode(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
+  abreSala: (c) => { S.code = c || nuevoCod(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
   mando: () => { unlockAudio(); if (hasProf()) goJoin(true); else quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado' }, () => goJoin(true)); },
   limpia: () => { S.st = null; clearInterval(loopId); }, bucle: () => { clearInterval(loopId); loopId = setInterval(mgSeats, 100); },
 });

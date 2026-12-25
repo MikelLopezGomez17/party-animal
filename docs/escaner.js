@@ -1,12 +1,13 @@
 // Escáner del código QR de la sala, con la cámara de este aparato. Las imágenes se miran aquí mismo: no se guardan ni salen del móvil.
+import { esCod } from './net.js';
 let on = null;   // lo que hay en marcha ahora mismo
 const MOTIVO = {
   NotAllowedError: 'No hay permiso para usar la cámara. Dáselo al juego en los ajustes del móvil o escribe el código.',
   NotFoundError: 'Este aparato no tiene cámara. Escribe el código.',
   NotReadableError: 'Otra aplicación está usando la cámara. Ciérrala y vuelve a probar.',
 };
-// Saca los 5 números de la sala de lo que pone en el QR
-export const salaDe = (tx) => (/[?&]sala=(\d{5})(?!\d)/.exec(String(tx)) || [])[1] || '';
+// Saca el código de la sala de lo que pone en el QR
+export const salaDe = (tx) => { const c = (/[?&]sala=([0-9A-Za-z]{5})(?![0-9A-Za-z])/.exec(String(tx)) || ['', ''])[1].toUpperCase(); return esCod(c) ? c : ''; };
 
 export async function abre(video, { sala, otro, listo, fallo }) {
   cierra();

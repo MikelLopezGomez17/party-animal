@@ -2,7 +2,7 @@
 
 Juego de mesa de fiesta para 2 a 4 personas. Una pantalla (tablet, móvil u ordenador) hace de tablero y cada jugador usa su móvil como mando.
 
-En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunta con la cámara y ya está dentro. También se puede escribir el código de 5 números. También se puede escanear desde el propio juego, con «Escanear QR». En Android, al apuntar al QR con la cámara del móvil se puede elegir entre abrir la app o seguir en el navegador.
+En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunta con la cámara y ya está dentro. También se puede escribir el código, de 5 letras y números. También se puede escanear desde el propio juego, con «Escanear QR». En Android, al apuntar al QR con la cámara del móvil se puede elegir entre abrir la app o seguir en el navegador.
 
 ## Jugar
 
@@ -38,7 +38,8 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 Los aparatos se encuentran en una base de datos de Firebase (Realtime Database, plan gratuito) y, si están en la misma wifi, abren además una conexión directa entre ellos, que es la rápida. Por la base de datos solo pasan mensajes cifrados con una clave larga al azar, distinta en cada sala, y se borran al salir.
 
 - **Identidad:** cada aparato entra con una identidad anónima de Firebase (hay que tener activado «Anónimo» en Authentication, pestaña «Método de acceso»). Cada uno solo puede escribir en su propio sitio de la sala.
-- **Código:** la clave de la sala solo se entrega a quien acierta los 5 números, y cada aparato puede probar 30 códigos por hora.
+- **Código:** la clave de la sala solo se entrega a quien acierta el código (5 letras mayúsculas y números, casi 10 millones de combinaciones), y cada aparato puede probar 30 por hora.
+- **Pase para la app:** la app de Android instalada solo admite 5 números al abrirla con un enlace. El navegador guarda el código en `pas/` con un número de un solo uso, que caduca en 3 minutos, y la app lo recoge.
 - **Página:** `index.html`, `google.html` y `privacidad.html` llevan una protección (Content-Security-Policy) que solo deja ejecutar los archivos del juego. Por eso no puede haber código escrito dentro de las páginas.
 
 La dirección de la base de datos está en `docs/net.js` (`NET.db`). No es un secreto: lo que protege los datos son las reglas de `herramientas/reglas-firebase.json`, que se pegan en la consola de Firebase, en Realtime Database, pestaña «Reglas».

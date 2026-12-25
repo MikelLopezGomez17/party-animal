@@ -6,7 +6,7 @@
       "$cod": {
         ".read": "auth != null && (data.child('u').val() === auth.uid || root.child('int').child(auth.uid).child('c').val() === $cod)",
         ".write": "auth != null && (data.child('u').val() === auth.uid || (newData.exists() && (!data.exists() || data.child('t').val() < now - 43200000) && newData.parent().parent().child('int').child(auth.uid).child('c').val() === $cod))",
-        ".validate": "$cod.matches(/^[0-9]{5}$/) && newData.hasChildren(['u', 'k', 't']) && newData.parent().parent().child('sala').child(auth.uid).child('cod').val() === $cod",
+        ".validate": "$cod.matches(/^[0-9A-Z]{5}$/) && newData.hasChildren(['u', 'k', 't']) && newData.parent().parent().child('sala').child(auth.uid).child('cod').val() === $cod",
         "u": { ".validate": "newData.val() === auth.uid" },
         "k": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/) && newData.val().length === 22" },
         "t": { ".validate": "newData.val() === now" },
@@ -18,9 +18,20 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid && newData.exists()",
         ".validate": "newData.hasChildren(['c', 'i', 'n'])",
-        "c": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{5}$/) && (newData.val() === data.val() || newData.parent().child('n').val() !== data.parent().child('n').val() || newData.parent().child('i').val() !== data.parent().child('i').val())" },
+        "c": { ".validate": "newData.isString() && newData.val().matches(/^[0-9A-Z]{5}$/) && (newData.val() === data.val() || newData.parent().child('n').val() !== data.parent().child('n').val() || newData.parent().child('i').val() !== data.parent().child('i').val())" },
         "i": { ".validate": "newData.isNumber() && (newData.val() === data.val() || (newData.val() === now && (!data.exists() || data.val() < now - 3600000)))" },
         "n": { ".validate": "newData.isNumber() && newData.val() <= 30 && newData.val() === (newData.parent().child('i').val() === data.parent().child('i').val() ? data.val() + 1 : 1)" },
+        "$otro": { ".validate": false }
+      }
+    },
+    "pas": {
+      "$n": {
+        ".read": "auth != null && root.child('int').child(auth.uid).child('c').val() === $n && data.child('t').val() > now - 180000",
+        ".write": "auth != null && (newData.exists() ? (!data.exists() || data.child('t').val() < now - 180000) && newData.parent().parent().child('int').child(auth.uid).child('c').val() === newData.child('c').val() && (newData.parent().parent().child('int').child(auth.uid).child('n').val() !== root.child('int').child(auth.uid).child('n').val() || newData.parent().parent().child('int').child(auth.uid).child('i').val() !== root.child('int').child(auth.uid).child('i').val()) : (root.child('int').child(auth.uid).child('c').val() === $n || data.child('u').val() === auth.uid))",
+        ".validate": "$n.matches(/^[0-9]{5}$/) && newData.hasChildren(['c', 'u', 't'])",
+        "c": { ".validate": "newData.isString() && newData.val().matches(/^[0-9A-Z]{5}$/)" },
+        "u": { ".validate": "newData.val() === auth.uid" },
+        "t": { ".validate": "newData.val() === now" },
         "$otro": { ".validate": false }
       }
     },
@@ -30,7 +41,7 @@
         ".write": "auth != null && auth.uid === $dueno && !newData.exists() && (!data.child('cod').exists() || newData.parent().parent().child('cod').child(data.child('cod').val()).child('u').val() !== auth.uid)",
         "cod": {
           ".write": "auth != null && auth.uid === $dueno && newData.exists()",
-          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{5}$/) && newData.parent().parent().parent().child('cod').child(newData.val()).child('u').val() === auth.uid && (!data.exists() || data.val() === newData.val() || newData.parent().parent().parent().child('cod').child(data.val()).child('u').val() !== auth.uid)"
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9A-Z]{5}$/) && newData.parent().parent().parent().child('cod').child(newData.val()).child('u').val() === auth.uid && (!data.exists() || data.val() === newData.val() || newData.parent().parent().parent().child('cod').child(data.val()).child('u').val() !== auth.uid)"
         },
         "h": {
           ".read": "auth != null",

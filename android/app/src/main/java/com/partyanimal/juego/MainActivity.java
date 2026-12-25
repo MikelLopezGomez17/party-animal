@@ -70,11 +70,11 @@ public class MainActivity extends Activity {
         completa();
     }
 
-    /** Los 5 números de la sala: partyanimal://sala/12345 o https://…/party-animal/?sala=12345. Cualquier otra cosa no vale. */
+    /** El código de la sala o el pase de 5 números que da el navegador: partyanimal://sala/12345 (las apps hasta la 6 solo admiten números). Cualquier otra cosa no vale. */
     static String codigo(Uri u) {
         if (u == null || !u.isHierarchical()) return "";
         String c = "partyanimal".equals(u.getScheme()) ? u.getLastPathSegment() : u.getQueryParameter("sala");
-        return c != null && c.matches("[0-9]{5}") ? c : "";
+        return c != null && c.matches("[0-9A-Z]{5}") ? c : "";
     }
 
     @Override protected void onNewIntent(Intent i) {
