@@ -71,7 +71,8 @@ export function palco(stage, info, alCambiar) {
   P.esta = (id) => P.ids.includes(id);
   // Un gesto de alguien del palco. Devuelve true si se ha hecho
   P.gesto = (id, re) => {
-    const q = P.dentro.find((x) => x.p.id === id), ya = performance.now(); if (!q || q.t < 0.5 || ya - q.at < 350 || !gestoOk(re)) return false;
+    const q = P.dentro.find((x) => x.p.id === id), ya = performance.now(); if (!q || ya - q.at < 350 || !gestoOk(re)) return false;
+    if (q.t < 0.5) { q.pend = re; return true; }   // aún está subiendo: se hace al llegar
     q.at = ya; const i = P.dentro.indexOf(q);
     if (EMOTES.some((x) => x.k === re.e)) { q.emo = { k: re.e, t: 0, b: q.p.ba }; return true; }
     q.b?.remove(); const b = document.createElement('b'), f = Number.isInteger(re.f) && PHRASES[re.f]; b.textContent = f || REACTS[re.i]; if (!f) b.className = 'e';
@@ -95,6 +96,7 @@ export function palco(stage, info, alCambiar) {
     if (!P.dentro.length) return;
     t += dt; P.sube = Math.min(1, P.sube + dt * 2.2);
     for (const q of P.dentro) {
+      if (q.pend && q.t >= 0.5) { const re = q.pend; q.pend = null; P.gesto(q.p.id, re); }
       esconde(q.p.id, true); const cara = P.lado * 0.22; q.t += dt; q.moodT = Math.max(0, q.moodT - dt); q.g.position.x += (q.x - q.g.position.x) * Math.min(1, dt * 8);
       const e = Math.min(1, q.t / 0.55); q.g.position.y = -2.4 * (1 - e) * (1 - e) + Math.sin(e * Math.PI) * 0.7;
       q.a.rotation.y = cara + Math.sin(t * 0.9 + q.x) * 0.16; animateAnimal(q.a, t, 0, q.moodT > 0 ? q.mood : 0);

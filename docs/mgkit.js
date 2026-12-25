@@ -247,9 +247,9 @@ export class Stage {
       const pr = Math.min(this.dpr, QDPR[lvl]);
       if (pr !== this.renderer.getPixelRatio()) { this.renderer.setPixelRatio(pr); if (this.w) this.renderer.setSize(this.w, this.h, false); }
     };
-    let q0 = 0;
+    let q0 = document.body.classList.contains('entele') ? 1 : 0;   // en una tele se empieza un punto por debajo
     if (gopt === 'baja') q0 = 3;
-    else if (Q.auto) { try { q0 = clamp(Math.round(Number(localStorage.getItem(qKey)) || 0), 0, 4); } catch { /* */ } }
+    else if (Q.auto) { try { q0 = clamp(Math.round(Number(localStorage.getItem(qKey) ?? q0) || 0), 0, 4); } catch { /* */ } }
     if (q0) setQ(q0);
     let last = null;
     // El dibujo no se para con la pausa (por si cambia el tamaño de la pantalla), pero no avanza nada

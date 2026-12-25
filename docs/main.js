@@ -1,5 +1,6 @@
 // CoCo Party: pantallas, partida en la tablet (anfitriona) y mando del móvil.
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
+import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
 import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
@@ -21,6 +22,7 @@ import { paleta, esColor, parecido, colorAzar } from './paleta.js';
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
+import { monta as montaTele } from './tele.js';
 import { guiaMovil, guiaMesa, guiaBoton, guiaPon, guiaOn, guiaInicio } from './guia.js';
 
 const $ = (id) => document.getElementById(id);
@@ -2823,6 +2825,7 @@ window.claude?.hot?.snapshot?.(() => ({
 // ======================================================================
 // Entrenamiento (entreno.js): probar un minijuego suelto con bots
 // ======================================================================
+montaTele({ sfx });
 const TR = montaEntreno({
   $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS, MD_NM,
   yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, pausa: () => setPause(true), corre: runMinigame, sitios: mgSeats,
