@@ -4,6 +4,7 @@
 import { sesion, alCambiar, carteraLee, carteraPon, hayCuentas } from './cuenta.js';
 import * as M from './misiones.js';
 import { cosa, deTienda } from './catalogo.js';
+import { deLogros, loDa } from './logros.js';
 
 const TOPE = 600;   // lo más que se puede ingresar de una vez (lo vigilan las reglas de Firebase)
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -94,12 +95,15 @@ async function trae0(u) {
 // ---------- La tienda ----------
 export const tienda = () => deTienda(M.semDe(hoy()));
 /** ¿Es suyo? (lo comprado o regalado) */
-export const tiene = (id) => { const x = cosa(id); return !!(x && b && (b.inv[x.c] || b.inv['g_' + id])); };
+export const tiene = (id) => { const x = cosa(id); return !!(x && b && (b.inv[x.c] || b.inv['g_' + id] || (x.r === 'g' && hecho(loDa(id)?.id)))); };
+/** Los logros con lo que se lleva de cada uno. */
+export const logros = () => (c ? deLogros(c.p, Object.keys(b.inv).filter((k) => k[0] !== 'g').length) : []);
+export const hecho = (id) => logros().some((l) => l.id === id && l.ok);
 let compra1 = null;
 /** Compra algo. Necesita conexión: primero se sube lo ganado y luego, aparte, se paga. Devuelve '' si ya es suyo o por qué no: 'falta', 'red' o 'cuenta'. */
 export function compra(id) { return compra1 ||= compra0(id).finally(() => { compra1 = null; avisa(); }); }
 async function compra0(id) {
-  const x = cosa(id), u = uid; if (!x || !u) return 'cuenta';
+  const x = cosa(id), u = uid; if (!x || !x.v || !u) return 'cuenta';
   try {
     for (let i = 0; i < 5 && u === uid; i++) {
       while (sube) await sube;

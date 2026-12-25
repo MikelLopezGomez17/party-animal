@@ -36,7 +36,7 @@ import java.io.InputStream;
 import java.util.Collections;
 import java.util.Map;
 
-/** Party Animal: el juego web a pantalla completa, servido desde el propio móvil. */
+/** CoCo Party: el juego web a pantalla completa, servido desde el propio móvil. */
 public class MainActivity extends Activity {
     static final String SITIO = "appassets.androidplatform.net", INICIO = "https://" + SITIO + "/juego/";
     private Almacen almacen;

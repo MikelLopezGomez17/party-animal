@@ -105,7 +105,7 @@ function avisa(j, local) {
 // La app de Android en sí (no el juego) casi nunca cambia; si un día hace falta otra, se avisa con el enlace
 function avisaApp() {
   const d = caja(`<img src="./img/icon-192.png" alt=""><h2>Hay una app nueva</h2><p>Esta vez hay que instalar la app de nuevo. Se instala encima de la que tienes y no pierdes nada.</p>
-    <a class="btn green" href="${CASA}PartyAnimal.apk">Descargar la app</a><button class="btn small" id="pactno">Ahora no</button>`);
+    <a class="btn green" href="${CASA}CoCoParty.apk">Descargar la app</a><button class="btn small" id="pactno">Ahora no</button>`);
   $('pactno').onclick = () => { luego = -1; d.remove(); };
 }
 
@@ -162,7 +162,7 @@ function botonApp() {
     if (esIOS) {
       const d = caja(`<img src="./img/icon-180.png" alt=""><h2>Poner en mi iPhone</h2><ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (un cuadrado con una flecha hacia arriba).</li><li>Baja y toca <b>Añadir a pantalla de inicio</b>.</li><li>Toca <b>Añadir</b> y abre el juego desde su icono.</li></ol><button class="btn green" id="pactno">Entendido</button>`);
       $('pactno').onclick = () => d.remove();
-    } else if (esAndroid) location.href = CASA + 'PartyAnimal.apk';
+    } else if (esAndroid) location.href = CASA + 'CoCoParty.apk';
     else if (invita) { invita.prompt(); await invita.userChoice.catch(() => {}); invita = null; botonApp(); }
   };
 }
