@@ -59,7 +59,7 @@ const PREMIOS = Object.entries(R.AWARDS).map(([k, a]) => apunta('Premios del fin
 const DURA = R.GOALS.map((g) => apunta('Duración de la partida', `du:${g.k}${g.v}`, [['Nombre', g.nm], ['Cuánto dura', g.k === 'tg' ? `Hasta que alguien llegue a ${g.v} monedas` : `${g.v} rondas`]]));
 const CONSEJO = [['movil', 'En el móvil'], ['mesa', 'En la pantalla grande']].flatMap(([d, n]) => CONSEJOS[d].map((c) => apunta('Primera partida', 'gu:' + c.k, [['Título', c.t], ['Texto', c.b], ['Dónde', n]])));
 const GESTOS = EMOTES.map((e) => apunta('Gestos', 're:' + e.k, [['Nombre', e.nm]]));
-const DIBUJOS = [['cocos', 'Pareja de cocos: logo y Cocotazos'], ['moneda', 'Moneda Dorada'], ['cabra', 'Cabra'], ['icon-512', 'Icono de la app']].map(([f, n]) => apunta('Logos y monedas', 'im:' + f, [['Qué es', n]]));
+const DIBUJOS = [['logo', 'Logo: la cabrita y el panda con el coco dorado'], ['moneda', 'Moneda Dorada'], ['cabra', 'Cabra'], ['icon-512', 'Icono de la app']].map(([f, n]) => apunta('Logos y monedas', 'im:' + f, [['Qué es', n]]));
 const PANT = { priv: 'Privacidad', cond: 'Condiciones', lic: 'Licencias' }, TEXTOS = [['go', 'Cómo se juega'], ['reg', 'Reglas'], ...Object.entries(PANT)];
 for (const [k, n] of TEXTOS) apunta('Textos del juego', 'tx:' + k, [['Qué es', n]]);
 const ZNM = { sala: 'Sala de espera', playa: 'Playa y final', bosque: 'Bosque', volcan: 'Volcán', bajada: 'Bajada', lava: 'Minijuegos de lava', fiesta: 'Minijuegos', fondo: 'Fondo marino', valle: 'Valle', karts: 'Gran Premio Animal' };

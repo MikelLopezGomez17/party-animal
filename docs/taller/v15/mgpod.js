@@ -70,7 +70,7 @@ function cloudMesh() {
 }
 
 export async function podium(stage, info, rank, animals) {
-  css();
+  css(); stage.palco?.cierra();
   const { mg, pl } = info;
   const pz = info.prizes(rank) || {};
   const S = stage.scene;

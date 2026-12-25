@@ -93,6 +93,7 @@ export async function play(stage, info) {
       r.star.visible = r.mal > 0.1; r.star.rotation.y = t * 8; r.a.position.set(r.X + (r.mal > 0 ? Math.sin(t * 40) * 0.05 : 0), b + 0.11, r.Z); r.sh.position.set(r.X, b + 0.125, r.Z); r.a.rotation.y = lerp(r.a.rotation.y, r.gana || fase === 'nada' ? 0 : 0.0, dt * 5); r.ban.position.set(r.X + 0.55, b + 1.0, r.Z + 0.25); if (r.el >= 0 && !r.juz) { u.arms[1].rotation.set(0, 0, 2.6); } if (r.ban.visible) { u.arms[1].rotation.set(0, 0, 1.9 + Math.sin(t * 8) * 0.15); r.ban.rotation.z = Math.sin(t * 8) * 0.12; }
     }
   }
+  info.palco = 'a';   // abajo están las balsas
   return partido(stage, info, J);
 }
 

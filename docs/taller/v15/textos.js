@@ -2,9 +2,17 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":14,"dir":"v14","juego":"2.11","fecha":"2026-12-25","app":1,"notas":["La 2.11 ya está en el juego: repaso de los juegos 1 a 13","La pestaña Reels sigue igual"],"cambian":[]};
+export const VER = {"v":15,"dir":"v15","juego":"2.12, en pruebas","fecha":"2026-12-25","app":1,"notas":["El palco: cuando te eliminan en un minijuego, tu animal sube a un palco en una esquina y desde tu móvil puedes bailar, saludar, saltar, girar, mandar emojis y frases. Está en los 13 minijuegos en los que te pueden eliminar","Cuatro frases nuevas: ¡Tú puedes!, ¡Cuidado!, ¡Casi! y ¡Revancha!","La pantalla que aloja se maneja entera con el mando de la tele: flechas, OK y Atrás, o con el puntero","El juego abre en el navegador de las teles Samsung y LG de 2022 o más nuevas"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
+const EMOTES = [{ k: 'baile', nm: 'Bailar' }, { k: 'saludo', nm: 'Saludar' }, { k: 'salto', nm: 'Saltar' }, { k: 'giro', nm: 'Girar' }];
+const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const EMO_IC = {
+  baile: SV('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+  saludo: SV('<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M10 10V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M13 10V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L4 15.2a1.5 1.5 0 0 1 2.2-2L7 14"/>'),
+  salto: SV('<path d="M12 20V6"/><path d="M6 11l6-6 6 6"/><path d="M5 21h14"/>'),
+  giro: SV('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),
+};
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';
 const LISTS = { an: ANIMALS, h: HATS, e: EYES, n: NECKS };
 const POSE_TXT = { h: 'Mejor con el móvil tumbado.', v: 'Mejor con el móvil de pie.', any: 'Con el móvil de pie o tumbado, como prefieras.' };
@@ -84,17 +92,13 @@ function helpPart(t) {
 }
 const DE_TIENDA = { ro: 'Sudadera', au: 'Sin aura', ma: 'Sin marco' };   // huecos que solo se llenan con la tienda
 const COLOR_NM = ['Rosa', 'Azul', 'Verde', 'Ámbar', 'Morado', 'Turquesa', 'Naranja', 'Negro'];
-const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   home: SV('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h4.5v-6h4v6h4.5V10"/>'),
   obj: SV('<path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="13" rx="3"/><path d="M9 13h6"/>'),
   rk: SV('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z"/>'),
   fx: SV('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/>'),
   help: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01" stroke-width="3"/>'),
-  baile: SV('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
-  saludo: SV('<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M10 10V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M13 10V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L4 15.2a1.5 1.5 0 0 1 2.2-2L7 14"/>'),
-  salto: SV('<path d="M12 20V6"/><path d="M6 11l6-6 6 6"/><path d="M5 21h14"/>'),
-  giro: SV('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),
+  ...EMO_IC,
   x: SV('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>'),
   edit: SV('<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>'),
   meta: SV('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 11.5v1" stroke-width="3.2"/>'),
@@ -111,7 +115,6 @@ const ICONS = {
   qr: SV('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.500v2.500M20 14v2M14 20h2.500M20 19.500v.500h-1"/>'),
   exit: SV('<path d="M10 4H5.5v16H10"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
 };
-const EMOTES = [{ k: 'baile', nm: 'Bailar' }, { k: 'saludo', nm: 'Saludar' }, { k: 'salto', nm: 'Saltar' }, { k: 'giro', nm: 'Girar' }];
 
 export const ZONAS = ["sala","playa","bosque","volcan","bajada","lava","fiesta","fondo","valle","karts"];
 export { LISTS, DE_TIENDA, COLOR_NM, COIN, COCO, POSE_TXT, MD_NM, MD_TX, cardIcon, ICONS, EMOTES, helpPart };

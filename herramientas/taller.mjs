@@ -16,7 +16,7 @@ const v = prueba && antes.v ? antes.v : antes.v + 1, dir = 'v' + v, D = join(SAL
 const ver = { v, dir, juego: nombre || JSON.parse(lee(join(JUEGO, 'version.json'))).nombre, fecha: new Date().toISOString().slice(0, 10), app: +(app || antes.app || 1), notas: args.length || !prueba ? args : antes.notas || [], cambian };
 
 // Lo que main.js no comparte (iconos, ayuda, nombres de los colores) se saca de su código: main.js no se puede cargar sin arrancar el juego
-const src = lee(join(JUEGO, 'main.js')).split('\n');
+const src = (lee(join(JUEGO, 'gestos.js')).replace(/^export const/gm, 'const') + lee(join(JUEGO, 'main.js'))).split('\n');   // los gestos tienen su propio archivo
 function trozo(n) {
   const i = src.findIndex((l) => l.startsWith(`const ${n} =`) || l.startsWith(`function ${n}(`));
   if (i < 0) throw new Error(`No encuentro «${n}» en docs/main.js`);
@@ -26,7 +26,7 @@ function trozo(n) {
 // (y lo que esas partes usen a su vez, en el mismo orden que en main.js)
 const sitio = (n) => src.findIndex((l) => l.startsWith(`const ${n} =`) || l.startsWith(`function ${n}(`)), DADOS = ['esc', 'hayCuentas', 'COCO'];
 const arriba = src.flatMap((l) => /^(?:const|function) (\w+)/.exec(l)?.[1] || []).filter((n) => !DADOS.includes(n));
-const quiero = new Map(['LISTS', 'DE_TIENDA', 'COLOR_NM', 'COIN', 'POSE_TXT', 'MD_NM', 'MD_TX', 'CARD_ICON', 'cardIcon', 'ICONS', 'EMOTES', 'helpPart'].map((n) => [n, trozo(n)]));
+const quiero = new Map(['LISTS', 'DE_TIENDA', 'COLOR_NM', 'COIN', 'POSE_TXT', 'MD_NM', 'MD_TX', 'CARD_ICON', 'cardIcon', 'EMO_IC', 'ICONS', 'EMOTES', 'helpPart'].map((n) => [n, trozo(n)]));
 for (let mas = true; mas;) { mas = false; for (const n of arriba) if (!quiero.has(n) && [...quiero.values()].some((t) => new RegExp(`(?<![\\w.'"-])${n}(?![\\w'":-])`).test(t))) { quiero.set(n, trozo(n)); mas = true; } }
 const partes = [...quiero].sort((a, b) => sitio(a[0]) - sitio(b[0])).map((x) => x[1]).join('');
 const reglas = Object.keys(await import(join(JUEGO, 'rules.js'))).filter((n) => new RegExp(`\\b${n}\\b`).test(partes));

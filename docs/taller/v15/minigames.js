@@ -33,6 +33,7 @@ import * as Foto from './mg-foto.js';
 import * as Camuflados from './mg-camuflados.js';
 import * as Tesoro from './mg-tesoro.js';
 import * as Apisona from './mg-apisona.js';
+import { palco, mandoPalco } from './mgpalco.js';
 import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG } from './mgkit.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 export { fmtS, MGDBG, teamName, modeLine } from './mgkit.js';
@@ -47,6 +48,10 @@ const MODS = { ya: Ya, mates: Mates, lava: Lava, comba: Comba, saco: Saco, equil
 export function playMinigame(opts) {
   const info = setup(opts);
   const stage = new Stage(opts.id);
+  // El palco: los eliminados van en cada aviso a los móviles (fu), para que su mando pase a ser el de los gestos
+  let ult = null;
+  const pc = stage.palco = palco(stage, info, () => { if (ult && !stopped) opts.onLive({ ...ult, fu: pc.ids }); });
+  info.onLive = (o) => { ult = o; opts.onLive(pc.ids.length ? { ...o, fu: pc.ids } : o); };
   let stopped = false, finish;
   const done = new Promise((res) => { finish = res; });
   const api = {
@@ -55,6 +60,8 @@ export function playMinigame(opts) {
     skip: (pid) => { try { info.skip?.(pid); } catch (e) { console.warn(e); } },
     // Un bot ocupa el sitio de quien se ha ido (bot = true) o lo deja libre porque ha vuelto (false): p.bot ya está cambiado
     seat: (pid, bot) => { try { info.onSeat?.(pid, bot); } catch (e) { console.warn(e); } },
+    // Un baile, un emoji o una frase de alguien que está en el palco. Devuelve true si se ha visto
+    gesto: (pid, re) => { try { return pc.gesto(pid, re); } catch (e) { console.warn(e); return false; } },
     stats: info.stats,
     stop: () => { if (stopped) return; stopped = true; stage.dispose(); finish(null); },
     done,
@@ -156,9 +163,9 @@ const PING_SVG = '<svg viewBox="0 0 14 12" aria-hidden="true"><rect x="0" y="8" 
 const POSE_TXT = { h: 'Mejor con el móvil tumbado', v: 'Mejor con el móvil de pie', any: 'Como prefieras: de pie o tumbado' };
 
 // s: estado público; mine: mi jugador; live: estado en directo del minijuego (viene de la tablet);
-// send(mi) manda la jugada y sendSkip(n) avisa de que quiero saltar el ensayo.
+// send(mi) manda la jugada, sendSkip(n) avisa de que quiero saltar el ensayo y sendRe(re) manda un gesto desde el palco.
 // Devuelve true si el minijuego ocupa la pantalla del móvil.
-export function ctrlMinigame(s, mine, live, send, sendSkip) {
+export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const mg = s && s.mg;
   const playing = !!(mine && mg && Array.isArray(mg.tm) && (s.ph === 'mgintro' || s.ph === 'mg') && mg.tm.some((t) => Array.isArray(t) && t.includes(mine.id)));
   document.body.classList.toggle('inmg', playing);
@@ -188,7 +195,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip) {
     applyRot();
   }
   CM.mgN = mg.n; CM.sendSkip = sendSkip;
-  CM.again = () => ctrlMinigame(s, mine, CM.live, send, sendSkip);
+  CM.again = () => ctrlMinigame(s, mine, CM.live, send, sendSkip, sendRe);
   CM.live = live;
   const root = CM.el, el = root.querySelector('#cmgc');
   const nmOf = (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?';
@@ -240,6 +247,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip) {
   }
   const c = { mg, mine, lv, send, teamTxt, first, el, g: CM.g, s, nmOf, land: () => layoutNow() === 'h', onLeave: (f) => { const prev = CM.cleanup; CM.cleanup = () => { prev?.(); f(); }; } };
   mod.ctrl(c);
+  mandoPalco(root.firstElementChild, el, !!sendRe && Array.isArray(lv?.fu) && lv.fu.includes(mine.id), sendRe);
   // El botón «Lado» solo tiene sentido en los mandos con flechas de movimiento
   const sb = root.querySelector('#cmside');
   updSide();

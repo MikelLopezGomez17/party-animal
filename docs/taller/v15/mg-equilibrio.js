@@ -270,6 +270,7 @@ export async function play(stage, info) {
     sendLive(true);
   }
   // Cambia quien juega en un sitio: un bot por quien se fue, o quien ha vuelto (que empieza recto, igual que su móvil)
+  info.fuera = () => rig.filter((r) => r.out).map((r) => r.p.id);   // al palco
   info.onSeat = (pid, bot) => {
     const r = byPid.get(pid);
     if (!r) return;
