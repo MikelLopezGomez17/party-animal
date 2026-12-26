@@ -1518,6 +1518,15 @@ function sizeSync() {
   document.querySelectorAll('[data-bsz]').forEach((b) => b.classList.toggle('on', b.dataset.bsz === z));
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-bsz]'); if (b) { store.set('pa.bsz', b.dataset.bsz); sizeSync(); sfx.tap(); haptic(20); } });
+// Idioma (se guarda en cada aparato; de cambiar los textos se encarga idioma.js). Los nombres de los jugadores no se traducen
+const CCi = window.CCi;
+if (CCi) {
+  const usuarioDe = () => { try { return JSON.parse(localStorage.getItem('pa.cuenta'))?.usuario; } catch (e) { return ''; } };
+  CCi.quien = () => [myProf?.nm, usuarioDe(), ...(S.lob || []).map((p) => p.nm), ...(S.st?.pl || []).map((p) => p.nm), ...(C.host?.s?.pl || []).map((p) => p?.nm), ...(C.host?.lob || []).map((p) => p?.nm)];
+  document.querySelectorAll('[data-idioma]').forEach((d) => { d.innerHTML = CCi.LS.map((l) => `<button class="chip" data-lang="${l}" lang="${l}" translate="no">${CCi.NM[l]}</button>`).join(''); });
+  const pinta = () => document.querySelectorAll('[data-lang]').forEach((b) => { const on = b.dataset.lang === CCi.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); pinta(); addEventListener('cc-idioma', pinta);
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== CCi.lang) { sfx.tap(); haptic(20); CCi.cambia(b.dataset.lang); } });
+}
 sizeSync();
 $('ogfx').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; store.set('pa.gfx', b.dataset.q); for (let i = 1; i <= 4; i++) store.del('pa.ktq' + i); for (const g of MINIGAMES) store.del('pa.mgq.' + g.id); board?.setQuality?.(b.dataset.q, true); sfx.tap(); optSync(); };
 function openOpts() { sfx.open(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de hasta 30 MB o WAV de hasta 80 MB'); MU.pg = 0; musSync(); $('opts').classList.add('on'); $('optbody').scrollTop = 0; }
@@ -1895,7 +1904,7 @@ function lobbyHtml(h, lob) {
     <div class="lbtop">${pic ? `<img class="lbpic${C.rdy ? ' go' : ''}" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS[tg ? 'meta' : 'rondas']}</span><b>${tg ? 'Carrera de monedas' : 'Por rondas'}</b><small>${tg ? `Gana quien llegue antes a <span class="nw">${g.v} ${COIN}</span>` : `Gana quien tenga más ${COIN} tras ${g.v} rondas`}<br>${esc(GOAL_SUB[g.k + g.v] || '')}</small></div></div>
     <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!<span class="sub">${!C.rdy ? 'Sin ti no se puede empezar' : lob.every((p) => !p || p.b || p.rd) ? 'Ya podéis empezar en la pantalla grande' : 'Esperando al resto · toca para quitarlo'}</span></button>
     <div class="lbpl">${cards}</div>
-    <div class="lbemo">${EMOTES.map((e) => `<button data-emo="${e.k}"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>
+    <div class="lbemo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>
     ${PF.boton()}
     <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
 }
@@ -1977,7 +1986,7 @@ function renderCtrl() {
         <label class="muted" for="ccode" id="cjl" style="font-size:13px"></label>
         <input type="text" id="ccode" class="codein" maxlength="5" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false">
         <div class="prow asme" id="cprof"></div>
-        <button class="btn pink" id="cgo">Entrar</button>
+        <button class="btn pink" id="cgo" data-sitio="sala">Entrar</button>
         ${withQr() ? `<button class="btn yellow" id="cscan"><span class="ic">${ICONS.qr}</span><span>Escanear QR</span></button>` : ''}
         <div class="muted" id="cerr" style="font-size:14px"></div>`;
       // (las mayúsculas las pone el estilo: cambiar el texto mientras se escribe duplica letras en algunos teclados de Android)
@@ -2166,7 +2175,7 @@ function renderTab(s, mine) {
     const sub = C.fxTab;
     const body = sub === 'emo' ? `<div class="emo">${REACTS.map((e, i) => `<button data-re="${i}" aria-label="Reacción ${i + 1}">${e}</button>`).join('')}</div>`
       : sub === 'chat' ? `<div class="phr">${PHRASES.map((t, i) => `<button data-ph="${i}">${esc(t)}</button>`).join('')}</div>`
-        : `<div class="emo">${EMOTES.map((e) => `<button data-emo="${e.k}"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>`;
+        : `<div class="emo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>`;
     html = `<h2>Reacciones</h2><div class="sub2"><button data-sub="anim" class="${sub === 'anim' ? 'on' : ''}">Animaciones</button><button data-sub="emo" class="${sub === 'emo' ? 'on' : ''}">Emojis</button><button data-sub="chat" class="${sub === 'chat' ? 'on' : ''}">Chat rápido</button></div>
       ${body}<div class="muted" style="font-size:13px">Tu animal lo hace en la tablet para que lo vean todos.</div>`;
   } else {

@@ -90,7 +90,7 @@ export function injectCss() {
 .mgx .bar .v{text-align:right;white-space:nowrap}
 .mgx .bar.win{background:#ffd23f}
 @keyframes barin{from{opacity:0;transform:translateY(10px)}}
-.mgx .help{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:800 14px Nunito,sans-serif;color:#fff;background:rgba(29,27,58,.75);border-radius:12px;padding:4px 12px;pointer-events:none;white-space:nowrap}
+.mgx .help{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:800 14px Nunito,sans-serif;color:#fff;background:rgba(29,27,58,.75);border-radius:12px;padding:4px 12px;pointer-events:none;width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;text-align:center}
 .mgx .pads:not(:empty)~.help{bottom:auto;top:62px}
 .mgx .pod{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;pointer-events:none}
 .mgx .pod h2{font:400 clamp(30px,5vw,56px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;text-shadow:0 5px 0 #1d1b3a;margin:0;white-space:nowrap}

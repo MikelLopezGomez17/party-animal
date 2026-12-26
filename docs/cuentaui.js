@@ -61,7 +61,7 @@ export function monta(g) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const bt = document.createElement('button'); bt.className = 'btn small'; bt.id = 'bCta'; bt.type = 'button';
   document.getElementById('home').append(bt);
-  const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'cta';
+  const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'cta'; ov.dataset.sitio = 'cuenta';
   ov.innerHTML = '<div class="wrap panel optbox ctab" role="dialog" aria-modal="true" aria-labelledby="ctat"><div class="hhead"><h2 id="ctat"></h2><button class="btn small" id="ctaX" type="button">Cerrar</button></div><div class="seg" id="ctas"><button class="chip" type="button" data-v="entrar">Entrar</button><button class="chip" type="button" data-v="crear">Crear cuenta</button></div><div id="ctaB"></div></div>';
   document.body.append(ov);
   const $ = (id) => document.getElementById(id), caja = ov.firstElementChild, box = $('ctaB');

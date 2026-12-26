@@ -110,7 +110,7 @@ const PINZA = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 60c-9-6-
 export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c; css();
   if (c.first) {
-    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div><div id="cgv"></div><div class="pqdos">${[0, 1].map((i) => `<button class="pqbig" data-b="${i}" style="--a:${['#ff8fa0', '#8fc2ff'][i]};--b:${['#d31536', '#1f5fd0'][i]}">${PINZA}${['ROJO', 'AZUL'][i]}</button>`).join('')}</div>`; g.j = Date.now() % 1e9;
+    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div><div id="cgv"></div><div class="pqdos" style="--lt:${Math.max(4, ...['ROJO', 'AZUL'].map((t) => (window.CCi?.tr(t) || t).length))}">${[0, 1].map((i) => `<button class="pqbig" data-b="${i}" style="--a:${['#ff8fa0', '#8fc2ff'][i]};--b:${['#d31536', '#1f5fd0'][i]}">${PINZA}${['ROJO', 'AZUL'][i]}</button>`).join('')}</div>`; g.j = Date.now() % 1e9;
     el.querySelectorAll('.pqbig').forEach((b) => holdBtn(b, () => { if (g.ya) return; g.ya = true; g.mia = +b.dataset.b; send({ g: mg.n, k: 'cg', b: g.mia, n: g.nn || 0, j: ++g.j }, true); vibrate(18); pin(); }, () => {}));
   }
   function pin() { el.querySelectorAll('.pqbig').forEach((b) => b.classList.toggle('wt', g.ya && +b.dataset.b !== g.mia)); }

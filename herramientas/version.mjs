@@ -1,5 +1,6 @@
 // Prepara una versión nueva del juego: apunta la huella de cada archivo de docs/ en docs/version.json.
 //   node herramientas/version.mjs 1.1 "Qué cambia" "Otra cosa que cambia"
+//   Las notas en los demás idiomas: --notas archivo.json  →  { "en": ["…"], "it": […], "fr": […], "pt": […] }
 // Con --comprueba solo mira que version.json esté al día.
 // --app N --obligatoria hace que las apps de Android más viejas que N dejen de actualizarse solas y pidan descargar la nueva.
 // No usarlo si el juego sigue funcionando en ellas: lo que necesite la app nueva se ofrece dentro del juego, sin obligar a nadie.
@@ -26,7 +27,9 @@ if (args[0] === '--comprueba') {
 let app = antes.app || 1; const k = args.indexOf('--app'); if (k >= 0) app = +args.splice(k, 2)[1];
 const ob = args.indexOf('--obligatoria'); if (ob >= 0) args.splice(ob, 1);
 if (app > (antes.app || 1) && ob < 0) throw new Error('Subir --app obliga a todos a descargar la app otra vez. Si es de verdad lo que se quiere, añade --obligatoria');
+let i18n; const ni = args.indexOf('--notas'); if (ni >= 0) i18n = JSON.parse(readFileSync(args.splice(ni, 2)[1], 'utf8'));
 const [nombre, ...notas] = args;
+if (existsSync(join(D, 'idioma.js'))) for (const l of ['en', 'it', 'fr', 'pt']) if (!i18n || (i18n[l] || []).length !== notas.length) throw new Error('Faltan las notas en ' + l + ' (--notas archivo.json)');
 if (!/^\d+(\.\d+){1,2}$/.test(nombre || '')) throw new Error('Falta el nombre de la versión, por ejemplo 1.1');
-writeFileSync(F, JSON.stringify({ v: antes.v + 1, nombre, fecha: new Date().toISOString().slice(0, 10), app, notas, archivos }, null, 1) + '\n');
+writeFileSync(F, JSON.stringify({ v: antes.v + 1, nombre, fecha: new Date().toISOString().slice(0, 10), app, notas, i18n, archivos }, null, 1) + '\n');
 console.log(`Versión ${nombre} (${antes.v + 1}): ${Object.keys(archivos).length} archivos`);

@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data: https://mikellopezgomez17.github.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://party-animal-23df5-default-rtdb.europe-west1.firebasedatabase.app wss://*.europe-west1.firebasedatabase.app; media-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>CoCo Party</title>
+<script src="./idioma.js"></script>
 <meta name="claude:search" content="Juego de tablero tipo party game en 3D con animales meme en estilo cartoon. Una tablet muestra la isla con el tablero y los móviles se conectan con un código de sala como mandos. Se tira el dado, se avanza por una isla con playa, bosque y volcán, se compran objetos en la tienda y se reta a otros a minijuegos para ganar Monedas Doradas.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#7fd0ff">
@@ -430,6 +431,7 @@ input[type=text]{width:100%;font:800 20px Nunito,sans-serif;padding:10px 12px;bo
 .orow{display:flex;align-items:center;justify-content:space-between;gap:10px;font:400 20px "Lilita One"}
 .orow .seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .orow .chip.on{background:var(--yellow);color:var(--ink)}
+.orow.idrow{flex-wrap:wrap}.orow.idrow .olab2{flex:1 1 100%}.orow.idrow .seg{flex:1 1 100%;justify-content:center;gap:8px}.orow.idrow .seg .chip{flex:1 1 auto}
 .pchip{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);transition:transform .2s}
 .pchip.cur{transform:translateY(4px) scale(1.06);background:var(--yellow)}
 .pchip .av{width:34px;height:34px;border-radius:11px;border:3px solid var(--ink);display:grid;place-items:center;font:400 17px "Lilita One";color:#fff}
@@ -891,7 +893,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
     <div class="lobhead"><button class="btn small" id="bBack" aria-label="Volver al inicio">← Volver</button><h2>Sala de la partida</h2><button class="gearb" id="bLobSet" aria-label="Opciones"><span class="ic" data-ic="gear"></span></button></div>
     <div class="lobcode" id="lobcode">
       <span>Código para unirse</span>
-      <b id="code">·····</b>
+      <b id="code" translate="no">·····</b>
       <button class="qrbox" id="lobqr" aria-label="Código QR para unirse. Toca para verlo en grande." hidden></button>
       <div class="status" id="hstatus"><i></i><span>Conectando la sala…</span></div>
       <small id="lobhow">En cada móvil: abre este mismo enlace, toca <b>Jugar</b> y luego <b>Entrar en la sala</b> (sale solo). Si no sale, escribe el código.</small>
@@ -961,7 +963,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <div class="over" id="opts"><div class="wrap panel optbox">
   <div class="hhead"><h2>Opciones</h2><button class="btn small" id="optX">Cerrar</button></div>
   <div class="optbody" id="optbody">
-  <div class="ocode"><span>Código de la partida</span><b id="ocode">····</b><div class="qrbox" id="oqr" hidden></div><small>Si un móvil se desconecta, entra otra vez con este código y sigue con su animal.</small></div>
+  <div class="ocode"><span>Código de la partida</span><b id="ocode" translate="no">····</b><div class="qrbox" id="oqr" hidden></div><small>Si un móvil se desconecta, entra otra vez con este código y sigue con su animal.</small></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="vol"></span>Sonidos</span><input type="range" min="0" max="100" step="5" data-vol="sfxVol" aria-label="Volumen de los sonidos"><button class="swt" role="switch" data-tog="sfxOn" aria-label="Sonidos"></button></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="mus"></span>Música</span><input type="range" min="0" max="100" step="5" data-vol="musVol" aria-label="Volumen de la música"><button class="swt" role="switch" data-tog="musOn" aria-label="Música"></button></div>
   <div class="musb only-home"><b>Música del juego</b>
@@ -977,6 +979,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
     </div></div>
   <div class="orow vibrow only-home"><span class="olab"><span class="ic" data-ic="vib"></span>Vibración</span><div class="seg"><button class="chip" data-vib="0">Suave</button><button class="chip" data-vib="1">Normal</button><button class="chip" data-vib="2">Fuerte</button></div><button class="swt" role="switch" data-tog="vibOn" aria-label="Vibración"></button></div>
   <div class="orow szrow apil only-home"><span class="olab2"><b>Tamaño de los botones</b><small>De este móvil cuando hace de mando</small></span><div class="seg"><button class="chip" data-bsz="n">Normal</button><button class="chip" data-bsz="g">Grande</button></div></div>
+  <div class="orow idrow"><span class="olab2"><b>Idioma</b></span><div class="seg" data-idioma></div></div>
   <div class="orow apil"><span class="olab2"><b>Gráficos</b></span><div class="seg" id="ogfx"><button class="chip" data-q="auto">Automático</button><button class="chip" data-q="alta">Alta</button><button class="chip" data-q="baja">Ahorro</button></div></div>
   <p class="muted" id="odiag" style="margin:-4px 0 0;font-size:12px;text-align:center"></p>
   <div class="only-home appbox"><button class="btn" id="bApp" hidden></button></div>
@@ -992,6 +995,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <div class="orow vibrow"><span class="olab"><span class="ic" data-ic="vib"></span>Vibración</span><div class="seg"><button class="chip" data-vib="0">Suave</button><button class="chip" data-vib="1">Normal</button><button class="chip" data-vib="2">Fuerte</button></div><button class="swt" role="switch" data-tog="vibOn" aria-label="Vibración"></button></div>
   <p class="muted vibno" style="margin:0;font-size:13px" hidden>Este móvil no deja vibrar desde el navegador (pasa en los iPhone). Los avisos te llegarán con sonido.</p>
   <div class="orow szrow apil"><span class="olab2"><b>Tamaño de los botones</b><small>De este móvil cuando hace de mando</small></span><div class="seg"><button class="chip" data-bsz="n">Normal</button><button class="chip" data-bsz="g">Grande</button></div></div>
+  <div class="orow idrow"><span class="olab2"><b>Idioma</b></span><div class="seg" data-idioma></div></div>
   <button class="btn small" id="ctest">Probar aviso</button>
   <button class="btn small" id="cquit">Salir de la partida</button>
 </div></div>

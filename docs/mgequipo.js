@@ -44,7 +44,7 @@ export function css() {
 #cmg .pqw{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:1.4cqh}
 #cmg .pqbig{position:relative;flex:1;min-height:0;width:100%;border:6px solid #fff;border-radius:34px;background:radial-gradient(circle at 50% 30%,var(--a),var(--b) 70%);box-shadow:0 11px 0 #0e0c24;color:#fff;font:400 clamp(38px,15cqmin,92px)/1 "Lilita One",sans-serif;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;display:grid;place-content:center;justify-items:center;gap:1cqh;touch-action:none;overflow:hidden;transition:transform .04s,box-shadow .04s,filter .08s}
 #cmg .pqbig.dn{transform:translateY(8px);box-shadow:0 3px 0 #0e0c24}#cmg .pqbig.wt{filter:saturate(.45) brightness(.62)}
-#cmg .pqbig small{font:400 clamp(16px,5cqmin,28px) "Lilita One",sans-serif;-webkit-text-stroke:2px #1d1b3a}#cmg .pqbig svg{width:min(40cqmin,230px);height:auto}
+#cmg .pqdos .pqbig{font-size:min(clamp(38px,15cqmin,92px),calc(56cqw/var(--lt,4)))}#cmg .pqbig small{font:400 clamp(16px,5cqmin,28px) "Lilita One",sans-serif;-webkit-text-stroke:2px #1d1b3a}#cmg .pqbig svg{width:min(40cqmin,230px);height:auto}
 #cmg .pqr{position:absolute;left:50%;top:50%;width:62cqmin;aspect-ratio:1;border-radius:50%;border:8px solid rgba(255,255,255,.75);transform:translate(-50%,-50%);pointer-events:none;opacity:0}
 #cmg .pqlv{position:relative;width:min(92%,460px);height:clamp(26px,6cqh,40px);border:4px solid #fff;border-radius:22px;background:linear-gradient(90deg,#ff4b5c,#ffb020 22%,#2fcf76 38% 62%,#ffb020 78%,#ff4b5c);flex:none}#cmg .pqlv i{position:absolute;left:50%;top:-5px;bottom:-5px;width:clamp(14px,4cqw,22px);border:4px solid #1d1b3a;border-radius:12px;background:#fff;transform:translateX(-50%);transition:left .1s linear}
 `;

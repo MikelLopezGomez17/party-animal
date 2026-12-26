@@ -171,7 +171,7 @@ async function pideJson(url, o = {}) {
   return { ok: r.ok, st: r.status, j };
 }
 async function llama(op, cuerpo) {
-  const c = cfg(), r = await pideJson(`${c.auth}accounts:${op}?key=${encodeURIComponent(c.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(op === 'sendOobCode' ? { 'X-Firebase-Locale': 'es' } : {}) }, body: JSON.stringify(cuerpo) });
+  const c = cfg(), r = await pideJson(`${c.auth}accounts:${op}?key=${encodeURIComponent(c.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(op === 'sendOobCode' ? { 'X-Firebase-Locale': window.CCi?.lang || 'es' } : {}) }, body: JSON.stringify(cuerpo) });
   if (r.ok) return r.j;
   const m = String(r.j?.error?.message || ''), k = m.split(/[ :]/)[0];
   if (!CODS[k]) console.warn('Cuentas:', r.st, m);

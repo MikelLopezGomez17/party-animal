@@ -83,7 +83,7 @@ function caja(html) {
 }
 let ocupado = false, luego = 0;   // versión que se ha dejado para luego (hasta la próxima vez que se abra)
 function avisa(j, local) {
-  const notas = (j.notas || []).slice(0, 6).map((n) => `<li>${esc(n)}</li>`).join('');
+  const notas = ((window.CCi && j.i18n && j.i18n[CCi.lang]) || j.notas || []).slice(0, 6).map((n) => `<li>${esc(n)}</li>`).join('');
   const d = caja(`<img src="./img/icon-192.png" alt=""><h2>¡Hay versión nueva!</h2><p>Tienes la ${esc(local.nombre)} y ya está la <b>${esc(j.nombre)}</b>.</p>${notas ? `<ul>${notas}</ul>` : ''}
     <p class="muted" id="pactt">Todos los que juguéis tenéis que llevar la misma versión.</p><div class="barra" hidden><i></i></div>
     <button class="btn green" id="pactsi">Actualizar</button><button class="btn small" id="pactno">Ahora no</button>`);

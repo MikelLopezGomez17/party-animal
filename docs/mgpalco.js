@@ -126,7 +126,7 @@ export function mandoPalco(caja, bajo, on, manda) {
   if (!on) { o?.remove(); return; }
   if (!o) {
     css(); o = document.createElement('div'); o.className = 'cmani';
-    o.innerHTML = `<h2>¡Estás en el palco!</h2><p>Sigue de fiesta: lo que hagas aquí se ve en la pantalla.</p><div class="ba">${EMOTES.map((e) => `<button data-e="${e.k}">${EMO_IC[e.k]}${esc(e.nm)}</button>`).join('')}</div><div class="em">${REACTS.map((e, i) => `<button data-i="${i}" aria-label="Emoji ${i + 1}">${e}</button>`).join('')}</div><div class="fr">${PHRASES.map((f, i) => `<button data-f="${i}">${esc(f)}</button>`).join('')}</div>`;
+    o.innerHTML = `<h2>¡Estás en el palco!</h2><p>Sigue de fiesta: lo que hagas aquí se ve en la pantalla.</p><div class="ba">${EMOTES.map((e) => `<button data-e="${e.k}" data-sitio="gesto">${EMO_IC[e.k]}${esc(e.nm)}</button>`).join('')}</div><div class="em">${REACTS.map((e, i) => `<button data-i="${i}" aria-label="Emoji ${i + 1}">${e}</button>`).join('')}</div><div class="fr">${PHRASES.map((f, i) => `<button data-f="${i}">${esc(f)}</button>`).join('')}</div>`;
     caja.appendChild(o); haptic([40, 40, 80]); let at = 0, tm = 0;
     o.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'), ya = performance.now(); if (!b || ya - at < PAUSA) return; at = ya; haptic(15); sfx.react();

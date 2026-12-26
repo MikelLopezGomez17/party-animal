@@ -36,7 +36,7 @@ const CSS = `
 .pfit:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .pfit .im{width:100%;aspect-ratio:1;border-radius:11px;background:radial-gradient(circle at 50% 42%,#fff 10%,color-mix(in srgb,var(--r) 45%,#fff));overflow:hidden;display:block}.pfit .im img{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .2s}
 .pfit .im .mk{width:78%;height:78%;margin:11%;box-sizing:border-box;border-radius:20px}
-.pfit b{font:400 17px/1.1 "Lilita One",sans-serif;overflow-wrap:anywhere}.pfra{white-space:nowrap;padding:2px 7px;border-radius:99px;border:2px solid var(--r);background:color-mix(in srgb,var(--r) 24%,#fff);color:var(--ink);font:900 12px/1.15 Nunito,sans-serif}
+.pfit b{font:400 17px/1.1 "Lilita One",sans-serif;overflow-wrap:anywhere}.pfra{max-width:100%;box-sizing:border-box;padding:2px 7px;border-radius:12px;border:2px solid var(--r);background:color-mix(in srgb,var(--r) 24%,#fff);color:var(--ink);font:900 12px/1.15 Nunito,sans-serif}
 .pfit .pr{margin-top:auto;font:400 18px/1.1 "Lilita One",sans-serif}.pfit .pr.tuyo{color:#0d6b37}
 .pfpv{position:relative;height:min(330px,42dvh);border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#fff 10%,color-mix(in srgb,var(--r) 40%,#fff))}.pfpv canvas{width:100%;height:100%;display:block}
 .pfpv .mk{position:absolute;inset:0;margin:auto;height:80%;aspect-ratio:1;box-sizing:border-box;border-radius:44px;object-fit:cover;--mg:clamp(16px,3dvh,24px)}
