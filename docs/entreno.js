@@ -21,7 +21,8 @@ const CSS = `
 #train .mgc i{display:none}
 #trd .trdb{width:min(620px,100%);display:grid;gap:12px;align-content:start}
 .trt{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:12px;align-items:center}.trt img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border:3px solid var(--ink);border-radius:14px;display:block}
-.trt p{margin:0;font:700 14px/1.35 Nunito,sans-serif}
+.trt p{margin:0;font:700 clamp(15px,1.8vmin,19px)/1.35 Nunito,sans-serif}
+.trbox .gmc p{font-size:clamp(12px,1.7vmin,18px)}
 .trr{display:grid;gap:8px}.trr .mode{grid-template-columns:1fr}.trr .mode b{font-size:17px}.trr .modes.uno{grid-template-columns:1fr}
 .trres{display:grid;justify-items:center;gap:2px;padding:10px 12px;border:3px solid var(--ink);border-radius:16px;background:#e4e6f2;text-align:center}.trres.si{background:var(--yellow)}.trres[hidden]{display:none}
 .trres b{font:400 26px/1.1 "Lilita One",sans-serif}.trres small{font:800 14px Nunito,sans-serif}
@@ -123,7 +124,7 @@ export function monta(g) {
     if (!l.some((x) => x[0] === T.rol)) T.rol = l[0][0];
     box.innerHTML = `<div class="hhead"><h2 id="trnm">${esc(m.nm)}</h2><button class="btn small" data-x>Cerrar</button></div>
       <div class="trres${r?.si ? ' si' : ''}"${r ? '' : ' hidden'}><b>${esc(r?.t)}</b><small>${esc(r?.s)}</small></div>
-      <div class="trt"><img src="./img/mini/${m.id}.png" alt=""><p>${esc(m.txt)}</p></div>${guiaCartas(m)}
+      <div class="trt"><img src="./img/mini/${m.id}.png" alt=""><p>${esc(m.br)}</p></div>${guiaCartas(m)}
       <div class="trr"><h3>Tu papel</h3><div class="modes${l.length < 2 ? ' uno' : ''}">${l.map(([k, a, b]) => `<button class="mode${k === T.rol ? ' on' : ''}" data-rol="${esc(k)}" aria-pressed="${k === T.rol}"><b>${esc(a)}</b><small>${esc(b)}</small></button>`).join('')}</div></div>
       <div class="trr"><h3>Bots</h3><div class="seg">${LV.map((x, i) => `<button class="chip${i === T.lv ? ' on' : ''}" data-lv="${i}" aria-pressed="${i === T.lv}">${x}</button>`).join('')}</div></div>
       ${m.vr ? `<div class="trr"><h3>Versión</h3><div class="seg"><button class="chip${T.vr ? '' : ' on'}" data-vr="0" aria-pressed="${!T.vr}">Normal</button><button class="chip${T.vr ? ' on' : ''}" data-vr="1" aria-pressed="${!!T.vr}">Sorpresa: ${esc(m.vr.nm)}</button></div></div>` : ''}

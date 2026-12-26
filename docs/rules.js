@@ -179,7 +179,7 @@ export const MINIGAMES = [
     id: 'bomba', nm: 'Coco bomba', pose: 'h', md: ['todos', '1v1'],
     br: 'Pasa el coco encendido antes de que explote.',
     vr: { nm: 'Dos cocos', txt: 'Hay dos cocos encendidos a la vez, hasta que solo queden dos jugadores.' },
-    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo acercarse; a quien se le pega se queda 1 segundo sin moverse, para que el otro pueda escapar. La mecha dura 10 segundos y la cuenta atrás se ve encima del coco. A quien se lo pasan le quedan siempre al menos unos segundos, menos cada vez que cambia de manos. A quien le explota, pierde una vida. Tenéis 3. Sin vidas, al agua. Gana quien quede en pie.',
+    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo acercarse; a quien se le pega se queda 1 segundo sin moverse, para que el otro pueda escapar. La mecha dura 10 segundos y la cuenta atrás se ve encima del coco. A quien se lo pasan le quedan siempre al menos unos segundos, menos cada vez que cambia de manos. A quien le explota, pierde una vida. Tenéis 2, o 3 si solo jugáis dos. Sin vidas, al agua. Gana quien quede en pie.',
     ph: 'Joystick para moverte y CORRE para dar un acelerón. Tu móvil vibra, se pone rojo y te dice los segundos que quedan cuando llevas el coco.',
   },
   {

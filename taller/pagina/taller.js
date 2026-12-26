@@ -13,6 +13,7 @@ import * as R from './rules.js';
 import { TILES, BIOMES } from './board.js';
 import { sfx, setMusic, unlockAudio } from './sfx.js';
 import { playMinigame } from './minigames.js';
+import { guiaCartas } from './guiamg.js';
 import { MGDBG } from './mgkit.js';
 import { drawIcon } from './island.js';
 import { cuerpo } from './legal.js';
@@ -250,6 +251,7 @@ function ficha(id) {
       ${g.md.length > 1 ? `<div class="chips" style="margin-bottom:9px">${g.md.map((m) => `<button data-md="${m}" class="${m === md ? 'on' : ''}">${MD_NM[m]}</button>`).join('')}</div>` : ''}
       <div class="bts"><button class="p" id="fVe">Verlo</button>${g.vr ? '<button id="fVr">Verlo con sorpresa</button>' : ''}</div></div>
     <div class="bts"><button data-op="${k}">Opinar sobre este juego</button>${st(k)}</div>
+    <div><h3>La guía de antes de jugar</h3>${guiaCartas(g)}</div>
     <div class="txt"><h3>Frase corta</h3><p>${esc(g.br)}</p></div><div class="txt"><h3>Explicación</h3><p>${esc(g.txt)}</p></div><div class="txt"><h3>Lo que dice el móvil</h3><p>${esc(g.ph)}</p></div>
     ${g.vr ? `<div class="txt"><h3>Sorpresa: ${esc(g.vr.nm)}</h3><p>${esc(g.vr.txt)}</p></div>` : ''}<div class="txt"><h3>Cómo se juega</h3><p>${g.md.map((m) => MD_NM[m]).join(', ')}. ${esc(POSE_TXT[g.pose] || '')}</p></div></div>`);
   document.querySelectorAll('[data-md]').forEach((b) => { b.onclick = () => { MD[id] = b.dataset.md; sfx.tap(); const s = document.querySelector('.cc').scrollTop; ficha(id); document.querySelector('.cc').scrollTop = s; }; });
