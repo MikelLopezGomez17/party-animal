@@ -214,8 +214,8 @@ export const MINIGAMES = [
     id: 'coquito', nm: 'Coquito inglés', pose: 'any', md: ['todos', '1v1'],
     br: 'Corre cuando no mire y quédate quieto cuando se gire.',
     vr: { nm: 'Dos tortugas', txt: 'Vigilan dos tortugas y cada una se gira cuando quiere.' },
-    txt: 'Una tortuga vigila el coco dorado. Mientras está de espaldas, corred hacia ella. Cuando se gira, hay que estar quieto: si te ve moverte, vuelves un buen trozo atrás. Cuanto más rato corres seguido, más rápido vas y más tardas en frenar. A veces solo hace como que se gira. Gana quien antes toque su coco dorado; cuando llega el primero, los demás tienen 9 segundos.',
-    ph: 'Un solo botón: mantenlo pulsado para correr y suéltalo para frenar. Tu móvil vibra cuando la tortuga empieza a girarse.',
+    txt: 'Hay 30 metros hasta el coco dorado y se avanza 1 metro por cada segundo que mantengáis pulsado. Una tortuga lo vigila: medio segundo antes de girarse sale «¡QUIETOS!», y en cuanto se ha girado y os mira, a quien se mueva lo echa 3 metros atrás. A veces hace como que se gira, pero si no sale el aviso no pasa nada. Gana quien antes toque su coco dorado; cuando llega el primero, los demás tienen 9 segundos.',
+    ph: 'Un solo botón: mantenlo pulsado para avanzar y suéltalo cuando salga «¡QUIETO!». Tu móvil también vibra.',
   },
   {
     id: 'voley', nm: 'Vóley coco', pose: 'h', md: ['2v2', '1v1'],
