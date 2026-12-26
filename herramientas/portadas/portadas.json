@@ -1,0 +1,11 @@
+{
+ "lava": {"cara": [540, 869, 410], "alto": 560, "es": ["Baile volcánico", "Entraron cuatro.", "Salió un pato."], "en": ["Volcano Dance", "Four went in.", "One duck", "came out."]},
+ "mates": {"cara": [660, 760, 900], "alto": 750, "es": ["Mates Salvajes", "Paco", "en la NBA"], "en": ["Wild Dunks", "Paco", "in the NBA"]},
+ "karts": {"cara": [470, 795, 490], "alto": 700, "es": ["Gran Premio Animal", "Estrategia", "Ferrari"], "en": ["Animal Grand Prix", "Ferrari", "strategy"]},
+ "chef": {"cara": [544, 655, 800], "alto": 780, "encima": "adornos/comida.png", "es": ["La cinta del chef", "Pesadilla", "en la cocina"], "en": ["The Chef's Conveyor", "Kitchen", "nightmare"]},
+ "museo": {"cara": [540, 715, 800], "alto": 720, "luz": 1.3, "es": ["Robo en el museo", "La casa", "de pato"], "en": ["The Museum Job", "Duck", "Heist"]},
+ "parkour": {"cara": [530, 955, 400], "alto": 590, "es": ["Parkour extremo", "Se alquila", "ático"], "en": ["Extreme Parkour", "Penthouse", "for rent"]},
+ "pulpo": {"cara": [546, 760, 580], "alto": 600, "es": ["El pulpo del muelle", "El peor crucero", "del mundo"], "en": ["Octopus at the Pier", "The worst", "cruise ever"]},
+ "conecta": {"encima": "adornos/grupo-conecta.png", "es": ["Cómo conectarse", "La consola", "que ya tienes"], "en": ["How to connect", "The console", "you already own"]},
+ "isla": {"encima": "adornos/grupo-isla.png", "es": ["Cómo se juega", "El juego", "de la isla"], "en": ["How to play", "The island", "game"]}
+}

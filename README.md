@@ -32,6 +32,7 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `herramientas/version.mjs`: prepara una versión nueva.
 - `herramientas/guarda.mjs`: guarda la copia de una versión que ya salió y borra la más antigua.
 - `herramientas/reglas-firebase.json`: las reglas de seguridad de la base de datos (salas y cuentas).
+- `herramientas/portadas/`: hace las portadas de los reels (TikTok y Shorts). Para una nueva basta con una foto en `fotos/` y los dos titulares en `portadas.json`; se explica al principio de `portadas.mjs`.
 
 ### Cómo van las salas
 
