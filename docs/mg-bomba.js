@@ -9,10 +9,12 @@ import { css, splats, trot, giro, fuera, separa, mandoCorre, estado } from './mg
 import { SOL, lisa, isla, cielo, pintaArena, cosas, figuras, nivel, leeMando, parpadea, partido, camara } from './mgisla.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 
-const R = 7, VEL = 4.25, CON = 1.13, TOCA = 1.02, LIBRE = 0.9, DASH = 0.3, DESC = 2.6, TOPE = 170;   // radio de la arena, velocidad, ventaja de quien lleva el coco, distancia para pasarlo, s sin poder recibirlo otra vez, sprint y descanso
+const R = 7, VEL = 4.25, CON = 1.13, TOCA = 1.45, PASMO = 1, LIBRE = 1.6, DASH = 0.3, DESC = 2.6, TOPE = 170;   // radio de la arena, velocidad, ventaja de quien lleva el coco, distancia para pasarlo (sin llegar a tocarse), s sin moverse de quien lo recibe, s sin que se lo puedan devolver a quien lo pasa, sprint y descanso
 const ROCAS = [[-3.2, -1.7, 0.95], [3.2, -1.7, 0.95], [0, 2.9, 0.95]];
 const AGUA = [[-9.1, -2.4], [9.1, -2.4], [-2.6, -8.7], [3.1, -8.7]];   // donde flotan los eliminados
-const mecha = (n) => Math.max(5, 10.2 - n * 0.85) + rand(-0.8, 1.6);
+// La mecha dura 10 segundos. A quien se lo pegan le queda siempre un mínimo para poder soltarlo, que baja en cada pase:
+// si cada uno tuviera otra vez los 10 enteros, el coco no explotaría nunca
+const MECHA = 10, minimo = (n) => 7 - n;
 
 export async function play(stage, info) {
   css();
@@ -31,12 +33,14 @@ export async function play(stage, info) {
     for (const [x, z] of [[-6.3, -4.6], [-5.8, -5.2], [6.2, -5], [0.4, -7.7]]) q.coco(x, 0.2, z, 0.28); world.add(B.mesh({ ink: 0.0026 }), F.mesh({ two: true, sway: clock, amp: 0.13 })); }
   world.add(motes(clock, { n: 26, box: [-10, 10, 0.4, 6, -9, 8], vel: [0.2, 0.15, 0], cols: ['#fff0b8', '#ffd0a0'], alpha: 0.6 }));
   // ---------- Los cocos ----------
+  // Cuenta atrás bien grande encima de cada coco: en rojo los tres últimos segundos
+  const cif = new Map(), cifra = (n) => { if (!cif.has(n)) cif.set(n, paint(256, 256, (c) => { c.font = '400 196px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 34; c.strokeStyle = '#1d1b3a'; c.strokeText(n, 128, 138); c.fillStyle = n > 3 ? '#ffffff' : '#ff3d4e'; c.fillText(n, 128, 138); })); return cif.get(n); };
   const halo = glowTex(), cocos = [0, 1].map(() => {
     const g = new THREE.Group(), cuerpo = new THREE.Group(), B = bag({ ...SOL }); B.add(D.ball, '#8a5530', [0, 0, 0], 0.5, null, { low: '#4a2c18' }); for (let i = 0; i < 9; i++) B.add(tube([[Math.cos(i * 0.7) * 0.2, 0.46, Math.sin(i * 0.7) * 0.2], [Math.cos(i * 0.7) * 0.47, 0.18, Math.sin(i * 0.7) * 0.47], [Math.cos(i * 0.7 + 0.2) * 0.48, -0.16, Math.sin(i * 0.7 + 0.2) * 0.48]], 0.022, 6, 4), '#c08a52');
     B.add(D.cyl, '#3a2a3e', [0, 0.5, 0], [0.17, 0.12, 0.17]).add(D.ball, '#ffffff', [-0.17, 0.08, 0.42], [0.13, 0.17, 0.09]).add(D.ball, '#ffffff', [0.17, 0.08, 0.42], [0.13, 0.17, 0.09]).add(D.dot, '#1d1b3a', [-0.14, 0.07, 0.5], [0.06, 0.09, 0.04]).add(D.dot, '#1d1b3a', [0.14, 0.07, 0.5], [0.06, 0.09, 0.04]).add(D.box, '#4a2c18', [-0.19, 0.29, 0.44], [0.24, 0.06, 0.06], [0, 0, -0.4]).add(D.box, '#4a2c18', [0.19, 0.29, 0.44], [0.24, 0.06, 0.06], [0, 0, 0.4]).add(D.box, '#1d1b3a', [0, -0.18, 0.47], [0.2, 0.05, 0.05]);
     const roja = mesh(G.sphere, lisa('#ff2a3a', 0.6), [0, 0, 0], 0.53); roja.material.transparent = true; cuerpo.add(B.mesh({ ink: 0.004 }), roja);
     const cuerda = Array.from({ length: 7 }, (_, i) => { const m = mesh(G.sphere, flat('#f0dcae'), [0.05 * i, 0.58 + 0.085 * i - 0.004 * i * i, 0], 0.062); cuerpo.add(m); return m; }), chis = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: '#ffb020', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })), nuc = mesh(D.dot, lisa('#fff6c8'), [0, 0, 0], 0.08); cuerpo.add(chis, nuc);
-    const aro = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.95, 30).rotateX(-Math.PI / 2), lisa('#ff2f4a', 0.75)), flecha = mesh(new THREE.ConeGeometry(0.34, 0.6, 4), toon('#ff3d5a'), [0, 0, 0], 1, [Math.PI, 0, 0]), som = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24).rotateX(-Math.PI / 2), lisa('#3a2a20', 0.4));
+    const aro = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.95, 30).rotateX(-Math.PI / 2), lisa('#ff2f4a', 0.75)), flecha = new THREE.Sprite(new THREE.SpriteMaterial({ map: cifra(10), transparent: true, depthTest: false, depthWrite: false })), som = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24).rotateX(-Math.PI / 2), lisa('#3a2a20', 0.4));
     aro.position.y = 0.04; som.position.y = 0.045; g.visible = aro.visible = flecha.visible = som.visible = false; g.add(cuerpo); world.add(g, aro, flecha, som); return { g, cuerpo, roja, cuerda, chis, nuc, aro, flecha, som, h: null, t: 0, T: 1, cool: 0, cae: 0, a: null, on: false, tk: 0 };
   });
   // ---------- Animales ----------
@@ -52,7 +56,7 @@ export async function play(stage, info) {
     },
     marca: () => info.teams.map((t) => { const r = byPid.get(t.ids[0]); return `<span class="pips">${Array.from({ length: VID }, (_, i) => `<i class="${i < r.vid ? 'on' : ''}"></i>`).join('')}</span>`; }), reloj: () => { const n = vivos().length; return n > 1 ? `Quedan ${n}` : '¡Fin!'; }, lider: () => [],
     acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 + r.vid : r.outT; },
-    vivo: () => ({ co: cocos.filter((c) => c.on && c.h).map((c) => [c.h.p.id, c.t / c.T > 0.55 ? 0 : c.t / c.T > 0.25 ? 1 : 2]), vi: rig.map((r) => [r.p.id, r.vid]), re: rig.filter((r) => r.cd > 0).map((r) => r.p.id), st: rig.filter((r) => r.stun > 0).map((r) => r.p.id) }),
+    vivo: () => ({ co: cocos.filter((c) => c.on && c.h).map((c) => [c.h.p.id, c.t / c.T > 0.55 ? 0 : c.t / c.T > 0.25 ? 1 : 2, Math.ceil(c.t)]), vi: rig.map((r) => [r.p.id, r.vid]), re: rig.filter((r) => r.cd > 0).map((r) => r.p.id), st: rig.filter((r) => r.stun > 0).map((r) => r.p.id) }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return { big: rank.pos?.[1] === 1 ? '¡Tablas!' : `¡${r.p.nm} gana!`, sub: rank.pos?.[1] === 1 ? 'Habéis aguantado los mismos' : 'El único que no ha acabado en el agua' }; },
     sim, pinta,
   };
@@ -60,7 +64,7 @@ export async function play(stage, info) {
   info.onSeat = (pid) => { const r = byPid.get(pid); if (r) { r.ix = r.iz = 0; r.jn = null; } };
   // Cae un coco del cielo encima de alguien (mejor si le quedan más vidas y si no acaba de explotarle)
   function cae(no) { const c = cocos.find((q) => !q.on); let l = vivos().filter((r) => !lleva(r) && !cocos.some((q) => q.on && q.a === r)); if (!c || !l.length) return; if (l.length > 1) l = l.filter((r) => r !== no); const m = Math.max(...l.map((r) => r.vid)), k = l.filter((r) => r.vid === m || Math.random() < 0.35); Object.assign(c, { on: true, h: null, a: k[Math.floor(Math.random() * k.length)], cae: 1.05, cool: 0 }); sfx.kwhoosh(); }
-  function pasa(c, r) { const de = c.h; c.h = r; c.cool = 0.35; if (de) { de.lib = LIBRE; r.pas = 0.35; r.stun = Math.max(r.stun, 0.16); splat(r.x, 1.8, r.z, '#ffd23f', 8); sfx.kpass(); tone(520, 0.12, 'square', 0.1, 0, 900); } J.envia?.(true); }
+  function pasa(c, r) { const de = c.h; c.h = r; c.cool = 0.35; if (de) { de.lib = LIBRE; r.pas = 0.35; r.stun = Math.max(r.stun, PASMO); c.n++; c.t = Math.max(c.t, minimo(c.n)); splat(r.x, 1.8, r.z, '#ffd23f', 8); sfx.kpass(); tone(520, 0.12, 'square', 0.1, 0, 900); } J.envia?.(true); }
   function explota(c) {
     const r = c.h; c.on = false; c.h = null; ronda++; tiembla = 0.6; sfx.crash(); hiss(0.7, 0.3, 'lowpass', 900, 0, 120); tone(70, 0.5, 'sine', 0.3, 0, 30);
     for (const [col, n, k] of [['#ffd23f', 16, 1.5], ['#ff7a2a', 16, 1.3], ['#6b4226', 14, 1.4], ['#ffffff', 10, 1]]) splat(r.x, 1.5, r.z, col, n, k); for (let i = 0; i < 7; i++) { const m = mesh(D.ball, lisa(['#fff3c0', '#ffb030', '#ff6a2a', '#7a6a78'][i % 4], 0.9), [r.x + rand(-0.6, 0.6), 1.2 + rand(-0.3, 0.8), r.z + rand(-0.6, 0.6)], 0.2); m.material.transparent = true; world.add(m); fuego.push({ m, t: 0, k: rand(0.8, 1.5) }); }
@@ -97,7 +101,7 @@ export async function play(stage, info) {
     separa(rig, 0.4);
     for (const c of cocos) {
       if (!c.on) continue; c.cool = Math.max(0, c.cool - dt);
-      if (!c.h) { c.cae -= dt; if (!c.a.alive) { c.on = false; sig.push(0.3); continue; } if (c.cae <= 0) { const r = c.a; c.a = null; c.T = c.t = mecha(ronda); c.tk = 0; c.h = r; c.cool = 0.5; sfx.kbonk(); r.stun = Math.max(r.stun, 0.2); J.envia?.(true); } continue; }
+      if (!c.h) { c.cae -= dt; if (!c.a.alive) { c.on = false; sig.push(0.3); continue; } if (c.cae <= 0) { const r = c.a; c.a = null; c.n = 0; c.T = c.t = MECHA; c.tk = 0; c.h = r; c.cool = 0.5; sfx.kbonk(); r.stun = Math.max(r.stun, 0.2); J.envia?.(true); } continue; }
       c.t -= dt; const f = c.t / c.T; c.tk -= dt; if (c.tk <= 0) { c.tk = f > 0.55 ? 0.62 : f > 0.25 ? 0.36 : 0.16; tone(f > 0.25 ? 900 : 1250, 0.035, 'square', 0.05); } if (c.t <= 0) { explota(c); continue; }
       if (c.cool <= 0 && c.h.stun <= 0) for (const o of rig) if (o !== c.h && o.alive && o.lib <= 0 && o.inv <= 0 && !lleva(o) && Math.hypot(o.x - c.h.x, o.z - c.h.z) < TOCA) { pasa(c, o); break; }
     }
@@ -120,21 +124,22 @@ export async function play(stage, info) {
       if (!c.h) { const k = clamp(c.cae / 1.05, 0, 1); c.g.position.set(r.x, 2.25 + k * k * 11, r.z); c.som.position.set(r.x, 0.05, r.z); c.som.scale.setScalar(1.5 - k); c.cuerpo.rotation.set(k * 9, 0, 0); } else { const s = 0.5 * Math.abs(Math.sin(t * 8)) * (Math.hypot(r.vx, r.vz) > 0.5 ? 0.3 : 0.1); c.g.position.set(r.x, r.y + 2.2 + s, r.z); c.cuerpo.rotation.set(0, Math.sin(t * 2) * 0.4, Math.sin(t * 9) * 0.06); }
       const ur = c.h ? (f > 0.55 ? 3 : f > 0.25 ? 6.5 : 14) : 2, la = Math.pow(0.5 + 0.5 * Math.sin(t * ur * 2), 3), inf = 1 + (1 - f) * 0.34 + la * 0.1 * (1.3 - f); c.cuerpo.scale.setScalar(1.12 * inf); c.roja.material.opacity = la * (0.15 + 0.6 * (1 - f)); c.roja.visible = !!c.h;
       const n = Math.max(1, Math.ceil(f * 7)); c.cuerda.forEach((m, i) => { m.visible = i < n; }); const p = c.cuerda[n - 1].position; c.nuc.position.copy(p); c.chis.position.copy(p); c.chis.scale.setScalar(0.75 + 0.35 * Math.sin(t * 31) + (1 - f) * 0.4); if (c.h && Math.random() < dt * 14) splat(c.g.position.x + p.x, c.g.position.y + p.y, c.g.position.z, '#ffd23f', 1, 0.45);
-      if (c.h) { c.aro.position.set(r.x, 0.045, r.z); c.aro.scale.setScalar(1 + 0.14 * Math.sin(t * ur)); c.flecha.position.set(r.x, r.y + 3.9 + 0.16 * Math.sin(t * 6), r.z); c.flecha.rotation.y = t * 3; }
+      if (c.h) { c.aro.position.set(r.x, 0.045, r.z); c.aro.scale.setScalar(1 + 0.14 * Math.sin(t * ur)); const s = Math.max(1, Math.ceil(c.t)), b = 1 - (Math.ceil(c.t) - c.t), gr = (s > 3 ? 1.9 : 2.5) * (1 + 0.28 * Math.pow(b, 6)); if (c.s !== s) { c.s = s; c.flecha.material.map = cifra(s); } const la2 = clamp((-1.6 - r.z) / 1.4, 0, 1); c.lado = lerp(c.lado ?? 1, r.x > 1.5 ? -1 : r.x < -1.5 ? 1 : Math.sign(c.lado || 1), 0.12); c.flecha.position.set(r.x + la2 * 1.7 * c.lado, r.y + 4.1 - la2 * 1.7 + gr * 0.12, r.z); c.flecha.scale.set(gr, gr, 1); }
     }
   }
   return partido(stage, info, J);
 }
 
 // ---------- Mando ----------
-const estilo = () => { if (document.getElementById('bocss')) return; const e = document.createElement('style'); e.id = 'bocss'; e.textContent = '#cmg .cmgc.quema{background:radial-gradient(circle at 50% 40%,#ff7a2a,#c3183a 75%);animation:boq var(--v,.7s) infinite alternate}@keyframes boq{to{filter:brightness(1.35)}}#cmg .quema .pqst{font-size:clamp(22px,7cqmin,38px)}#cmg .pips{display:flex;gap:8px;justify-content:center;margin:0 0 .4em}#cmg .pips i{width:20px;height:20px;border-radius:50%;border:3px solid #fff;background:transparent}#cmg .pips i.on{background:#2fcf76}'; document.head.appendChild(e); };
+const estilo = () => { if (document.getElementById('bocss')) return; const e = document.createElement('style'); e.id = 'bocss'; e.textContent = '#cmg .cmgc.quema{background:radial-gradient(circle at 50% 40%,#ff7a2a,#c3183a 75%);animation:boq var(--v,.7s) infinite alternate}@keyframes boq{to{filter:brightness(1.35)}}#cmg .quema .pqst{font-size:clamp(22px,7cqmin,38px)}@container cmg (min-aspect-ratio:1/1){#cmg .cmgc .bon{top:56%}}#cmg .bon{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:2;font:400 clamp(90px,42cqmin,230px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:10px #1d1b3a;paint-order:stroke fill;pointer-events:none}#cmg .bon.ya{color:#ffe14d}#cmg .pips{display:flex;gap:8px;justify-content:center;margin:0 0 .4em}#cmg .pips i{width:20px;height:20px;border-radius:50%;border:3px solid #fff;background:transparent}#cmg .pips i.on{background:#2fcf76}'; document.head.appendChild(e); };
 export function ctrl(c) {
   const { el, g, mine, lv } = c; css(); estilo();
-  if (c.first) { mandoCorre(c, 'bo', 'CORRE', 'Toca donde quieras y arrastra', '<div class="pips" id="bovi"></div>'); el.querySelector('#pqbt').style.setProperty('--g', 'radial-gradient(circle at 35% 30%,#ffe9a0,#ff9a2a 58%,#b8500c)'); g.pu = setInterval(() => { if (!g.mio) return; const n = performance.now(), q = [620, 360, 170][g.ca || 0]; if (n - (g.lv0 || 0) >= q) { g.lv0 = n; vibrate([45, 60, 80][g.ca || 0]); } }, 60); c.onLeave(() => { clearInterval(g.pu); el.classList.remove('quema'); }); }
+  if (c.first) { mandoCorre(c, 'bo', 'CORRE', 'Toca donde quieras y arrastra', '<div class="pips" id="bovi"></div><b class="bon" id="bon"></b>'); el.querySelector('#pqbt').style.setProperty('--g', 'radial-gradient(circle at 35% 30%,#ffe9a0,#ff9a2a 58%,#b8500c)'); g.pu = setInterval(() => { if (!g.mio) return; const n = performance.now(), q = [620, 360, 170][g.ca || 0]; if (n - (g.lv0 || 0) >= q) { g.lv0 = n; vibrate([45, 60, 80][g.ca || 0]); } }, 60); c.onLeave(() => { clearInterval(g.pu); el.classList.remove('quema'); }); }
   if (!lv) return; const mio = (lv.co || []).find((x) => x[0] === mine.id), vid = ((lv.vi || []).find((x) => x[0] === mine.id) || [0, 0])[1], fin = lv.ph === 'end', jug = lv.ph === 'go' || lv.ph === 'prac', tot = (lv.vi || []).length < 3 ? 3 : 2;
   g.mio = !!mio && jug; g.ca = mio ? mio[1] : 0; el.classList.toggle('quema', g.mio); el.style.setProperty('--v', ['.7s', '.4s', '.16s'][g.ca]);
   if (g.mio && !g.ant) { vibrate([60, 40, 120]); sfx.alert(); } if (g.ant && !g.mio && jug) { if (vid < g.vid || (lv.st || []).includes(mine.id)) vibrate([250, 60, 250]); else sfx.good(); } g.ant = g.mio; g.vid = vid;
+  { const b = el.querySelector('#bon'), s = g.mio ? String(mio[2] || '') : ''; if (b.textContent !== s) { b.textContent = s; b.classList.toggle('ya', Number(s) <= 3); } }
   const k = `${vid}|${tot}`; if (g.pk !== k) { g.pk = k; el.querySelector('#bovi').innerHTML = Array.from({ length: tot }, (_, i) => `<i class="${i < vid ? 'on' : ''}"></i>`).join(''); }
   el.querySelector('#pqbt').classList.toggle('vac', (lv.re || []).includes(mine.id) || (vid <= 0 && lv.ph === 'go'));
-  estado(el, fin ? 'Mira la tablet' : vid <= 0 && lv.ph === 'go' ? 'Al agua. ¡Anima a los demás!' : g.mio ? '¡TIENES EL COCO! Toca a alguien' : (lv.st || []).includes(mine.id) ? '¡Ay!' : jug ? 'Huye de quien lleve el coco' : '¡Preparados!', vid <= 0 && lv.ph === 'go' ? 'mal' : g.mio ? 's' : '');
+  estado(el, fin ? 'Mira la tablet' : vid <= 0 && lv.ph === 'go' ? 'Al agua. ¡Anima a los demás!' : g.mio ? '¡TIENES EL COCO! Acércate a alguien' : (lv.st || []).includes(mine.id) ? '¡Ay!' : jug ? 'Huye de quien lleve el coco' : '¡Preparados!', vid <= 0 && lv.ph === 'go' ? 'mal' : g.mio ? 's' : '');
 }

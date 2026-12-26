@@ -71,8 +71,11 @@ export function haptic(p, force = false) {
   } catch { /* no permitido */ }
 }
 
+// El móvil del malo repite la escena de la tablet (mgmalo.js): lo que se hace dentro de callado() no suena
+let mudo = 0;
+export function callado(f) { mudo++; try { return f(); } finally { mudo--; } }
 function tone(freq, dur, type = 'sine', vol = 0.18, delay = 0, slide = 0) {
-  if (!ctx || !cfg.sfxOn) return;
+  if (!ctx || !cfg.sfxOn || mudo) return;
   const t0 = ctx.currentTime + delay;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
@@ -88,7 +91,7 @@ function tone(freq, dur, type = 'sine', vol = 0.18, delay = 0, slide = 0) {
 }
 // Ruido filtrado (golpes, soplidos y redobles); f1: frecuencia final para barridos
 function hiss(dur, vol = 0.12, type = 'bandpass', f0 = 1500, delay = 0, f1 = 0, q = 0.9) {
-  if (!ctx || !cfg.sfxOn) return;
+  if (!ctx || !cfg.sfxOn || mudo) return;
   const t0 = ctx.currentTime + delay;
   const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   n.buffer = noiseBuf(); n.loop = true;

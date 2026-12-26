@@ -179,15 +179,8 @@ export const MINIGAMES = [
     id: 'bomba', nm: 'Coco bomba', pose: 'h', md: ['todos', '1v1'],
     br: 'Pasa el coco encendido antes de que explote.',
     vr: { nm: 'Dos cocos', txt: 'Hay dos cocos encendidos a la vez, hasta que solo queden dos jugadores.' },
-    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo tocarlo; quien acaba de soltarlo no puede volver a recibirlo durante un segundo. Nadie sabe cuánto queda, pero el coco se hincha y late más deprisa cuando va a explotar. A quien le explota, pierde una vida. Tenéis 2 (3 si jugáis dos). Sin vidas, al agua. Gana quien quede en pie.',
-    ph: 'Joystick para moverte y CORRE para dar un acelerón. Tu móvil vibra y se pone rojo cuando llevas el coco.',
-  },
-  {
-    id: 'pintor', nm: 'Cocos pintores', pose: 'h', md: ['todos', '2v2', '1v1'],
-    br: 'Rueda tu coco de pintura y tiñe más arena que nadie.',
-    vr: { nm: 'Cocos gigantes', txt: 'Los cocos son enormes: pintan el doble de ancho, pero tardan más en arrancar.' },
-    txt: 'Cada animal va encima de un coco lleno de pintura y pinta por donde rueda, también encima de lo que ya han pintado otros. La pintura se gasta y la raya se hace fina: pasa por un barril para llenarte. El bote dorado hace una mancha enorme de tu color. Si chocáis, salís rebotados. Dura 45 segundos y en los últimos 10 no se ve quién gana. Gana quien tenga más arena de su color; por parejas, se pinta del mismo color.',
-    ph: 'Joystick para rodar. Pasa por los barriles cuando te quedes sin pintura.',
+    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo acercarse; a quien se le pega se queda 1 segundo sin moverse, para que el otro pueda escapar. La mecha dura 10 segundos y la cuenta atrás se ve encima del coco. A quien se lo pasan le quedan siempre al menos unos segundos, menos cada vez que cambia de manos. A quien le explota, pierde una vida. Tenéis 2 (3 si jugáis dos). Sin vidas, al agua. Gana quien quede en pie.',
+    ph: 'Joystick para moverte y CORRE para dar un acelerón. Tu móvil vibra, se pone rojo y te dice los segundos que quedan cuando llevas el coco.',
   },
   {
     id: 'cocotero', nm: 'Sube el cocotero', pose: 'any', md: ['todos', '1v1'],

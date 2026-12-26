@@ -10,6 +10,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, beams, motes, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, tone } from './sfx.js';
+import { vista, encuadra, hacia, sigue, manos } from './mgmalo.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, relXY, MGDBG } from './mgkit.js';
 import { css, splats, trot, giro, cuenta, aviso, fuera, separa, mandoCorre, estado, fichas } from './mgequipo.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
@@ -109,7 +110,7 @@ function museum(S) {
   N.add(cbox(1.05, 2.1, 0.55, 0.2), '#ffd23f', [4.6, 4.6, DZ]).add(cbox(0.86, 1.86, 0.56, 0.16), '#3f8cff', [4.6, 4.55, DZ + 0.05]).add(D.ball, '#ffe0a8', [4.6, 5.25, DZ + 0.3], [0.27, 0.3, 0.1]); for (let i = 0; i < 4; i++) N.add(cbox(0.9, 0.08, 0.06, 0.02), '#ffe58a', [4.6, 3.95 + i * 0.27, DZ + 0.33]); for (const s of [-1, 1]) N.add(D.dot, '#1d1b3a', [4.6 + s * 0.1, 5.29, DZ + 0.4], [0.035, 0.05, 0.02]);
   N.add(D.ball, '#4fb4e8', [6.5, 4.5, DZ], 0.5).add(D.dot, '#5cc46a', [6.38, 4.62, DZ + 0.36], [0.24, 0.18, 0.12]).add(D.dot, '#5cc46a', [6.72, 4.32, DZ + 0.36], [0.16, 0.18, 0.1]).add(new THREE.TorusGeometry(0.6, 0.05, 6, 24), '#d99a2b', [6.5, 4.5, DZ], 1, [0, 0, 0.4]).add(D.pole, '#8a5a3a', [6.5, 3.75, DZ], [0.07, 0.6, 0.07]); const nm = noInk(new THREE.MeshBasicMaterial({ vertexColors: true, color: '#8f96e6' })); nm.userData.outlineParameters = { thickness: 0.0024, color: [0.07, 0.06, 0.18], alpha: 1, visible: true }; const Nm = new THREE.Mesh(N.geo(), nm); Nm.matrixAutoUpdate = false; S.add(Nm);
   // Luz de luna por los ventanales y sirenas rojas que giran cuando avisan de las luces
-  S.add(beams([[[-10.4, 4.2, -3], [-7.4, 0, 0.4], 0.35, 1.5, '#7f94ff', 0.12], [[10.4, 4.2, -3], [7.4, 0, 0.4], 0.35, 1.5, '#7f94ff', 0.12], [[-3, 9, -9], [-1, 0, -3.6], 0.6, 1.7, '#7f94ff', 0.08]]), glows([[-7.4, 0.03, 0.4, 4.4, 3.4, '#6f86ff', 0.5], [7.4, 0.03, 0.4, 4.4, 3.4, '#6f86ff', 0.5], [-1, 0.03, -3.6, 4.6, 3, '#6f86ff', 0.4]], undefined, { floor: true }));
+  const haces = beams([[[-10.4, 4.2, -3], [-7.4, 0, 0.4], 0.35, 1.5, '#7f94ff', 0.12], [[10.4, 4.2, -3], [7.4, 0, 0.4], 0.35, 1.5, '#7f94ff', 0.12], [[-3, 9, -9], [-1, 0, -3.6], 0.6, 1.7, '#7f94ff', 0.08]]); S.add(haces, glows([[-7.4, 0.03, 0.4, 4.4, 3.4, '#6f86ff', 0.5], [7.4, 0.03, 0.4, 4.4, 3.4, '#6f86ff', 0.5], [-1, 0.03, -3.6, 4.6, 3, '#6f86ff', 0.4]], undefined, { floor: true }));
   const SIR = [[-HX - 0.5, -2.1], [HX + 0.5, -2.1], [-4.95, 0.3], [4.95, 0.3]]; for (const [x, z] of SIR) B.add(D.cyl, '#2b2560', [x, 1.58, z], [0.2, 0.14, 0.2]).add(new THREE.SphereGeometry(0.17, 12, 8, 0, 7, 0, Math.PI / 2), '#ff4b5c', [x, 1.65, z]); const sir = glows(SIR.map(([x, z]) => [x, 1.75, z + 0.2, 2.6, 2.6, '#ff2f4a', 0.9]), undefined, { op: 0 }); S.add(sir);
   // Ventanas de escape: alfombra verde con flecha y marco
   const rug = paint(256, 256, (c) => { c.fillStyle = '#1f9d5a'; c.beginPath(); c.arc(128, 128, 122, 0, 7); c.fill(); c.strokeStyle = '#d8ffe4'; c.lineWidth = 9; c.beginPath(); c.arc(128, 128, 106, 0, 7); c.stroke(); c.fillStyle = '#d8ffe4'; c.beginPath(); c.moveTo(128, 196); c.lineTo(66, 124); c.lineTo(104, 124); c.lineTo(104, 62); c.lineTo(152, 62); c.lineTo(152, 124); c.lineTo(190, 124); c.fill(); });
@@ -121,12 +122,12 @@ function museum(S) {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(56, 18.2), skin(paint(1024, 333, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0d1040'); g.addColorStop(1, '#2d2a78'); c.fillStyle = g; c.fillRect(0, 0, w, h); const R = rng(5); for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.7})`; c.beginPath(); c.arc(R() * w, R() * h * 0.8, 0.8 + R() * 1.6, 0, 7); c.fill(); } c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(w * 0.74, h * 0.3, 40, 0, 7); c.fill(); c.fillStyle = '#e8d79a'; for (const [x, y, r] of [[-12, -8, 9], [14, 10, 7], [4, -20, 5]]) { c.beginPath(); c.arc(w * 0.74 + x, h * 0.3 + y, r, 0, 7); c.fill(); } c.fillStyle = '#17164a'; for (let i = 0; i < 26; i++) { const x = i * 42, bh = 40 + R() * 90; c.fillRect(x, h - bh, 38, bh); c.save(); c.fillStyle = '#ffd98a'; for (let k = 0; k < 5; k++) if (R() < 0.5) c.fillRect(x + 6 + R() * 24, h - bh + 8 + R() * (bh - 16), 5, 7); c.restore(); } })));
   sky.position.set(0, 7.4, -HZ - 5); S.add(sky);
   S.add(motes(clock, { n: 34, box: [-HX, HX, 0.3, 3.4, -HZ, HZ], size: [0.02, 0.05], cols: ['#bcd4ff', '#ffffff'], alpha: 0.5 }));
-  return { clock, U, rugs, rm, sir };
+  return { clock, U, rugs, rm, sir, st, fuera: [haces, wall, Nm, sky] };
 }
 
 export async function play(stage, info) {
   css(); estilo();
-  const { pl, teams, mg } = info, S = stage.scene, VR = mg.vr === 1, TRES = mg.tm[1].length > 2, bossId = mg.tm[0][0], lv = [0, 2].includes(mg.lv) ? mg.lv : 1, lvOf = (p) => (!p.bot || p.away ? 1 : lv);
+  const { pl, teams, mg } = info, S = stage.scene, VR = mg.vr === 1, ESP = info.espejo, TRES = mg.tm[1].length > 2, bossId = mg.tm[0][0], lv = [0, 2].includes(mg.lv) ? mg.lv : 1, lvOf = (p) => (!p.bot || p.away ? 1 : lv);
   S.background = new THREE.Color('#14133a');
   const lights = S.children.filter((l) => l.isLight).map((l) => [l, l.intensity, l.color.clone(), l.groundColor?.clone()]);
   const world = new THREE.Group(); S.add(world);
@@ -177,11 +178,11 @@ export async function play(stage, info) {
   const tNow = () => (go ? (performance.now() - T0) / 1000 : 0), safe = (r) => EXITS.some(([x, z]) => Math.hypot(r.x - x, r.z - z) < EXIT);
   reset();
   const live = liveSender(info, 'mu', 100), rd = (v) => Math.round(v);
-  const sendLive = (force) => live({ ph: phase, left: Math.max(0, Math.ceil(TIME - tNow())), got, need: NEED, al: X.st ? -X.st : Math.max(0, Math.ceil(X.al)), tk: Math.floor(X.tk * 100) / 100, tr: X.tr.map((q) => [rd((q.x / HX) * 100), rd((q.z / HZ) * 100)]), rb: VR ? (RB.on ? -1 : Math.max(0, Math.ceil(RB.cd))) : null, rx: RB.on ? [rd((RB.x / HX) * 100), rd((RB.z / HZ) * 100)] : null, jo: cases.map((c) => (c.on ? c.c + 1 : 0)), ru: rig.map((r) => [r.p.id, rd((r.x / HX) * 100), rd((r.z / HZ) * 100), rd(r.ex * 100), rd((r.en / STAT) * 100), r.carry >= 0 ? 1 : 0, r.st ? 1 : 0, r.out > 0 ? 1 : 0, r.mar > 0 ? 1 : 0]) }, force);
+  const sendLive = (force) => live({ ph: phase, left: Math.max(0, Math.ceil(TIME - tNow())), got, need: NEED, al: X.st ? -X.st : Math.max(0, Math.ceil(X.al)), tk: Math.floor(X.tk * 100) / 100, tr: X.tr.map((q) => [rd((q.x / HX) * 100), rd((q.z / HZ) * 100)]), rb: VR ? (RB.on ? -1 : Math.max(0, Math.ceil(RB.cd))) : null, rx: RB.on ? [rd((RB.x / HX) * 100), rd((RB.z / HZ) * 100)] : null, jo: cases.map((c) => (c.on ? c.c + 1 : 0)), ru: rig.map((r) => [r.p.id, rd((r.x / HX) * 100), rd((r.z / HZ) * 100), rd(r.ex * 100), rd((r.en / STAT) * 100), r.carry + 1, r.st ? 1 : 0, r.out > 0 ? (r.cep ? 2 : 1) : 0, r.mar > 0 ? 1 : 0]) }, force);
   // Tira de abajo: las joyas que llevan y lo que falta para que el vigilante pueda dar las luces
   const bot = document.createElement('div'); bot.className = 'mubo'; bot.innerHTML = `<b>Botín</b><span>${'<i></i>'.repeat(NEED)}</span><em><u></u><q>Luces</q></em>`; stage.el.insertBefore(bot, stage.hud); const pintaBotin = () => bot.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < got)), luzU = bot.querySelector('u'), luzE = bot.querySelector('em');
   const drawHud = () => { const left = phase === 'go' ? Math.max(0, Math.ceil(TIME - tNow())) : phase === 'end' ? endL : TIME, ct = rig.reduce((a, r) => a + r.caught, 0), key = `${left}|${got}|${ct}|${phase}|${prac}`; if (key === hudK) return; hudK = key; pintaBotin(); scoreHud(stage, info, [ct === 1 ? '1 pillado' : `${ct} pillados`, `${Math.min(got, NEED)} de ${NEED} joyas`], `<div class="sc clock${!prac && phase === 'go' && left <= 10 ? ' hurry' : ''}">${prac ? 'Ensayo' : `${left} s`}</div>`); };
-  if (MGDBG.dbg) MGDBG.dbg.museo = { sum: () => `${got >= NEED ? 'L' : 'V'}${got}/${Math.round(performance.now() - T0) / 1000 | 0}s p${rig.reduce((q, r) => q + r.caught, 0)}`, rig, X, RB, cases, trampa: (x, z) => trampa(x, z), robot: () => robot(), luces: () => lights1(), got: () => got, phase: () => phase, now: tNow };
+  if (MGDBG.dbg && !ESP) MGDBG.dbg.museo = { sum: () => `${got >= NEED ? 'L' : 'V'}${got}/${Math.round(performance.now() - T0) / 1000 | 0}s p${rig.reduce((q, r) => q + r.caught, 0)}`, rig, X, RB, cases, trampa: (x, z) => trampa(x, z), robot: () => robot(), luces: () => lights1(), got: () => got, phase: () => phase, now: tNow };
   const lights1 = () => { if (!go || X.st || X.al > 0) return false; X.st = 1; X.t = WARN; warn('¡LUCES! ¡Todos estatuas!'); sfx.alert(); sendLive(true); return true; };
   // Trampa: solo la ve el vigilante en su mando. No se puede poner en las alfombras verdes ni encima de una vitrina
   function trampa(x, z) { if (!go || X.tk < 1) return false; const q = { x: clamp(x, -HX, HX), z: clamp(z, -HZ, HZ), t: 0.5 }; for (let i = 0; i < 3; i++) { for (const [ex, ez] of EXITS) fuera(q, ex, ez, EXIT + 0.8); empuja(q, 0.4); } X.tk -= 1; X.tr.push(q); if (X.tr.length > TVIV) X.tr.shift(); sendLive(true); return true; }
@@ -229,6 +230,7 @@ export async function play(stage, info) {
   // ---------- Física ----------
   function sim(dt) {
     const t = tNow();
+    if (ESP) { for (const r of rig) { if (r.out > 0) { r.out = Math.max(0.05, r.out - dt); continue; } sigue(r, dt); r.en = r.st ? Math.max(0, r.en - dt) : Math.min(STAT, r.en + (dt * STAT) / SREC); } if (RB.on) sigue(RB, dt); return; }
     if (go) {
       if (X.st) { X.t -= dt; if (X.t <= 0) { if (X.st === 1) { X.st = 2; X.t = ON; X.n = (X.n || 0) + 1; warn(''); tone(880, 0.25, 'square', 0.12, 0, 0); sendLive(true); } else { X.st = 0; X.al = COOL; sendLive(true); } } } else X.al = Math.max(0, X.al - dt * (prac ? 2 : 1));
       if (X.bot()) botGuard(t, dt);
@@ -274,6 +276,34 @@ export async function play(stage, info) {
     }
     stepFx(stage, dt); drawHud(); if (phase === 'go' && !prac) { const l = Math.ceil(TIME - tNow()); if (l <= 5 && l > 0 && l < beep) { beep = l; sfx.count(); } }
   };
+  // ---------- En el móvil del vigilante: la misma sala, desde su balcón ----------
+  if (ESP) {
+    boss.visible = false; const pts = [-1, 1].flatMap((s) => [[s * (HX + 0.6), 0, HZ + 0.9], [s * (HX + 0.2), 0, -HZ]]);
+    // La pared del fondo quedaría entre él y la sala: se corta y, en su lugar, está la barandilla
+    set.fuera.forEach((o) => { o.visible = false; }); stage.renderer.localClippingEnabled = true; set.st.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), HZ + 0.25)];
+    world.add(mesh(G.box, toon('#5a3387'), [0, 0.1, -HZ - 0.55], [HX * 2 + 1.4, 0.7, 0.3]), mesh(G.box, toon('#ffd23f'), [0, 0.5, -HZ - 0.55], [HX * 2 + 1.5, 0.14, 0.42]));
+    const M = manos(stage, boss, { k: 0.5, baja: 0.78 }), lleva = new THREE.Mesh(cepoG, cepoM); lleva.scale.setScalar(0.13); lleva.rotation.x = 0.7; M.cosa.add(lleva);
+    stage.onResize = (asp) => encuadra(stage.camera, asp, { cab: asp > 1 ? 57 : 66, fov: 46, pts, m: [0.01, 0.03, 0.01, 0.05] }); stage.onResize((stage.w || 3) / (stage.h || 2));
+    // Sus trampas (las suyas sí se las ve él) y la que está colocando
+    const aroR = new THREE.RingGeometry(0.72, 0.9, 32).rotateX(-Math.PI / 2), luz2 = (c, o) => noInk(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })), rojo = luz2('#ff4b5c', 0.8), oro = luz2('#ffd23f', 0.95), cep = (m) => { const g = new THREE.Group(); g.add(new THREE.Mesh(cepoG, cepoM), new THREE.Mesh(aroR, m)); g.children[1].position.y = 0.04; g.visible = false; world.add(g); return g; }, tramp = Array.from({ length: TVIV }, () => cep(rojo)), pv = cep(oro);
+    ESP.apunta = (x, z, ok) => { pv.visible = !!ok; if (!ok) return; const q = { x: clamp(x, -HX, HX), z: clamp(z, -HZ, HZ) }; for (let i = 0; i < 3; i++) { for (const [ex, ez] of EXITS) fuera(q, ex, ez, EXIT + 0.8); empuja(q, 0.4); } pv.position.set(q.x, 0, q.z); };
+    const pinta = stage.frame; stage.frame = (dt, t) => { pinta(dt, t); M.paso(dt); lleva.visible = tk >= 1; pv.scale.setScalar(1.05 + 0.08 * Math.sin(t * 10)); for (const g of tramp) { g.userData.k = Math.min(1, (g.userData.k ?? 1) + dt * 4); g.scale.setScalar(g.userData.k * (1 + 0.25 * Math.sin(g.userData.k * Math.PI))); } rojo.opacity = 0.6 + 0.25 * Math.sin(t * 4); };
+    let trk = '', tk = 0;
+    ESP.aplica = (lv) => {
+      if ((Number(lv.tk) || 0) < tk - 0.5) M.tira(); tk = Number(lv.tk) || 0;
+      if (lv.ph !== phase) { phase = lv.ph; if (phase === 'count' || phase === 'prac') rig.forEach((r) => { r.out = 0; r.e1 = null; }); }
+      prac = phase === 'prac'; go = prac || phase === 'go'; got = Number(lv.got) || 0; const al = Number(lv.al) || 0; X.st = al < 0 ? -al : 0; X.al = Math.max(0, al);
+      (lv.jo || []).forEach((j, i) => { const c = cases[i]; if (!c) return; if (!j) { c.on = false; return; } if (!c.on || c.c !== j - 1) { c.c = j - 1; const o = c.c === ORO; c.g.children[0].material = gemM[c.c]; c.g.children[0].scale.setScalar(o ? 1.4 : 1); c.g.children[1].material = haloM[c.c]; c.g.children[1].geometry = o ? raysG : halo; c.on = true; c.pop = 0; } });
+      for (const q of lv.ru || []) {
+        const r = byPid.get(q[0]); if (!r) continue; const x = (q[1] / 100) * HX, z = (q[2] / 100) * HZ;
+        if (q[7]) { if (!(r.out > 0)) { r.out = r.pen = q[7] === 2 ? MUERTE : PENA; r.cep = q[7] === 2; r.st = false; splat(r.x, 1, r.z, '#ffe9a8', 10); } continue; } if (r.out > 0) { r.out = 0; r.e1 = null; r.a.rotation.set(0, Math.PI, 0); }
+        hacia(r, x, z); r.ex = q[3] / 100; r.en = (q[4] / 100) * STAT; if (q[5] && r.carry < 0) { r.gem.material = gemM[q[5] - 1]; splat(x, 1.4, z, GEMS[q[5] - 1], 6); } if (!q[5] && r.carry >= 0) splat(x, 1.6, z, GEMS[r.carry], 9); r.carry = q[5] - 1; r.st = !!q[6]; r.mar = q[8] ? 0.3 : 0;
+      }
+      const k = (lv.tr || []).join('|'); if (k !== trk) { const l = lv.tr || []; tramp.forEach((g, i) => { const p = l[i]; g.visible = !!p; if (!p) return; const nk = p.join(); if (g.userData.p !== nk && !trk.includes(nk)) g.userData.k = 0; g.userData.p = nk; g.position.set((p[0] / 100) * HX, 0, (p[1] / 100) * HZ); }); trk = k; }
+      if (lv.rx) { if (!RB.on) { RB.on = true; RB.e1 = null; } hacia(RB, (lv.rx[0] / 100) * HX, (lv.rx[1] / 100) * HZ); } else RB.on = false;
+    };
+    drawHud(); return null;
+  }
   // ---------- Partida ----------
   const them = rig.length > 1 ? 'los ladrones' : rig[0].p.nm; drawHud(); stage.big(VR ? '¡Joyas de oro!' : 'Robo en el museo', 'pop'); stage.sub(VR ? 'Las doradas valen el doble… pero hay un robot vigilante' : `${bossP.nm} vigila: ¡sacad ${NEED} joyas por las ventanas!`);
   stage.help('Ladrones: joyas a la alfombra verde y ESTATUA cuando suene la alarma · Vigilante: enciende las luces de golpe y arrastra trampas al suelo'); sendLive(true); await wait(3400);
@@ -297,11 +327,11 @@ const estilo = () => {
 #cmg .mup s{position:absolute;transform:translate(-50%,-50%);width:6.4%;aspect-ratio:1;border-radius:50%;background:#5a52a0;border:2px solid #8f86d8}#cmg .mup s.co{border-radius:6px;width:5%}#cmg .mup s.mu{aspect-ratio:auto;border:0;border-radius:4px;background:#ffd23f;box-shadow:0 0 0 2px #1d1b3a}#cmg .mup s.ex{width:14%;background:#1f9d5a;border-color:#d8ffe4}#cmg .mup s.gr{width:12%;background:#ffc21f;border-color:#fff}
 #cmg .mup s b{position:absolute;inset:14%;border-radius:30%;transform:rotate(45deg);display:none}#cmg .mup s.j b{display:block}#cmg .mup s.or b{inset:-10%;background:#ffd23f!important;box-shadow:0 0 8px 2px #ffd23f}
 #cmg .mup .tp{position:absolute;width:clamp(20px,7cqmin,34px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:4px dotted #fff;background:#ff3d5a;pointer-events:none}#cmg .mup .tp.pv{opacity:.75;outline:3px solid #ffd23f;outline-offset:3px}#cmg .mup .rb{position:absolute;width:clamp(22px,8cqmin,38px);aspect-ratio:1;border-radius:9px;transform:translate(-50%,-50%);border:3px solid #1d1b3a;background:radial-gradient(circle,#ff3d5a 0 26%,#e9eefc 30%);pointer-events:none}
-#cmg .mup.ar{outline:5px solid #ffd23f;outline-offset:-5px}
+#cmg .mup.v3{background:#14133a;flex:0 1 112cqw}#cmg .mup.v3>:not(.mgx){visibility:hidden}#cmg .mup.ar{outline:5px solid #ffd23f;outline-offset:-5px}
 #cmg .mub{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:1.8cqw;flex:none}#cmg .mub button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;padding:.8cqh 4px;border:4px solid #fff;border-radius:18px;background:#4b4380;color:#fff;font:400 clamp(15px,4.4cqmin,25px)/1.05 "Lilita One",sans-serif;touch-action:none;overflow:hidden}
 #cmg .mub svg{width:clamp(34px,11cqmin,64px);height:auto;pointer-events:none}#cmg .mub b,#cmg .mub small,#cmg .mub i{position:relative;pointer-events:none}#cmg .mub b{font-weight:400}#cmg .mub small{font:800 clamp(10px,2.7cqmin,14px)/1.1 Nunito,sans-serif}#cmg .mub em{position:absolute;inset:auto 0 0;height:100%;background:rgba(255,255,255,.17);width:var(--p,0%);pointer-events:none;transition:width .12s linear}#cmg .mub .ok{background:#ff3d7f}#cmg .mub .no{filter:saturate(.35) brightness(.72)}#cmg .mub .on{background:#ffd23f;color:#1d1b3a;border-color:#1d1b3a;box-shadow:0 0 0 3px #fff}
 #cmg .mub i{display:flex;gap:4px}#cmg .mub i::before,#cmg .mub i::after{content:"";width:11px;height:11px;border-radius:50%;border:2px solid #1d1b3a;background:#ffffff40}#cmg .mub [data-k="1"] i::before,#cmg .mub [data-k="2"] i::before,#cmg .mub [data-k="2"] i::after{background:#ffd23f}
-@container cmg (min-aspect-ratio:1/1){#cmg .mub{grid-area:f;grid-template-columns:1fr;grid-auto-rows:1fr}#cmg .mub svg{width:min(50%,13cqh)}}
+@container cmg (min-aspect-ratio:1/1){#cmg .mub{grid-area:f;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);min-height:0}#cmg .mub svg{width:min(50%,13cqh)}}
 #cmg .mest{width:100%}#cmg .mest i{background:linear-gradient(90deg,#8d7cff,#e4dcff)}#cmg .mest.poco i{background:#ff5f6e}`; document.head.appendChild(e);
 };
 
@@ -318,10 +348,10 @@ export function ctrl(c) {
       const at = ([x, z]) => `left:${50 + (x / HX) * 50}%;top:${50 + (z / HZ) * 50}%`;
       el.innerHTML = `<div class="pqk"><div class="pqb" id="pqb"><i></i><b>Arrastra una trampa hasta el suelo</b></div><div class="pqm mup" id="pqm">${EXITS.map((e) => `<s class="ex" style="${at(e)}"></s>`).join('')}<s class="gr" style="${at(STATUE)}"></s>${WALLS.map(([x, z, w, d]) => `<s class="mu" style="${at([x, z])};width:${(w / HX) * 50}%;height:${(d / HZ) * 50}%"></s>`).join('')}${COLS.map((e) => `<s class="co" style="${at(e)}"></s>`).join('')}${SPOTS.map((e, i) => `<s data-j="${i}" style="${at(e)}"><b style="background:${GEMS[i % 5]}"></b></s>`).join('')}<div id="mutr"></div>${fichas(mg, s, esc)}<div class="rb" id="murb" hidden></div><div class="tp pv" id="mupv" hidden></div></div>
         <div class="mub" style="--n:${VR ? 3 : 2}"><button id="mulu"><em></em>${IC.luz}<b>¡LUCES!</b><small></small></button><button id="mutp"><em></em>${IC.tra}<b>TRAMPA</b><i></i></button>${VR ? `<button id="muro"><em></em>${IC.rob}<b>ROBOT</b><small></small></button>` : ''}</div></div>`;
-      Object.assign(g, { seq: Date.now() % 1e9, arm: false }); const map = el.querySelector('#pqm'), pv = el.querySelector('#mupv'), bt = el.querySelector('#mutp'); let id = null;
+      Object.assign(g, { seq: Date.now() % 1e9, arm: false }); const map = el.querySelector('#pqm'), v3 = g.v3 = vista(c, map, play), E3 = v3?.E, pv = el.querySelector('#mupv'), bt = el.querySelector('#mutp'); let id = null;
       const c2 = (v) => Math.round((v * 2 - 1) * 100) / 100;
       // Trampa: se arrastra desde el botón hasta el plano, o se toca el plano directamente. Se pone al soltar
-      const arma = (v) => { g.arm = v; bt.classList.toggle('on', v); map.classList.toggle('ar', v); if (!v) pv.hidden = true; }, ver = (e) => { const [u, v] = relXY(map, e), ok = u > -0.02 && v > -0.02 && u < 1.02 && v < 1.02; pv.hidden = !ok; if (ok) { pv.style.left = `${clamp(u, 0, 1) * 100}%`; pv.style.top = `${clamp(v, 0, 1) * 100}%`; } return ok ? [clamp(u, 0, 1), clamp(v, 0, 1)] : null; };
+      const arma = (v) => { g.arm = v; bt.classList.toggle('on', v); map.classList.toggle('ar', v); if (!v) { pv.hidden = true; E3?.apunta(0, 0, false); } }, ver = (e) => { if (v3) { const q = v3.suelo(e); E3.apunta(q.x, q.z, !q.fuera); return q.fuera ? null : [clamp((q.x / HX + 1) / 2, 0, 1), clamp((q.z / HZ + 1) / 2, 0, 1)]; } const [u, v] = relXY(map, e), ok = u > -0.02 && v > -0.02 && u < 1.02 && v < 1.02; pv.hidden = !ok; if (ok) { pv.style.left = `${clamp(u, 0, 1) * 100}%`; pv.style.top = `${clamp(v, 0, 1) * 100}%`; } return ok ? [clamp(u, 0, 1), clamp(v, 0, 1)] : null; };
       const pon = (e) => { const p = ver(e); if (!p) return false; send({ g: mg.n, k: 'mv', s: ++g.seq, t: 1, x: c2(p[0]), z: c2(p[1]) }, true); vibrate([20, 30, 40]); sfx.tap(); arma(false); return true; };
       map.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; if (!(g.tk >= 1)) { vibrate([30, 30, 30]); return; } id = e.pointerId; try { map.setPointerCapture(id); } catch { /* */ } arma(true); ver(e); }); map.addEventListener('pointermove', (e) => { if (e.pointerId === id) ver(e); });
       for (const n of ['pointerup', 'pointercancel']) map.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; if (n !== 'pointerup' || !pon(e)) arma(false); }); map.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -338,7 +368,7 @@ export function ctrl(c) {
     b.firstChild.style.width = `${clamp(((Number(lv.got) || 0) / (Number(lv.need) || 10)) * 100, 0, 100)}%`; const t = lv.ph === 'end' ? 'Mira el podio en la tablet' : g.arm ? 'Suéltala donde quieras' : on ? `Se han llevado ${Number(lv.got) || 0} de ${Number(lv.need) || 0} joyas · ${lv.ph === 'prac' ? 'ensayo' : `${Number(lv.left) || 0} s`}` : 'Arrastra una trampa hasta el suelo'; if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     if (Array.isArray(lv.jo)) lv.jo.forEach((j, i) => { const q = el.querySelector(`[data-j="${i}"]`); if (q) { q.classList.toggle('j', !!j); q.classList.toggle('or', j === ORO + 1); } });
     for (const [id, x, z, ex, , , , o, m] of ru) { const u = [...el.querySelectorAll('[data-r]')].find((q) => q.dataset.r === id); if (u) { u.style.left = `${50 + (Number(x) || 0) / 2}%`; u.style.top = `${50 + (Number(z) || 0) / 2}%`; u.classList.toggle('out', !!o); if (m && !(g.mm ||= {})[id]) vibrate([40, 40, 90]); (g.mm ||= {})[id] = m; } }
-    return;
+    g.v3?.pon(lv); return;
   }
   const me = ru.find((q) => q[0] === mine.id); if (!me) return; const [, , , ex, en, ca, st, o, m] = me;
   estado(el, lv.ph === 'end' ? 'Mira el podio en la tablet' : o ? '¡Te han pillado!' : m ? '¡Mareado! No te puedes mover' : st ? '¡Chist! Eres una estatua' : al === -1 && on ? '¡LUCES! ¡Estatua, ya!' : ex > 25 ? '¡Te ve la luz!' : ca ? '¡Llévala a la alfombra verde!' : on ? `${Number(lv.got) || 0} de ${Number(lv.need) || 0} joyas${lv.ph === 'prac' ? '' : ` · ${Number(lv.left) || 0} s`}` : '¡Preparados!', o || m || ex > 25 || (al === -1 && on) ? 'mal' : ca ? 's' : '');

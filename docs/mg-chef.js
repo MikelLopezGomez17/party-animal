@@ -11,6 +11,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, glows, beams, motes, paint, skin, noInk, rng, crowd, FUR, puff, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx } from './sfx.js';
+import { vista, encuadra, hacia, sigue, manos } from './mgmalo.js';
 import { splats, separa, cuenta } from './mgequipo.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, dpad, holdBtn, relXY, MGDBG } from './mgkit.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
@@ -59,8 +60,9 @@ function css() {
 #cmg .cff svg{width:clamp(38px,13cqmin,74px);height:auto;pointer-events:none}#cmg .cff small{font:800 clamp(10px,2.6cqmin,13px) Nunito,sans-serif;pointer-events:none}#cmg .cff b{font-weight:400;pointer-events:none}
 #cmg .cff .on{background:#ffd23f;color:#1d1b3a;border-color:#1d1b3a;box-shadow:0 0 0 3px #fff}#cmg .cff .dr svg{opacity:.25}
 #cmg .cff .lk{filter:grayscale(1) brightness(.6)}#cmg .cff .po svg{opacity:.45}
+#cmg .cfm.v3{background:#3a2130}#cmg .cfm.v3 .cfh{top:2.5%}#cmg .cfm.v3 .bl,#cmg .cfm.v3 .ol{visibility:hidden}
 #cmg .cfg{position:absolute;left:0;top:0;width:clamp(58px,20cqmin,110px);pointer-events:none;z-index:9;margin:0;filter:drop-shadow(0 8px 5px #0007);transform:translate(-50%,-62%) rotate(-8deg)}#cmg .cfg[hidden]{display:none}#cmg .cfg svg{display:block;width:100%}
-@container cmg (min-aspect-ratio:1/1){#cmg .cfk{display:grid;grid-template:"b b" auto "m f" 1fr / 1fr minmax(120px,32cqw)}#cmg .cfb{grid-area:b}#cmg .cfm{grid-area:m}#cmg .cff{grid-area:f;grid-template-columns:1fr;grid-auto-rows:1fr}#cmg .cff button{align-content:center}#cmg .cff svg{width:min(56%,17cqh)}}
+@container cmg (min-aspect-ratio:1/1){#cmg .cfk{display:grid;grid-template:"b b" auto "m f" minmax(0,1fr) / 1fr minmax(110px,24cqw)}#cmg .cfb{grid-area:b}#cmg .cfm{grid-area:m}#cmg .cff{grid-area:f;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);min-height:0}#cmg .cff button{align-content:center;overflow:hidden}#cmg .cff svg{width:min(50%,11.5cqh)}}
 `;
   document.head.appendChild(s);
 }
@@ -228,7 +230,7 @@ function marcas() {
 
 export async function play(stage, info) {
   css();
-  const { pl, teams, mg } = info, S = stage.scene, WILD = mg.vr === 1;
+  const { pl, teams, mg } = info, S = stage.scene, WILD = mg.vr === 1, ESP = info.espejo;
   const chefId = mg.tm[0][0], lv = [0, 2].includes(mg.lv) ? mg.lv : 1, lvOf = (p) => (!p.bot || p.away ? 1 : lv);
   S.background = new THREE.Color('#5a2a4a');
   for (const l of S.children) if (l.isDirectionalLight) l.color.set('#ffe6bd'); else if (l.isHemisphereLight) { l.color.set('#fff0e2'); l.groundColor.set('#b0808a'); }
@@ -259,14 +261,14 @@ export async function play(stage, info) {
   let phase = 'intro', prac = false, T0 = 0, go = false, foods = [], beltV = 1.35, mul = 1, ev = { at: 6, t: 0 }, sen = 1, hudK = '', beep = 9, endL = 0, shake = 0;
   const tNow = () => (go ? (performance.now() - T0) / 1000 : 0), aliveN = () => rig.filter((r) => r.alive).length, unl = () => (prac ? FOOD.length : FOOD.filter((f) => tNow() >= f.at).length), pc = (v, m) => Math.round((v / m) * 100);
   const live = liveSender(info, 'cf', 100);
-  const sendLive = (force) => live({ ph: phase, left: Math.max(0, Math.ceil(TIME - tNow())), en: Math.round(C.en), un: unl(), sg: sen, ru: rig.map((r) => [r.p.id, pc(r.x, BW), pc(r.z, BL), r.alive ? 1 : 0]), fo: foods.slice(-7).map((f) => [f.n, f.k, pc(f.land ? f.x : f.m.position.x, BW), pc(f.z, BL), f.land ? 1 : 0]), stn: rig.filter((r) => r.stun > 0).map((r) => r.p.id), slw: rig.filter((r) => r.slow > 0).map((r) => r.p.id) }, force);
+  const sendLive = (force) => live({ ph: phase, left: Math.max(0, Math.ceil(TIME - tNow())), en: Math.round(C.en), un: unl(), sg: sen, ru: rig.map((r) => [r.p.id, pc(r.x, BW), pc(r.z, BL), r.alive ? 1 : 0, Math.round(r.y * 20)]), tt: Math.round(tNow() * 10), fo: foods.slice(-9).map((f) => [f.n, f.k, pc(f.x, BW), pc(f.land ? f.z : f.z1, BL), f.land ? 1 : 0, Math.round(f.t * 100)]), stn: rig.filter((r) => r.stun > 0).map((r) => r.p.id), slw: rig.filter((r) => r.slow > 0).map((r) => r.p.id) }, force);
   const drawHud = () => {
     const left = phase === 'go' ? Math.max(0, Math.ceil(TIME - tNow())) : phase === 'end' ? endL : TIME, n = aliveN(), key = `${left}|${n}|${phase}|${prac}`;
     if (key === hudK) return; hudK = key;
     const team = `<span class="pips">${rig.map((r) => `<i class="${r.alive ? 'on' : ''}"></i>`).join('')}</span>`;
     scoreHud(stage, info, [`<span class="cfen"><i></i></span>`, team], `<div class="sc clock${!prac && phase === 'go' && left <= 10 ? ' hurry' : ''}">${prac ? 'Ensayo' : `${left} s`}</div>`);
   };
-  if (MGDBG.dbg) MGDBG.dbg.chef = { rig, C, foods: () => foods, phase: () => phase, now: tNow, toss, set, sum: () => (aliveN() ? `quedan${aliveN()}` : `olla${TIME - endL}s`) + `/${C.caught}` };
+  if (MGDBG.dbg && !ESP) MGDBG.dbg.chef = { rig, C, foods: () => foods, phase: () => phase, now: tNow, toss, set, sum: () => (aliveN() ? `quedan${aliveN()}` : `olla${TIME - endL}s`) + `/${C.caught}` };
   info.input = (pid, mi) => {
     if (!mi) return;
     if (pid === chefId) {
@@ -291,16 +293,19 @@ export async function play(stage, info) {
   let nf = 0;
   function toss(k, x, z) {
     if (!go || C.cd > 0 || k >= unl() || C.en < FOOD[k].e) return false;
-    const F = FOOD[k]; C.en -= F.e; C.cd = CD; C.thr = 0; C.k = k;
-    const f = { n: nf = (nf + 1) % 1000, k, t: 0, T: F.T, r: F.r, x: clamp(x, -BW + F.ax, BW - F.ax), z1: clamp(z, Z0, Z1[k]), hit: new Set(), y: 2, z: CZ + 0.5, land: 0 };
+    C.en -= FOOD[k].e; C.cd = CD; sfx.kthrow(); echa(k, x, z, nf = (nf + 1) % 1000);
+    return true;
+  }
+  function echa(k, x, z, n) {
+    const F = FOOD[k]; C.thr = 0; C.k = k;
+    const f = { n, k, t: 0, T: F.T, r: F.r, x: clamp(x, -BW + F.ax, BW - F.ax), z1: clamp(z, Z0, Z1[k]), hit: new Set(), y: 2, z: CZ + 0.5, land: 0 };
     C.tx = f.x; f.x0 = lerp(C.x, f.x, 0.5); f.vz = [6.4, 4.4, 0][k];
     f.m = new THREE.Mesh(GEO[k], foodM); world.add(f.m);
     // Marca de dónde cae, sombra que crece y flechas del camino
     f.mk = new THREE.Group(); f.mk.position.y = 0.075; f.dm = new THREE.Mesh(P1, MK.diana); f.dm.position.set(f.x, 0.004, f.z1); f.dm.renderOrder = 2; f.mk.add(f.dm); const L = BL - f.z1;
     if (k !== 2 && L > 1) { const tx = MK.flecha.clone(); tx.repeat.set(1, L / 1.15); tx.wrapS = THREE.RepeatWrapping; tx.needsUpdate = true; f.cam = new THREE.Mesh(SUELO(F.w * 1.35, L), noInk(new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.75, depthWrite: false }))); f.cam.position.set(f.x, 0, f.z1 + L / 2); f.cam.renderOrder = 1; f.mk.add(f.cam); }
     world.add(f.mk); f.sh = new THREE.Mesh(discG, shM); f.sh.position.y = 0.05; world.add(f.sh);
-    foods.push(f); sfx.kthrow();
-    return true;
+    foods.push(f); return f;
   }
   const sinMarca = (f) => { if (!f.mk) return; world.remove(f.mk); if (f.cam) { f.cam.geometry.dispose(); f.cam.material.map.dispose(); f.cam.material.dispose(); } f.mk = null; }, drop = (f) => { world.remove(f.m, f.sh); sinMarca(f); f.gone = true; };
   function bump(r, kb, stun, k, kx = 0) {
@@ -360,7 +365,7 @@ export async function play(stage, info) {
     const t = tNow(), v = beltV * mul;
     if (go) C.en = Math.min(100, C.en + REGEN * (prac ? 1.6 : rig.length < 3 ? 0.85 : 1) * dt);
     C.cd = Math.max(0, C.cd - dt);
-    if (go && C.bot()) botChef(t, dt);
+    if (go && !ESP && C.bot()) botChef(t, dt);
     for (const f of foods) {
       f.t += dt; const P = f.m.position;
       if (!f.land) {
@@ -376,7 +381,7 @@ export async function play(stage, info) {
       }
       if (f.k === 0) { f.vy = (f.vy ?? 5.2) - GRAV * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.y < f.r && !f.off) { f.y = f.r; f.vy = 5.2; f.sq = 1; mancha(f.x, f.z, '#ff7a62', 0.24); } f.m.rotation.x += dt * 9; } else { f.y = f.off ? f.y : f.r + Math.max(0, 0.32 * Math.exp(-f.t * 4) * Math.sin(f.t * 13)); f.z += (f.vz + v) * dt; f.m.rotation.x += ((f.vz + v) / f.r) * dt; }
       f.sq = Math.max(0, (f.sq || 0) - dt * 6); { const q = 0.22 * f.sq; f.m.scale.set(1 + q, 1 - (f.k === 0 ? q : 0), 1 + (f.k === 0 ? q : 0)); }
-      for (const r of rig) {
+      if (!ESP) for (const r of rig) {
         if (!r.alive || f.hit.has(r)) continue;
         const F1 = FOOD[f.k], dx = Math.abs(r.x - f.x), dz = Math.abs(r.z - f.z), rr = F1.w;
         if (dx < rr && dz < (f.k === 0 ? 0.69 : f.r + 0.28) && (f.k === 0 ? Math.abs(r.y + 0.8 - f.y) < 1.15 : r.y < f.r * 1.05)) {
@@ -393,6 +398,7 @@ export async function play(stage, info) {
     for (const r of rig) {
       if (!r.alive) { if (r.fall && !r.fall.done) { r.fall.t += dt; r.fall.vy -= 14 * dt; r.y += r.fall.vy * dt; r.z += 2.6 * r.fall.s * dt; if (r.y < -1.6) { r.y = -1.6; r.fall.done = true; r.fall.t = 0; alCaldo(r.x, 1.4, r.fall.s); sfx.splash(); } } else if (prac && r.fall && (r.fall.t += dt) > 0.8) place(r); continue; }
       r.stun = Math.max(0, r.stun - dt); r.slow = Math.max(0, r.slow - dt); r.inv = Math.max(0, r.inv - dt);
+      if (ESP) { sigue(r, dt); r.ix = clamp(r.vx / RUN, -1, 1); r.iz = clamp((r.vz - v) / FWD, -1, 1); continue; }
       if (go && r.p.bot) botRun(r, t);
       const can = go && r.stun <= 0, sl = r.slow > 0 ? 0.5 : 1, air = r.y > 0;
       if (can && !air && performance.now() - r.want < 160) { r.want = -1; r.vy = JUMP; r.y = 0.01; sfx.hop(); splat(r.x, 0.08, r.z, '#e8dcff', 3); }
@@ -403,11 +409,11 @@ export async function play(stage, info) {
       r.x = clamp(r.x + (r.vx + r.kx) * dt, -BW + 0.4, BW - 0.4); r.z = Math.max(WILD ? -99 : -BL + 0.7, r.z + (wz + (go ? v : 0) * (air ? 0.75 : 1) + r.kb) * dt);
       if (Math.abs(r.z) > BL + 0.12 && r.y < 0.3) { out(r); continue; }
     }
-    separa(rig, RR);
+    if (!ESP) separa(rig, RR);
   }
   // Encima de la olla: cada poco la cinta cambia de sentido. Avisa 1 segundo antes, y al cambiar pasa por parada
   function wild(dt) {
-    const t = tNow(); if (!WILD || !go) { mul += (1 - mul) * Math.min(1, dt * 6); return; }
+    const t = tNow(); if (ESP) { mul += (sen - mul) * Math.min(1, dt * 4); return; } if (!WILD || !go) { mul += (1 - mul) * Math.min(1, dt * 6); return; }
     if (!ev.on && t > ev.at) { ev.on = true; ev.t = 0; warn.textContent = sen > 0 ? '¡CAMBIO! ¡Corred hacia arriba!' : '¡CAMBIO! ¡Corred hacia abajo!'; warn.hidden = false; sfx.alert(); }
     if (ev.on && (ev.t += dt) > 1 && !ev.ya) { ev.ya = true; sen = -sen; for (const r of rig) r.wander = 0; sendLive(true); }
     if (ev.on && ev.t > 1.9) { ev.on = ev.ya = false; warn.hidden = true; ev.at = t + rand(3.4, 6) * (prac ? 0.8 : 1); }
@@ -441,6 +447,30 @@ export async function play(stage, info) {
     stepFx(stage, dt); drawHud(); { const e = stage.hud.querySelector('.cfen i'); if (e) e.style.width = `${C.en}%`; }
     if (phase === 'go' && !prac) { const l = Math.ceil(TIME - tNow()); if (l <= 5 && l > 0 && l < beep) { beep = l; sfx.count(); } }
   };
+  // ---------- En el móvil del chef: la misma cocina, desde su sitio ----------
+  if (ESP) {
+    chef.visible = false; chTag.visible = false;
+    const pts = [-1, 1].flatMap((s) => [[s * (BW + 0.25), 0, BL - 0.5], [s * (BW + 0.25), 0, -BL], [s * BW * 0.6, 1.9, -BL + 1.2]]);
+    stage.onResize = (asp) => encuadra(stage.camera, asp, { cab: asp > 1 ? 40 : 52, giro: 180, fov: 48, pts, m: [0.02, 0.02, 0.02, asp > 1 ? 0.02 : 0.05] });
+    stage.onResize((stage.w || 3) / (stage.h || 2));
+    // Las manos con la comida elegida y la marca de dónde va a caer lo que está apuntando
+    const M = manos(stage, chef), lleva = FOOD.map((_, k) => { const m = new THREE.Mesh(GEO[k], foodM); m.scale.setScalar([0.24, 0.17, 0.15][k]); m.visible = false; M.cosa.add(m); return m; });
+    const pv = new THREE.Group(), dm = new THREE.Mesh(P1, MK.diana), tx = MK.flecha.clone(), tira = new THREE.Mesh(P1, noInk(new THREE.MeshBasicMaterial({ color: '#ff2f5a', transparent: true, opacity: 0.26, depthWrite: false }))), fl = new THREE.Mesh(P1, noInk(new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }))); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.needsUpdate = true;
+    tira.position.y = 0.05; fl.position.y = 0.055; dm.position.y = 0.06; dm.renderOrder = 3; pv.add(tira, fl, dm); pv.visible = false; world.add(pv);
+    ESP.elige = (k) => lleva.forEach((m, i) => { m.visible = i === k; });
+    ESP.apunta = (a, k) => { pv.visible = !!a; if (!a) return; const L = BL - a.z, F = FOOD[k]; C.tx = a.x; dm.position.set(a.x, 0.06, a.z); dm.scale.setScalar([1.9, 2.5, 3.4][k]); tira.visible = fl.visible = k !== 2 && L > 0.6; tira.position.set(a.x, 0.05, a.z + L / 2); tira.scale.set(F.w * 2, 1, L); fl.position.set(a.x, 0.055, a.z + L / 2); fl.scale.set(F.w * 1.35, 1, L); tx.repeat.set(1, Math.max(0.4, L / 1.15)); };
+    ESP.lanza = (a, k) => { M.tira(); onda(a.x, a.z, '#ffd23f', 1.6, 0.08, 0.5); };
+    const cocina = stage.frame; stage.frame = (dt, t) => { cocina(dt, t); tx.offset.y = t * 1.6; const u = 1 + 0.07 * Math.sin(t * 11); if (pv.visible) dm.scale.multiplyScalar(u / (dm.userData.u || 1)); dm.userData.u = u; M.paso(dt); lleva.forEach((m, i) => { m.rotation.y = i === 2 ? t * 0.8 : Math.sin(t * 0.9) * 0.6; }); };
+    ESP.aplica = (lv) => {
+      if (lv.ph !== phase) { phase = lv.ph; if (phase === 'end') { foods.forEach(drop); foods = []; set.hop.value = 1.4; } if (phase === 'count') { foods.forEach(drop); foods = []; rig.forEach((r) => { place(r); r.e1 = null; }); mul = 1; } }
+      prac = phase === 'prac'; go = prac || phase === 'go'; sen = lv.sg === -1 ? -1 : 1;
+      const T = performance.now() - (Number(lv.tt) || 0) * 100; if (go && Math.abs(T - T0) > 350) T0 = T;
+      for (const q of lv.ru || []) { const r = byPid.get(q[0]); if (!r) continue; if (!q[3]) { if (r.alive) out(r); continue; } if (!r.alive) { place(r); r.e1 = null; } hacia(r, (q[1] / 100) * BW, (q[2] / 100) * BL, (q[4] || 0) / 20); if ((lv.stn || []).includes(q[0])) { if (!(r.stun > 0)) { chof(r.x, 0.9, r.z, C.k); onda(r.x, r.z, '#ffffff', 1.4, 0.7, 0.28); } r.stun = 0.25; } r.slow = (lv.slw || []).includes(q[0]) ? 0.25 : 0; }
+      const ya = new Set(), l = lv.fo || []; for (const [n, k, x, z, ld, t] of l) { ya.add(n); let f = foods.find((o) => o.n === n); if (!f) { f = echa(k, (x / 100) * BW, (z / 100) * BL, n); f.t = Math.max(0, (t || 0) / 100 - 0.1); } if (ld && f.land) f.z += ((z / 100) * BL - f.z) * 0.3; }
+      if (l.length < 9) for (const f of foods) if (!ya.has(f.n)) { if (f.k === 0 && f.land) chof(f.x, f.y, f.z, 0, 6); drop(f); }
+    };
+    drawHud(); return null;
+  }
   // ---------- Partida ----------
   const runners = teams[1].ids.length === 1 ? pl.find((p) => p.id === teams[1].ids[0]).nm : 'los corredores';
   drawHud(); stage.big(WILD ? '¡Encima de la olla!' : 'La cinta del chef', 'pop'); stage.sub(WILD ? 'La cinta cambia de sentido: ¡os podéis caer por los dos lados!' : `${chefP.nm} es el chef: ¡que no os tire a la olla!`);
@@ -489,7 +519,7 @@ export function ctrl(c) {
     if (!g.hold || performance.now() > g.hold || Number(lv.en) < g.en) g.en = Number(lv.en) || 0;
     const ru = Array.isArray(lv.ru) ? lv.ru : [], b = el.querySelector('#cfb'), t = lv.ph === 'end' ? 'Mira el podio en la tablet' : g.on ? `Energía · quedan ${ru.filter((q) => q[3]).length} en la cinta` : '¡Preparado, chef!'; b.firstChild.style.width = `${g.en}%`; if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     for (const [id, x, z, al] of ru) { const u = [...el.querySelectorAll('[data-r]')].find((q) => q.dataset.r === id); if (u) { u.style.left = `${50 - (Number(x) || 0) / 2}%`; u.style.top = `${50 - (Number(z) || 0) / 2}%`; u.classList.toggle('out', !al); } }
-    el.querySelector('#cfm').classList.toggle('rev', lv.sg === -1); g.comidas(Array.isArray(lv.fo) ? lv.fo : []); g.paint(); return;
+    el.querySelector('#cfm').classList.toggle('rev', lv.sg === -1); g.comidas(Array.isArray(lv.fo) ? lv.fo : []); g.v3?.pon(lv); g.paint(); return;
   }
   const st = el.querySelector('#cfst'), me = Array.isArray(lv.ru) ? lv.ru.find((q) => q[0] === mine.id) : null, has = (k) => Array.isArray(lv[k]) && lv[k].includes(mine.id), dead = me && !me[3];
   const txt = lv.ph === 'end' ? 'Mira el podio en la tablet' : dead ? '¡A la olla! Anima a los demás' : has('stn') ? '¡Te ha dado!' : has('slw') ? '¡Nata! Vas más lento' : me && Math.abs(me[2]) > 55 && (me[2] > 0 || mg.vr === 1) && lv.ph === 'go' ? (me[2] > 0 ? '¡Corre hacia abajo!' : '¡Corre hacia arriba!') : lv.ph === 'go' ? `¡Aguanta! ${Number(lv.left) || 0} s` : lv.ph === 'prac' ? 'Prueba a correr y a saltar' : '¡Preparados!';
@@ -505,29 +535,30 @@ function mandoChef(c) {
   const { el, g, mg, send, s } = c;
   el.innerHTML = `<div class="cfk" id="cfk"><div class="cfb" id="cfb"><i></i><b>Energía</b></div><div class="cfm${mg.vr === 1 ? ' dos' : ''}" id="cfm"><div class="bl" id="cfbl">${mg.tm[1].map((id) => { const p = s.pl.find((q) => q.id === id) || {}; return `<u data-r="${esc(id)}" style="background:${esc(p.co)};left:50%;top:50%">${esc((p.nm || '?')[0].toUpperCase())}</u>`; }).join('')}<svg class="pv" id="cfpv" viewBox="${-BW} ${-BL} ${BW * 2} ${BL * 2}" preserveAspectRatio="none"><g transform="rotate(180)"></g></svg></div><div class="ol">La olla</div>${mg.vr === 1 ? '<div class="ol ab">La olla</div>' : ''}<div class="cfh" id="cfh" hidden></div></div>
     <div class="cff">${FOOD.map((f, i) => `<button data-f="${i}">${ICON[f.id]}<b>${f.nm}</b><small></small></button>`).join('')}</div><div class="cfg" id="cfg" hidden></div></div>`;
-  Object.assign(g, { f: 0, seq: Date.now() % 1e9, un: 0, en: 45, left: TIME, sig: '', ap: null }); const $ = (q) => el.querySelector(q), root = $('#cfk'), map = $('#cfm'), bl = $('#cfbl'), pv = $('#cfpv g'), ht = $('#cfh'), gh = $('#cfg'), bs = [...el.querySelectorAll('[data-f]')]; let id = null;
+  Object.assign(g, { f: 0, seq: Date.now() % 1e9, un: 0, en: 45, left: TIME, sig: '', ap: null }); const $ = (q) => el.querySelector(q), root = $('#cfk'), map = $('#cfm'), bl = $('#cfbl'), pv = $('#cfpv g'), ht = $('#cfh'), gh = $('#cfg'), bs = [...el.querySelectorAll('[data-f]')]; let id = null; const v3 = g.v3 = vista(c, map, play), E3 = v3?.E;
   const ayu = () => { const a = g.ap, on = !!g.on, t = a ? (a.no ? (a.b ? 'Llévala hasta la cinta' : 'Suelta aquí fuera para no lanzar') : g.en < FOOD[g.f].e ? 'Espera: falta energía' : '¡Suelta para lanzar!') : 'Arrastra una comida a la cinta'; ht.hidden = !on; ht.classList.toggle('up', !!a && !a.no && a.z > BL * 0.1); if (ht.textContent !== t) ht.textContent = t; };
   g.paint = () => { const sig = `${g.f}|${g.un}|${FOOD.map((f) => (g.en >= f.e ? 1 : 0)).join('')}|${g.left}|${g.on}|${g.ap ? 1 : 0}`; if (sig === g.sig) return; g.sig = sig; bs.forEach((b, i) => { const lk = i >= g.un; b.classList.toggle('on', i === g.f); b.classList.toggle('dr', i === g.f && !!g.ap?.b); b.classList.toggle('lk', lk); b.classList.toggle('po', !lk && g.en < FOOD[i].e); b.querySelector('small').textContent = lk ? `en ${Math.max(1, FOOD[i].at - (TIME - g.left))} s` : `gasta ${FOOD[i].e}`; }); ayu(); };
   // Las comidas que ya van por la cinta, también en el mapa
   const fo = new Map(); g.comidas = (l) => { const ya = new Set(); for (const [n, k, x, z, ld] of l) { ya.add(n); let m = fo.get(n); if (!m) { m = document.createElement('s'); m.innerHTML = ICON[FOOD[k]?.id] || ''; bl.insertBefore(m, pv.parentNode); fo.set(n, m); } m.style.left = `${50 - (Number(x) || 0) / 2}%`; m.style.top = `${50 - (Number(z) || 0) / 2}%`; m.style.opacity = ld ? 1 : 0.55; } for (const [n, m] of fo) if (!ya.has(n)) { m.remove(); fo.delete(n); } };
+  if (v3) g.comidas = () => {};
   const dibuja = () => {
-    const a = g.ap; map.classList.toggle('ko', !!a?.no && !a.b); map.classList.toggle('go', !!a && (!a.no || a.b)); if (!a || a.no) { pv.innerHTML = ''; return; }
+    const a = g.ap; map.classList.toggle('ko', !!a?.no && !a.b); map.classList.toggle('go', !!a && (!a.no || a.b)); if (v3) { E3.apunta(a && !a.no ? a : null, g.f); return; } if (!a || a.no) { pv.innerHTML = ''; return; }
     const w = '#fff', x = a.x, z = a.z, L = BL - z, dash = (px, z0) => (BL - z0 < 1.2 ? '' : `<path d="M${px} ${z0}V${BL - 0.9}" stroke="${w}" stroke-width=".2" stroke-dasharray=".8 .6" class="fl" fill="none"/><path d="M${px - 0.45} ${BL - 1.3}L${px} ${BL - 0.65}L${px + 0.45} ${BL - 1.3}" stroke="${w}" stroke-width=".26" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`), F = FOOD[g.f];
     if (g.f === 2) pv.innerHTML = `<circle cx="${x}" cy="${z}" r="1.62" fill="#fff6eacc" stroke="#ff2f5a" stroke-width=".18" stroke-dasharray=".5 .3" class="fl"/><circle cx="${x}" cy="${z}" r=".36" fill="#ff3d5a"/>`;
     else pv.innerHTML = `<rect x="${x - F.w}" y="${z}" width="${F.w * 2}" height="${L}" fill="#ff2f5a38"/>${dash(x, z + 0.9)}<circle cx="${x}" cy="${z}" r="${g.f ? 1.2 : 0.95}" fill="#ff2f5a88" stroke="${w}" stroke-width=".16"/><path d="M${x - 0.4} ${z}h.8M${x} ${z - 0.4}v.8" stroke="${w}" stroke-width=".16"/>`;
   };
-  const sit = (e) => { const a = g.ap, F = FOOD[g.f], [u, v] = relXY(bl, e), [mu, mv] = relXY(map, e), [ru, rv, rw, rh] = relXY(root, e); a.x = clamp((1 - u * 2) * BW, -BW + F.ax, BW - F.ax); a.z = clamp((1 - v * 2) * BL, Z0, Z1[g.f]); a.no = mu < -0.02 || mv < -0.02 || mu > 1.02 || mv > 1.02; if (Math.hypot((ru - a.ru) * rw, (rv - a.rv) * rh) > 10) a.mv = true; gh.hidden = !(a.b && a.mv); gh.style.left = `${ru * 100}%`; gh.style.top = `${rv * 100}%`; dibuja(); ayu(); };
+  const sit = (e) => { const a = g.ap, F = FOOD[g.f], [u, v] = relXY(bl, e), [mu, mv] = relXY(map, e), [ru, rv, rw, rh] = relXY(root, e), q = v3?.suelo(e); a.x = clamp(q ? -q.x : (1 - u * 2) * BW, -BW + F.ax, BW - F.ax); a.z = clamp(q ? -q.z : (1 - v * 2) * BL, Z0, Z1[g.f]); a.no = mu < -0.02 || mv < -0.02 || mu > 1.02 || mv > 1.02; if (Math.hypot((ru - a.ru) * rw, (rv - a.rv) * rh) > 10) a.mv = true; gh.hidden = !(a.b && a.mv); gh.style.left = `${ru * 100}%`; gh.style.top = `${rv * 100}%`; dibuja(); ayu(); };
   const noPuede = () => { const b = $('#cfb'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); vibrate([30, 30, 30]); };
   root.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('[data-f]'), m = e.target.closest('#cfm'); if (!b && !m) return; e.preventDefault(); if (id !== null) return;
-    if (b) { const i = +b.dataset.f; if (i >= g.un) { noPuede(); return; } g.f = i; g.sig = ''; sfx.tap(); if (!g.on) { g.paint(); return; } } else if (!g.on || g.f >= g.un) { noPuede(); return; }
+    if (b) { const i = +b.dataset.f; if (i >= g.un) { noPuede(); return; } g.f = i; g.sig = ''; E3?.elige(i); sfx.tap(); if (!g.on) { g.paint(); return; } } else if (!g.on || g.f >= g.un) { noPuede(); return; }
     id = e.pointerId; try { root.setPointerCapture(id); } catch { /* */ } const [ru, rv] = relXY(root, e); g.ap = { b: !!b, ru, rv, mv: false }; if (b) gh.innerHTML = ICON[FOOD[g.f].id]; sit(e); g.paint(); vibrate(8);
   });
   root.addEventListener('pointermove', (e) => { if (e.pointerId === id && g.ap) sit(e); });
   for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, (e) => {
     if (e.pointerId !== id) return; id = null; const a = g.ap; g.ap = null; gh.hidden = true; dibuja(); g.sig = ''; g.paint(); if (!a || a.no || n === 'pointercancel') return; const f = FOOD[g.f]; if (g.en < f.e || !g.on) { noPuede(); return; }
-    g.en -= f.e; g.hold = performance.now() + 350; g.sig = ''; g.paint(); const m = document.createElement('em'), r2 = (q) => Math.round(q * 1000) / 1000; m.style.left = `${50 - (a.x / BW) * 50}%`; m.style.top = `${50 - (a.z / BL) * 50}%`; bl.appendChild(m); setTimeout(() => m.remove(), 520);
+    g.en -= f.e; g.hold = performance.now() + 350; g.sig = ''; g.paint(); const m = document.createElement('em'), r2 = (q) => Math.round(q * 1000) / 1000; E3?.lanza(a, g.f); m.style.left = `${50 - (a.x / BW) * 50}%`; m.style.top = `${50 - (a.z / BL) * 50}%`; bl.appendChild(m); setTimeout(() => m.remove(), 520);
     send({ g: mg.n, k: 'cc', s: ++g.seq, f: g.f, x: r2(a.x / BW), z: r2(a.z / BL) }, true); vibrate(20); sfx.kthrow();
   });
-  root.addEventListener('contextmenu', (e) => e.preventDefault());
+  root.addEventListener('contextmenu', (e) => e.preventDefault()); E3?.elige(0);
 }

@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat } from './scene.js';
-import { sfx, haptic } from './sfx.js';
+import { sfx, haptic, callado } from './sfx.js';
 import { performance, setTimeout, clearTimeout, requestAnimationFrame, enPausa, desfase } from './reloj.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,6 +39,7 @@ export function injectCss() {
   st.id = 'mgcss';
   st.textContent = `
 .mgx{position:fixed;inset:0;z-index:15;background:#1d1b3a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.mgx.esp{position:absolute;z-index:0;border-radius:inherit}.mgx.esp>div{display:none!important}
 .mgx>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .mgx .hud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;gap:8px clamp(8px,1.2vw,18px);align-items:start;padding:10px;pointer-events:none}
 .mgx .hud>div:not(.sc){display:flex;flex-wrap:wrap;gap:8px}.mgx .hud .hl{justify-content:flex-end;grid-column:1}.mgx .hud .hr{grid-column:3}.mgx .hud .clock{grid-column:2;grid-row:1}
@@ -177,6 +178,13 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 // (Antes cada minijuego creaba el suyo; el navegador solo deja unos pocos a la vez y,
 // al pasarse, apagaba el más antiguo, que era el del tablero: por eso se quedaba vacío.)
 let GL = null;
+function nuevoGL() {
+  const canvas = document.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  // Si el dispositivo le quita el motor a mitad de minijuego, se deja que lo devuelva en vez de quedarse en negro
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  return { canvas, renderer };
+}
 function sharedGL() {
   if (GL) {
     let lost = true;
@@ -184,11 +192,7 @@ function sharedGL() {
     if (!lost) return GL;
     dropGL();
   }
-  const canvas = document.createElement('canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  // Si el dispositivo le quita el motor a mitad de minijuego, se deja que lo devuelva en vez de quedarse en negro
-  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-  GL = { canvas, renderer };
+  GL = nuevoGL();
   return GL;
 }
 function dropGL() {
@@ -204,15 +208,17 @@ export const glInfo = () => (GL ? { ...GL.renderer.info.memory, programs: GL.ren
 const QDPR = [9, 1.1, 0.85, 0.85, 0.65];
 const gfxOpt = () => { try { return (localStorage.getItem('pa.gfx') || 'auto').replace(/"/g, '') || 'auto'; } catch { return 'auto'; } };
 export class Stage {
-  constructor(id = '') {
+  // en: dentro de qué elemento se pone (la vista del malo en su móvil, con su propio motor). Sin él, a pantalla completa
+  constructor(id = '', en = null) {
     injectCss();
     const el = this.el = document.createElement('div');
-    el.className = 'mgx';
+    this.esp = !!en;
+    el.className = en ? 'mgx esp' : 'mgx';
     el.innerHTML = '<div class="hud"></div><div class="big"></div><div class="sub"></div><div class="bars"></div><div class="pads"></div><div class="help"></div><div class="pod"></div>';
-    document.body.appendChild(el);
+    const gl = en ? nuevoGL() : sharedGL();
+    if (en) en.prepend(el); else document.body.appendChild(el);
     const q = (s) => el.querySelector(s);
     this.hud = q('.hud'); this.bigEl = q('.big'); this.subEl = q('.sub'); this.bars = q('.bars'); this.pads = q('.pads'); this.pod = q('.pod'); this.helpEl = q('.help');
-    const gl = sharedGL();
     this.canvas = gl.canvas;
     this.canvas.style.cssText = '';
     el.prepend(this.canvas);
@@ -241,7 +247,7 @@ export class Stage {
     // recuerda en este aparato el nivel con el que fue bien. Los juegos con dibujo propio (draw) se apañan solos.
     const gopt = gfxOpt(), qKey = 'pa.mgq.' + (id || 'x');
     const Q = this.q = { lvl: 0, n: 0, acc: 0, warm: 1.5, sum: 0, cnt: 0, key: qKey, auto: gopt === 'auto' && (!MGDBG.dbg || /[?&]autoq\b/.test(location.search)) };
-    if (MGDBG.dbg) MGDBG.stage = this;   // solo para las pruebas
+    if (MGDBG.dbg && !en) MGDBG.stage = this;   // solo para las pruebas
     const setQ = (lvl) => {
       Q.lvl = lvl; Q.n = 0; Q.acc = 0;
       const pr = Math.min(this.dpr, QDPR[lvl]);
@@ -298,7 +304,7 @@ export class Stage {
         this.camera.lookAt(g.cur);
       }
       MGDBG.frames++;
-      try { if (this.frame && !quieto) this.frame(dt, this.t); } catch (e) { console.error(e); }
+      try { if (this.frame && !quieto) { if (en) callado(() => this.frame(dt, this.t)); else this.frame(dt, this.t); } } catch (e) { console.error(e); }
       if (!quieto) this.palco?.paso(dt);
       if (MGDBG.norender || !this.w) return;
       try { if (this.draw) this.draw(dt, this.t); else if (Q.lvl >= 3) this.renderer.render(this.scene, this.camera); else this.effect.render(this.scene, this.camera); this.palco?.dibuja(); } catch (e) { console.error(e); }
@@ -352,6 +358,7 @@ export class Stage {
     } catch { /* */ }
     this.canvas.remove();
     this.el.remove();
+    if (this.esp) { try { r.dispose(); r.forceContextLoss(); } catch { /* */ } return; }
     // Entre minijuegos el motor se queda vivo, pero con un lienzo mínimo: a tamaño completo le quitaba memoria gráfica al tablero.
     try { r.setSize(2, 2, false); } catch { /* */ }
     // Si aun así queda memoria gráfica sin soltar, se reinicia el motor entero (el siguiente minijuego crea otro).

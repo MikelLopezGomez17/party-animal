@@ -1,4 +1,4 @@
-// Piezas comunes de los minijuegos de playa (Coco bomba, Cocos pintores, Sube el cocotero y Pesca en el muelle):
+// Piezas comunes de los minijuegos de playa (Coco bomba, Sube el cocotero y Pesca en el muelle):
 // arena con orilla y mar, cielo, animales con su sombra y el orden de cada partida (presentación, ensayo, cuenta atrás, juego y podio).
 import * as THREE from './vendor/three.module.min.js';
 import { bag, turned, paint, skin, noInk, rng, D, AGUA } from './mg-mates.js';
