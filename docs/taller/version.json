@@ -1,14 +1,21 @@
 {
- "v": 15,
- "dir": "v15",
+ "v": 16,
+ "dir": "v16",
  "juego": "2.12, en pruebas",
- "fecha": "2026-12-25",
+ "fecha": "2026-12-26",
  "app": 1,
  "notas": [
-  "El palco: cuando te eliminan en un minijuego, tu animal sube a un palco en una esquina y desde tu móvil puedes bailar, saludar, saltar, girar, mandar emojis y frases. Está en los 13 minijuegos en los que te pueden eliminar",
-  "Cuatro frases nuevas: ¡Tú puedes!, ¡Cuidado!, ¡Casi! y ¡Revancha!",
-  "La pantalla que aloja se maneja entera con el mando de la tele: flechas, OK y Atrás, o con el puntero",
-  "El juego abre en el navegador de las teles Samsung y LG de 2022 o más nuevas"
+  "Minijuegos 1 contra todos: el malo ve el juego en 3D en su móvil, desde su sitio (chef, pulpo, museo, Camuflados y Coco apisonadora)",
+  "Coquito inglés: 30 metros a 1 metro por segundo pulsado, el «¡QUIETOS!» sale medio segundo antes de girarse y si te pilla vuelves 3 metros atrás",
+  "El cangrejo manda: 2 segundos como mucho, órdenes seguidas y amagos que tiemblan",
+  "Empujones en la balsa: el empujón lanza más lejos y la balsa se inclina mucho más y arrastra al agua",
+  "Pesca en el muelle: la caña se lanza en un abanico de 45 grados, tres tamaños de peces (1, 2 y 3 puntos), más medusas, botas apestosas que quitan 1 punto y un tiburón que rompe la caña",
+  "Coco bomba: mecha de 10 segundos con cuenta atrás en la pantalla grande, se pasa desde más lejos y quien lo recibe se queda quieto 1 segundo",
+  "Sube el cocotero: números 1, 2 y 3, 10 rondas y meta en 15. Sorpresa «El coco mortal»: 1, 3 y 5, y coincidir te baja 2",
+  "Robo en el museo, El pulpo del muelle, La cinta del chef, Canoas, Parkour, Flechas, Bailarín, Remo a dúo y Gran Premio, con todos los cambios que pediste",
+  "Se quita Cocos pintores",
+  "Al quedar eliminado puedes seguir bailando, haciendo gestos y chateando",
+  "El juego se puede abrir en el navegador de la tele y manejar con su mando"
  ],
  "cambian": []
 }
