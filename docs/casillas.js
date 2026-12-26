@@ -111,11 +111,10 @@ uniform float time; varying vec3 vW; varying float vR;
 float n2(vec2 p){ return 0.5+0.25*sin(p.x*2.1+sin(p.y*1.7+time*0.5)*1.4)+0.25*sin(p.y*2.6-time*0.4+sin(p.x*1.9-time*0.3)*1.6); }
 void main(){
   vec2 p=vW.xz; float n=n2(p*1.5), m=n2(p.yx*2.7+3.1);
-  vec3 c=mix(vec3(0.93,0.20,0.04),vec3(1.0,0.52,0.08),smoothstep(0.3,0.62,n));
-  c=mix(c,vec3(1.0,0.86,0.30),smoothstep(0.66,0.8,n*0.6+m*0.4+0.05*sin(time*2.)));
-  float crust=smoothstep(0.24,0.17,n)*smoothstep(0.2,0.5,m);
-  c=mix(c,vec3(0.24,0.09,0.10),crust*0.85);
-  c=mix(c,vec3(1.0,0.78,0.25),smoothstep(0.84,0.97,vR)*(0.65+0.35*sin(time*3.+p.x*2.)));
+  float heat=0.3+(n*0.62+m*0.38)*0.72+0.05*sin(time*2.+p.x)-smoothstep(0.24,0.17,n)*smoothstep(0.2,0.5,m)*0.35+smoothstep(0.84,0.97,vR)*(0.2+0.1*sin(time*3.+p.x*2.));
+  vec3 c=vec3(0.042,0.005,0.004);
+  c=mix(c,vec3(0.333,0.014,0.003),smoothstep(0.17,0.21,heat)); c=mix(c,vec3(0.855,0.084,0.004),smoothstep(0.38,0.42,heat));
+  c=mix(c,vec3(1.0,0.352,0.012),smoothstep(0.62,0.66,heat)); c=mix(c,vec3(1.0,0.768,0.144),smoothstep(0.84,0.88,heat));
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
   #include <fog_fragment>

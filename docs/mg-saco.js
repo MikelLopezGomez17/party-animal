@@ -6,7 +6,7 @@
 // Los momentos van en el estado en vivo (gd, en ms desde el comienzo). Cada móvil decide con su reloj si se cubrió (d: '1' sí, '0' no)
 // y lleva aparte los puntos de más o de menos (x), que se suman a los golpes.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, frond, palmTree, glows, motes, crowd, sea, gulls, thatch, puff, planks, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, frond, palmTree, glows, motes, crowd, sea, gulls, thatch, puff, planks, paint, skin, noInk, rng, D, SUELO, LUZ } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, rankBy, fmtV, liveSender, vibrate, practice, MGDBG } from './mgkit.js';
@@ -88,7 +88,7 @@ function starGeo(n = 7, r0 = 0.46) {
 const SY = -0.55;   // la arena queda por debajo de la tarima
 function gym(S, W, BZ, n, X0) {
   const clock = { value: 0 }, hop = { value: 0.25 }, H = W / 2, LX = H + 0.85;
-  const sun = { key: [-0.55, 0.62, 0.42], keyCol: '#ffdcae', sky: '#c3a2d8', gnd: '#a5645a', k: 0.8 };
+  const sun = LUZ.tarde;
   const B = bag(sun), F = bag({ ...sun, k: 0.95 }), L = bag();   // piezas quietas, hojas y telas, y lo que luce
   // Cielo: del añil al dorado, con el sol metido entre nubes
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(190, 76), skin(paint(1024, 410, (c, w, h) => {

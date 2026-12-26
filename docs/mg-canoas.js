@@ -6,6 +6,7 @@
 // Si caen a la vez todos los que quedan, esa ronda no cuenta. Los que caen juntos se reparten el premio de sus puestos.
 // Versión sorpresa «¡Trampas al río!» (mg.vr = 1): los caminos malos los ponéis vosotros. Cada ronda, primero cada uno esconde una trampa
 // en un camino y luego todos eligen por dónde ir (por el de tu trampa no puedes). Al irse la niebla se ve de quién era cada una.
+import { PAL, frond } from './mg-mates.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx } from './sfx.js';
@@ -308,15 +309,16 @@ export async function play(stage, info) {
     return noLine(m);
   };
 
+  const facetas = (g) => { g.computeVertexNormals(); return g; };
   const T = {   // formas base, de muy pocos triángulos
-    sph: new THREE.SphereGeometry(1, 7, 5), sph6: new THREE.SphereGeometry(1, 6, 4), leaf: new THREE.SphereGeometry(1, 4, 2), puff: new THREE.SphereGeometry(1, 8, 5),
+    sph: facetas(new THREE.IcosahedronGeometry(1, 1)), sph6: facetas(new THREE.DodecahedronGeometry(1, 0)), hoja: frond(1, 0.26, 0.42, 4).rotateY(-Math.PI / 2), leaf: new THREE.SphereGeometry(1, 4, 2), puff: new THREE.SphereGeometry(1, 8, 5),
     tube: new THREE.CylinderGeometry(0.72, 1, 1, 7, 1, true), cyl: new THREE.CylinderGeometry(1, 1, 1, 10), cone: new THREE.ConeGeometry(1, 1, 6), blade: new THREE.ConeGeometry(1, 1, 4, 1, true),
     pad: new THREE.CylinderGeometry(1, 0.9, 1, 8), box: new THREE.BoxGeometry(1, 1, 1),
   };
   for (const g of Object.values(T)) g.computeBoundingBox();
-  const GREEN = ['#1f8a45', '#2a9d4f', '#3bb05a', '#57c26a', '#2f9f78', '#7ccf5c', '#168a5c', '#45b84a'];
-  const DEEPG = ['#17603a', '#1b6d40', '#1f7a47', '#236f52', '#2a8050'];
-  const BARK = ['#7a5536', '#8b6340', '#6d4d35', '#9a7450'];
+  const GREEN = [...PAL.copa, ...PAL.mata, ...PAL.lima, PAL.hoja[0], PAL.hoja[1]];
+  const DEEPG = ['#24804a', '#2d9454', '#2c8a4a', '#2f8f5c', '#36a85e'];
+  const BARK = [PAL.corteza, '#94643a', '#7d5230', PAL.tronco[1]];
   const BLOOM = ['#ff5fa2', '#ff7a3d', '#ffd23f', '#f2f2ff', '#c86bff'];
   const PROF = [[0, -0.45], [0.45, 0.14], [1.3, 0.42], [3.2, 0.62], [9, 0.9]];   // perfil de la orilla: distancia a la línea del agua → altura
   const gy = (d) => { if (d <= 0.45) return 0.14; for (let k = 2; k < PROF.length; k++) if (d <= PROF[k][0]) { const a = PROF[k - 1], b = PROF[k]; return a[1] + (b[1] - a[1]) * ((d - a[0]) / (b[0] - a[0])); } return 0.9 + (d - 9) * 0.03; };
@@ -342,17 +344,17 @@ export async function play(stage, info) {
   };
   // Palmera: tronco fino que se va curvando hacia `la` y un penacho de hojas que caen
   const palm = (B, x, y, z, h, la, lean) => {
-    const bark = pick(['#a08256', '#8f7049', '#ab9163']), col = pick(['#3fae5a', '#52bd5f', '#2f9f55', '#6cc763']), n = 3, seg = h / n, tr = 0.11 + h * 0.012;
+    const bark = PAL.tronco, col = pick(PAL.hoja), n = 4, seg = h / n, tr = 0.16 + h * 0.018;
     let px = x, py = y - 0.15, pz = z;
     for (let i = 0; i < n; i++) {
       const t = lean * (0.35 + i * 0.55), ax = Math.sin(t) * Math.sin(la), ay = Math.cos(t), az = Math.sin(t) * Math.cos(la), w = tr * (1 - i * 0.16);
-      B.add(T.tube, [px + ax * seg * 0.5, py + ay * seg * 0.5, pz + az * seg * 0.5], [w, seg * 1.06, w], [t, la, 0], bark, 0.8);
+      B.add(T.tube, [px + ax * seg * 0.5, py + ay * seg * 0.5, pz + az * seg * 0.5], [w, seg * 1.06, w], [t, la, 0], bark[i % 2], 0.8);
       px += ax * seg; py += ay * seg; pz += az * seg;
     }
-    const nf = 7, a0 = rnd() * TAU, L = h * 0.3 + 0.9;
+    const nf = 8, a0 = rnd() * TAU, L = h * 0.3 + 0.9;
     for (let i = 0; i < nf; i++) {
       const a = a0 + (i / nf) * TAU + rr(-0.2, 0.2), dr = i % 2 ? rr(0.5, 0.85) : rr(0.1, 0.4), c = Math.cos(dr);
-      B.add(T.leaf, [px + Math.sin(a) * c * L * 0.47, py - Math.sin(dr) * L * 0.47 + 0.1, pz + Math.cos(a) * c * L * 0.47], [L * 0.17, 0.07, L * 0.5], [dr, a, 0], i % 3 ? col : pick(GREEN), 0.7);
+      void c; B.add(T.hoja, [px, py + 0.06, pz], [L * 1.05, L, L * 1.05], [dr * 0.45, a, 0], i % 3 ? col : pick(PAL.hoja), 0.72);
     }
     B.add(T.leaf, [px, py + 0.1, pz], 0.3, null, '#8a6a3f', 0.7);
   };

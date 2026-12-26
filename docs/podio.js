@@ -112,7 +112,7 @@ let _es = null; const estrella = () => { if (!_es) { const s = new THREE.Shape()
 
 // ---------- Adornos ----------
 // Una hoja de palmera: sale hacia +z, se arquea y cae, con las puntas dentadas y un pliegue en medio
-let _pa = null; const palma = () => { if (!_pa) { const P = [], I = [], n = 11; for (let i = 0; i <= n; i++) { const v = i / n, w = 0.17 * Math.pow(sen(Math.min(1, v * 1.02) * PI), 0.7) * (i % 2 ? 1 : 0.66), z = v * 0.95, y = 0.42 * sen(v * 2.5) - v * v * 0.5; P.push(-w, y - w * 0.55, z, 0, y, z, w, y - w * 0.55, z); if (i < n) { const o = i * 3; I.push(o, o + 1, o + 3, o + 1, o + 4, o + 3, o + 1, o + 2, o + 4, o + 2, o + 5, o + 4); } } _pa = new THREE.BufferGeometry(); _pa.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); _pa.setIndex(I); _pa.computeVertexNormals(); _pa.userData.keep = true; } return _pa; };
+let _pa = null; const palma = () => { if (!_pa) { const P = [], I = [], n = 11; for (let i = 0; i <= n; i++) { const v = i / n, w = 0.2 * (1 - 0.8 * v) * (0.6 + 0.7 * sen(v * PI)), z = v * 0.95, y = 0.42 * sen(v * 2.5) - v * v * 0.5; P.push(-w, y - w * 0.55, z, 0, y, z, w, y - w * 0.55, z); if (i < n) { const o = i * 3; I.push(o, o + 1, o + 3, o + 1, o + 4, o + 3, o + 1, o + 2, o + 4, o + 2, o + 5, o + 4); } } _pa = new THREE.BufferGeometry(); _pa.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); _pa.setIndex(I); _pa.computeVertexNormals(); _pa.userData.keep = true; } return _pa; };
 // Van a los lados o detrás, dentro del ancho del podio: ni tapan al animal ni se meten en el de al lado.
 const ADORNO = {
   flores(g, c) {

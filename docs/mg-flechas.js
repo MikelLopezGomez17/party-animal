@@ -7,7 +7,7 @@
 // El móvil comprueba cada toque al momento (la respuesta no espera a la red) y manda siempre el estado entero
 // (ronda y flechas pulsadas hasta ahora), así que da igual que un aviso llegue dos veces o desordenado.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, frond, glows, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, frond, glows, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO, PAL } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, tone, hiss, seq } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, ease, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, vibrate, seeded, liveSender, practice, MGDBG } from './mgkit.js';
@@ -72,7 +72,7 @@ function decor(S, night, spots) {
   const fireL = bowls.map(([x, y, z]) => [x, y + 0.9, z + 0.7, '#ff9a3c', night ? 5.2 : 3.4, night ? 1.5 : 0.7]);
   const air = night ? { key: [-0.4, 0.75, 0.5], keyCol: '#b7a4ff', sky: '#7f70e6', gnd: '#7a3f98', k: 0.5, lamps: [...fireL, [0, 3.2, -2.6, '#ff7ad0', 4.5, 0.7]] } : { key: [-0.5, 0.72, 0.46], keyCol: '#ffe2a6', sky: '#a9cfc8', gnd: '#8a8f66', k: 0.92, lamps: fireL };
   const B = bag(air), Q = bag(air), F = bag({ ...air, k: air.k + 0.1 }), L = bag();   // piedra y troncos; menudencias sin contorno; hojas; lo que luce
-  const ST = ['#b3a681', '#c2b48c', '#a99c79', '#b9ae8e', '#a3a07f'], STL = '#cfc29a', STD = '#8d8262', GOLD = '#ffc93a', MOSS = '#6fb44e', MOSS2 = '#4f9a45', G1 = '#3fae5e', G2 = '#2b8c50', G3 = '#6cc45c';
+  const ST = ['#b3a681', '#c2b48c', '#a99c79', '#b9ae8e', '#a3a07f'], STL = '#cfc29a', STD = '#8d8262', GOLD = '#ffc93a', MOSS = PAL.musgo, MOSS2 = '#4a9c40', G1 = PAL.hoja[0], G2 = PAL.hojaBaja, G3 = PAL.hoja[2];
   S.background = new THREE.Color(night ? '#3b2a86' : '#2a8f96');
   if (night) for (const l of S.children) if (l.isDirectionalLight) l.color.set('#e6d8ff'); else if (l.isHemisphereLight) l.groundColor.set('#a070c0');
   // Cielo, sol o luna, y la selva perdiéndose en la bruma con otra pirámide a lo lejos
@@ -168,7 +168,7 @@ function decor(S, night, spots) {
   }
   // Árboles gigantes con raíces, copas por capas y helechos
   const tree = (x, z, r, h, sg) => {
-    B.add(turned([[0, 0], [r * 1.9, 0], [r * 1.25, h * 0.08], [r, h * 0.24], [r * 0.85, h], [0, h]], 11), '#8a5e40', [x, -0.1, z], 1, [0, 0, sg * -0.04], { low: '#5a4038', jit: 0.1 });
+    B.add(turned([[0, 0], [r * 1.9, 0], [r * 1.25, h * 0.08], [r, h * 0.24], [r * 0.85, h], [0, h]], 11), PAL.corteza, [x, -0.1, z], 1, [0, 0, sg * -0.04], { low: PAL.cortezaBaja, jit: 0.1 });
     for (let i = 0; i < 5; i++) { const a = 0.3 + i * 0.62; B.add(D.cone, '#7a5038', [x + Math.cos(a) * r * 1.5, 0.3, z + Math.sin(a) * r * 1.2], [r * 0.4, 1.5, r * 0.4], [Math.sin(a) * -0.9, 0, Math.cos(a) * 0.9]); }
     for (let i = 0; i < 4; i++) Q.add(lump(i + 2, 1, 0.3), i % 2 ? MOSS : MOSS2, [x - sg * r * 0.55, 1.2 + i * 1.7, z + r * 0.72], [r * 0.42, 0.45, 0.14]);
   };

@@ -8,7 +8,7 @@
 // Gana la pareja que más trozos corte en un minuto. Versión sorpresa «Queso legendario» (mg.vr = 1): hay trozos de queso dorado
 // repartidos al azar, los mismos para las dos parejas, que valen el doble.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, motes, glows, crowd, FUR, paint, puff, skin, noInk, rng, D, SUELO } from './mg-mates.js';
+import { bag, cbox, turned, tube, motes, glows, crowd, FUR, paint, puff, skin, noInk, rng, D, SUELO, LUZ } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, holdBtn, nowMs, hostNow, clockOk, rankBy, MGDBG } from './mgkit.js';
@@ -37,7 +37,7 @@ const estilo = () => {
 
 // ---------- Feria del queso en la plaza del pueblo ----------
 function feria(S) {
-  const clock = { value: 0 }, sun = { key: [-0.5, 0.75, 0.45], keyCol: '#fff0c8', sky: '#c6daf0', gnd: '#a08a6a', k: 0.8 }, B = bag(sun), F = bag({ ...sun, k: 0.92 }), R = rng(12);
+  const clock = { value: 0 }, sun = LUZ.dia, B = bag(sun), F = bag({ ...sun, k: 0.92 }), R = rng(12);
   const hop = { value: 0.25 }, PI2 = Math.PI * 2;
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(90, 30), skin(paint(1024, 341, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5fb4f5'); g.addColorStop(0.6, '#c5e9ff'); g.addColorStop(1, '#fff0c9'); c.fillStyle = g; c.fillRect(0, 0, w, h);

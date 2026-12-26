@@ -3,6 +3,7 @@
 // El móvil es el mando: girar a izquierda y derecha, derrapar y usar el objeto. Los karts aceleran solos.
 // La pista va elevada: quien se sale se cae, su vista se funde a negro y reaparece parado junto a donde se salió.
 // En el puente y por fuera de las dos curvas más cerradas hay quitamiedos: ahí el kart roza la barrera y sigue.
+import { PAL } from './mg-mates.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, setMusic, musicCut } from './sfx.js';
@@ -581,9 +582,9 @@ function buildGround(world, tN, tS) {
   float molten = .6 + (v2.r - .5) * .75 + (b.a - .5) * .35 + .06 * sin(uT * 1.9 + a.r * 14.);
   float heat = mix(molten, .06 + b.r * .2, cool * (1. - vein)) + vein * mix(.2, .58, cool);
   heat *= smoothstep(-.2, 2.4, lv); heat = mix(heat, .05 + f.r * .1, smoothstep(-3.4, -2.6, rv) * (1. - smoothstep(0., .4, rv)));
-  vec3 L = ${gl3('#33212e')};
-  L = mix(L, ${gl3('#54333d')}, smoothstep(.13, .16, heat)); L = mix(L, ${gl3('#a32a12')}, smoothstep(.30, .34, heat)); L = mix(L, ${gl3('#f0610f')}, smoothstep(.42, .46, heat));
-  L = mix(L, ${gl3('#ffa526')}, smoothstep(.62, .66, heat)); L = mix(L, ${gl3('#ffe27a')}, smoothstep(.82, .86, heat)); L *= 1. + uNo * 2.6 * smoothstep(.26, .46, heat);
+  vec3 L = ${gl3('#3a0f0c')};
+  L = mix(L, ${gl3('#5e1509')}, smoothstep(.13, .16, heat)); L = mix(L, ${gl3('#9c1f0a')}, smoothstep(.30, .34, heat)); L = mix(L, ${gl3('#ee520c')}, smoothstep(.42, .46, heat));
+  L = mix(L, ${gl3('#ffa01c')}, smoothstep(.62, .66, heat)); L = mix(L, ${gl3('#ffe36a')}, smoothstep(.82, .86, heat)); L *= 1. + uNo * 2.6 * smoothstep(.26, .46, heat);
   c = mix(c, L, li);
   }
   // Laderas: roca con vetas donde el terreno se empina, y luz de un lado
@@ -604,7 +605,7 @@ function buildGround(world, tN, tS) {
   float wob = (b.r - .5) * 6., land = m.r + wob * .5, gr = m.g + wob, lv = m.b + wob * .8;
   vec3 c;
   if (land < 0.) { c = mix(${gl3('#8fe9df')}, ${gl3('#31b6e6')}, smoothstep(2., 8., -land)); c = mix(c, ${gl3('#1f93d8')}, step(17., -land)); c = mix(c, vec3(1.), step(-.6, land)); c += step(b.g, .04) * .1; }
-  else if (lv > 0. && land > .5) { c = mix(${gl3('#33212e')}, ${gl3('#54333d')}, step(.5, b.r)); float v = 1. - smoothstep(.04, .13, b.g); c = mix(c, mix(${gl3('#a32a12')}, ${gl3('#ffa526')}, v), step(.2, v)) * (1. + uNo * 1.6 * v); }
+  else if (lv > 0. && land > .5) { c = mix(${gl3('#33212e')}, ${gl3('#5e1509')}, step(.5, b.r)); float v = 1. - smoothstep(.04, .13, b.g); c = mix(c, mix(${gl3('#9c1f0a')}, ${gl3('#ffa01c')}, v), step(.2, v)) * (1. + uNo * 1.6 * v); }
   else {
     c = gr > 0. && land > .8 ? mix(${gl3('#4fae4c')}, ${gl3('#74c957')}, step(.5, b.r)) * mix(.8, 1., step(1., gr)) : mix(mix(${gl3('#f6e0a4')}, ${gl3('#ecd08d')}, step(.53, b.r)), ${gl3('#d2ad6c')}, step(land, 1.3));
     c = mix(c, ${gl3('#92785f')}, step(.15, vG.y));
@@ -870,13 +871,13 @@ let MOLDS = null;
 function molds() {
   if (MOLDS) return MOLDS;
   const M = {}, tau = 6.2832;
-  const LEAF3 = [['#93dc5c', '#4fb84f', '#2b7d48'], ['#7fd06a', '#3ea552', '#256f47'], ['#b0e160', '#66bf4b', '#33834a']];
+  const LEAF3 = [['#7fe06f', PAL.copa[0], PAL.copaBaja], ['#6fd267', PAL.copa[1], PAL.copaBaja], ['#b4ea74', PAL.lima[1], PAL.limaBaja]];
   // Palmeras: tronco con anillos que se curva y nueve hojas en sierra; cocos bajo la copa
   M.palm = [0, 1, 2].map((n) => mold((m, r) => {
     const bx = [1.5, -1.1, 2.3][n], P = Array.from({ length: 6 }, (_, i) => { const u = i / 5; return [bx * u * u, 8 * u - (i ? 0 : 0.5), 0.35 * Math.sin(u * 3)]; });
-    m.tube(P, [0.46, 0.3, 0.26, 0.24, 0.22, 0.2], 5, ['#7a5230', '#a87647', '#8a5d38', '#b17f4e', '#8f623b', '#a87647'], { flat: true, tw: 0.5 });
+    m.tube(P, [0.52, 0.38, 0.34, 0.31, 0.29, 0.27], 6, ['#8a5a32', PAL.tronco[0], PAL.tronco[1], PAL.tronco[0], PAL.tronco[1], PAL.tronco[0]], { flat: true, tw: 0.5 });
     const [x, y, z] = P[5];
-    for (let i = 0; i < 9; i++) { const a = i / 9 * tau + r() * 0.35, hi = i % 3 === 0; m.frond(x, y, z, a, 3.5 + r() * 0.7, 0.95, hi ? 2.2 : 1.4, hi ? 1.6 : 3, i % 2 ? ['#48b352', '#6fcb57', '#2f9450'] : ['#3aa14c', '#57bd52', '#8ad65a'], { w: 1 }); }
+    for (let i = 0; i < 9; i++) { const a = i / 9 * tau + r() * 0.35, hi = i % 3 === 0; m.frond(x, y, z, a, 3.4 + r() * 0.6, 1.25, hi ? 2.2 : 1.4, hi ? 1.6 : 2.8, i % 2 ? [PAL.hoja[1], PAL.hoja[2], PAL.hojaBaja] : [PAL.hojaBaja, PAL.hoja[0], PAL.hoja[2]], { w: 1, saw: 0 }); }
     for (let i = 0; i < 3; i++) { const a = i * 2.1; m.lump(x + Math.cos(a) * 0.3, y - 0.18, z + Math.sin(a) * 0.3, 0.24, 0.26, 0.24, ['#9a6a3c', '#7a4f2a', '#5d3a1e'], { r, sides: 4, open: true }); }
   }, 11 + n));
   // Árboles de copa redonda, con ramas y varios bultos de hojas
@@ -895,7 +896,7 @@ function molds() {
     for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.5, R = 2.6 + r(), x = Math.cos(a) * R, z = Math.sin(a) * R, y = 9.6, l = 3 + r() * 3; m.quad([x - 0.09, y, z], [x + 0.09, y, z], [x + 0.05, y - l, z + 0.2], [x - 0.05, y - l, z + 0.2], '#3f8f47', [0, 0, 0.9, 0.9]); m.quad([x - 0.3, y - l * 0.6, z], [x + 0.3, y - l * 0.55, z], [x + 0.2, y - l * 0.8, z], [x - 0.1, y - l * 0.85, z], '#6cc455', 0.7); }
   }, 41 + n));
   M.bush = [0, 1, 2].map((n) => mold((m, r) => { m.lump(0, 0.75, 0, 1.5, 1.05, 1.4, LEAF3[n], { r, w: 0.12, open: true }); m.lump(1.05, 0.5, 0.5, 0.9, 0.72, 0.85, LEAF3[n], { r, w: 0.12, open: true, sides: 6 }); }, 51 + n));
-  M.fern = mold((m, r) => { for (let i = 0; i < 8; i++) m.frond(0, 0.05, 0, i / 8 * tau + r() * 0.4, 1.25 + r() * 0.5, 0.34, 1, 0.75, ['#2f9450', '#58bd4f', '#9ade5e'], { segs: 4, w: 0.35 }); }, 61);
+  M.fern = mold((m, r) => { for (let i = 0; i < 8; i++) m.frond(0, 0.05, 0, i / 8 * tau + r() * 0.4, 1.25 + r() * 0.5, 0.34, 1, 0.75, [PAL.hojaBaja, PAL.hoja[0], PAL.hoja[2]], { segs: 4, w: 0.35, saw: 0 }); }, 61);
   // Planta de hoja grande (como un platanero bajo)
   M.leafy = mold((m, r) => { for (let i = 0; i < 6; i++) m.frond(0, 0.1, 0, i / 6 * tau + r() * 0.5, 1.7 + r() * 0.8, 0.52, 1.9 + r() * 0.5, 0.8, i % 2 ? ['#3aa653', '#7ed65b', '#57bd52'] : ['#2b8f4c', '#5cc054', '#3fa84e'], { segs: 3, saw: 0, w: 0.4 }); }, 62);
   M.flower = mold((m, r) => { for (let i = 0; i < 3; i++) { const x = (r() - 0.5) * 0.9, z = (r() - 0.5) * 0.9, h = 0.45 + r() * 0.35; m.tri([x - 0.03, 0, z], [x + 0.03, 0, z], [x, h, z], '#3a9a4c', [0, 0, 0.25]); for (let q = 0; q < 5; q++) { const a = q / 5 * tau, b = a + 0.5; m.tri([x, h, z], [x + Math.cos(a - 0.45) * 0.2, h + 0.09, z + Math.sin(a - 0.45) * 0.2], [x + Math.cos(b) * 0.2, h + 0.09, z + Math.sin(b) * 0.2], ['#ffe27a', '#ffffff', '#ffffff'], 0.25, 1, 1); } } m.frond(0, 0, 0, 1, 0.7, 0.2, 0.3, 0.3, ['#3a9a4c', '#58bd4f'], { segs: 2, w: 0.1 }); m.frond(0, 0, 0, 4, 0.7, 0.2, 0.3, 0.3, ['#3a9a4c', '#58bd4f'], { segs: 2, w: 0.1 }); }, 63);
@@ -904,7 +905,7 @@ function molds() {
   M.log = mold((m, r) => { m.tube([[-1.7, 0.34, 0], [0, 0.4, 0.1], [1.7, 0.32, 0]], [0.4, 0.36, 0.42], 6, ['#7a5136', '#8f6444', '#6b4630'], { flat: true, cap: '#d9b27c' }); m.lump(-0.6, 0.66, 0, 0.7, 0.2, 0.32, ['#8fd65a', '#58b34e', '#3a8f48'], { r, open: true, sides: 5 }); }, 74);
   // Rocas: claras, con musgo y de basalto
   const rock = (cols, moss) => (m, r) => { m.lump(0, 0.35, 0, 1.2, 0.95, 1, cols, { r, j: 0.24, open: true, sides: 6, sm: 0.12 }); m.lump(0.95, 0.15, 0.5, 0.55, 0.45, 0.5, cols, { r, j: 0.24, open: true, sides: 5, sm: 0.12 }); if (moss) m.lump(-0.1, 0.92, 0, 0.85, 0.36, 0.72, ['#94dc5c', '#5cb850', '#3d9349'], { r, open: true, sides: 6 }); };
-  M.rock = [0, 1].map((n) => mold(rock(['#d8cdbb', '#b0a292', '#8a7d78'], 0), 81 + n)); M.moss = mold(rock(['#b9b6ae', '#918e94', '#6f6c7c'], 1), 83); M.basalt = [0, 1].map((n) => mold(rock(['#6b5568', '#453645', '#8a2f18'], 0), 84 + n));
+  M.rock = [0, 1].map((n) => mold(rock(['#bcc2cb', PAL.roca, PAL.rocaBaja], 0), 81 + n)); M.moss = mold(rock(['#bcc2cb', PAL.roca, PAL.rocaBaja], 1), 83); M.basalt = [0, 1].map((n) => mold(rock(['#6b5568', '#453645', '#8a2f18'], 0), 84 + n));
   M.pebble = mold((m, r) => { for (let i = 0; i < 3; i++) { const x = (r() - 0.5) * 1.1, z = (r() - 0.5) * 1.1, s = 0.1 + r() * 0.13; m.lump(x, s * 0.4, z, s, s * 0.8, s, ['#ffffff', '#d8d3cc', '#a8a09c'], { r, k: 1, open: true, sides: 4, j: 0.2 }); } }, 86);
   // Volcán: agujas con el pie al rojo, columnas de basalto, árboles quemados y cristales de fuego
   M.spike = [0, 1, 2].map((n) => mold((m, r) => { const Q = (h, b, x, z) => m.tube([[x, -0.6, z], [x + (r() - 0.5) * 0.3, h * 0.12, z], [x + (r() - 0.5) * 0.5, h * 0.5, z + (r() - 0.5) * 0.4], [x + (r() - 0.5) * 0.7, h, z + (r() - 0.5) * 0.6]], [(s) => b * (1.05 + (s % 2) * 0.25), (s) => b * (0.85 + ((s + 1) % 2) * 0.2), (s) => b * (0.42 + (s % 3) * 0.12), 0], 6, ['#e8551a', '#5a2c30', '#4a3a4c', '#8d7788'], { flat: true }); Q([6.5, 4.6, 5.6][n], 1.7, 0, 0); Q(2.6, 0.8, 1.6, 0.7); if (n) Q(3.4, 0.9, -1.5, 0.5); }, 91 + n));

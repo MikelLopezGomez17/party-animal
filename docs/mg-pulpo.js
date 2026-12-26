@@ -7,7 +7,7 @@
 //   · Ola: se elige hacia qué lado empuja; arrastra a todo el que no corra hacia el contrario.
 // A los 45 segundos ganan los náufragos si queda alguno. Versión sorpresa «Mala mar» (mg.vr = 1): la balsa no para de balancearse.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, glows, beams, motes, crowd, FUR, paint, skin, noInk, rng, D, SUELO, gulls, puff } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, glows, beams, motes, crowd, FUR, paint, skin, noInk, rng, D, SUELO, gulls, puff, AGUA, LUZ } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, hiss } from './sfx.js';
 import { vista, encuadra, hacia, sigue } from './mgmalo.js';
@@ -39,10 +39,9 @@ void main() { vec3 p = position; float far = smoothstep(18.0, 60.0, abs(p.z) + a
   float q = (p.x - uW.x) * uW.z, w = exp(-q * q * (q > 0.0 ? 0.42 : 0.16)) * uW.y; p.y = h * (1.0 - 0.85 * far) * (1.0 - 0.6 * raft) + w * mix(2.5, 1.15, raft); vH = h; vW = p;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
     fragmentShader: `uniform float uT; uniform vec3 cA; uniform vec3 cB; uniform vec3 cC; uniform vec3 cD; uniform vec3 cG; uniform vec4 uW; varying vec3 vW; varying float vH;
-float red(vec2 p) { return abs(sin(p.x * 1.5 + 1.2 * sin(p.y * 1.1 + uT * 0.7)) * sin(p.y * 1.8 + 1.3 * sin(p.x * 0.9 - uT * 0.55))); }
-void main() { float lq = (vW.x - uW.x) * uW.z, vL = exp(-lq * lq * (lq > 0.0 ? 0.42 : 0.16)) * uW.y; float d = smoothstep(8.0, -58.0, vW.z); vec3 c = mix(cA, cB, smoothstep(0.0, 0.42, d)); c = mix(c, cC, smoothstep(0.42, 1.0, d)); float cerca = 1.0 - smoothstep(14.0, 40.0, length(vW.xz));
-  c = mix(c, cD, 0.42 * smoothstep(0.02, -0.26, vH) * (1.0 - d)); c += vec3(0.10, 0.15, 0.15) * smoothstep(0.1, 0.3, vH);
-  float l = red(vW.xz * 0.8); c = mix(c, vec3(0.86, 1.0, 1.0), (1.0 - smoothstep(0.0, 0.075, l)) * 0.34 * cerca);
+${AGUA}float red(vec2 p) { return abs(sin(p.x * 1.5 + 1.2 * sin(p.y * 1.1 + uT * 0.7)) * sin(p.y * 1.8 + 1.3 * sin(p.x * 0.9 - uT * 0.55))); }
+void main() { float lq = (vW.x - uW.x) * uW.z, vL = exp(-lq * lq * (lq > 0.0 ? 0.42 : 0.16)) * uW.y; float d = smoothstep(8.0, -58.0, vW.z); float cerca = 1.0 - smoothstep(14.0, 40.0, length(vW.xz)); float orilla = length(max(abs(vW.xz) - vec2(${BX.toFixed(2)}, ${BZ.toFixed(2)}), 0.0)); vec3 c = pow(aguaCoco(vW.xz, orilla + 2.4, uT, 30.0, cerca), vec3(2.2)); c = mix(c, cC, smoothstep(0.35, 1.0, d) * 0.75);
+  c = mix(c, cD, 0.42 * smoothstep(0.02, -0.26, vH) * (1.0 - d)); c += vec3(0.05, 0.09, 0.09) * smoothstep(0.1, 0.3, vH); float l = red(vW.xz * 0.8);
   float a = atan(vW.z, vW.x), t1 = 0.16 * sin(a * 9.0 + uT * 1.7) + 0.1 * sin(a * 23.0 - uT * 2.3);
   float d0 = length(max(abs(vW.xz) - vec2(${(BX - 0.1).toFixed(2)}, ${(BZ - 0.3).toFixed(2)}), 0.0)); float db = d0 + t1; float dp = abs(length((vW.xz - vec2(0.0, ${OZ.toFixed(2)})) * vec2(0.86, 1.0)) - 3.0 + t1);
   float es = max(1.0 - smoothstep(0.28, 0.5, db), 1.0 - smoothstep(0.22, 0.42, dp)); es = max(es, 0.65 * (1.0 - smoothstep(0.03, 0.12, abs(db - 0.95 - 0.25 * sin(uT * 1.1))))); float bajo = 1.0 - smoothstep(0.0, 0.05, d0); c = mix(c, mix(cD, vec3(0.05, 0.16, 0.36), 0.55) + vec3(0.12, 0.3, 0.34) * (1.0 - smoothstep(0.0, 0.1, l)), bajo); c = mix(c, vec3(1.0), es * 0.92 * (1.0 - bajo));
@@ -55,7 +54,7 @@ void main() { float lq = (vW.x - uW.x) * uW.z, vL = exp(-lq * lq * (lq > 0.0 ? 0
 }
 // ---------- Puerto al atardecer ----------
 function harbor(S) {
-  const clock = { value: 0 }, hop = { value: 0.25 }, sun = { key: [0.45, 0.7, 0.4], keyCol: '#ffe2b8', sky: '#c3b6ee', gnd: '#5f6f9a', k: 0.75 }, B = bag(sun), F = bag({ ...sun, k: 0.9 });
+  const clock = { value: 0 }, hop = { value: 0.25 }, sun = { ...LUZ.tarde, key: [0.45, 0.7, 0.4] }, B = bag(sun), F = bag({ ...sun, k: 0.9 });
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(190, 58), skin(paint(1280, 391, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5f6fdc'); g.addColorStop(0.4, '#c08ff0'); g.addColorStop(0.68, '#ff9fae'); g.addColorStop(0.86, '#ffcf96'); g.addColorStop(1, '#ffe9b4'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     for (const [q, a] of [[110, 0.22], [78, 0.35], [56, 0.55]]) { c.fillStyle = `rgba(255,248,214,${a})`; c.beginPath(); c.arc(w * 0.66, h * 0.82, q, 0, 7); c.fill(); } c.fillStyle = '#fffbe2'; c.beginPath(); c.arc(w * 0.66, h * 0.82, 46, 0, 7); c.fill();

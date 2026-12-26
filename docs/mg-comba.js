@@ -12,7 +12,7 @@
 // En la tablet el animal salta cuando llega la pulsación, que trae su instante: si llega con retraso, despega más deprisa
 // hasta ponerse donde le toca, en vez de aparecer ya arriba.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, frond, palmTree, motes, crowd, sea, gulls, thatch, parasol, beachBall, puff, planks, paint, skin, noInk, rng, D, FUR, SUELO } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, frond, palmTree, motes, crowd, sea, gulls, thatch, parasol, beachBall, puff, planks, paint, skin, noInk, rng, D, FUR, SUELO, LUZ } from './mg-mates.js';
 import { buildAnimal, animateAnimal, textSprite, toon, flat, mesh, fuse, G, COLORS } from './scene.js';
 import { sfx, hiss } from './sfx.js';
 import { wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, setGhost, ghostOpacity, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
@@ -150,7 +150,7 @@ const noOutline = (m) => { m.userData.outlineParameters = { visible: false }; re
 // plaza de mosaico donde se salta (lisa y clara, para ver bien la cuerda y su sombra). Casi todo son mallas fundidas.
 function decor(S) {
   const root = new THREE.Group(), clock = { value: 0 }, hop = { value: 0.35 }, R = rng(11);
-  const day = { key: [-0.45, 0.78, 0.5], keyCol: '#fff3d8', sky: '#b7d8ff', gnd: '#d3a987', k: 0.74 };
+  const day = LUZ.dia;
   const B = bag(day), Q = bag(day), F = bag({ ...day, k: 0.85 });   // B: con contorno; Q: lejanías y menudencias, sin él; F: lo que mueve el viento
   S.background = new THREE.Color('#5cb8f5');
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(230, 84), skin(paint(1024, 374, (c, w, h) => {
