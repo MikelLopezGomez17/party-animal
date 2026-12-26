@@ -157,8 +157,8 @@ body:not(.aqui) .ktv.v0 .nm{left:calc(max(10px,env(safe-area-inset-left)) + 60px
 #cmg .ktb *,#cmg .ktd *,#cmg .kti *{pointer-events:none}
 #cmg .ktb.dn,#cmg .ktd.dn,#cmg .kti.dn{transform:translateY(7px);box-shadow:0 2px 0 #0e0c24}
 #cmg .ktb{background:linear-gradient(#63a8ff,#2f6fe0)}
-#cmg .ktb{width:93%}
-#cmg .ktb.l{grid-area:l;justify-self:start}#cmg .ktb.r{grid-area:r;justify-self:end}
+#cmg .ktb{width:76%}
+#cmg .ktb.l{grid-area:l;justify-self:start}#cmg .ktb.r{grid-area:r;justify-self:start}
 #cmg .ktb svg{width:clamp(38px,22cqmin,120px);height:auto;aspect-ratio:1}
 #cmg .ktd{grid-area:drift;background:linear-gradient(#ffa64f,#ee6417)}
 #cmg .ktd{overflow:hidden}
@@ -182,9 +182,10 @@ body:not(.aqui) .ktv.v0 .nm{left:calc(max(10px,env(safe-area-inset-left)) + 60px
 #cmg .ktw.off .ktb,#cmg .ktw.off .ktd,#cmg .ktw.off .kti{filter:grayscale(.85) brightness(.7)}
 @keyframes ktpulse{to{filter:brightness(1.25)}}
 @container cmg (min-aspect-ratio:1/1){
-  #cmg .ktw{grid-template-columns:.9fr .9fr minmax(0,.9fr) 1.16fr;grid-template-rows:1fr 1fr;grid-template-areas:"l r info item" "l r info drift";padding:0 1cqw 2cqh}
+  #cmg .ktw{grid-template-columns:.6fr .6fr minmax(0,1.5fr) 1.16fr;grid-template-rows:1fr 1fr;grid-template-areas:"l r info item" "l r info drift";padding:0 1cqw 2cqh}
   #cmg .ktb{width:auto;height:88%;align-self:center}
   #cmg .ktb.l,#cmg .ktb.r{justify-self:stretch}
+  #cmg .ktb svg{width:min(76%,24cqh)}
   #cmg .ktinfo{flex-direction:column;gap:1.4cqh}
   #cmg .ktinfo .st{flex-basis:auto;font-size:clamp(13px,6.4cqh,24px);line-height:1.15}
 }`;

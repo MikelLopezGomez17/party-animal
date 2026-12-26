@@ -1,9 +1,9 @@
-// Robo en el museo (uno contra tres): de noche, los ladrones cogen joyas y las sacan por las ventanas. El que va solo es el
-// vigilante: mueve el foco de la linterna arrastrando el dedo por el plano. A quien le dé la luz un segundo, a la entrada sin joya.
-//   · Los ladrones pueden hacerse pasar por ESTATUA (mantener pulsado): la luz no cuenta, pero no se mueven. Hay 5 segundos de
-//     aguante, que se recuperan a segundo por segundo: quien se queda encima 5 segundos los pilla.
-//   · El vigilante puede dar TODAS LAS LUCES cada 10 segundos (avisa un segundo antes) y poner TRAMPAS que solo ve él: guarda dos,
-//     cada una tarda 5 segundos en volver, y a quien la pise lo dejan quieto 2 segundos.
+// Robo en el museo (uno contra tres): de noche, los ladrones cogen joyas y las sacan por las alfombras verdes. El que va solo es el
+// vigilante, y tiene dos armas:
+//   · TODAS LAS LUCES de golpe, cada 7 segundos: avisan medio segundo antes y pillan a quien no esté en las alfombras ni hecho ESTATUA.
+//   · TRAMPAS que solo ve él: las arrastra hasta el suelo. Guarda dos y cada una tarda 3 segundos en volver. Quien la pisa, pillado.
+//   · ESTATUA (mantener pulsado): las luces no cuentan, pero no te mueves. Aguanta 5 segundos y de vacía a llena tarda 3.
+//   · A quien pillan pierde la joya y vuelve a la entrada al cabo de un par de segundos.
 // La sala tiene paredes: al fondo están casi todas las joyas. Ganan los ladrones si sacan las que piden antes de un minuto.
 // Versión sorpresa «Joyas de oro» (mg.vr = 1): hay joyas doradas que valen el doble y el vigilante tiene además un ROBOT.
 import * as THREE from './vendor/three.module.min.js';
@@ -14,9 +14,9 @@ import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, nameT
 import { css, splats, trot, giro, cuenta, aviso, fuera, separa, mandoCorre, estado, fichas } from './mgequipo.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
 
-const TIME = 60, HX = 10, HZ = 6, RUN = 4.5, RAD = 2.1, LSP = 11.6, PESO = 0.58;                       // duración, media sala, velocidad de los ladrones, radio del foco, su velocidad y lo que frena llevar una joya
-const HOT = 0.85, STAT = 5, EXIT = 1.55, COOL = 10, WARN = 1, ON = 0.8;                  // s de luz para pillar, s de estatua, radio de las ventanas, luces: descanso, aviso y duración
-const TMAX = 2, TCD = 5, TSTUN = 2, TVIV = 6, RBT = 7, RBC = 14;                         // trampas: guardadas, recarga, mareo y puestas a la vez; robot: s fuera y descanso
+const TIME = 60, HX = 10, HZ = 6, RUN = 4.5, PESO = 0.58;                                            // duración, media sala, velocidad de los ladrones y lo que frena llevar una joya
+const STAT = 5, SREC = 3, EXIT = 1.55, COOL = 7, WARN = 0.5, ON = 0.8, PILLA = 0.3;      // s de estatua y lo que tarda en recargarse, radio de las alfombras, luces: descanso, aviso, duración y lo que tardan en pillarte
+const TMAX = 2, TCD = 3, TSTUN = 2, TVIV = 6, RBT = 7, RBC = 14;                         // trampas: guardadas, recarga y puestas a la vez; robot: mareo, s fuera y descanso
 const EXITS = [[-8.6, 5.55], [8.6, 5.55]], STATUE = [0, 1.1, 1.3];
 const SPOTS = [[-9, -4.9], [-6.7, -3.95], [-4.4, -5.1], [-2.2, -3.95], [0, -5.1], [2.2, -3.95], [4.4, -5.1], [6.7, -3.95], [9, -4.9], [-2.9, -0.7], [2.9, -0.7], [-9.2, -0.7], [9.2, -0.7], [-2.9, 4.2], [2.9, 4.2]];
 const ZONA = (i) => (i < 9 ? 0 : i < 13 ? 1 : 2);                                        // al fondo, en medio o a la entrada
@@ -45,13 +45,12 @@ const empuja = (r, R) => { for (const [a, b, w, d] of WALLS) { const px = clamp(
 
 // ---------- Museo de noche: todo se pinta de día y un filtro lo deja a oscuras menos donde da la luz ----------
 function museum(S) {
-  const clock = { value: 0 }, U = { uA: { value: new THREE.Vector3(0, 0, RAD) }, uL: { value: 0 }, uR: { value: 0 } };
+  const clock = { value: 0 }, U = { uL: { value: 0 }, uR: { value: 0 } };
   const noche = (m) => {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      s.fragmentShader = 'uniform vec3 uA; uniform float uL; uniform float uR; varying vec3 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
- float hy = 1.0 - smoothstep(1.6, 3.4, vW.y); float la = (1.0 - smoothstep(uA.z * 0.84, uA.z, distance(vW.xz, uA.xy))) * hy;
- vec3 dark = vec3(0.17, 0.19, 0.44) + vec3(0.3, 0.0, 0.0) * uR; diffuseColor.rgb *= mix(mix(dark, vec3(1.25, 1.14, 0.86), la), vec3(1.05, 1.03, 0.98), uL);`);
+      s.fragmentShader = 'uniform float uL; uniform float uR; varying vec3 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ vec3 dark = vec3(0.27, 0.30, 0.60) + vec3(0.36, 0.0, 0.0) * uR; diffuseColor.rgb *= mix(dark, vec3(1.05, 1.03, 0.98), uL);`);
     };
     m.customProgramCacheKey = () => 'museo'; return m;
   };
@@ -132,16 +131,11 @@ export async function play(stage, info) {
   const lights = S.children.filter((l) => l.isLight).map((l) => [l, l.intensity, l.color.clone(), l.groundColor?.clone()]);
   const world = new THREE.Group(); S.add(world);
   const set = museum(world), splat = splats(stage), warn = aviso(stage), hemi = lights.find(([l]) => l.isHemisphereLight)[0], dir = lights.find(([l]) => l.isDirectionalLight)[0];
-  const lamp = [0].map(() => { const l = new THREE.SpotLight('#fff0c4', 2.6, 0, 0.2, 0.25, 0); world.add(l, l.target); return l; });
   // ---------- Vigilante, en el balcón ----------
   const bossP = pl.find((p) => p.id === bossId), boss = buildAnimal({ ...bossP, h: 'no', au: 'no' });
   { const h = new THREE.Group(), n = toon('#2b3a86'); h.add(mesh(G.cyl, n, [0, 0.16, 0], [0.42, 0.2, 0.42]), mesh(G.cyl, toon('#1d1b3a'), [0, 0.05, 0.22], [0.36, 0.05, 0.34]), mesh(G.sphere, toon('#ffd23f'), [0, 0.18, 0.4], [0.1, 0.1, 0.05])); h.position.set(0, 0.42, 0); h.rotation.x = -0.08; fuse(h); boss.userData.head.add(h); }
   boss.position.set(0, 3.33, -HZ - 1.1); world.add(boss); const bTag = nameTag(bossP.nm, '#ffd23f', 0.62); bTag.position.set(0, 2.55, 0); boss.add(bTag);
-  const torch = new THREE.Group(); torch.add(mesh(G.cyl, toon('#1d1b3a'), [0, 0, 0], [0.09, 0.5, 0.09], [Math.PI / 2, 0, 0]), mesh(G.cyl, toon('#ffd23f'), [0, 0, 0.3], [0.16, 0.16, 0.16], [Math.PI / 2, 0, 0])); torch.position.set(0.5, 4.35, -HZ - 0.6); world.add(torch);
-  const beamG = new THREE.CylinderGeometry(1, 0.09, 1, 20, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2), beamM = noInk(new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  const ringM = noInk(new THREE.MeshBasicMaterial({ color: '#fff0b8', transparent: true, opacity: 0.8, depthWrite: false })), ringG = new THREE.RingGeometry(0.965, 1, 48).rotateX(-Math.PI / 2);
-  const spots = lamp.map((l) => { const b = new THREE.Mesh(beamG, beamM), r = new THREE.Mesh(ringG, ringM); world.add(b, r); return { l, b, r, x: 0, z: 0.5, gx: 0, gz: 1.2, rad: RAD, from: torch.position }; });
-  const L0 = spots[0], X = { al: 5, st: 0, t: 0, seq: null, tgt: null, chg: 0, ex: 0, ez: 0, want: 0, tk: TMAX, tr: [], tw: 3, bot: () => bossP.bot };   // al: segundos hasta poder dar las luces; st: 0 nada, 1 aviso, 2 encendidas
+  const X = { al: 5, st: 0, t: 0, seq: null, want: 0, tk: TMAX, tr: [], tw: 3, bot: () => bossP.bot };   // al: segundos hasta poder dar las luces; st: 0 nada, 1 aviso, 2 encendidas
   // ---------- Joyas ----------
   const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = TRES ? 9 : 7, NG = TRES ? 6 : 5, PENA = TRES ? 2.8 : 2;
   const halo = glows([[0, 0, 0, 1.7, 1.7, '#ffffff', 0.5]]).geometry, haloM = GEMS.map((c) => noInk(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, map: glowMap() })));
@@ -175,7 +169,7 @@ export async function play(stage, info) {
   const place = (r, k = r.i % 2) => { const [x, z] = EXITS[k]; Object.assign(r, { x: x + (r.i === 2 ? (k ? -0.9 : 0.9) : 0), z: z - 0.5, vx: 0, vz: 0, ex: 0, carry: -1, out: 0, inv: 0.6, st: false, mar: 0, wp: null }); };
   // ---------- Robot vigilante (solo en la versión sorpresa) ----------
   const RB = { on: false, cd: 6, t: 0, x: 0, z: 0, vx: 0, vz: 0, d2: null, dt: 0, g: null }; if (VR) { const g = new THREE.Group(); g.add(mesh(G.cyl, toon('#3b3f66'), [0, 0.2, 0], [0.5, 0.3, 0.5]), mesh(G.cyl, toon('#e9eefc'), [0, 0.68, 0], [0.42, 0.72, 0.42]), mesh(G.half, toon('#8fb4ff'), [0, 1.04, 0], [0.42, 0.42, 0.42]), mesh(G.box, toon('#1d1b3a'), [0, 1.0, 0.3], [0.56, 0.24, 0.3]), mesh(G.sphere, flat('#ff3d5a'), [0, 1.0, 0.46], [0.13, 0.1, 0.06]), mesh(G.cyl, toon('#ffd23f'), [0, 0.52, 0], [0.44, 0.1, 0.44]), mesh(G.sphere, flat('#ff3d5a'), [0, 1.52, 0], [0.13, 0.15, 0.13]), mesh(G.cyl, toon('#8f97ad'), [0.52, 0.7, 0.16], [0.07, 0.5, 0.07], [0.9, 0, 0]), mesh(G.cyl, toon('#8f97ad'), [-0.52, 0.7, 0.16], [0.07, 0.5, 0.07], [0.9, 0, 0])); RB.luz = glows([[0, 1.5, 0, 2.2, 2.2, '#ff2f4a', 0.8]]); RB.luz.matrixAutoUpdate = true; g.add(RB.luz); g.visible = false; world.add(g); RB.g = g; }
-  const reset = () => { rig.forEach((r) => { place(r); r.en = STAT; r.got = r.caught = 0; r.tx = null; }); cases.forEach((c) => { c.on = false; c.t = 0; }); refill(); got = 0; X.al = COOL; X.st = 0; X.t = 0; X.tk = TMAX; X.tr = []; X.tw = rand(3, 6); RB.on = false; RB.cd = 6; warn(''); L0.x = 0; L0.z = 1; L0.gx = 0; L0.gz = 1.2; };
+  const reset = () => { rig.forEach((r) => { place(r); r.en = STAT; r.got = r.caught = 0; r.tx = null; }); cases.forEach((c) => { c.on = false; c.t = 0; }); refill(); got = 0; X.al = COOL; X.st = 0; X.t = 0; X.tk = TMAX; X.tr = []; X.tw = rand(3, 6); RB.on = false; RB.cd = 6; warn(''); };
   stage.onResize = (asp) => { const k = clamp(1.5 / asp, 1, 2.9); stage.setCam(new THREE.Vector3(0, 15.6 * k, 16 * k), new THREE.Vector3(0, 1.5, -1.5)); };
   stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight));
   // ---------- Estado ----------
@@ -183,11 +177,11 @@ export async function play(stage, info) {
   const tNow = () => (go ? (performance.now() - T0) / 1000 : 0), safe = (r) => EXITS.some(([x, z]) => Math.hypot(r.x - x, r.z - z) < EXIT);
   reset();
   const live = liveSender(info, 'mu', 100), rd = (v) => Math.round(v);
-  const sendLive = (force) => live({ ph: phase, left: Math.max(0, Math.ceil(TIME - tNow())), got, need: NEED, al: X.st ? -X.st : Math.max(0, Math.ceil(X.al)), tk: Math.floor(X.tk * 100) / 100, tr: X.tr.map((q) => [rd((q.x / HX) * 100), rd((q.z / HZ) * 100)]), rb: VR ? (RB.on ? -1 : Math.max(0, Math.ceil(RB.cd))) : null, rx: RB.on ? [rd((RB.x / HX) * 100), rd((RB.z / HZ) * 100)] : null, lz: [rd((L0.x / HX) * 100), rd((L0.z / HZ) * 100)], jo: cases.map((c) => (c.on ? c.c + 1 : 0)), ru: rig.map((r) => [r.p.id, rd((r.x / HX) * 100), rd((r.z / HZ) * 100), rd(r.ex * 100), rd((r.en / STAT) * 100), r.carry >= 0 ? 1 : 0, r.st ? 1 : 0, r.out > 0 ? 1 : 0, r.mar > 0 ? 1 : 0]) }, force);
+  const sendLive = (force) => live({ ph: phase, left: Math.max(0, Math.ceil(TIME - tNow())), got, need: NEED, al: X.st ? -X.st : Math.max(0, Math.ceil(X.al)), tk: Math.floor(X.tk * 100) / 100, tr: X.tr.map((q) => [rd((q.x / HX) * 100), rd((q.z / HZ) * 100)]), rb: VR ? (RB.on ? -1 : Math.max(0, Math.ceil(RB.cd))) : null, rx: RB.on ? [rd((RB.x / HX) * 100), rd((RB.z / HZ) * 100)] : null, jo: cases.map((c) => (c.on ? c.c + 1 : 0)), ru: rig.map((r) => [r.p.id, rd((r.x / HX) * 100), rd((r.z / HZ) * 100), rd(r.ex * 100), rd((r.en / STAT) * 100), r.carry >= 0 ? 1 : 0, r.st ? 1 : 0, r.out > 0 ? 1 : 0, r.mar > 0 ? 1 : 0]) }, force);
   // Tira de abajo: las joyas que llevan y lo que falta para que el vigilante pueda dar las luces
   const bot = document.createElement('div'); bot.className = 'mubo'; bot.innerHTML = `<b>Botín</b><span>${'<i></i>'.repeat(NEED)}</span><em><u></u><q>Luces</q></em>`; stage.el.insertBefore(bot, stage.hud); const pintaBotin = () => bot.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < got)), luzU = bot.querySelector('u'), luzE = bot.querySelector('em');
   const drawHud = () => { const left = phase === 'go' ? Math.max(0, Math.ceil(TIME - tNow())) : phase === 'end' ? endL : TIME, ct = rig.reduce((a, r) => a + r.caught, 0), key = `${left}|${got}|${ct}|${phase}|${prac}`; if (key === hudK) return; hudK = key; pintaBotin(); scoreHud(stage, info, [ct === 1 ? '1 pillado' : `${ct} pillados`, `${Math.min(got, NEED)} de ${NEED} joyas`], `<div class="sc clock${!prac && phase === 'go' && left <= 10 ? ' hurry' : ''}">${prac ? 'Ensayo' : `${left} s`}</div>`); };
-  if (MGDBG.dbg) MGDBG.dbg.museo = { sum: () => `${got >= NEED ? 'L' : 'V'}${got}/${Math.round(performance.now() - T0) / 1000 | 0}s p${rig.reduce((q, r) => q + r.caught, 0)}`, rig, X, L0, RB, cases, trampa: (x, z) => trampa(x, z), robot: () => robot(), luces: () => lights1(), got: () => got, phase: () => phase, now: tNow };
+  if (MGDBG.dbg) MGDBG.dbg.museo = { sum: () => `${got >= NEED ? 'L' : 'V'}${got}/${Math.round(performance.now() - T0) / 1000 | 0}s p${rig.reduce((q, r) => q + r.caught, 0)}`, rig, X, RB, cases, trampa: (x, z) => trampa(x, z), robot: () => robot(), luces: () => lights1(), got: () => got, phase: () => phase, now: tNow };
   const lights1 = () => { if (!go || X.st || X.al > 0) return false; X.st = 1; X.t = WARN; warn('¡LUCES! ¡Todos estatuas!'); sfx.alert(); sendLive(true); return true; };
   // Trampa: solo la ve el vigilante en su mando. No se puede poner en las alfombras verdes ni encima de una vitrina
   function trampa(x, z) { if (!go || X.tk < 1) return false; const q = { x: clamp(x, -HX, HX), z: clamp(z, -HZ, HZ), t: 0.5 }; for (let i = 0; i < 3; i++) { for (const [ex, ez] of EXITS) fuera(q, ex, ez, EXIT + 0.8); empuja(q, 0.4); } X.tk -= 1; X.tr.push(q); if (X.tr.length > TVIV) X.tr.shift(); sendLive(true); return true; }
@@ -197,40 +191,40 @@ export async function play(stage, info) {
     if (!mi) return;
     if (pid === bossId) {
       if (mi.k !== 'mv' || X.bot()) return; const s = Number(mi.s) || 0; if (X.seq !== null && s <= X.seq) return; X.seq = s;
-      if (mi.a === 2) robot(); else if (mi.a) lights1(); else if (mi.t) trampa(clamp(Number(mi.x) || 0, -1, 1) * HX, clamp(Number(mi.z) || 0, -1, 1) * HZ); else { L0.gx = clamp(Number(mi.x) || 0, -1, 1) * HX; L0.gz = clamp(Number(mi.z) || 0, -1, 1) * HZ; } return;
+      if (mi.a === 2) robot(); else if (mi.a) lights1(); else if (mi.t) trampa(clamp(Number(mi.x) || 0, -1, 1) * HX, clamp(Number(mi.z) || 0, -1, 1) * HZ); return;
     }
     const r = byPid.get(pid); if (!r || r.p.bot || mi.k !== 'ml') return; r.ix = clamp(Number(mi.x) || 0, -1, 1); r.iz = clamp(Number(mi.y) || 0, -1, 1); r.h = mi.h ? 1 : 0;
   };
   info.onSeat = (pid) => { const r = byPid.get(pid); if (r) r.ix = r.iz = r.h = 0; else X.seq = null; };
-  function caught(r) {
-    r.caught++; r.out = PENA; r.st = false; r.mar = 0; sfx.trap(); splat(r.x, 1, r.z, '#ffe9a8', 10); stage.big(`¡Pillado ${r.p.nm}!`, 'pop'); setTimeout(() => { if (stage.alive && phase === 'go') stage.big(''); }, 900);
+  function caught(r, txt) {
+    r.caught++; r.out = PENA; r.st = false; r.mar = 0; sfx.trap(); splat(r.x, 1, r.z, '#ffe9a8', 10); stage.big(txt || `¡Pillado ${r.p.nm}!`, 'pop'); setTimeout(() => { if (stage.alive && phase === 'go') stage.big(''); }, 900);
     if (r.carry >= 0) { r.carry = -1; refill(); } sendLive(true);
   }
   // ---------- Bots ----------
   const FX = EXITS.map(([x, z]) => mapa(x, z, 0.8)), dist = (o, D2) => { const v = D2[clamp(Math.floor((o.z + HZ) / CE), 0, NZ - 1) * NX + clamp(Math.floor((o.x + HX) / CE), 0, NX - 1)]; return v > 1e5 ? 30 : v * CE; };
   function botThief(r, t) {
-    const L = lvOf(r.p), lx = r.x - L0.x, lz = r.z - L0.z, ld = Math.hypot(lx, lz);
-    if (r.carry >= 0) { if (!Array.isArray(r.tx) || t > r.swt) { const v = EXITS.map(([x, z], i) => dist(r, FX[i]) + (Math.hypot(L0.x - x, L0.z - z) < 4.5 ? 3 : 0)); r.k = v[0] < v[1] ? 0 : 1; r.tx = EXITS[r.k]; r.swt = t + 1.5; r.wp = null; } }
-    else if (!r.tx || Array.isArray(r.tx) || t > r.swt || !r.tx.on) { r.swt = t + rand(1.6, 3); r.wp = null; const l = cases.filter((c) => c.on); r.tx = l.length ? l.reduce((m, c) => { c.f ||= mapa(c.x, c.z, 1.05); const v = dist(r, c.f) + (Math.hypot(L0.x - c.x, L0.z - c.z) < 3 ? 5 : 0) + (rig.some((o) => o !== r && o.tx === c) ? 5 : 0) - (c.c === ORO ? 4 : 0) + rand(0, 2.5); return v < m[0] ? [v, c] : m; }, [1e9, null])[1] : null; }
+    const L = lvOf(r.p);
+    if (r.carry >= 0) { if (!Array.isArray(r.tx) || t > r.swt) { const v = EXITS.map((_, i) => dist(r, FX[i])); r.k = v[0] < v[1] ? 0 : 1; r.tx = EXITS[r.k]; r.swt = t + 1.5; r.wp = null; } }
+    else if (!r.tx || Array.isArray(r.tx) || t > r.swt || !r.tx.on) { r.swt = t + rand(1.6, 3); r.wp = null; const l = cases.filter((c) => c.on); r.tx = l.length ? l.reduce((m, c) => { c.f ||= mapa(c.x, c.z, 1.05); const v = dist(r, c.f) + (rig.some((o) => o !== r && o.tx === c) ? 5 : 0) - (c.c === ORO ? 4 : 0) + rand(0, 2.5); return v < m[0] ? [v, c] : m; }, [1e9, null])[1] : null; }
     const D2 = !r.tx ? FX[0] : Array.isArray(r.tx) ? FX[r.k] : r.tx.f; if (!r.wp || t > r.wt || Math.hypot(r.wp[0] - r.x, r.wp[1] - r.z) < 0.35) { r.wp = guia(r, D2) || (r.tx ? (Array.isArray(r.tx) ? r.tx : [r.tx.x, r.tx.z]) : [r.x, r.z]); r.wt = t + 0.22; }
     let dx = r.wp[0] - r.x, dz = r.wp[1] - r.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-    const rr = L0.rad + [0.4, 0.8, 1.3][L]; if (ld < rr && !safe(r)) { const k = 2 * (1 - (ld - L0.rad * 0.4) / rr); dx += (lx / (ld || 1)) * k - (lz / (ld || 1)) * 0.5 * k; dz += (lz / (ld || 1)) * k + (lx / (ld || 1)) * 0.5 * k; }
     if (RB.on) { const ux = r.x - RB.x, uz = r.z - RB.z, u = Math.hypot(ux, uz) || 1; if (u < 2.6) { dx += (ux / u) * (2.6 - u); dz += (uz / u) * (2.6 - u); } }
     const m = Math.hypot(dx, dz) || 1; r.ix = dx / m; r.iz = dz / m; const now = performance.now();
     // Estatua, como una persona: tarda en darse cuenta, no siempre acierta y se cansa de esperar
-    if (X.st === 1 && r.dec?.k !== X.n) r.dec = { k: X.n, at: now + rand(0.3, 0.8) * 1000 + [250, 100, 0][L], ok: Math.random() < [0.45, 0.65, 0.85][L] };
-    if (X.st) { r.h = !safe(r) && r.dec?.ok && now > r.dec.at ? 1 : 0; return; }
-    if (r.ex > 0.04 && !r.sd) { r.sd = Math.random() < [0.42, 0.6, 0.78][L] ? 1 : 2; r.sat = now + rand(250, 620) + [170, 80, 0][L]; r.pac = now + rand(1700, 3600) + L * 300; } if (r.ex < 0.03 && ld > L0.rad + 0.6) r.sd = 0;
-    if (r.sd === 1 && now > r.pac) r.sd = 2; r.h = r.sd === 1 && now > r.sat && r.en > 0.1 && ld < L0.rad + 0.5 ? 1 : 0;
+    if (X.st === 1 && r.dec?.k !== X.n) r.dec = { k: X.n, at: now + rand(180, 560) + [170, 70, 0][L], ok: Math.random() < [0.45, 0.68, 0.85][L] };
+    r.h = X.st && !safe(r) && r.dec?.ok && now > r.dec.at ? 1 : 0;
   }
   function botGuard(t, dt) {
-    const L = lvOf(bossP), al = rig.filter((r) => r.out <= 0 && !safe(r)); L0.sp = LSP * [0.29, 0.42, 0.58][L]; X.chg -= dt; X.ex += (rand(-1, 1) * [2.7, 2, 1.3][L] - X.ex) * Math.min(1, dt * 1.6); X.ez += (rand(-1, 1) * [2.7, 2, 1.3][L] - X.ez) * Math.min(1, dt * 1.6);
-    if (X.al <= 0 && !X.st) { X.want -= dt; if (al.filter((r) => !r.st).length >= Math.min(2, rig.length) && X.want <= 0) { lights1(); X.want = rand(1.5, 5); } }
-    X.tw -= dt; if (X.tk >= 1 && X.tw <= 0) { X.tw = rand(2.5, 6.5) * [1.5, 1.1, 0.8][L]; const c = Math.random() < 0.4 ? cases.filter((q) => q.on && q.zo === 0) : []; if (c.length) { const q = c[Math.floor(Math.random() * c.length)], a = rand(0.3, 2.8); trampa(q.x + Math.cos(a) * 0.95, q.z + Math.sin(a) * 0.95); } else { const q = PUERTAS[Math.floor(Math.random() * PUERTAS.length)]; trampa(q[0] + rand(-0.6, 0.6), q[1] + rand(-0.4, 0.4)); } } if (VR && !RB.on && RB.cd <= 0 && al.length) { RB.want = (RB.want ?? 2) - dt; if (RB.want <= 0) { robot(); RB.want = rand(0.5, 4); } }
-    if (!al.length) { L0.gx = Math.sin(t * 0.9) * 5; L0.gz = Math.cos(t * 0.7) * 2; X.tgt = null; return; }
-    if (!X.tgt || X.chg <= 0 || !al.includes(X.tgt) || (X.tgt.st && Math.random() < dt * 1.4)) { X.tgt = al.reduce((m, r) => { const v = Math.hypot(r.x - L0.x, r.z - L0.z) - (r.carry >= 0 ? 3 : 0) + (r.st ? 4 : 0) - (r.mar > 0 ? 4 : 0) + rand(0, 3); return v < m[0] ? [v, r] : m; }, [1e9, al[0]])[1]; X.chg = rand(2, 4); X.lag = [0.95, 0.7, 0.42][L]; X.hist = []; }
-    // Sigue a su presa con algo de retraso, como una persona
-    X.hist.push([t, X.tgt.x, X.tgt.z]); while (X.hist.length > 1 && t - X.hist[0][0] > X.lag) X.hist.shift(); const h = X.hist[0]; L0.gx = h[1] + X.tgt.vx * 0.12 + X.ex; L0.gz = h[2] + X.tgt.vz * 0.12 + X.ez;
+    const L = lvOf(bossP), al = rig.filter((r) => r.out <= 0 && !safe(r));
+    if (X.al <= 0 && !X.st) { X.want -= dt; if (al.filter((r) => !r.st).length >= Math.min(2, rig.length) && X.want <= 0) { lights1(); X.want = rand(0.4, [4.5, 2.6, 1.2][L]); } }
+    // Trampas: por delante de un ladrón (mejor si lleva joya), junto a una vitrina del fondo o en un paso estrecho
+    X.tw -= dt; if (X.tk >= 1 && X.tw <= 0) {
+      X.tw = rand(1.4, 3.8) * [2.1, 1.35, 0.9][L]; const q = Math.random(), c = cases.filter((e) => e.on && e.zo === 0), v = al.filter((r) => !r.st && Math.hypot(r.vx, r.vz) > 1), e = [1.5, 0.95, 0.55][L];
+      if (v.length && q < [0.3, 0.45, 0.6][L]) { const r = v.reduce((m, o) => (o.carry >= 0 && m.carry < 0 ? o : m), v[Math.floor(Math.random() * v.length)]), k = rand(0.8, 1.3); trampa(r.x + r.vx * k + rand(-e, e), r.z + r.vz * k + rand(-e, e)); }
+      else if (c.length && q < 0.75) { const o = c[Math.floor(Math.random() * c.length)], a = rand(0.3, 2.8); trampa(o.x + Math.cos(a) * 0.95, o.z + Math.sin(a) * 0.95); }
+      else { const o = PUERTAS[Math.floor(Math.random() * PUERTAS.length)]; trampa(o[0] + rand(-0.6, 0.6), o[1] + rand(-0.4, 0.4)); }
+    }
+    if (VR && !RB.on && RB.cd <= 0 && al.length) { RB.want = (RB.want ?? 2) - dt; if (RB.want <= 0) { robot(); RB.want = rand(0.5, 4); } }
   }
   // ---------- Física ----------
   function sim(dt) {
@@ -246,17 +240,16 @@ export async function play(stage, info) {
         for (const r of c) if (Math.hypot(r.x - RB.x, r.z - RB.z) < 0.95) { if (r.carry >= 0) { r.carry = -1; refill(); } marea(r, `¡El robot ha cazado a ${r.p.nm}!`); r.tx = null; } if (RB.t <= 0) { RB.on = false; RB.cd = RBC; splat(RB.x, 0.8, RB.z, '#8fb4ff', 9); sendLive(true); }
       } else RB.cd = Math.max(0, RB.cd - dt);
     }
-    for (const s of spots) { const dx = s.gx - s.x, dz = s.gz - s.z, d = Math.hypot(dx, dz), m = (X.bot() ? s.sp || LSP : LSP) * dt; if (d > m) { s.x += (dx / d) * m; s.z += (dz / d) * m; } else { s.x = s.gx; s.z = s.gz; } for (const [ex, ez] of EXITS) fuera(s, ex, ez, EXIT + s.rad * 0.55); }
     for (const c of cases) if (c.t > 0) { c.t -= dt; if (c.t <= 0) refill(); }
     for (const r of rig) {
       if (r.out > 0) { r.out -= dt; if (r.out <= 0) { place(r, Math.random() < 0.5 ? 0 : 1); r.inv = 0.4; sfx.pop(); } continue; }
       r.inv = Math.max(0, r.inv - dt); if (go && r.p.bot) botThief(r, t);
-      if (r.mar > 0) { r.mar -= dt; if (r.mar <= 0) { r.mar = 0; r.tx = null; } } const was = r.st; r.st = !!(go && r.h && !r.mar && r.en > (was ? 0 : 0.7)); if (r.st) r.en = Math.max(0, r.en - dt); else r.en = Math.min(STAT, r.en + dt); if (r.st && !was) sfx.stamp();
+      if (r.mar > 0) { r.mar -= dt; if (r.mar <= 0) { r.mar = 0; r.tx = null; } } const was = r.st; r.st = !!(go && r.h && !r.mar && r.en > (was ? 0 : 0.7)); if (r.st) r.en = Math.max(0, r.en - dt); else r.en = Math.min(STAT, r.en + (dt * STAT) / SREC); if (r.st && !was) sfx.stamp();
       const l = Math.min(1, Math.hypot(r.ix, r.iz)), sp = go && !r.st && !r.mar ? RUN * (TRES ? 0.86 : 1) * (r.carry >= 0 ? PESO : 1) : 0, a = Math.atan2(r.iz, r.ix), k = Math.min(1, dt * (r.st ? 30 : 13)); r.vx += (Math.cos(a) * l * sp - r.vx) * k; r.vz += (Math.sin(a) * l * sp - r.vz) * k;
       r.x += r.vx * dt; r.z += r.vz * dt; empuja(r, 0.34);
       if (!go) continue;
-      if (!r.mar && !r.st) { const q = X.tr.findIndex((e) => e.t <= 0 && Math.hypot(e.x - r.x, e.z - r.z) < 0.66); if (q >= 0) { X.tr.splice(q, 1); marea(r, `¡${r.p.nm} ha pisado una trampa!`); r.cep = 1; } }
-      const sf = safe(r), luz = !sf && r.inv <= 0 && (X.st === 2 || spots.some((s) => Math.hypot(r.x - s.x, r.z - s.z) < s.rad)), lit = luz && !r.st; r.ex = clamp(r.ex + (lit ? dt / (X.st === 2 ? 0.3 : HOT) : luz ? 0 : -dt / 0.8), 0, 1); r.lit = lit;
+      if (!r.mar && !r.st) { const q = X.tr.findIndex((e) => e.t <= 0 && Math.hypot(e.x - r.x, e.z - r.z) < 0.66); if (q >= 0) { X.tr.splice(q, 1); caught(r, `¡${r.p.nm} ha caído en la trampa!`); r.ex = 0; r.cep = 1; continue; } }
+      const sf = safe(r), luz = !sf && r.inv <= 0 && X.st === 2, lit = luz && !r.st; r.ex = clamp(r.ex + (lit ? dt / PILLA : luz ? 0 : -dt / 0.8), 0, 1); r.lit = lit;
       if (r.ex >= 1) { caught(r); r.ex = 0; continue; }
       if (r.carry < 0 && !r.st && !r.mar) for (const c of cases) if (c.on && Math.hypot(r.x - c.x, r.z - c.z) < 1.12) { c.on = false; c.t = 4; r.carry = c.c; r.gem.material = gemM[c.c]; r.tx = null; sfx.sparkle(); splat(c.x, 1.4, c.z, GEMS[c.c], 6); refill(); break; }
       if (r.carry >= 0 && sf) { splat(r.x, 1.6, r.z, GEMS[r.carry], 9); const v = r.carry === ORO ? 2 : 1; if (v > 1) confetti(stage, new THREE.Vector3(r.x, 1.6, r.z), 18, 0.5); r.carry = -1; r.got += v; r.tx = null; got += v; sfx.kgold(); refill(); drawHud(); sendLive(true); }
@@ -267,16 +260,15 @@ export async function play(stage, info) {
   stage.frame = (dt, t) => {
     const now = performance.now(); if (lastR) dt = clamp((now - lastR) / 1000, 0.001, 0.25); lastR = now;
     for (let left = dt; left > 0; left -= 0.017) sim(Math.min(0.017, left));
-    set.clock.value = t; lum += ((X.st === 2 || phase === 'end' ? 1 : 0) - lum) * Math.min(1, dt * 16); set.U.uL.value = lum; set.U.uR.value = X.st === 1 ? 0.5 + 0.5 * Math.sin(t * 18) : 0; set.U.uA.value.set(L0.x, L0.z, L0.rad); set.sir.material.opacity = X.st === 1 ? 0.6 + 0.4 * Math.sin(t * 20) : 0; luzU.style.width = `${X.st ? 100 : (1 - X.al / COOL) * 100}%`; luzE.classList.toggle('ya', !X.st && X.al <= 0); if (RB.g) { RB.g.visible = RB.on; if (RB.on) { RB.g.position.set(RB.x, 0.04 * Math.abs(Math.sin(t * 16)), RB.z); if (Math.hypot(RB.vx, RB.vz) > 0.4) RB.g.rotation.y = giro(RB.g.rotation.y, Math.atan2(RB.vx, RB.vz), dt * 9); RB.luz.material.opacity = 0.55 + 0.45 * Math.sin(t * 16); } } set.rm.opacity = 0.75 + 0.25 * Math.sin(t * 4);
-    hemi.color.set('#9aa6ff').lerp(WHITE, lum); hemi.intensity = lerp(0.85, 1.7, lum); dir.intensity = lerp(0.18, 1.6, lum);
-    for (const s of spots) { s.l.position.set(s.x, 9, s.z + 1.5); s.l.target.position.set(s.x, 0, s.z); s.l.angle = Math.atan(s.rad / 9) * 1.06; s.l.intensity = 2.6 * (1 - lum); s.r.position.set(s.x, 0.03, s.z); s.r.scale.setScalar(s.rad); V.set(s.x, 0, s.z); s.b.position.copy(s.from); s.b.lookAt(V); s.b.scale.set(s.rad * 0.96, s.rad * 0.96, s.from.distanceTo(V)); s.b.visible = s.r.visible = lum < 0.6; }
-    torch.lookAt(L0.x, 0, L0.z); boss.rotation.y = giro(boss.rotation.y, clamp(Math.atan2(L0.x, L0.z + HZ + 1), -0.9, 0.9), dt * 8); animateAnimal(boss, t, 0, phase === 'end' && got < NEED ? 2 : 0, 0); if (phase !== 'end') { boss.userData.arms[1].rotation.x = -1.35; boss.userData.arms[1].rotation.z = 0.15; }
+    set.clock.value = t; lum += ((X.st === 2 || phase === 'end' ? 1 : 0) - lum) * Math.min(1, dt * 16); set.U.uL.value = lum; set.U.uR.value = X.st === 1 ? 0.5 + 0.5 * Math.sin(t * 18) : 0; set.sir.material.opacity = X.st === 1 ? 0.6 + 0.4 * Math.sin(t * 20) : 0; luzU.style.width = `${X.st ? 100 : (1 - X.al / COOL) * 100}%`; luzE.classList.toggle('ya', !X.st && X.al <= 0); if (RB.g) { RB.g.visible = RB.on; if (RB.on) { RB.g.position.set(RB.x, 0.04 * Math.abs(Math.sin(t * 16)), RB.z); if (Math.hypot(RB.vx, RB.vz) > 0.4) RB.g.rotation.y = giro(RB.g.rotation.y, Math.atan2(RB.vx, RB.vz), dt * 9); RB.luz.material.opacity = 0.55 + 0.45 * Math.sin(t * 16); } } set.rm.opacity = 0.75 + 0.25 * Math.sin(t * 4);
+    hemi.color.set('#9aa6ff').lerp(WHITE, lum); hemi.intensity = lerp(1.05, 1.7, lum); dir.intensity = lerp(0.34, 1.6, lum);
+    boss.rotation.y = Math.sin(t * 0.8) * 0.5; animateAnimal(boss, t, 0, phase === 'end' && got < NEED ? 2 : 0, 0); if (phase !== 'end') { const k = X.st === 1 ? 1 : 0; boss.userData.arms[1].rotation.x = -0.5 - 2.1 * k; boss.userData.arms[1].rotation.z = 0.15; }
     for (const c of cases) { c.pop = Math.min(1, (c.pop || 0) + dt * 4); c.g.visible = c.on; if (c.on) { c.g.children[0].rotation.y = t * 1.6 + c.c; c.g.position.y = 1.4 + Math.sin(t * 2.4 + c.c) * 0.06; c.g.scale.setScalar(c.pop); c.g.children[1].quaternion.copy(stage.camera.quaternion); } }
     for (const r of rig) {
       const u = r.a.userData, sp = Math.hypot(r.vx, r.vz), k = r.out > 0 ? clamp(1 - (PENA - r.out) * 3, 0, 1) : 1; r.a.visible = k > 0.02; r.a.scale.setScalar(0.84 * Math.max(0.01, k)); r.a.position.set(r.x, r.st ? 0.18 : 0, r.z); if (r.out > 0) r.a.rotation.y += dt * 18; else if (sp > 0.4 && !r.st && !r.mar) r.a.rotation.y = giro(r.a.rotation.y, Math.atan2(r.vx, r.vz), dt * 12); else if (phase === 'end') r.a.rotation.y = giro(r.a.rotation.y, 0, dt * 6);
       if (r.st !== r.stk) { r.stk = r.st; r.base.visible = r.st; for (const [o, m] of r.mats) o.material = r.st ? stone : m; }
       if (r.st) { u.rig.scale.set(1, 1, 1); u.rig.position.y = 0; u.head.rotation.set(-0.1, 0, 0.08); u.arms[0].rotation.set(0, 0, -2.5); u.arms[1].rotation.set(-0.4, 0, 0.9); } else { animateAnimal(r.a, t, 0, phase === 'end' && got >= NEED ? 2 : 0, 0); if (phase !== 'end') { trot(r, u, dt, sp); u.rig.rotation.x = sp > 1 ? 0.16 : 0; } else u.arms[0].rotation.x = u.arms[1].rotation.x = 0; }
-      r.st3.visible = r.mar > 0; r.st3.rotation.y = t * 8; if (r.mar > 0) { r.a.rotation.z = Math.sin(t * 14) * 0.12; u.arms[0].rotation.x = u.arms[1].rotation.x = -2.4; } else r.a.rotation.z = 0; if (!r.mar) r.cep = 0; r.cepo.visible = !!r.cep && r.out <= 0; if (r.cepo.visible) { r.cepo.position.set(r.x, 0, r.z); r.cepo.scale.setScalar(Math.min(1.05, (TSTUN - r.mar) * 9 + 0.2)); }
+      r.st3.visible = r.mar > 0; r.st3.rotation.y = t * 8; if (r.mar > 0) { r.a.rotation.z = Math.sin(t * 14) * 0.12; u.arms[0].rotation.x = u.arms[1].rotation.x = -2.4; } else r.a.rotation.z = 0; if (r.out <= 0) r.cep = 0; r.cepo.visible = !!r.cep && r.out > PENA - 1.5; if (r.cepo.visible) { r.cepo.position.set(r.x, 0, r.z); r.cepo.scale.setScalar(Math.min(1.05, (PENA - r.out) * 9 + 0.2)); }
       r.est.visible = go && r.out <= 0 && (r.st || r.en < STAT - 0.05); if (r.est.visible) { r.est.position.set(r.x, 2.62, r.z); r.est.quaternion.copy(stage.camera.quaternion); r.ef.scale.x = Math.max(0.001, r.en / STAT); r.ef.material.color.set(r.en < 1.2 ? '#ff5f6e' : r.st ? '#ffffff' : '#c9bcff'); }
       r.gem.visible = r.carry >= 0; if (r.carry >= 0) r.gem.scale.setScalar(r.carry === ORO ? 1.35 : 1); r.gem.rotation.y = t * 3; r.bar.visible = r.ex > 0.02 && r.out <= 0; if (r.bar.visible) { r.bar.position.set(r.x, 0.05, r.z); const q = Math.ceil(r.ex * 24); if (q !== r.fk) { r.fk = q; r.fg.geometry.dispose(); r.fg.geometry = new THREE.RingGeometry(0.64, 0.84, 24, 1, Math.PI / 2, (q / 24) * Math.PI * 2).rotateX(-Math.PI / 2).translate(0, 0.01, 0); } }
     }
@@ -284,7 +276,7 @@ export async function play(stage, info) {
   };
   // ---------- Partida ----------
   const them = rig.length > 1 ? 'los ladrones' : rig[0].p.nm; drawHud(); stage.big(VR ? '¡Joyas de oro!' : 'Robo en el museo', 'pop'); stage.sub(VR ? 'Las doradas valen el doble… pero hay un robot vigilante' : `${bossP.nm} vigila: ¡sacad ${NEED} joyas por las ventanas!`);
-  stage.help('Ladrones: coged joyas y llevadlas a la alfombra verde; con ESTATUA la luz no os pilla, pero solo aguantáis 5 segundos · Vigilante: linterna, luces y trampas'); sendLive(true); await wait(3400);
+  stage.help('Ladrones: joyas a la alfombra verde y ESTATUA cuando suene la alarma · Vigilante: enciende las luces de golpe y arrastra trampas al suelo'); sendLive(true); await wait(3400);
   if (mg.prac && pl.some((p) => !p.bot) && !MGDBG.noprac) { stage.big(''); stage.sub(''); prac = go = true; T0 = performance.now(); phase = 'prac'; reset(); X.al = 3; RB.cd = 2; sendLive(true); await practice(stage, info, () => sendLive()); prac = go = false; }
   reset(); phase = 'count'; hudK = ''; stage.sub(''); sendLive(true); await cuenta(stage, '¡A robar!'); go = true; T0 = performance.now(); phase = 'go'; sendLive(true); setTimeout(() => { if (stage.alive && phase === 'go') stage.big(''); }, 800);
   const tl = setInterval(() => sendLive(), 100); while (stage.alive && tNow() < TIME && got < NEED) await wait(50); clearInterval(tl); if (!stage.alive) return null;
@@ -301,7 +293,7 @@ const estilo = () => {
 .mgx .mubo{position:absolute;left:50%;bottom:max(8px,1.6vh);transform:translateX(-50%);display:flex;align-items:center;gap:clamp(6px,1vw,14px);padding:5px 14px;border:4px solid #1d1b3a;border-radius:20px;background:rgba(255,246,226,.94);box-shadow:0 5px 0 rgba(29,27,58,.5);pointer-events:none;font:400 clamp(14px,2.6vmin,26px)/1 "Lilita One",sans-serif;color:#1d1b3a;white-space:nowrap}
 .mgx .mubo b{font-weight:400}.mgx .mubo span{display:flex;gap:clamp(3px,.5vw,7px)}.mgx .mubo i{width:clamp(13px,2.4vmin,24px);aspect-ratio:1;transform:rotate(45deg) scale(.82);border:3px solid #1d1b3a;border-radius:5px;background:#cfc3b4}.mgx .mubo i.on{background:linear-gradient(135deg,#fff 0 18%,#ffd23f 20% 60%,#ff9a1f);animation:mub .4s cubic-bezier(.3,1.9,.5,1)}@keyframes mub{0%{scale:.3}60%{scale:1.6}}
 .mgx .mubo em{position:relative;width:clamp(64px,10vw,130px);height:clamp(20px,3.4vmin,32px);border:3px solid #1d1b3a;border-radius:10px;background:#6a6292;overflow:hidden;display:grid;place-items:center;font-style:normal}.mgx .mubo em u{position:absolute;left:0;top:0;bottom:0;background:#b9a6ff}.mgx .mubo em.ya u{background:#ff3d7f}.mgx .mubo q{position:relative;quotes:none;color:#fff;font-size:.82em;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill}
-#cmg .mup{flex:0 1 84cqw;background:radial-gradient(${(RAD / HX) * 52}% ${(RAD / HZ) * 52}% at var(--lx,50%) var(--lz,60%),rgba(255,240,180,.95) 0,rgba(255,232,150,.8) 92%,transparent 100%),linear-gradient(#34438f 0 ${50 - 2.1 / HZ * 50}%,transparent 0),linear-gradient(90deg,#4a3560 0 ${50 - 4.95 / HX * 50}%,#5a3464 0 ${50 + 4.95 / HX * 50}%,#4a3560 0)}
+#cmg .mup{flex:0 1 84cqw;background:linear-gradient(#34438f 0 ${50 - 2.1 / HZ * 50}%,transparent 0),linear-gradient(90deg,#4a3560 0 ${50 - 4.95 / HX * 50}%,#5a3464 0 ${50 + 4.95 / HX * 50}%,#4a3560 0)}
 #cmg .mup s{position:absolute;transform:translate(-50%,-50%);width:6.4%;aspect-ratio:1;border-radius:50%;background:#5a52a0;border:2px solid #8f86d8}#cmg .mup s.co{border-radius:6px;width:5%}#cmg .mup s.mu{aspect-ratio:auto;border:0;border-radius:4px;background:#ffd23f;box-shadow:0 0 0 2px #1d1b3a}#cmg .mup s.ex{width:14%;background:#1f9d5a;border-color:#d8ffe4}#cmg .mup s.gr{width:12%;background:#ffc21f;border-color:#fff}
 #cmg .mup s b{position:absolute;inset:14%;border-radius:30%;transform:rotate(45deg);display:none}#cmg .mup s.j b{display:block}#cmg .mup s.or b{inset:-10%;background:#ffd23f!important;box-shadow:0 0 8px 2px #ffd23f}
 #cmg .mup .tp{position:absolute;width:clamp(20px,7cqmin,34px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:4px dotted #fff;background:#ff3d5a;pointer-events:none}#cmg .mup .tp.pv{opacity:.75;outline:3px solid #ffd23f;outline-offset:3px}#cmg .mup .rb{position:absolute;width:clamp(22px,8cqmin,38px);aspect-ratio:1;border-radius:9px;transform:translate(-50%,-50%);border:3px solid #1d1b3a;background:radial-gradient(circle,#ff3d5a 0 26%,#e9eefc 30%);pointer-events:none}
@@ -324,18 +316,17 @@ export function ctrl(c) {
   if (c.first) {
     if (boss) {
       const at = ([x, z]) => `left:${50 + (x / HX) * 50}%;top:${50 + (z / HZ) * 50}%`;
-      el.innerHTML = `<div class="pqk"><div class="pqb" id="pqb"><i></i><b>Arrastra el dedo para mover la linterna</b></div><div class="pqm mup" id="pqm">${EXITS.map((e) => `<s class="ex" style="${at(e)}"></s>`).join('')}<s class="gr" style="${at(STATUE)}"></s>${WALLS.map(([x, z, w, d]) => `<s class="mu" style="${at([x, z])};width:${(w / HX) * 50}%;height:${(d / HZ) * 50}%"></s>`).join('')}${COLS.map((e) => `<s class="co" style="${at(e)}"></s>`).join('')}${SPOTS.map((e, i) => `<s data-j="${i}" style="${at(e)}"><b style="background:${GEMS[i % 5]}"></b></s>`).join('')}<div id="mutr"></div>${fichas(mg, s, esc)}<div class="rb" id="murb" hidden></div><div class="tp pv" id="mupv" hidden></div></div>
+      el.innerHTML = `<div class="pqk"><div class="pqb" id="pqb"><i></i><b>Arrastra una trampa hasta el suelo</b></div><div class="pqm mup" id="pqm">${EXITS.map((e) => `<s class="ex" style="${at(e)}"></s>`).join('')}<s class="gr" style="${at(STATUE)}"></s>${WALLS.map(([x, z, w, d]) => `<s class="mu" style="${at([x, z])};width:${(w / HX) * 50}%;height:${(d / HZ) * 50}%"></s>`).join('')}${COLS.map((e) => `<s class="co" style="${at(e)}"></s>`).join('')}${SPOTS.map((e, i) => `<s data-j="${i}" style="${at(e)}"><b style="background:${GEMS[i % 5]}"></b></s>`).join('')}<div id="mutr"></div>${fichas(mg, s, esc)}<div class="rb" id="murb" hidden></div><div class="tp pv" id="mupv" hidden></div></div>
         <div class="mub" style="--n:${VR ? 3 : 2}"><button id="mulu"><em></em>${IC.luz}<b>¡LUCES!</b><small></small></button><button id="mutp"><em></em>${IC.tra}<b>TRAMPA</b><i></i></button>${VR ? `<button id="muro"><em></em>${IC.rob}<b>ROBOT</b><small></small></button>` : ''}</div></div>`;
-      Object.assign(g, { seq: Date.now() % 1e9, at: 0, tm: 0, arm: false }); const map = el.querySelector('#pqm'), pv = el.querySelector('#mupv'), bt = el.querySelector('#mutp'); let id = null, last = null;
-      const c2 = (v) => Math.round((v * 2 - 1) * 100) / 100, out = (fast) => { g.at = performance.now(); if (last) send({ g: mg.n, k: 'mv', s: ++g.seq, x: c2(last[0]), z: c2(last[1]) }, fast); };
-      const mv = (e, now) => { const [u, v] = relXY(map, e); last = [clamp(u, 0, 1), clamp(v, 0, 1)]; map.style.setProperty('--lx', `${last[0] * 100}%`); map.style.setProperty('--lz', `${last[1] * 100}%`); clearTimeout(g.tm); const w = 33 - (performance.now() - g.at); if (now) out(true); else if (w <= 0) out(false); else g.tm = setTimeout(() => out(false), w); };
-      // Trampa: se pulsa el botón y luego el sitio, o se arrastra desde el botón hasta el plano. Se pone al soltar
+      Object.assign(g, { seq: Date.now() % 1e9, arm: false }); const map = el.querySelector('#pqm'), pv = el.querySelector('#mupv'), bt = el.querySelector('#mutp'); let id = null;
+      const c2 = (v) => Math.round((v * 2 - 1) * 100) / 100;
+      // Trampa: se arrastra desde el botón hasta el plano, o se toca el plano directamente. Se pone al soltar
       const arma = (v) => { g.arm = v; bt.classList.toggle('on', v); map.classList.toggle('ar', v); if (!v) pv.hidden = true; }, ver = (e) => { const [u, v] = relXY(map, e), ok = u > -0.02 && v > -0.02 && u < 1.02 && v < 1.02; pv.hidden = !ok; if (ok) { pv.style.left = `${clamp(u, 0, 1) * 100}%`; pv.style.top = `${clamp(v, 0, 1) * 100}%`; } return ok ? [clamp(u, 0, 1), clamp(v, 0, 1)] : null; };
       const pon = (e) => { const p = ver(e); if (!p) return false; send({ g: mg.n, k: 'mv', s: ++g.seq, t: 1, x: c2(p[0]), z: c2(p[1]) }, true); vibrate([20, 30, 40]); sfx.tap(); arma(false); return true; };
-      map.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { map.setPointerCapture(id); } catch { /* */ } g.pon = g.arm; if (g.pon) ver(e); else mv(e, true); }); map.addEventListener('pointermove', (e) => { if (e.pointerId === id) { if (g.pon) ver(e); else mv(e, false); } });
-      for (const n of ['pointerup', 'pointercancel']) map.addEventListener(n, (e) => { if (e.pointerId === id) { id = null; if (g.pon) { g.pon = false; if (n === 'pointerup') pon(e); return; } clearTimeout(g.tm); out(true); } }); map.addEventListener('contextmenu', (e) => e.preventDefault());
+      map.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; if (!(g.tk >= 1)) { vibrate([30, 30, 30]); return; } id = e.pointerId; try { map.setPointerCapture(id); } catch { /* */ } arma(true); ver(e); }); map.addEventListener('pointermove', (e) => { if (e.pointerId === id) ver(e); });
+      for (const n of ['pointerup', 'pointercancel']) map.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; if (n !== 'pointerup' || !pon(e)) arma(false); }); map.addEventListener('contextmenu', (e) => e.preventDefault());
       let bid = null; bt.addEventListener('pointerdown', (e) => { e.preventDefault(); if (g.arm) { arma(false); return; } if (!(g.tk >= 1)) { vibrate([30, 30, 30]); return; } arma(true); vibrate(20); sfx.tap(); bid = e.pointerId; try { bt.setPointerCapture(bid); } catch { /* */ } }); bt.addEventListener('pointermove', (e) => { if (e.pointerId === bid && g.arm) ver(e); }); for (const n of ['pointerup', 'pointercancel']) bt.addEventListener(n, (e) => { if (e.pointerId !== bid) return; bid = null; if (g.arm && n === 'pointerup') pon(e); });
-      const pide = (b, a, ok) => el.querySelector(b)?.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!g[ok]) { vibrate([30, 30, 30]); return; } send({ g: mg.n, k: 'mv', s: ++g.seq, a }, true); vibrate(40); sfx.tap(); }); pide('#mulu', 1, 'ok'); pide('#muro', 2, 'okr'); c.onLeave(() => clearTimeout(g.tm));
+      const pide = (b, a, ok) => el.querySelector(b)?.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!g[ok]) { vibrate([30, 30, 30]); return; } send({ g: mg.n, k: 'mv', s: ++g.seq, a }, true); vibrate(40); sfx.tap(); }); pide('#mulu', 1, 'ok'); pide('#muro', 2, 'okr');
     } else { mandoCorre(c, 'ml', 'ESTATUA', 'Coge joyas y a la alfombra verde', '<div class="pqb mest" id="mest"><i style="width:100%"></i><b>Estatua</b></div>'); el.querySelector('#pqbt').style.setProperty('--g', 'radial-gradient(circle at 35% 30%,#f3f0ff,#a59fd0 58%,#5f5894)'); }
   }
   if (!lv) return; const on = lv.ph === 'go' || lv.ph === 'prac', al = Number(lv.al) || 0, ru = Array.isArray(lv.ru) ? lv.ru : [];
@@ -344,13 +335,13 @@ export function ctrl(c) {
     g.ok = on && al === 0; pone(el.querySelector('#mulu'), g.ok, al < 0 ? 1 : 1 - al / COOL, al === -1 ? '¡Ya van!' : al === -2 ? '¡Encendidas!' : al > 0 ? `en ${al} s` : '¡Lista!'); g.tk = on ? Number(lv.tk) || 0 : 0; const bt = el.querySelector('#mutp'); bt.dataset.k = Math.floor(g.tk); pone(bt, g.tk >= 1, g.tk >= TMAX ? 1 : g.tk % 1, '');
     const rb = lv.rb, br = el.querySelector('#muro'); if (br) { g.okr = on && rb === 0; pone(br, g.okr, rb < 0 ? 1 : 1 - rb / RBC, rb < 0 ? '¡Cazando!' : rb > 0 ? `en ${rb} s` : '¡Listo!'); const m = el.querySelector('#murb'); m.hidden = !lv.rx; if (lv.rx) { m.style.left = `${50 + lv.rx[0] / 2}%`; m.style.top = `${50 + lv.rx[1] / 2}%`; } }
     const tr = Array.isArray(lv.tr) ? lv.tr : [], tk = tr.join('|'); if (tk !== g.trk) { g.trk = tk; el.querySelector('#mutr').innerHTML = tr.map(([x, z]) => `<div class="tp" style="left:${50 + (Number(x) || 0) / 2}%;top:${50 + (Number(z) || 0) / 2}%"></div>`).join(''); }
-    b.firstChild.style.width = `${clamp(((Number(lv.got) || 0) / (Number(lv.need) || 10)) * 100, 0, 100)}%`; const t = lv.ph === 'end' ? 'Mira el podio en la tablet' : g.arm ? 'Toca el plano: ahí va la trampa' : on ? `Se han llevado ${Number(lv.got) || 0} de ${Number(lv.need) || 0} joyas · ${lv.ph === 'prac' ? 'ensayo' : `${Number(lv.left) || 0} s`}` : 'Arrastra el dedo para mover la linterna'; if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
+    b.firstChild.style.width = `${clamp(((Number(lv.got) || 0) / (Number(lv.need) || 10)) * 100, 0, 100)}%`; const t = lv.ph === 'end' ? 'Mira el podio en la tablet' : g.arm ? 'Suéltala donde quieras' : on ? `Se han llevado ${Number(lv.got) || 0} de ${Number(lv.need) || 0} joyas · ${lv.ph === 'prac' ? 'ensayo' : `${Number(lv.left) || 0} s`}` : 'Arrastra una trampa hasta el suelo'; if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     if (Array.isArray(lv.jo)) lv.jo.forEach((j, i) => { const q = el.querySelector(`[data-j="${i}"]`); if (q) { q.classList.toggle('j', !!j); q.classList.toggle('or', j === ORO + 1); } });
-    for (const [id, x, z, ex, , , , o, m] of ru) { const u = [...el.querySelectorAll('[data-r]')].find((q) => q.dataset.r === id); if (u) { u.style.left = `${50 + (Number(x) || 0) / 2}%`; u.style.top = `${50 + (Number(z) || 0) / 2}%`; u.classList.toggle('out', (!(Number(ex) > 0) && !m) || !!o); if (m && !(g.mm ||= {})[id]) vibrate([40, 40, 90]); (g.mm ||= {})[id] = m; } }
+    for (const [id, x, z, ex, , , , o, m] of ru) { const u = [...el.querySelectorAll('[data-r]')].find((q) => q.dataset.r === id); if (u) { u.style.left = `${50 + (Number(x) || 0) / 2}%`; u.style.top = `${50 + (Number(z) || 0) / 2}%`; u.classList.toggle('out', !!o); if (m && !(g.mm ||= {})[id]) vibrate([40, 40, 90]); (g.mm ||= {})[id] = m; } }
     return;
   }
   const me = ru.find((q) => q[0] === mine.id); if (!me) return; const [, , , ex, en, ca, st, o, m] = me;
-  estado(el, lv.ph === 'end' ? 'Mira el podio en la tablet' : o ? '¡Te han pillado!' : m ? '¡Mareado! No te puedes mover' : st ? '¡Chist! Eres una estatua' : al === -1 && on ? '¡Van a dar las luces!' : ex > 25 ? '¡Te ve la luz, corre!' : ca ? '¡Llévala a la alfombra verde!' : on ? `${Number(lv.got) || 0} de ${Number(lv.need) || 0} joyas${lv.ph === 'prac' ? '' : ` · ${Number(lv.left) || 0} s`}` : '¡Preparados!', o || m || ex > 25 || (al === -1 && on) ? 'mal' : ca ? 's' : '');
+  estado(el, lv.ph === 'end' ? 'Mira el podio en la tablet' : o ? '¡Te han pillado!' : m ? '¡Mareado! No te puedes mover' : st ? '¡Chist! Eres una estatua' : al === -1 && on ? '¡LUCES! ¡Estatua, ya!' : ex > 25 ? '¡Te ve la luz!' : ca ? '¡Llévala a la alfombra verde!' : on ? `${Number(lv.got) || 0} de ${Number(lv.need) || 0} joyas${lv.ph === 'prac' ? '' : ` · ${Number(lv.left) || 0} s`}` : '¡Preparados!', o || m || ex > 25 || (al === -1 && on) ? 'mal' : ca ? 's' : '');
   const bar = el.querySelector('#mest'); if (bar) { bar.firstChild.style.width = `${clamp(en, 0, 100)}%`; bar.classList.toggle('poco', en < 24); const t = `Estatua: ${((en / 100) * STAT).toFixed(1).replace('.', ',')} s`; if (bar.lastChild.textContent !== t) bar.lastChild.textContent = t; }
   const bt = el.querySelector('#pqbt'); bt.classList.toggle('vac', on && en < 15 && !st); if (o && !g.wo) vibrate([120, 60, 200]); if (m && !g.wm) vibrate([90, 40, 90]); if (ex > 25 && !g.wx) vibrate(60); if (al === -1 && on && !g.wa) vibrate([80, 50, 80]); if (ca && !g.wc) vibrate(20); g.wo = o; g.wm = m; g.wx = ex > 25; g.wa = al === -1; g.wc = ca;
 }

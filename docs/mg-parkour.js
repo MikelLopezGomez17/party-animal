@@ -1,13 +1,13 @@
 // Parkour extremo: una escalera de caracol de plataformas alrededor de una torre, dentro del volcán, con la lava subiendo detrás.
 // Losas fijas, plataformas que van de lado a lado o suben y bajan, trampolines y ventiladores (los rojos empujan fuera, los verdes
-// ayudan). Quien cae encima de otro lo aturde 1 s. Quien toca la lava queda fuera. Ganan todos los que llegan a la cima.
+// ayudan). Quien cae encima de otro lo aturde 2 s. Cada uno tiene dos vidas: a la segunda que toca la lava, fuera. Ganan todos los que llegan a la cima.
 // La física y los bots están en pksim.js (pasos fijos de 1/60 con tiempo real y el camino desenrollado); aquí se enrolla, se dibuja y
 // está el mando: el joystick va con lo que se ve en pantalla, dé la vuelta que dé la torre.
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, mesh, G, flat } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { MGDBG, wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, nameTag, practice, dpad, holdBtn } from './mgkit.js';
-import { buildVolcan, losa, lugar, slabMat, RA } from './pkmundo.js';
+import { buildVolcan, losa, lugar, slabMat, RA, RW } from './pkmundo.js';
 import { P, makeCourse, newGame, newBrain, step, fanOn, alt, decided, LVS } from './pksim.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
 
@@ -22,6 +22,8 @@ function css() {
   st.id = 'pkcss';
   st.textContent = `
 #cmg .pkst{font:400 clamp(20px,7cqmin,32px) "Lilita One",sans-serif;min-height:1.25em;flex:none}
+.mgx .pkh{font-size:.78em;color:#e8264f;letter-spacing:1px}
+#cmg .pktop{flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:4cqmin}#cmg .pkvi{font:400 clamp(24px,8cqmin,38px)/1 "Lilita One",sans-serif;color:#ff4b6e;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;letter-spacing:2px}#cmg .pkvi s{text-decoration:none;color:rgba(255,255,255,.28)}
 #cmg .pkst.hot{color:#ffd23f}
 #cmg .pkst.dead{color:#ff7a5a}
 #cmg .pkrow{flex:1;min-height:0;width:100%;display:flex;gap:3cqw;align-items:stretch}
@@ -157,7 +159,7 @@ export async function play(stage, info) {
 
   // ---------- Cámara: fuera de la torre, mirando hacia ella; gira y sube con el grupo ----------
   let camK = 1, camS = 1.5, camA = 1.5 / RA, camY = 0, camZ = 1, finK = 0;
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), FOV0 = stage.camera.fov;
   stage.onResize = (asp) => { camK = Math.max(1, 1.42 / asp); };
   stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight));
   const mueveCam = (dt) => {
@@ -166,9 +168,11 @@ export async function play(stage, info) {
     const arriba = !en.length && g.nTop > 0, cima = PL[course.top].s, S0 = arriba ? cima - 1 : !en.length ? g.cam + 3 : clamp((Math.max(lo, hi - 9) + hi) / 2 + 1, run ? g.cam + 0.5 : 0.5, run ? g.cam + 8 : 9);
     const k = 1 - Math.exp(-dt * 3.2); camS += (S0 - camS) * k; camZ += ((en.length ? 1 + clamp((hi - lo - 6) / 16, 0, 0.3) : arriba ? 1.12 : 1) * (moon ? 1.16 : 1) - camZ) * k * 0.7;
     finK += ((arriba ? 1 : 0) - finK) * (1 - Math.exp(-dt * 1.6)); camA = camS / RA; camY += (alt(camS) - camY) * k;
-    const z = camK * camZ, q = RA + 15.4 * z, sa = Math.sin(camA), co = Math.cos(camA);
+    const z = camK * camZ, q0 = RA + 15.4 * z, q = Math.min(q0, RW - 3), sa = Math.sin(camA), co = Math.cos(camA);
     camPos.set(q * sa, camY + 0.9 + 9 * z - finK * 3.6, q * co); const l = RA - 1.2 - finK * 3; camLook.set(l * sa, camY + 1.25 + finK * 1.9, l * co);
     stage.setCam(camPos, camLook);
+    // La pared del cráter no deja alejarse más: lo que falta se gana abriendo el objetivo
+    { const C = stage.camera, f = Math.min(74, (Math.atan(Math.tan((FOV0 * Math.PI) / 360) * ((q0 - RA + 1.2) / (q - RA + 1.2))) * 360) / Math.PI); if (Math.abs(C.fov - f) > 0.05) { C.fov = f; C.updateProjectionMatrix(); } }
     if (sun) sun.position.set(-6 * co + 12 * sa, 14, 6 * sa + 12 * co);   // el sol gira con la cámara: los animales se ven igual de claros en toda la vuelta
   };
 
@@ -180,11 +184,12 @@ export async function play(stage, info) {
     stn: rig.filter((r) => r.q.alive && r.q.stun > 0).map((r) => r.p.id),
     hot: rig.filter((r) => r.q.alive && !r.q.top && phase === 'run' && r.q.s - g.col < 3.4).map((r) => r.p.id),
     top: rig.filter((r) => r.q.top).map((r) => r.p.id),
+    vi: Object.fromEntries(rig.map((r) => [r.p.id, r.q.alive ? r.q.vidas : 0])),
     fan: rig.filter((r) => r.q.alive && r.q.fan === 2).map((r) => r.p.id),
   }, force);
   const drawHud = () => {
     const al = (tm) => tm.ids.filter((id) => byPid.get(id).q.alive).length;
-    const txt = teams.map((tm) => { const q = byPid.get(tm.ids[0]).q; return q.top ? '¡Arriba!' : q.alive ? `${Math.max(0, Math.round(q.y))} m` : 'a la lava'; });
+    const txt = teams.map((tm) => { const q = byPid.get(tm.ids[0]).q; return q.top ? '¡Arriba!' : q.alive ? `${Math.max(0, Math.round(q.y))} m <small class="pkh">${'♥'.repeat(q.vidas)}</small>` : 'a la lava'; });
     const left = Math.max(0, Math.ceil(P.T - g.t));
     const extra = `<div class="sc clock${phase === 'run' && left <= 10 ? ' hurry' : ''}">${phase === 'run' || phase === 'end' ? `${left} s` : 'Parkour'}</div>`;
     scoreHud(stage, info, txt, extra, teams.map((tm, i) => (al(tm) ? i : -1)));
@@ -226,6 +231,11 @@ export async function play(stage, info) {
         const p = PL[e.i];
         tone(82, 0.42, 'sawtooth', 0.07, 0, 38);
         setTimeout(() => { if (stage.alive) { burstL(g.px[e.i], g.lava + 0.1, p.s, 7, LAVAC, 2.6, 5.5, 0.2, 16, 0.8); hiss(0.3, 0.07, 'lowpass', 900, 0, 200); } }, 420);
+      } else if (e.k === 'vida') {
+        burstL(e.x, g.lava + 0.1, e.s, 14, LAVAC, 3.4, 7, 0.22, 17, 0.9); burstL(r.q.x, r.q.y + 0.4, r.q.s, 10, ['#ffffff', '#ffd23f', '#ff7ab8'], 2.4, 2.6, 0.11, 6, 0.6);
+        sfx.splash(); tone(392, 0.1, 'triangle', 0.09, 0.12); tone(587, 0.16, 'triangle', 0.09, 0.24); r.sq = 1.5;
+        if (stage.alive) { lastMsg = performance.now(); stage.sub(`¡A ${r.p.nm} le queda una vida!`); setTimeout(() => { if (stage.alive && phase === 'run' && performance.now() - lastMsg > 1400) stage.sub(''); }, 1500); }
+        drawHud(); sendLive(true);
       } else if (e.k === 'out') {
         burstL(e.x, g.lava + 0.1, e.s, 16, LAVAC, 3.4, 8, 0.24, 17, 1);
         sfx.splash(); sfx.bad();
@@ -366,12 +376,12 @@ export async function play(stage, info) {
 
   const resetPlayers = () => {
     const m = rig.length;
-    rig.forEach((r, i) => Object.assign(r.q, { x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: 0, coy: 0, buf: 0, stun: 0, imm: 0, face: 0, ix: 0, is: 0 }));
+    rig.forEach((r, i) => Object.assign(r.q, { x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: 0, coy: 0, buf: 0, stun: 0, imm: 0, face: 0, ix: 0, is: 0, vidas: P.VIDAS }));
   };
 
   // ---------- Partida ----------
   drawHud();
-  stage.help('Joystick para moverte · botón para saltar · caer encima de otro lo aturde');
+  stage.help('Joystick para moverte · botón para saltar · caer encima de otro lo aturde 2 segundos · tenéis 2 vidas');
   stage.big('Parkour extremo', 'pop'); stage.sub(moon ? 'Gravedad lunar: ¡saltos altísimos! Llegad a la cima antes que la lava' : 'La lava sube: ¡llegad a la cima!');
   sendLive(true);
   const liveT = setInterval(() => sendLive(), 220);
@@ -421,7 +431,7 @@ export async function play(stage, info) {
   rank.pos = [];
   rank.forEach((ti, k) => rank.pos.push(k && Math.abs(vals[ti] - vals[rank[k - 1]]) < 0.07 ? rank.pos[k - 1] : k + 1));
   if (MGDBG.dbg) MGDBG.dbg.parkour.end = { vals, rank: rank.slice(), pos: rank.pos.slice(), t: g.t };
-  S.fog = null;
+  S.fog = null; stage.camera.fov = FOV0; stage.camera.updateProjectionMatrix();
   for (const r of rig) { r.sh.visible = r.ring.visible = false; r.tag.visible = false; r.a.visible = false; r.fly = null; }
   stage.frame = (dtS) => stepFx(stage, dtS);
   await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)])));
@@ -433,7 +443,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="pkst" id="pkst">¡Mira la tablet!</div>
+    el.innerHTML = `<div class="pktop"><div class="pkst" id="pkst">¡Mira la tablet!</div><div class="pkvi" id="pkvi" aria-label="Vidas"></div></div>
       <div class="swaprow pkrow"><div id="pkjoy"></div>
       <button class="rnd pkj" id="pkjump" aria-label="Saltar">SALTA</button></div>`;
     Object.assign(g, { x: 0, y: 0, j: 1, sent: 0, tm: 0, sx: 0, sy: 0 });
@@ -459,12 +469,14 @@ export function ctrl(c) {
   if (!L) return;
   const st = el.querySelector('#pkst');
   const has = (k) => Array.isArray(L[k]) && L[k].includes(mine.id);
-  const dead = has('out'), stunned = has('stn');
+  const dead = has('out'), stunned = has('stn'), vi = clamp(Number(L.vi?.[mine.id] ?? P.VIDAS), 0, P.VIDAS);
+  if (vi !== g.vi) { if (g.vi > vi && !dead) { vibrate([120, 60, 120]); sfx.bad(); g.pierde = performance.now(); } g.vi = vi; el.querySelector('#pkvi').innerHTML = '♥'.repeat(vi) + `<s>${'♥'.repeat(P.VIDAS - vi)}</s>`; }
   let txt = '', cls = 'pkst';
   if (L.ph === 'end') txt = 'Mira el podio en la tablet';
   else if (dead) { txt = '¡A la lava! Anima a los demás'; cls += ' dead'; }
   else if (has('top')) { txt = '¡Estás en la cima!'; cls += ' hot'; }
-  else if (stunned) { txt = '¡Te han pisado!'; cls += ' dead'; }
+  else if (stunned) { txt = '¡Te han pisado! 2 segundos quieto'; cls += ' dead'; }
+  else if (L.ph === 'run' && performance.now() - (g.pierde || -9e9) < 2600) { txt = '¡Última vida!'; cls += ' dead'; }
   else if (L.ph === 'prac') txt = 'Prueba a moverte y a saltar';
   else if (L.ph === 'intro' || L.ph === 'count') txt = '¡Preparados!';
   else if (has('hot')) { txt = '¡Corre, que sube la lava!'; cls += ' hot'; }

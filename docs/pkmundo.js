@@ -7,6 +7,7 @@ import { toon } from './scene.js';
 import { noiseTex, lavaUniforms, BANDS, fallMaterial } from './mg-lava.js';
 
 export const RA = 11, TR = 6.3;                // radio del camino y de la torre
+export const RW = 35;                          // radio de la pared del cráter: la cámara va siempre por dentro
 export const giro = (s) => s / RA;
 export const lugar = (x, y, s, o = new THREE.Vector3()) => o.set((RA + x) * Math.sin(s / RA), y, (RA + x) * Math.cos(s / RA));
 const noOut = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
@@ -143,7 +144,7 @@ export function buildVolcan(S, { course, moon, seed }) {
   const F0 = new THREE.Color(moon ? '#1b1450' : '#5a1f16'), F1 = new THREE.Color(moon ? '#4a5fc8' : '#ff9d5c'), F2 = new THREE.Color(moon ? '#7f9cff' : '#8fd8ff'), FC = F0.clone();
   S.background = FC; S.fog = new THREE.Fog(FC, 40, 95);
   const tN = noiseTex(), U = lavaUniforms(tN); if (moon) MOONLAVA.forEach((c, i) => U['c' + i].value.set(c));
-  const lm = lakeMaterial(tN, U, '#000'), lake = new THREE.Mesh(new THREE.CircleGeometry(40, 48), lm); lm.uniforms.cF.value = FC; lake.rotation.x = -Math.PI / 2; lake.frustumCulled = false; S.add(lake);
+  const lm = lakeMaterial(tN, U, '#000'), lake = new THREE.Mesh(new THREE.CircleGeometry(RW + 12, 48), lm); lm.uniforms.cF.value = FC; lake.rotation.x = -Math.PI / 2; lake.frustumCulled = false; S.add(lake);
   const fallM = fallMaterial(tN); for (const k of ['c0', 'c1', 'c2', 'c3', 'c4']) fallM.uniforms[k] = U[k]; fallM.uniforms.uT = U.uT;
   const HEX = new THREE.CylinderGeometry(0.93, 1, 1, 6, 1).translate(0, 0.5, 0), CAP = new THREE.CylinderGeometry(0.72, 0.78, 1, 6, 1).translate(0, 0.5, 0), BOX = new THREE.BoxGeometry(1, 1, 1), CRY = new THREE.CylinderGeometry(0, 1, 1, 5, 1).translate(0, 0.5, 0), CYL = new THREE.CylinderGeometry(1, 1, 1, 7), BOWL = new THREE.CylinderGeometry(1, 0.55, 1, 8), SPH = new THREE.IcosahedronGeometry(1, 1), BALL = new THREE.SphereGeometry(1, 26, 18);
   const ROCKS = moon ? ['#5a5fae', '#4a4f96', '#676dbd', '#41468c'] : ['#7d5058', '#6b4350', '#8d5e60', '#5e3a4a'], CAPS = moon ? '#9aa2ee' : '#a8787a', GOLD = moon ? '#cfd6ff' : '#ffc53d', BONE = '#f2e3c6', WOOD = moon ? '#6a6fb8' : '#a8683a', WOOD2 = moon ? '#4d5296' : '#7a4630';
@@ -198,7 +199,7 @@ export function buildVolcan(S, { course, moon, seed }) {
   for (let q = 0; q < SEC; q++) {
     const B = new Bag(GLOW, -1);
     for (let row = 0; row < 5; row++) {
-      const R0 = 28.5 + row * 2.1, n = Math.round((Math.PI * 2 * R0) / 2.45), i0 = Math.ceil((q / SEC) * n), i1 = Math.ceil(((q + 1) / SEC) * n);
+      const R0 = RW + row * 2.1, n = Math.round((Math.PI * 2 * R0) / 2.45), i0 = Math.ceil((q / SEC) * n), i1 = Math.ceil(((q + 1) / SEC) * n);
       for (let i = i0; i < i1; i++) {
         const a = ((i + (row % 2) * 0.5) / n) * Math.PI * 2, near = CAS.some((c) => Math.abs(((a - c + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 0.07), wave = Math.sin(a * 5 + row) * 1.3 + Math.sin(a * 11 + row * 2) * 0.8;
         const top = (near ? [2, 9.4, 9.6, 20, 28][row] : [3.5, 9.5, 16, 23, 31][row] + wave + rr(-0.9, 0.9)), y0 = row ? [0, -8, 1, 7, 13][row] : -8;
@@ -209,7 +210,7 @@ export function buildVolcan(S, { course, moon, seed }) {
     }
     mete(B);
   }
-  for (const c of CAS) { fall(c, 9.2, 31.5, 28.9, 3); fall(c + 0.02, 19.8, 35, 33, 2.4); }
+  for (const c of CAS) { fall(c, 9.2, RW + 3, RW + 0.4, 3); fall(c + 0.02, 19.8, RW + 6.5, RW + 4.5, 2.4); }
 
   // ---------- Vigas que sujetan cada plataforma a la torre ----------
   const vig = new Map(), saco = (s) => { const k = Math.floor((s + 20) / 14); if (!vig.has(k)) vig.set(k, new Bag(GLOW, 1)); return vig.get(k); };

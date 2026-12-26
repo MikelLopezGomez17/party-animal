@@ -280,10 +280,10 @@ export function trozo(f, largo, R = Math.random) {
   return { t0: (a + best[1]) / FPS + LEAD, q: best[2] / FPS / 4 };
 }
 // Flechas sobre una rejilla de cuartos de pulso: busca la combinación que mejor cae en los golpes fuertes de la canción sin
-// apartarse del ritmo de juego de cada parte (primero sueltas, luego seguidas, al final rápidas). vel: velocidad a la que suena.
+// apartarse del ritmo de juego de cada parte (primero sueltas, luego seguidas, al final rápidas).
 // Devuelve los cuartos de pulso donde va cada flecha.
-export function flechas(f, tz, largo, vel = 1, rapido = false) {
-  const { al, lo } = f, q = tz.q / vel, N = Math.floor(largo / tz.q), s = new Float32Array(N + 1);
+export function flechas(f, tz, largo) {
+  const { al, lo } = f, q = tz.q, N = Math.floor(largo / tz.q), s = new Float32Array(N + 1);
   for (let j = 0; j <= N; j++) {
     const c = Math.round((tz.t0 + j * tz.q - LEAD) * FPS); let m = 0;
     for (let i = c - 2; i <= c + 2; i++) if (i >= 0 && i < al.length) m = Math.max(m, al[i] + 0.4 * lo[i]);
@@ -293,7 +293,7 @@ export function flechas(f, tz, largo, vel = 1, rapido = false) {
   for (let j = 0; j <= N; j++) s[j] = Math.min(1, s[j] / top);
   // En las canciones lentas, el final va también entre pulso y pulso: si no, se haría pesado
   const lenta = q * 4 > 0.62, lugar = (j, parte) => (j % 4 === 0 ? (lenta && parte ? 0.24 : 0.45) : j % 2 === 0 ? 0.2 : lenta && parte ? 0.2 : 0);
-  const min = rapido ? 0.43 : 0.5, OBJ = rapido ? [0.85, 0.58, 0.5] : [1.08, 0.72, lenta ? 0.56 : 0.6];
+  const min = 0.5, OBJ = [1.08, 0.72, lenta ? 0.56 : 0.6];
   const j0 = Math.ceil(3.7 / q / 4) * 4, j1 = Math.floor(N / 16) * 16, S = new Float64Array(j1 + 1).fill(-1e9), de = new Int32Array(j1 + 1).fill(-1);
   S[j0] = 0;
   for (let j = j0 + 1; j <= j1; j++) {
@@ -319,14 +319,14 @@ export function flechasEnsayo(q) {
 
 // ---------- Para la partida ----------
 // Prepara una canción (distinta de la última). Devuelve null si toca la música original o no se puede.
-export async function preparaCancion(rapido = false) {
+export async function preparaCancion() {
   if (!ownMusic()) return null;
   const l = await lista();
   if (!l.length) return null;
   let ult = ''; try { ult = localStorage.getItem('pa.ultcan') || ''; } catch { /* */ }
   const op = l.length > 1 ? l.filter((f) => f.id !== ult) : l, f = op[Math.floor(Math.random() * op.length)];
   try { localStorage.setItem('pa.ultcan', f.id); } catch { /* */ }
-  const vel = rapido ? 1.12 : 1, largo = Math.min(50 * vel, f.dur - 4), tz = trozo(f, largo);
+  const largo = Math.min(50, f.dur - 4), tz = trozo(f, largo);
   const datos = await datosDe(f.id);
   if (!datos) return null;
   let pcm = [], sr, n, pot = 0;
@@ -346,5 +346,5 @@ export async function preparaCancion(rapido = false) {
   }
   for (const d of pcm) for (let i = 0; i < n; i += 7) pot += d[i] * d[i];
   const rms = Math.sqrt(pot / ((n / 7) * pcm.length)) || 0.1;
-  return { nm: f.nm, bpm: (60 / (tz.q * 4)) * vel, q: tz.q / vel, vel, sl: flechas(f, tz, largo, vel, rapido), en: flechasEnsayo(tz.q / vel), pcm, sr, vol: clamp(0.17 / rms, 0.3, 1.6), t0: tz.t0 };
+  return { nm: f.nm, bpm: 60 / (tz.q * 4), q: tz.q, vel: 1, sl: flechas(f, tz, largo), en: flechasEnsayo(tz.q), pcm, sr, vol: clamp(0.17 / rms, 0.3, 1.6), t0: tz.t0 };
 }

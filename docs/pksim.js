@@ -2,13 +2,14 @@
 // La usan el juego (mg-parkour.js) y las pruebas con node. El recorrido es una escalera de caracol alrededor de una torre, pero
 // aquí se calcula «desenrollado»: x = hacia fuera de la torre, y = altura, s = avance (vuelta a la torre). El dibujo lo enrolla.
 export const P = {
-  T: 60, V0: 2.2, V1: 3.4, RAMP: 2,          // lo que tarda la lava en llegar arriba y avance (u/s), con arranque suave
+  T: 48, V0: 2.75, V1: 4.25, RAMP: 2,        // lo que tarda la lava en llegar arriba y avance (u/s), con arranque suave
   SL: 0.15, TOP: 160, CUP: 8.4, XM: 3.1,     // subida por metro, dónde empieza la cima, lo que mide y medio ancho del camino
   RUN: 5.5, ACC: 60, AIRACC: 30,             // carrera y aceleraciones (suelo / aire)
   G: 30, JUMP: 9.5, BOUNCE: 12.4, STOMPV: 8.5,
   COYOTE: 0.1, BUFFER: 0.12,                 // margen para el retraso de la red
   R: 0.36, FOOT: 0.2, STEP: 0.35, HEAD: 0.95, BODY: 0.9,
-  STOMP_R: 0.75, STUN: 1, IMMUNE: 2,
+  STOMP_R: 0.75, STUN: 2, IMMUNE: 2,         // aturdido no se mueve nada, ni con el viento
+  VIDAS: 2, SAFE: 7.5, CALM: 2.5,            // vidas, a qué distancia de la lava se vuelve y segundos sin que te puedan pisar
   MARG: 0.8, BACK: 3.5, AHEAD: 11.5, SHAKE: 0.7,   // MARG: lo que le falta a la lava para tapar la plataforma que ya tiembla
   WRATE: 16, LIFT: 22, LIFTV: 3.2,           // viento: lo rápido que te coge y la columna de aire que sube
   H: 1 / 60,
@@ -23,7 +24,7 @@ export function seeded(seed) {
   return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
 
-// Avance de la cámara: arranca suave (RAMP s) y acelera de V0 a V1 a lo largo del minuto.
+// Avance de la cámara: arranca suave (RAMP s) y acelera de V0 a V1 a lo largo de la carrera.
 export function camAt(t) {
   if (t <= 0) return 0;
   const a = (P.V1 - P.V0) / P.T, r = Math.min(t, P.RAMP);
@@ -208,7 +209,7 @@ export function newGame(course, players, opt = {}) {
   const m = players.length;
   g.pl = players.map((q, i) => ({
     id: q.id, team: q.team ?? i, lv: q.bot || 0, x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0,
-    on: 0, coy: 0, buf: 0, ix: 0, is: 0, stun: 0, imm: 0, face: 0, alive: true, outT: 0, bnc: -1, stomps: 0, fan: 0,
+    on: 0, coy: 0, buf: 0, ix: 0, is: 0, stun: 0, imm: 0, face: 0, alive: true, outT: 0, bnc: -1, stomps: 0, fan: 0, vidas: opt.vidas ?? P.VIDAS, caidas: 0,
     bot: q.bot ? newBrain() : null, top: false, topT: 0,
   }));
   window1(g);
@@ -252,7 +253,7 @@ function move(g, r, dt, W) {
     if (r.s > f.s1 || r.x < f.x0 || r.x > f.x1 || r.y < f.y0 || r.y > f.y1 || f.s < g.col || !fanOn(f, W.clock)) continue;
     r.fan = f.k === 'side' ? 2 : 1;
     if (f.k === 'up') lift = Math.max(lift, clamp((f.y1 - r.y) / 0.7, 0, 1));
-    else { wxT += f.dx * f.str; wsT += f.ds * f.str; }
+    else if (!stunned) { wxT += f.dx * f.str; wsT += f.ds * f.str; }
   }
   const wr = P.WRATE * dt;
   r.wx += clamp(wxT - r.wx, -wr, wr); r.ws += clamp(wsT - r.ws, -wr, wr);
@@ -326,6 +327,14 @@ function respawn(g, r) {
   g.ev.push({ k: 'respawn', id: r.id });
 }
 
+// Le queda una vida: vuelve a caer sobre una losa fija a la que la lava todavía tarda en llegar
+function revive(g, r) {
+  const PL = g.c.plats, s0 = g.col + P.SAFE; let best = null, bd = 1e9;
+  for (let i = g.lo; i < g.hi; i++) { const p = PL[i], d = Math.abs(p.s - Math.max(r.s, s0)); if (p.k === 'fix' && !g.st[i] && !p.top && p.s - p.d / 2 > s0 - 2 && p.s <= g.gl + 1 && d < bd) { bd = d; best = p; } }
+  if (!best) { respawn(g, r); best = PL[r.on]; }
+  Object.assign(r, { x: best.x, s: best.s, y: best.y + 2.4, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: -1, coy: 9, buf: 0, stun: 0, imm: P.CALM, bnc: -1, dead: false });
+  if (r.bot) r.bot = newBrain();
+}
 export function step(g, dt = P.H) {
   const PL = g.c.plats;
   g.clock += dt;
@@ -351,6 +360,7 @@ export function step(g, dt = P.H) {
     if (r.dead) {
       if (g.prac || !g.run) respawn(g, r);
       else if (r.top) respawn(g, r);
+      else if (--r.vidas > 0) { const x = r.x, s = r.s; r.caidas++; revive(g, r); g.ev.push({ k: 'vida', id: r.id, x, s }); }
       else { r.alive = false; r.outT = g.t; g.ev.push({ k: 'out', id: r.id, x: r.x, s: r.s }); }
     }
   }

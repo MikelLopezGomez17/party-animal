@@ -3,16 +3,15 @@
 // Quien entra en un camino malo se va al agua y queda fuera. Si caen a la vez todos los que quedan,
 // esa ronda no cuenta. Gana la última canoa a flote (o el último bando con alguna).
 export const SAFE2 = 4;     // rondas con dos caminos buenos y uno malo
-export const MAX_ONE = 6;   // y el tope del «Los trileros», donde es más fácil que caigan todos a la vez
+export const MAX_TR = 7;    // tope de rondas de «¡Trampas al río!»
 export const MAX_RD = 12;   // tope de rondas: si aún quedan varios, se reparten el premio
 export const OK = 0, LOG = 1, FALL = 2;   // camino libre, tronco cruzado o catarata
 
 // Qué hay en cada camino en la ronda rd (1, 2, 3…): [izquierda, medio, derecha].
-// one: versión sorpresa «Los trileros», con un solo camino bueno desde la primera ronda.
-export function layout(rd, rnd = Math.random, one = false) {
+export function layout(rd, rnd = Math.random) {
   const lay = [OK, OK, OK];
   const good = Math.floor(rnd() * 3);
-  if (rd <= SAFE2 && !one) {
+  if (rd <= SAFE2) {
     let bad = Math.floor(rnd() * 2);
     if (bad >= good) bad++;
     lay[bad] = rnd() < 0.5 ? LOG : FALL;
@@ -23,6 +22,16 @@ export function layout(rd, rnd = Math.random, one = false) {
     for (let c = 0; c < 3; c++) if (c !== good) lay[c] = k++ ? (first === LOG ? FALL : LOG) : first;
   }
   return lay;
+}
+
+// Versión sorpresa «¡Trampas al río!»: cada camino con alguna trampa es malo. tr: { jugador: camino }.
+// La corriente es fuerte al principio: las dos primeras rondas solo aguanta el camino con más trampas; después, hasta dos.
+// Así siempre queda alguno bueno. A igualdad, al azar.
+export function trampas(tr, rd = 9, rnd = Math.random) {
+  const n = [0, 0, 0]; for (const c of Object.values(tr)) n[c]++;
+  const malos = [0, 1, 2].filter((c) => n[c]).map((c) => [n[c] + rnd() * 0.5, c]).sort((a, b) => b[0] - a[0]).map((q) => q[1]), van = malos.splice(rd <= 2 ? 1 : 2);
+  let k = rnd() < 0.5 ? LOG : FALL;
+  return { van, lay: n.map((v, c) => { if (!malos.includes(c)) return OK; const q = k; k = k === LOG ? FALL : LOG; return q; }) };
 }
 
 // tm: bandos como listas de jugadores (mg.tm). En «uno contra todos», quien va solo lleva un flotador: aguanta una caída.

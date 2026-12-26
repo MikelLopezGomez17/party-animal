@@ -4,13 +4,13 @@
 // y se ve lo que hay: un tronco cruzado o una catarata mandan al agua a quien entre ahí.
 // Las primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote.
 // Si caen a la vez todos los que quedan, esa ronda no cuenta. Los que caen juntos se reparten el premio de sus puestos.
-// Versión sorpresa «Los trileros» (mg.vr = 1): solo hay un camino bueno, pero no se elige a ciegas: tres cocos sobre una balsa enseñan
-// cuál es (debajo hay una estrella), se mezclan cada ronda más rápido y al parar cada coco queda en su camino.
+// Versión sorpresa «¡Trampas al río!» (mg.vr = 1): los caminos malos los ponéis vosotros. Cada ronda, primero cada uno esconde una trampa
+// en un camino y luego todos eligen por dónde ir (por el de tu trampa no puedes). Al irse la niebla se ve de quién era cada una.
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, liveSender, vibrate, practice, MGDBG, seeded } from './mgkit.js';
-import { SAFE2, MAX_ONE, OK, LOG, FALL, layout, newRace, afloat, resolve, standing } from './cnsim.js';
+import { SAFE2, MAX_TR, OK, LOG, FALL, layout, trampas, newRace, afloat, resolve, standing } from './cnsim.js';
 import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from './reloj.js';
 
 const CH = 5.6, CW = 4.4, ISL = 1.2;   // separación entre caminos, ancho de cada uno y ancho de las isletas
@@ -20,9 +20,7 @@ const T0 = 70;                         // dónde está la primera bifurcación
 const OBST = 22;                       // el tronco, contado desde la punta de las isletas
 const PIT0 = 20, PIT1 = 30;            // la catarata: del borde al muro de roca
 const DEEP = 8;                        // lo que cae la catarata
-const PICK = 8, PICK1 = 5.5;           // segundos para elegir (y en Los trileros)
-// Los trileros: cuántos cambios hay en cada ronda y lo que dura cada uno
-const CAMB = [4, 6, 8, 9, 10, 11], CAMB_S = [0.5, 0.36, 0.28, 0.24, 0.21, 0.19], ENSENA = 1.5;
+const PICK = 8, PICK1 = 6, TRAMPA = 6;   // segundos para elegir (y en ¡Trampas al río!, para elegir y para esconder la trampa)
 const FOG_CLEAR = [46, 100];           // niebla normal del río (desde dónde empieza y dónde ya no se ve nada)
 const FOG_IN = 1.0, FOG_OUT = 1.15;    // segundos que tarda el banco de niebla en llegar y en deshacerse
 const REVEAL = 17;                     // a cuántos metros de las isletas están las canoas cuando se deshace la niebla
@@ -56,6 +54,7 @@ function css() {
 .cnbd.l>span{padding-left:15%}.cnbd.r>span{padding-right:15%}.cnbd.m>span{padding-top:9%}
 .cnbd.sel{transform:scale(1.035);filter:brightness(1.1) saturate(1.25)}
 .cnbd.dim{filter:grayscale(.9) brightness(.6)}
+.cnbd.mia{filter:grayscale(.8) brightness(.55)}
 .cnbd.off{filter:grayscale(.5) brightness(.82)}
 .cnbd.bad::before,.cnbd.bad>span{filter:grayscale(1) brightness(.5)}
 .cnbd.bad.sel::before,.cnbd.bad.sel>span{filter:grayscale(.75) brightness(.62) sepia(.5) hue-rotate(-40deg) saturate(3)}
@@ -69,6 +68,7 @@ function css() {
 .mgx .cnsg{position:absolute;left:50%;top:clamp(58px,9.5vh,104px);transform:translate(-50%,-14px);display:grid;justify-items:center;gap:clamp(6px,1vh,10px);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;width:max-content;max-width:96vw}
 .mgx .cnsg.on{opacity:1;transform:translate(-50%,0)}
 .mgx .cnsg p{margin:0;font:400 clamp(17px,2.5vw,30px)/1.15 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;text-align:center}
+.mgx .cnsg.rev .cnbd>span,.mgx .cnsg.rev .cntm{visibility:hidden}.mgx .cnsg.rev .cnbd .cntg{bottom:24%;font-size:clamp(12px,1.75vw,23px)}.mgx .cnsg.rev .cnbd.m .cntg{bottom:14%}
 .mgx .cnsg p.hard{color:#ffd23f}
 .mgx .cnsg .row{display:flex;gap:clamp(8px,1.3vw,16px);filter:drop-shadow(0 6px 0 rgba(14,12,36,.5))}
 .mgx .cnsg .cnbd{width:clamp(104px,16vw,196px);height:clamp(46px,6.4vw,78px);font-size:clamp(13px,2vw,24px)}
@@ -254,15 +254,14 @@ export async function play(stage, info) {
   const world = new THREE.Group();
   S.add(world);
   const rnd = seeded(20270), rr = (a, b) => a + rnd() * (b - a), pick = (a) => a[Math.floor(rnd() * a.length)];
-  // Versión sorpresa «Los trileros» (mg.vr = 1): un solo camino bueno desde la primera ronda, el del coco de la estrella
-  const ONE = info.mg.vr === 1, one = (k) => ONE || k > SAFE2;
-  if (ONE) race.max = MAX_ONE;
+  // Versión sorpresa «¡Trampas al río!»: tr guarda dónde ha puesto la trampa cada uno en esta ronda
+  const TR = info.mg.vr === 1, hard = (k) => !TR && k > SAFE2; let tr = {}, van = [];
+  if (TR) race.max = MAX_TR;
   const lvOf = (p) => (p.away || ![0, 2].includes(info.mg.lv) ? 1 : info.mg.lv);   // dificultad: 0 fácil, 1 normal, 2 difícil
   // Los bots eligen al azar; en fácil se equivocan más a menudo y en difícil tienen más ojo
   const botPick = (p) => {
-    const lv = lvOf(p), all = [0, 1, 2], good = all.filter((k) => lay[k] === OK), bad = all.filter((k) => lay[k] !== OK), any = (a) => a[Math.floor(Math.random() * a.length)];
+    const lv = lvOf(p), all = [0, 1, 2].filter((q) => q !== tr[p.id]), good = all.filter((k) => lay[k] === OK), bad = all.filter((k) => lay[k] !== OK), any = (a) => a[Math.floor(Math.random() * a.length)];
     const k = any(all);
-    if (ONE) return Math.random() < clamp([0.8, 0.95, 0.99][lv] - [0.13, 0.1, 0.075][lv] * (rd - 1), 0.3, 1) ? any(good) : any(bad);   // sigue el coco con la vista, cada ronda peor
     if (lv === 0 && lay[k] === OK && bad.length && Math.random() < 0.6) return any(bad);
     if (lv === 2 && lay[k] !== OK && good.length && Math.random() < 0.35) return any(good);
     return k;
@@ -746,52 +745,10 @@ export async function play(stage, info) {
   sign.className = 'cnsg';
   sign.innerHTML = `<p></p><div class="row">${board(0, 'div')}${board(1, 'div')}${board(2, 'div')}</div><div class="cntm"><u></u></div>`;
   stage.el.insertBefore(sign, stage.hud);
-  // ---------- Los trileros: una balsa con tres cocos partidos y una estrella debajo del bueno ----------
-  const TRI = ONE ? { g: new THREE.Group(), cu: [], seq: [], t0: 0, s0: 0, dur: 0, on: 0, up: 0, goal: 0, vis: 0 } : null;
-  if (TRI) {
-    const nf = (m) => { m.fog = false; return m; }, B = bag();
-    for (let k = 0; k < 5; k++) B.add(T.cyl, [0, 0.18, (k - 2) * 0.72], [0.38, 13.4, 0.38], [0, 0, Math.PI / 2], k % 2 ? '#c98d4f' : '#b57a40', 0.75);
-    for (const x of [-5.6, 0, 5.6]) B.add(T.box, [x, 0.52, 0], [0.5, 0.14, 3.7], null, '#8a5a33');
-    const mv = nf(vegM.clone()); TRI.g.add(new THREE.Mesh(B.geo(), mv));
-    const dome = new THREE.SphereGeometry(1, 24, 12, 0, TAU, 0, Math.PI / 2), piel = nf(toon('#8a5229')), pelo = nf(toon('#a96a38')), blanco = nf(toon('#fff6e6')), ojo = nf(toon('#3a2012', { outline: false }));
-    const sh = new THREE.Shape(); for (let q = 0; q < 10; q++) { const a = (q / 10) * TAU + Math.PI / 2, d = q % 2 ? 0.44 : 1; if (q) sh.lineTo(Math.cos(a) * d, Math.sin(a) * d); else sh.moveTo(Math.cos(a) * d, Math.sin(a) * d); }
-    const est = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.34, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 }).translate(0, 0, -0.17), nf(toon('#ffd23f'))); est.scale.setScalar(0.72); TRI.est = est; TRI.g.add(est);
-    for (let k = 0; k < 3; k++) {
-      const o = new THREE.Group(), c = new THREE.Mesh(dome, piel); c.scale.set(1.42, 1.72, 1.42); o.add(c, mesh(G.torus, blanco, [0, 0.06, 0], [1.3, 1.3, 1.3], [Math.PI / 2, 0, 0]));
-      for (const [x, y] of [[-0.42, 1.02], [0.42, 1.02], [0, 0.55]]) o.add(mesh(G.sphere, ojo, [x, y, 1.42 * Math.sqrt(Math.max(0, 1 - (y / 1.72) ** 2 - (x / 1.42) ** 2)) - 0.02], [0.2, 0.24, 0.1]));
-      for (let q = 0; q < 6; q++) { const a = (q / 6) * TAU + 0.3; o.add(mesh(G.sphere, pelo, [Math.cos(a) * 0.16, 1.74, Math.sin(a) * 0.16], [0.07, 0.24, 0.07], [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6])); }
-      TRI.g.add(o); TRI.cu.push(o);
-    }
-    TRI.g.visible = false; S.add(TRI.g);
-    // Prepara una ronda: cambios al azar y en qué sitio empieza el bueno para acabar en «good»
-    TRI.baraja = (rd, good) => {
-      const q = Math.min(CAMB.length, rd) - 1, n = CAMB[q]; TRI.cs = CAMB_S[q]; TRI.seq = []; let ant = -1, p = good;
-      for (let i = 0; i < n; i++) { let f; do f = Math.floor(Math.random() * 3); while (f === ant && Math.random() < 0.7); ant = f; TRI.seq.push([[0, 1], [1, 2], [0, 2]][f]); }   // qué dos sitios se cambian
-      for (let i = n - 1; i >= 0; i--) { const [a, b] = TRI.seq[i]; p = p === a ? b : p === b ? a : p; }
-      TRI.s0 = p; TRI.t0 = performance.now(); TRI.dur = ENSENA + 0.45 + n * TRI.cs + 0.25; TRI.on = 1; TRI.goal = 1; TRI.last = -1;
-      return TRI.dur;
-    };
-    TRI.paso = (dt, t) => {
-      TRI.vis += ((TRI.on ? 1 : 0) - TRI.vis) * (1 - Math.exp(-dt * 6)); TRI.g.visible = TRI.vis > 0.02; if (!TRI.g.visible) return;
-      const e = (performance.now() - TRI.t0) / 1000 - ENSENA - 0.45, z = -5.2 + camZ;
-      TRI.g.position.set(meander(dist - z), Math.sin(t * 1.7) * 0.07 - (1 - TRI.vis) * 3.4, z); TRI.g.rotation.z = Math.sin(t * 1.1) * 0.012;
-      TRI.goal = TRI.fin ? 1 : e < -0.45 ? 1 : 0; TRI.up += (TRI.goal - TRI.up) * (1 - Math.exp(-dt * 9));
-      const at = [0, 1, 2]; let i = clamp(Math.floor(e / TRI.cs), 0, TRI.seq.length), u = clamp(e / TRI.cs - i, 0, 1);
-      for (let q = 0; q < i; q++) { const [a, b] = TRI.seq[q], x = at[a]; at[a] = at[b]; at[b] = x; }
-      if (e >= 0 && i < TRI.seq.length && i !== TRI.last) { TRI.last = i; sfx.hop(); }
-      const sw = e >= 0 && i < TRI.seq.length ? TRI.seq[i] : null, k = u * u * (3 - 2 * u);
-      at.forEach((c, s) => {
-        let x = (s - 1) * 4.1, zz = 0;
-        if (sw && (s === sw[0] || s === sw[1])) { const o = s === sw[0] ? sw[1] : sw[0], d = (o - s) * 4.1; x += d * k; zz = Math.sin(Math.PI * k) * (s === sw[0] ? 1.5 : -1.5); }
-        const m = TRI.cu[c]; m.position.set(x, 0.55 + TRI.up * 2.5, zz); m.rotation.set(TRI.up * -0.35, 0, sw && zz ? Math.sin(u * Math.PI * 2) * 0.1 : 0);
-        if (c === TRI.s0) TRI.est.position.set(x, 1.28 + Math.sin(t * 3) * 0.08, zz);
-      });
-      TRI.est.rotation.y = Math.sin(t * 2.4) * 0.7; TRI.est.visible = TRI.up > 0.06;
-    };
-  }
-  const signP = sign.querySelector('p'), signBar = sign.querySelector('u');
+  const signP = sign.querySelector('p'), signBar = sign.querySelector('u'), signT = [...sign.querySelectorAll('.cnbd')].map((b) => { const e = document.createElement('em'); e.className = 'cntg'; b.appendChild(e); return e; });
+  const deQuien = (c) => list(Object.keys(tr).filter((id) => tr[id] === c).map((id) => info.nmOf(id)));
 
-  const pickS = ONE ? PICK1 : PICK;
+  const pickS = TR ? PICK1 : PICK;
   let phase = 'intro', rd = 0, lay = [OK, OK, OK], picks = {}, cdEnd = 0, last = null, winners = [], tiedEnd = false, tip = tipOf(0), asp = 1.5;
   const cam = { u: 0, a: 0, b: 0, t: 1, dur: 1 };   // 0: por delante, mirando a las canoas (presentación, ensayo y final); 1: por detrás, mirando río abajo (toda la carrera)
   const camTo = (b, dur = 1.3) => { cam.a = cam.u; cam.b = b; cam.t = 0; cam.dur = dur; };
@@ -806,8 +763,10 @@ export async function play(stage, info) {
   const live = liveSender(info, 'cn', 150);
   const ix = (id) => ids.indexOf(id);
   const sendLive = (force) => {
-    const o = { ph: phase, rd, hard: one(rd) ? 1 : 0, up: ids.map((id, i) => (shown.lives[id] > 0 ? i : -1)).filter((i) => i >= 0), out: Object.fromEntries(Object.entries(shown.out).map(([id, r]) => [ix(id), r])) };
+    const o = { ph: phase, rd, hard: hard(rd) ? 1 : 0, up: ids.map((id, i) => (shown.lives[id] > 0 ? i : -1)).filter((i) => i >= 0), out: Object.fromEntries(Object.entries(shown.out).map(([id, r]) => [ix(id), r])) };
     if (phase === 'pick') { o.cd = Math.max(0, Math.ceil((cdEnd - performance.now()) / 1000)); o.pk = Object.keys(picks).map(ix); }
+    if (phase === 'trap') { o.cd = Math.max(0, Math.ceil((cdEnd - performance.now()) / 1000)); o.pk = Object.keys(tr).map(ix); }
+    if (TR && phase !== 'intro' && phase !== 'end') o.tp = Object.fromEntries(Object.entries(tr).map(([id, c]) => [ix(id), c]));
     if (phase === 'run' || phase === 'hit' || phase === 'res') o.ch = Object.fromEntries(Object.entries(picks).map(([id, c]) => [ix(id), c]));
     if ((phase === 'hit' || phase === 'res') && last) { o.lay = lay; o.fe = last.fell.map(ix); o.nu = last.nul ? 1 : 0; o.sv = last.saved.map(ix); }
     if (phase === 'end') { o.win = winners.map(ix); o.tie = tiedEnd ? 1 : 0; }
@@ -830,13 +789,14 @@ export async function play(stage, info) {
   };
 
   info.fuera = () => ids.filter((id) => shown.lives[id] <= 0);   // al palco
-  info.onSeat = (pid, bot) => { const c = canoes.find((q) => q.p.id === pid); if (c) c.botAt = bot && phase === 'pick' ? performance.now() + rand(600, 1800) : 0; };
+  info.onSeat = (pid, bot) => { const c = canoes.find((q) => q.p.id === pid); if (c) c.botAt = bot && (phase === 'pick' || phase === 'trap') ? performance.now() + rand(600, 1800) : 0; };
   info.input = (pid, mi) => {
     if (!mi || mi.k !== 'cn') return;
     const c = Number(mi.c);
     if (c !== 0 && c !== 1 && c !== 2) return;
     if (phase === 'prac') { if (mi.r === 0) pracPick[pid] = c; return; }
-    if (phase !== 'pick' || mi.r !== rd || !(race.lives[pid] > 0) || picks[pid] !== undefined) return;
+    if (phase === 'trap' && mi.t === 1 && mi.r === rd && race.lives[pid] > 0 && tr[pid] === undefined) { tr[pid] = c; sfx.tap(); sendLive(true); return; }
+    if (phase !== 'pick' || mi.t === 1 || mi.r !== rd || c === tr[pid] || !(race.lives[pid] > 0) || picks[pid] !== undefined) return;
     picks[pid] = c;
     sfx.tap();
     sendLive(true);
@@ -898,7 +858,7 @@ export async function play(stage, info) {
       sg.isles.visible = sg.seg >= 0 && seen(gz - FORK - 3, gz + 3);
       for (const l of sg.lianas) {
         const z = gz + l.z;
-        l.o.visible = (!l.pre || sg.seg < 0) && seen(z, z) && !(TRI && (phase === 'mix' || phase === 'pick'));   // que no tapen los cocos
+        l.o.visible = (!l.pre || sg.seg < 0) && seen(z, z);
         if (l.o.visible) l.o.quaternion.copy(l.q).multiply(QS.setFromAxisAngle(AX, 0.1 * Math.sin(t * 0.9 + l.p) + 0.04 * Math.sin(t * 2.3 + l.p * 1.7)));
       }
       // la bruma que sube de la catarata
@@ -1008,10 +968,10 @@ export async function play(stage, info) {
     for (const c of canoes) {
       const vis = c.st === 'pad' || ((c.st === 'crash' || c.st === 'drop') && c.t0 < 1.1);
       const txt = phase === 'prac' ? (pracPick[c.p.id] === undefined ? '' : ARROW[pracPick[c.p.id]])
-        : phase === 'pick' ? (race.lives[c.p.id] > 0 ? (picks[c.p.id] === undefined ? '…' : '✔') : '')
+        : phase === 'pick' || phase === 'trap' ? (race.lives[c.p.id] > 0 ? ((phase === 'trap' ? tr : picks)[c.p.id] === undefined ? '…' : '✔') : '')
           : racing ? (c.st !== 'pad' ? '✖' : c.done ? '✔' : c.pick >= 0 ? ARROW[c.pick] : '')
             : phase === 'res' ? (c.st !== 'pad' ? '✖' : c.done && c.fate === OK ? '✔' : '') : '';
-      const cls = 'cnlab' + (vis && phase !== 'mix' ? '' : ' hid') + (phase === 'prac' && txt ? ` c${pracPick[c.p.id]}` : txt === '✔' ? ' ok' : txt === '✖' ? ' bad' : racing && c.pick >= 0 ? ` c${c.pick}` : '');
+      const cls = 'cnlab' + (vis ? '' : ' hid') + (phase === 'prac' && txt ? ` c${pracPick[c.p.id]}` : txt === '✔' ? ' ok' : txt === '✖' ? ' bad' : racing && c.pick >= 0 ? ` c${c.pick}` : '');
       if (txt !== c.shown) { c.shown = txt; c.mark.textContent = txt; }
       if (cls !== c.cls) { c.cls = cls; c.lab.className = cls; }
       const by = shown.lives[c.p.id] > 1;
@@ -1022,8 +982,7 @@ export async function play(stage, info) {
         c.lab.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
       }
     }
-    TRI?.paso(dt, t);
-    if (phase === 'pick') signBar.style.transform = `scaleX(${clamp((cdEnd - performance.now()) / (pickS * 1000), 0, 1).toFixed(3)})`;
+    if (phase === 'pick' || phase === 'trap') signBar.style.transform = `scaleX(${clamp((cdEnd - performance.now()) / ((phase === 'trap' ? TRAMPA : pickS) * 1000), 0, 1).toFixed(3)})`;
     stepFx(stage, dt);
   };
   const until = async (f) => { while (stage.alive && !f()) await wait(30); };
@@ -1033,8 +992,8 @@ export async function play(stage, info) {
   placeSegs();
   drawHud();
   const solo = race.ids.find((id) => race.lives[id] > 1);
-  stage.big(ONE ? '¡Los trileros!' : 'Canoas Perdidas', 'pop'); stage.sub(ONE ? 'Sigue con la vista el coco de la estrella: ese es el camino bueno' : 'Elige bien el camino');
-  stage.help(ONE ? 'Sigue el coco de la estrella y elige ese camino en tu móvil' : solo ? `Elige en secreto un camino en tu móvil · ${info.nmOf(solo)} va solo y lleva un flotador: aguanta una caída` : teamed ? 'Elige en secreto un camino en tu móvil · gana el último equipo con alguna canoa a flote' : 'Elige en secreto un camino en tu móvil antes de que se vaya la niebla');
+  stage.big(TR ? '¡Trampas al río!' : 'Canoas Perdidas', 'pop'); stage.sub(TR ? 'Los caminos malos los ponéis vosotros' : 'Elige bien el camino');
+  stage.help(TR ? 'Esconde una trampa en un camino y luego elige otro para ti: ¡ojo con las trampas de los demás!' : solo ? `Elige en secreto un camino en tu móvil · ${info.nmOf(solo)} va solo y lleva un flotador: aguanta una caída` : teamed ? 'Elige en secreto un camino en tu móvil · gana el último equipo con alguna canoa a flote' : 'Elige en secreto un camino en tu móvil antes de que se vaya la niebla');
   sendLive(true);
   const hudT = setInterval(() => { if (stage.alive) drawHud(); }, 150);
   await wait(2600);
@@ -1056,28 +1015,36 @@ export async function play(stage, info) {
     rd = race.rd + 1; tip = tipOf(rd - 1);
     const viene = cam.b !== 1; if (viene) camTo(1, 1.5);
     fogTo(1, FOG_IN);
-    lay = MGDBG.dbg?.cn?.force || layout(rd, Math.random, ONE);
+    lay = MGDBG.dbg?.cn?.force || (TR ? [OK, OK, OK] : layout(rd)); tr = {}; van = [];
     picks = {}; last = null;
     const up = afloat(race);
     for (const c of canoes) { c.pick = -1; c.done = false; c.fate = OK; c.botAt = 0; }
     // Dentro de la niebla las canoas se van acercando a la bifurcación: al acabarse el tiempo están casi encima
     const goal = tip - REVEAL;
-    speedK = 2.2; speedGoal = clamp((goal - dist) / (pickS + (ONE ? 5 : 0) - 0.6), V_SLOW, 9);
+    speedK = 2.2; speedGoal = clamp((goal - dist) / (pickS + (TR ? TRAMPA + 0.6 : 0) - 0.6), V_SLOW, 9);
     stage.big(`Ronda ${rd}`, 'pop'); stage.sub('');
-    if (ONE) {
-      // Los trileros: se enseña la estrella, se tapan los cocos y se mezclan
-      phase = 'mix'; sign.classList.remove('on'); TRI.fin = 0; sendLive(true); if (viene) await wait(1400);   // la balsa sale cuando la cámara ya está en su sitio
-      const dur = TRI.baraja(rd, lay.indexOf(OK)); stage.sub('¡No pierdas de vista la estrella!'); sfx.turn(); sendLive(true);
-      setTimeout(() => { if (phase === 'mix') { stage.big(''); stage.sub(''); } }, 1500);
-      const t1 = performance.now() + dur * 1000; while (stage.alive && performance.now() < t1) await wait(40);
+    if (TR) {
+      // ¡Trampas al río!: primero, cada uno esconde la suya
+      const t0 = performance.now(); let allAt = 0;
+      for (const c of canoes) c.botAt = c.p.bot ? t0 + rand(900, 3200) : 0;
+      cdEnd = t0 + TRAMPA * 1000; phase = 'trap'; signP.textContent = `Ronda ${rd} · esconded una trampa en un camino`; signP.className = 'hard'; signT.forEach((e) => { e.className = 'cntg'; });
+      placeSign(); sign.classList.remove('rev'); sign.classList.add('on'); sfx.turn(); sendLive(true); setTimeout(() => { if (phase === 'trap') stage.big(''); }, 950);
+      while (stage.alive) {
+        await wait(50); const now = performance.now();
+        for (const c of canoes) if (c.botAt && now >= c.botAt && race.lives[c.p.id] > 0 && tr[c.p.id] === undefined) { tr[c.p.id] = Math.floor(Math.random() * 3); c.botAt = 0; sendLive(true); }
+        if (up.every((id) => tr[id] !== undefined)) { if (!allAt) allAt = now; if (now - allAt > 500) break; }
+        if (now >= cdEnd) break;
+        sendLive();
+      }
       if (!stage.alive) break;
+      const q = trampas(tr, rd); van = q.van; if (!MGDBG.dbg?.cn?.force) lay = q.lay;
     }
     const now0 = performance.now();
-    for (const c of canoes) c.botAt = c.p.bot ? now0 + (ONE ? rand(500, 2000) : rand(900, 3600)) : 0;
+    for (const c of canoes) c.botAt = c.p.bot ? now0 + (TR ? rand(800, 3000) : rand(900, 3600)) : 0;
     cdEnd = now0 + pickS * 1000;
     phase = 'pick';
-    signP.textContent = ONE ? `Ronda ${rd} · ¿dónde está la estrella?` : !one(rd) ? `Ronda ${rd} · dos caminos buenos y uno malo` : `Ronda ${rd} · ¡solo un camino es bueno!`;
-    signP.className = one(rd) ? 'hard' : '';
+    signP.textContent = TR ? `Ronda ${rd} · ¿y tú por dónde vas?` : !hard(rd) ? `Ronda ${rd} · dos caminos buenos y uno malo` : `Ronda ${rd} · ¡solo un camino es bueno!`;
+    signP.className = hard(rd) ? 'hard' : '';
     placeSign();
     sign.classList.add('on');
     sfx.turn();
@@ -1095,7 +1062,7 @@ export async function play(stage, info) {
       sendLive();
     }
     if (!stage.alive) break;
-    for (const id of up) if (picks[id] === undefined) picks[id] = Math.floor(Math.random() * 3);   // a quien no elige se lo lleva la corriente
+    for (const id of up) if (picks[id] === undefined) { const op = [0, 1, 2].filter((c) => c !== tr[id]); picks[id] = op[Math.floor(Math.random() * op.length)]; }   // a quien no elige se lo lleva la corriente
     // --- Lanzarse: la niebla se deshace y se ve lo que hay en cada camino ---
     const res = resolve(race, picks, lay);
     last = res;
@@ -1103,7 +1070,7 @@ export async function play(stage, info) {
     const lanes = [[], [], []];
     for (const c of canoes) if (c.st === 'pad' && picks[c.p.id] !== undefined) { c.pick = picks[c.p.id]; c.fate = lay[c.pick]; c.after = c.fate === OK ? 'ok' : res.nul ? 'nul' : res.saved.includes(c.p.id) ? 'saved' : 'out'; lanes[c.pick].push(c); }
     lanes.forEach((L, k) => L.forEach((c, j) => { c.tx = (k - 1) * CH + (L.length === 1 ? 0 : j % 2 ? 1.05 : -1.05); c.tz = Math.floor(j / 2) * 3.4 + (j % 2) * 1.2; c.kx = 1.5; }));
-    phase = 'run'; if (TRI) { TRI.fin = 1; setTimeout(() => { TRI.on = 0; }, 2300); }
+    phase = 'run';
     sign.classList.remove('on');
     stage.el.classList.add('cnup');
     sendLive(true);
@@ -1118,10 +1085,15 @@ export async function play(stage, info) {
     stage.big('¡Se va la niebla!', 'pop'); stage.sub('');
     sfx.whoosh();
     fogTo(0, FOG_OUT);
+    if (TR) {   // de quién era cada trampa
+      signP.textContent = van.length ? 'Las trampas… ¡y la corriente se ha llevado alguna!' : 'Las trampas eran de…'; signP.className = '';
+      signT.forEach((e, c) => { const q = deQuien(c); e.className = 'cntg on ' + (lay[c] === OK ? 'ok' : 'ko'); e.textContent = lay[c] === OK ? 'LIBRE' : q || 'TRAMPA'; });
+      stage.big(''); placeSign(); sign.classList.add('on', 'rev'); setTimeout(() => { if (phase === 'run' || phase === 'hit') sign.classList.remove('on'); }, 4200); await wait(900);
+    }
     // Un momento para ver qué hay en cada camino (y quién va por dónde) antes de lanzarse
     await wait(FOG_OUT * 1000 - 150);
     if (!stage.alive) break;
-    stage.big('¡Allá van!', 'pop go');
+    if (!TR) stage.big('¡Allá van!', 'pop go');
     sfx.whoosh();
     speedK = 2.2; speedGoal = clamp((tip + OBST - 2.3 - dist) / RUN_S, 10, 21);
     setTimeout(() => { if (phase === 'run') stage.big(''); }, 900);
@@ -1187,7 +1159,7 @@ export async function play(stage, info) {
   clearInterval(hudT);
   // El podio coloca a los animales: se sacan de las canoas y se deja de animar aquí
   stage.frame = null;
-  sign.remove(); if (TRI) S.remove(TRI.g);
+  sign.remove();
   S.fog = null;
   world.visible = false;
   for (const [c, was] of lights) c.copy(was);
@@ -1201,10 +1173,10 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="cnw"><div class="cntop">${mg.vr === 1 ? '<div class="cntr">Los trileros<small>sigue el coco de la estrella en la tablet</small></div>' : ''}<div class="st" id="cnst">Mira la tablet…</div><div class="cnbar" id="cnbar"><u></u></div></div>
+    el.innerHTML = `<div class="cnw"><div class="cntop">${mg.vr === 1 ? '<div class="cntr">¡Trampas al río!<small id="cntrs">esconde una trampa y ve por otro camino</small></div>' : ''}<div class="st" id="cnst">Mira la tablet…</div><div class="cnbar" id="cnbar"><u></u></div></div>
       <div class="cnsgn"><i class="cnpost"></i>${board(0)}${board(1)}${board(2)}</div></div>`;
     const ids = mg.tm.flat();
-    Object.assign(g, { ids, me: Math.max(0, ids.indexOf(mine.id)), rd: -1, pick: -1, seq: 0, can: false, prac: false, t0: 0, dur: 0, key: '', hitRd: -1, bad: null, lay: null });
+    Object.assign(g, { tp: -1, ids, me: Math.max(0, ids.indexOf(mine.id)), rd: -1, pick: -1, seq: 0, can: false, prac: false, t0: 0, dur: 0, key: '', hitRd: -1, bad: null, lay: null });
     g.bds = [...el.querySelectorAll('.cnbd')];
     g.tgs = g.bds.map((b) => { const e = document.createElement('em'); e.className = 'cntg'; b.appendChild(e); return e; });
     const bar = el.querySelector('#cnbar'), fill = bar.firstChild;
@@ -1213,17 +1185,21 @@ export function ctrl(c) {
         b.classList.toggle('sel', g.pick === k);
         b.classList.toggle('dim', !g.bad && g.pick >= 0 && g.pick !== k);
         b.classList.toggle('off', !g.bad && !g.can && g.pick < 0);
-        b.classList.toggle('bad', !!g.bad && g.bad[k]);
+        b.classList.toggle('bad', !!g.bad && g.bad[k]); b.classList.toggle('mia', !g.bad && !g.trap && g.tp === k);
       });
       g.tgs.forEach((e, k) => {
-        const v = g.bad && g.lay ? g.lay[k] : -1;
-        e.className = 'cntg' + (v < 0 ? '' : v === 0 ? ' on ok' : ' on ko');
-        if (v >= 0) e.textContent = v === 0 ? 'LIBRE' : v === 1 ? 'TRONCO' : 'CATARATA';
+        const v = g.bad && g.lay ? g.lay[k] : -1, mia = v < 0 && g.tp === k;
+        e.className = 'cntg' + (mia ? ' on ko' : v < 0 ? '' : v === 0 ? ' on ok' : ' on ko');
+        if (mia) e.textContent = 'TU TRAMPA'; else if (v >= 0) e.textContent = v === 0 ? 'LIBRE' : v === 1 ? 'TRONCO' : 'CATARATA';
       });
       bar.classList.toggle('on', g.can && !g.prac && g.pick < 0);
     };
     const tap = (k) => {
-      if (!g.can || (!g.prac && g.pick >= 0)) return;
+      if (!g.can || (!g.prac && !g.trap && (g.pick >= 0 || g.tp === k))) return;
+      if (g.trap) {
+        if (g.tp >= 0) return; g.tp = k; g.can = false; vibrate([16, 40, 30]); sfx.tap(); send({ g: mg.n, k: 'cn', s: ++g.seq, r: g.rd, c: k, t: 1 });
+        el.querySelector('#cnst').textContent = `Trampa puesta en ${SIDE[k] === 'MEDIO' ? 'el medio' : SIDE[k] === 'IZQUIERDA' ? 'la izquierda' : 'la derecha'}. ¡Chss!`; g.paint(); return;
+      }
       g.pick = k;
       vibrate(16); sfx.tap();
       send({ g: mg.n, k: 'cn', s: ++g.seq, r: g.prac ? 0 : g.rd, c: k });
@@ -1251,17 +1227,23 @@ export function ctrl(c) {
   const nmOf = (i) => c.nmOf(g.ids[i]);
   if (lv.ph === 'prac') {
     if (fresh) { g.prac = true; g.can = true; g.pick = -1; g.bad = null; g.dur = 0; st.textContent = 'Ensayo: toca un cartel'; }
-  } else if (lv.ph === 'mix') {
-    if (fresh) { Object.assign(g, { prac: false, can: false, pick: -1, bad: null, dur: 0 }); if (alive) vibrate(35); st.textContent = alive ? '¡Mira la tablet y sigue la estrella!' : `Estás fuera · quedan ${up.length}`; }
+  } else if (lv.ph === 'trap') {
+    if (fresh) {
+      Object.assign(g, { prac: false, trap: true, rd: lv.rd, pick: -1, tp: -1, bad: null, can: alive, t0: performance.now(), dur: (Number(lv.cd) || TRAMPA) * 1000 });
+      const ya = lv.tp?.[g.me]; if (Number.isInteger(ya)) { g.tp = ya; g.can = false; }
+      if (alive) vibrate(35); st.textContent = alive ? `Ronda ${lv.rd} · ¿dónde escondes tu trampa?` : '';
+    }
+    if (!alive) st.textContent = `Estás fuera · quedan ${up.length}`;
   } else if (lv.ph === 'pick') {
     if (fresh) {
-      Object.assign(g, { prac: false, rd: lv.rd, pick: -1, bad: null, can: alive, t0: performance.now(), dur: (Number(lv.cd) || (mg.vr === 1 ? PICK1 : PICK)) * 1000 });
+      Object.assign(g, { prac: false, trap: false, rd: lv.rd, pick: -1, bad: null, can: alive, t0: performance.now(), dur: (Number(lv.cd) || (mg.vr === 1 ? PICK1 : PICK)) * 1000 });
       if (alive) vibrate(35);
-      st.textContent = !alive ? '' : mg.vr === 1 ? '¿Dónde está la estrella?' : lv.hard ? `Ronda ${lv.rd} · ¡solo un camino es bueno!` : `Ronda ${lv.rd} · ¿por dónde vas?`;
+      const ya = lv.tp?.[g.me]; g.tp = Number.isInteger(ya) ? ya : -1;
+      st.textContent = !alive ? '' : mg.vr === 1 ? 'Y ahora, ¿por dónde vas tú?' : lv.hard ? `Ronda ${lv.rd} · ¡solo un camino es bueno!` : `Ronda ${lv.rd} · ¿por dónde vas?`;
     }
     if (!alive) st.textContent = `Estás fuera · quedan ${up.length}`;
   } else if (lv.ph === 'run') {
-    g.can = false; g.dur = 0;
+    g.can = g.trap = false; g.dur = 0;
     const ch = lv.ch ? lv.ch[g.me] : undefined;
     if (fresh && Number.isInteger(ch)) { st.textContent = g.pick < 0 ? 'No has elegido: te lleva la corriente…' : '¡Allá vas!'; g.pick = ch; }
   } else if (lv.ph === 'hit' || lv.ph === 'res') {
@@ -1274,7 +1256,7 @@ export function ctrl(c) {
       const raced = lv.ch && lv.ch[g.me] !== undefined;
       if (raced && Number.isInteger(lv.ch[g.me])) g.pick = lv.ch[g.me];
       if (fe.includes(g.me)) {
-        const what = lv.lay[g.pick] === 2 ? '¡Catarata!' : '¡Tronco!';
+        const du = Object.entries(lv.tp || {}).filter(([, q]) => q === g.pick).map(([i]) => nmOf(i)), what = (lv.lay[g.pick] === 2 ? '¡Catarata!' : '¡Tronco!') + (du.length ? ` La trampa era de ${du.join(' y ')}.` : '');
         if (lv.nu) { st.textContent = `${what} Todos al agua: la ronda no cuenta`; vibrate([70, 50, 70]); }
         else if (sv.includes(g.me)) { st.textContent = `${what} Te salva el flotador`; vibrate([70, 50, 70]); }
         else { st.textContent = `${what} Estás fuera`; vibrate([160, 70, 320]); sfx.lose(); }
@@ -1287,11 +1269,11 @@ export function ctrl(c) {
       const mineWin = win.includes(g.me);
       st.textContent = lv.tie ? '¡Empate! Os repartís el premio' : mineWin ? '¡Has ganado!' : win.length ? `Gana ${win.length > 2 ? 'el equipo' : win.map(nmOf).join(' y ')}` : 'Mira la tablet…';
       if (mineWin) vibrate([40, 40, 40, 40, 120]);
-      g.bad = null; g.pick = -1;
+      g.bad = null; g.pick = g.tp = -1;
     }
   } else {
     g.can = false; g.dur = 0;
-    if (fresh) { g.bad = null; g.pick = -1; st.textContent = lv.ph === 'intro' ? 'Mira la tablet…' : st.textContent; }
+    if (fresh) { g.bad = null; g.pick = g.tp = -1; g.trap = false; st.textContent = lv.ph === 'intro' ? 'Mira la tablet…' : st.textContent; }
   }
   g.paint();
 }
