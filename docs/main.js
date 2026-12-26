@@ -2006,6 +2006,8 @@ function renderCtrl() {
   conn.className = 'status panel' + (pz && !C.bad && !lostHost ? ' pz' : C.slow && !C.bad && !lostHost ? ' slow' : '');
   conn.querySelector('span').textContent = C.bad ? 'Sin conexión. Reconectando…' : lostHost ? 'Esperando a la tablet… Volverás a entrar automáticamente.' : pz ? 'Partida en pausa. Se reanuda desde la tablet.' : 'La conexión va mala. Toca aquí para ver cómo mejorarla.';
   // De quién es el turno
+  // Entrenamiento con más móviles que sitios: quien no juega este minijuego solo ve que le toca mirar
+  const mira = !!(h && h.tr && s && mine && s.mg && Array.isArray(s.mg.tm) && !s.mg.tm.some((t) => t.includes(mine.id)));
   const tu = $('cturn');
   const ending = !!s && (s.ph === 'over' || s.ph === 'award');   // premios finales y podio: ya no hay turnos
   const curP = s && mine && !ending ? s.pl.find((q) => q.id === s.ord[s.cur]) : null;
@@ -2038,6 +2040,8 @@ function renderCtrl() {
           : '<h2>Uniéndote…</h2><button class="btn small" id="cleave">Salir</button>';
   } else if (!mine) {
     html = '<h2>La partida ya ha empezado</h2><p class="muted" style="margin:0">No estás en esta partida, pero puedes ver el tablero.</p><button class="btn small" id="cleave">Salir</button>';
+  } else if (mira) {
+    html = `<h2>Te toca mirar</h2><p class="muted" style="margin:0">${esc(modeLine(s.mg, (id) => s.pl.find((p) => p.id === id)?.nm || '?'))}. Al acabar se elige otro minijuego.</p><button class="btn small" id="cleave">Salir</button>`;
   } else {
     html = ctrlGameHtml(s, mine);
   }
@@ -2053,7 +2057,7 @@ function renderCtrl() {
   }
   // Mientras eliges otra cosa (tienda, camino, rival…) el dado apagado no pinta nada: deja sitio a las opciones
   const choosing = s && mine && s.ph === 'ask' && s.pr && s.pr.p === mine.id && s.pr.k !== 'turn';
-  if (s && mine && !ending && !choosing) ctrlDice(s, mine); else diceOff();
+  if (s && mine && !ending && !choosing && !mira) ctrlDice(s, mine); else diceOff();
   // Minijuego a pantalla completa en el móvil
   let inMg = false;
   try {
@@ -2080,6 +2084,7 @@ function renderCtrl() {
   if (!home) { tu.hidden = true; $('cdice').hidden = true; $('cview').hidden = true; main.hidden = true; }
   $('ctabs').querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (mine ? C.tab : 'home')));
   if (!home) renderTab(s, mine);
+  if (mira) for (const id of ['cturn', 'cview', 'cdice', 'ctab', 'ctabs', 'cmis']) $(id).hidden = true;
   guiaMovil($('cguia'), { s: s && mine ? s : null, yo: mine, sala: !!h && !s && C.inLob, mision: !$('cmis').hidden, casa: home && !lostHost && !pz, mini: inMg, toca: () => { sfx.tap(); haptic(12); } });
   if (C.view) {
     const ct = $('cvturn');

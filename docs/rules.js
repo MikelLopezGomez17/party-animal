@@ -254,9 +254,9 @@ export const MINIGAMES = [
   },
   {
     id: 'apisona', nm: 'Coco apisonadora', ro: ['el coco', 'corredor'], pose: 'h', md: ['1vN'],
-    br: 'Un coco gigante contra todos: aguantad 40 segundos.',
+    br: 'Un coco gigante contra todos: aguantad 1 minuto.',
     vr: { nm: 'El coco se parte', txt: 'A los 18 segundos el coco se parte en dos, y la otra mitad rueda al otro lado como en un espejo.' },
-    txt: 'Uno va subido a un coco gigante y tiene que aplastar a los demás. Coge mucha velocidad, pero le cuesta frenar y girar, y rebota en las rocas y en la valla. Los demás corren y saltan: si caes encima del coco, rebotas y te libras. Cada uno aguanta dos aplastamientos (cuatro si es uno contra uno). Si queda alguien en pie a los 40 segundos, ganan los que corren.',
+    txt: 'Uno va subido a un coco gigante y tiene que aplastar a los demás. Coge mucha velocidad y va hacia donde apunta su flecha, pero choca con las rocas, que salen en sitios distintos cada vez, y con la valla. Los demás corren y saltan: si caes encima del coco, rebotas y te libras. Cada uno aguanta dos aplastamientos (tres si corren dos y cuatro si corre uno solo). Si queda alguien en pie al cabo de 1 minuto, ganan los que corren.',
     ph: 'Quien rueda: joystick y TURBO para el acelerón. Los demás: joystick y SALTA en el último momento.',
   },
 ];
