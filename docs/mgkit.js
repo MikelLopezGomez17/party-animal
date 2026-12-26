@@ -223,7 +223,7 @@ export class Stage {
     this.canvas.style.cssText = '';
     el.prepend(this.canvas);
     this.renderer = gl.renderer;
-    this.dpr = Math.min(devicePixelRatio || 1, 1.5);   // con 2 se dibujaba casi el doble de píxeles sin que se notase
+    this.dpr = Math.min(devicePixelRatio || 1, en && document.body.classList.contains('aqui') ? 1 : 1.5);   // (con el juego y la vista del malo a la vez en un solo móvil, 1) con 2 se dibujaba casi el doble de píxeles sin que se notase
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setScissorTest(false);
     this.renderer.autoClear = true;

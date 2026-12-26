@@ -191,17 +191,17 @@ export const MINIGAMES = [
   },
   {
     id: 'pesca', nm: 'Pesca en el muelle', pose: 'any', md: ['todos', '1v1'],
-    br: 'Baja el anzuelo, coge peces y súbelos sin tocar medusas.',
-    vr: { nm: 'Tiburón a la vista', txt: 'Un tiburón cruza de vez en cuando y se come lo que lleves en el anzuelo. Se avisa antes.' },
-    txt: 'Mantén pulsado para bajar el anzuelo y suelta para subirlo. Se engancha todo lo que toque, hasta 3 cosas, y solo cuenta cuando llega arriba. Cuanto más hondo, mejores peces: los de arriba valen 1, los del medio 2 y los dorados del fondo 5. Una bota no vale nada y ocupa sitio. Si tocas una medusa, te da calambre y lo sueltas todo. Dura 50 segundos. Gana quien más puntos pesque.',
-    ph: 'Un solo botón: mantenlo pulsado para bajar y suéltalo para subir.',
+    br: 'Lanza la caña, coge peces y súbelos sin tocar medusas.',
+    vr: { nm: 'Tiburón a la vista', txt: 'De vez en cuando cruza un tiburón casi a ras de agua. Si tienes el anzuelo más abajo que él, te rompe la caña y pierdes los peces. Se avisa antes.' },
+    txt: 'Pulsa hacia donde quieras lanzar la caña (en un abanico de 45 grados), mantén para bajar el anzuelo y suelta para subirlo. Se engancha todo lo que toque, hasta 3 cosas, y solo cuenta cuando llega arriba. Los peces azules son grandes y lentos y valen 1 punto; los naranjas, medianos, 2; los dorados, pequeños y rápidos, 3. Las botas apestan y te quitan 1 punto. Si tocas una medusa, te da calambre y lo sueltas todo. Dura 50 segundos. Gana quien más puntos pesque.',
+    ph: 'Pulsa hacia donde quieras lanzar y mantén para bajar; mueve el dedo para girar y suelta para subir.',
   },
   {
     id: 'balsa', nm: 'Empujones en la balsa', pose: 'h', md: ['todos', '1v1'],
     br: 'Tira a los demás al agua y no te caigas.',
     vr: { nm: 'Balsa enjabonada', txt: 'La balsa está llena de jabón: todo resbala muchísimo.' },
-    txt: 'Estáis en una balsa redonda que se inclina hacia donde hay más peso. Con EMPUJA te lanzas contra otro y lo mandas hacia atrás. Los trozos de fuera tiemblan un poco antes de romperse, así que cada vez hay menos sitio, y cuando solo queda el centro llegan las olas. Quien cae al agua queda fuera. Gana el último que siga a bordo.',
-    ph: 'Joystick para moverte y EMPUJA para lanzarte hacia donde vas. Intenta quedarte por el lado del centro.',
+    txt: 'Estáis en una balsa redonda muy inestable: se inclina hacia donde hay más peso y la cuesta os arrastra al agua, así que toca moverse para equilibrarla. Con EMPUJA te lanzas contra otro y lo mandas lejos. Los trozos de fuera tiemblan un poco antes de romperse, así que cada vez hay menos sitio, y cuando solo queda el centro llegan las olas. Quien cae al agua queda fuera. Gana el último que siga a bordo.',
+    ph: 'Joystick para moverte y EMPUJA para lanzarte hacia donde vas. Si la balsa se inclina, corre cuesta arriba.',
   },
   {
     id: 'cangrejo', nm: 'El cangrejo manda', pose: 'any', md: ['todos', '1v1'],

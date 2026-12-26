@@ -30,14 +30,14 @@ body.entre #trsal{display:block}#trsal i{display:inline-block;width:11px;height:
 body.entre #ginfo,body.entre #gcorner,body.entre #rside,body.entre #msg,body.entre #cinefx{display:none!important}
 /* Un solo aparato: el juego y el mando se reparten la pantalla */
 body.aqui{--mdo:44%}
-body.aqui .mgx{bottom:var(--mdo)}
+body.aqui .mgx:not(.esp){bottom:var(--mdo)}
 body.aqui #cmg{top:calc(100% - var(--mdo));border-top:4px solid #1d1b3a}
 body.aqui #cmg .cmgt{padding:3px 8px 3px 102px!important;min-height:42px}body.aqui #cmrot,body.aqui #cmg .pingv{display:none}
 body.aqui .mgx .help{white-space:normal;width:max-content;max-width:94%;text-align:center;font-size:12px;line-height:1.2;bottom:6px}
 body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font-size:14px;border-width:2px;box-shadow:0 2px 0 var(--ink)}
 @media (orientation:landscape){
   body.aqui{--mdo:clamp(250px,38vw,460px)}
-  body.aqui .mgx{bottom:0;right:var(--mdo)}
+  body.aqui .mgx:not(.esp){bottom:0;right:var(--mdo)}
   body.aqui #cmg{top:0;left:auto;width:var(--mdo);border-top:0;border-left:4px solid #1d1b3a}
   body.aqui #trsal{top:7px;left:auto;right:calc(var(--mdo) - 98px)}
 }

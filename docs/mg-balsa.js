@@ -10,7 +10,7 @@ import { SOL, lisa, mar, cielo, cosas, figuras, nivel, leeMando, partido, camara
 import { performance } from './reloj.js';
 
 const ANI = [[0, 2.7, 1], [2.75, 4.35, 8], [4.4, 6.1, 11]];   // anillos de la balsa: radio de dentro, de fuera y trozos
-const VEL = 4.1, TOPE = 80, EMP = 0.26, DESC = 1.5, ALC = 1.3;   // velocidad, segundos, duración del empujón, descanso y alcance
+const VEL = 4.1, TOPE = 80, EMP = 0.26, DESC = 1.5, ALC = 1.3, FUERZA = 7.7, CUESTA = 5.8, TUMBA = 0.46;   // velocidad, segundos, duración del empujón, descanso, alcance, lo que lanza, lo que arrastra la cuesta y lo que se inclina como mucho
 const SITIOS = [[-9, -3.4], [9, -3.4], [-4.6, -8.6], [4.8, -8.6]];
 
 export async function play(stage, info) {
@@ -38,18 +38,18 @@ export async function play(stage, info) {
   const palo = bag(SOL); palo.add(D.pole, '#a9764a', [0, 0.55, 0], [0.13, 1.1, 0.13], null, { low: '#6b4226' }).add(D.ball, '#ffd23f', [0, 1.2, 0], 0.2); bal.add(palo.mesh({ ink: 0.003 }));
   if (JABON) { const B = bag({ ...SOL, k: 0.5, gnd: '#cfe0ff' }), R = Math.random; for (let i = 0; i < 46; i++) { const a = R() * 6.28, r = 0.9 + R() * 5, s = 0.08 + R() * 0.17; B.add(D.ball, i % 4 ? '#ffffff' : '#c8f4ff', [Math.cos(a) * r, 0.02, Math.sin(a) * r], [s * 1.6, s * 0.5, s * 1.6]); } const e = B.mesh(); bal.add(e); stage.espuma = e; }
   // ---------- Animales ----------
-  const rig = figuras(stage, info, bal), byPid = new Map(rig.map((r) => [r.p.id, r])); flotadores(rig); let inc = [0, 0], vinc = [0, 0], prox = 0, finT = 0, ola = 0, orden = [];
+  const rig = figuras(stage, info, bal), byPid = new Map(rig.map((r) => [r.p.id, r])); flotadores(rig); let inc = [0, 0], vinc = [0, 0], prox = 0, finT = 0, ola = 0, orden = [], cruje = false;
   const vivos = () => rig.filter((r) => r.alive), suelo = (x, z) => { const d = Math.hypot(x, z); if (d < ANI[0][1] + 0.05) return true; const a = Math.atan2(z, x); return trozos.some((q) => q.k && q.est < 2 && d >= q.r0 - 0.12 && d <= q.r1 + 0.14 && (((a - q.a0) % 6.2832) + 6.2832) % 6.2832 <= q.a1 - q.a0 + 0.05); }, radio = () => (trozos.some((q) => q.k === 2 && q.est < 2) ? 6 : trozos.some((q) => q.k === 1 && q.est < 2) ? 4.3 : 2.7);
   camara(stage, 1.42, 12.6, 12, [0, 0.25, -0.35], 1, 1.85);
   const J = {
-    id: 'balsa', world, rig, T: TOPE, clock, titulo: JABON ? '¡Balsa enjabonada!' : 'Empujones en la balsa', sub: 'Tira a los demás al agua', ayuda: 'Joystick para moverse · EMPUJA para lanzarte contra otro · Cuidado: la balsa se rompe', ya: '¡A empujar!',
+    id: 'balsa', world, rig, T: TOPE, clock, titulo: JABON ? '¡Balsa enjabonada!' : 'Empujones en la balsa', sub: 'Tira a los demás al agua', ayuda: 'EMPUJA para lanzarte contra otro · La balsa se inclina con el peso: ¡corre cuesta arriba o te caes!', ya: '¡A empujar!',
     prepara() {
       trozos.forEach((q) => { q.est = 0; q.t = 0; q.m.visible = true; q.m.position.set(0, 0, 0); q.m.rotation.set(0, 0, 0); }); inc = [0, 0]; vinc = [0, 0]; prox = 11; finT = 0; ola = 0; warn(''); orden = []; for (const k of [2, 1]) orden.push(...trozos.filter((q) => q.k === k).map((q) => ({ q, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.q));
       rig.forEach((r, i) => { const a = Math.PI / 2 + (i / N) * Math.PI * 2 + (N === 3 ? 0 : Math.PI / 4); bal.add(r.a, r.sh); r.a.scale.setScalar(0.78); Object.assign(r, { x: Math.cos(a) * 3.5, z: Math.sin(a) * 3.5, y: 0, vx: 0, vz: 0, stun: 0, emp: 0, cd: 0, want: -1, alive: true, outT: 0, agua: 0, wd: [0, 0], nt: 0, por: null, gol: null, tir: 0 }); r.a.rotation.set(0, Math.atan2(-r.x, -r.z), 0); r.flo.visible = false; r.sh.visible = true; });
     },
     marca: () => info.teams.map((t) => { const r = byPid.get(t.ids[0]); return pips(r.alive ? 1 : 0, 1); }), reloj: () => { const n = vivos().length; return n > 1 ? `Quedan ${n}` : '¡Fin!'; }, lider: () => [],
     acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 : r.outT; },
-    vivo: () => ({ ba: rig.map((r) => [r.p.id, r.alive ? 1 : 0, r.stun > 0 ? 1 : 0, r.cd > 0 ? 1 : 0, r.tir]), ol: ola > 0 ? 1 : 0 }),
+    vivo: () => ({ ba: rig.map((r) => [r.p.id, r.alive ? 1 : 0, r.stun > 0 ? 1 : 0, r.cd > 0 ? 1 : 0, r.tir]), ol: ola > 0 ? 1 : Math.hypot(inc[0], inc[1]) > 0.27 ? 2 : 0 }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return { big: rank.pos?.[1] === 1 ? '¡Tablas!' : `¡${r.p.nm} gana!`, sub: rank.pos?.[1] === 1 ? 'Habéis aguantado los mismos' : 'La balsa es toda suya' }; }, sim, pinta,
   };
   info.input = (pid, mi) => { const r = byPid.get(pid); if (r && !r.p.bot && mi?.k === 'ba') leeMando(r, mi); };
@@ -59,6 +59,7 @@ export async function play(stage, info) {
     r.nt -= dt; if (r.nt > 0) return; const L = lv(r.p), ot = vivos().filter((o) => o !== r), R = radio(), d = Math.hypot(r.x, r.z); r.nt = rand(0.1, 0.2) + [0.16, 0.06, 0][L];
     // Primero, no caerse: fuera de los trozos que tiemblan y contra la cuesta
     const mal = trozos.some((q) => q.est === 1 && Math.hypot(Math.cos(q.am) * q.rm - r.x, Math.sin(q.am) * q.rm - r.z) < 1.5); if (d > R - 0.95 || (mal && Math.random() < [0.6, 0.9, 1][L])) { r.wd = [-r.x / (d || 1), -r.z / (d || 1)]; return; }
+    const il = Math.hypot(inc[0], inc[1]), lado = il > 0.01 ? (r.x * inc[0] + r.z * inc[1]) / il : 0; if (il > [0.3, 0.24, 0.19][L] && lado > R * 0.22 && Math.random() < [0.65, 0.88, 1][L]) { r.wd = [-inc[0] / il, -inc[1] / il]; return; }
     const t = ot.map((o) => ({ o, v: Math.hypot(o.x - r.x, o.z - r.z) - Math.hypot(o.x, o.z) * [0, 0.35, 0.6][L] + rand(0, 1.4) })).sort((a, b) => a.v - b.v)[0]?.o; if (!t) { r.wd = [0, 0]; return; }
     // Se coloca por el lado del centro, para empujar hacia fuera
     const td = Math.hypot(t.x, t.z) || 1, px = t.x - (t.x / td) * 1.1, pz = t.z - (t.z / td) * 1.1, buen = d < td - 0.1, x = (buen ? t.x : px) - r.x, z = (buen ? t.z : pz) - r.z, h = Math.hypot(x, z) || 1; r.wd = [x / h, z / h];
@@ -71,14 +72,15 @@ export async function play(stage, info) {
     for (const q of trozos) { if (q.est === 1) { q.t -= dt; if (q.t <= 0) { q.est = 2; q.t = 0; sfx.crash(); splat(Math.cos(q.am) * q.rm, 0.2, Math.sin(q.am) * q.rm, '#c98a4e', 12, 1.1); } } else if (q.est === 2) { q.t += dt; if (q.t > 1.1) q.m.visible = false; } }
     // Cuando solo queda el centro, vienen olas que la sacuden
     if (R < 3 && !J.E.prac) { ola -= dt; if (ola < -2.6) { ola = 0.9; warn('¡OLA!'); hiss(0.9, 0.2, 'lowpass', 500, 0, 1100); const a = rand(0, 6.28); vinc[0] += Math.cos(a) * 0.95; vinc[1] += Math.sin(a) * 0.95; J.envia?.(true); } else if (ola <= 0) warn(''); }
-    let mx = 0, mz = 0; for (const r of vv) { mx += r.x; mz += r.z; } const k = 0.021 * (4 / Math.max(2, N)) * (R < 3 ? 1.3 : 1), ob = [clamp(mx * k, -0.21, 0.21), clamp(mz * k, -0.21, 0.21)]; for (const i of [0, 1]) { vinc[i] += ((ob[i] - inc[i]) * 9 - vinc[i] * 2.4) * dt; inc[i] = clamp(inc[i] + vinc[i] * dt, -0.3, 0.3); }
+    let mx = 0, mz = 0; for (const r of vv) { mx += r.x; mz += r.z; } const k = 0.05 * (4 / Math.max(2, vv.length)) * (R < 3 ? 1.7 : R < 5 ? 1.25 : 1), vai = Math.min(0.11, 0.05 + t * 0.0012), ob = [mx * k + Math.cos(t * 0.8) * vai, mz * k + Math.sin(t * 0.8) * vai]; { const h = Math.hypot(ob[0], ob[1]); if (h > TUMBA) { ob[0] *= TUMBA / h; ob[1] *= TUMBA / h; } } for (const i of [0, 1]) { vinc[i] += ((ob[i] - inc[i]) * 9 - vinc[i] * 2.4) * dt; inc[i] = clamp(inc[i] + vinc[i] * dt, -0.54, 0.54); }
+    { const h = Math.hypot(inc[0], inc[1]); if (h > 0.3 && Math.random() < dt * 9) { const a = Math.atan2(inc[1], inc[0]) + rand(-0.4, 0.4); splat(Math.cos(a) * R, -0.5, Math.sin(a) * R, '#ffffff', 5, 0.9); } if (h > 0.34 && !cruje) { cruje = true; tone(95, 0.4, 'sawtooth', 0.07, 0, 60); hiss(0.6, 0.12, 'lowpass', 500, 0, 1000); } else if (h < 0.24) cruje = false; }
     for (const r of rig) {
       for (const q of ['stun', 'emp', 'cd']) r[q] = Math.max(0, r[q] - dt); if (!r.alive) continue;
       if (r.p.bot) { piensa(r, dt); r.ix = r.wd[0]; r.iz = r.wd[1]; } const h = Math.hypot(r.ix, r.iz), m = Math.min(1, h);
       if (r.want > 0 && performance.now() - r.want < 220 && r.cd <= 0 && r.stun <= 0) { r.want = -1; r.emp = EMP; r.cd = DESC; const a = h > 0.2 ? Math.atan2(r.ix, r.iz) : r.a.rotation.y; r.ea = a; r.vx = Math.sin(a) * 7.4; r.vz = Math.cos(a) * 7.4; r.dio = null; sfx.whoosh(); }
-      const ac = r.stun > 0 ? 1.7 : r.emp > 0 ? 0.6 : JABON ? 2.6 : 7.5, v = r.stun > 0 || r.emp > 0 ? 0 : VEL * (JABON ? 1.2 : 1); r.vx += ((h > 0.05 ? (r.ix / h) * m * v : 0) - r.vx) * (1 - Math.exp(-dt * ac)); r.vz += ((h > 0.05 ? (r.iz / h) * m * v : 0) - r.vz) * (1 - Math.exp(-dt * ac));
-      const cu = JABON ? 9 : 7.5; r.vx += inc[0] * cu * dt; r.vz += inc[1] * cu * dt; r.x += r.vx * dt; r.z += r.vz * dt; { const d = Math.hypot(r.x, r.z); if (d < 0.5) { r.x *= 0.5 / (d || 0.1); r.z *= 0.5 / (d || 0.1); } }
-      if (r.emp > 0) for (const o of vv) if (o !== r && o !== r.dio && o.alive) { const dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz) || 0.1; if (d < ALC && (dx * Math.sin(r.ea) + dz * Math.cos(r.ea)) / d > 0.25) { r.dio = o; const f = JABON ? 3.7 : 5.9, ux = lerp(Math.sin(r.ea), dx / d, 0.45), uz = lerp(Math.cos(r.ea), dz / d, 0.45); o.vx = ux * f; o.vz = uz * f; o.stun = 0.36; o.emp = 0; o.por = r; o.gol = t; r.vx *= 0.25; r.vz *= 0.25; r.emp = 0; splat(o.x, 0.9, o.z, '#ffffff', 10); splat(o.x, 0.9, o.z, '#ffd23f', 6); sfx.punch(); sfx.boing(); J.envia?.(true); break; } }
+      const ac = r.stun > 0 ? 1.7 : r.emp > 0 ? 0.6 : JABON ? 2.6 : 7.5, v = r.stun > 0 || r.emp > 0 ? 0 : VEL * (JABON ? 1.2 : 1); const cu = CUESTA * (JABON ? 1.15 : 1); r.vx += ((h > 0.05 ? (r.ix / h) * m * v : 0) + inc[0] * cu - r.vx) * (1 - Math.exp(-dt * ac)); r.vz += ((h > 0.05 ? (r.iz / h) * m * v : 0) + inc[1] * cu - r.vz) * (1 - Math.exp(-dt * ac));
+      r.x += r.vx * dt; r.z += r.vz * dt; { const d = Math.hypot(r.x, r.z); if (d < 0.5) { r.x *= 0.5 / (d || 0.1); r.z *= 0.5 / (d || 0.1); } }
+      if (r.emp > 0) for (const o of vv) if (o !== r && o !== r.dio && o.alive) { const dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz) || 0.1; if (d < ALC && (dx * Math.sin(r.ea) + dz * Math.cos(r.ea)) / d > 0.25) { r.dio = o; const f = JABON ? 4.8 : FUERZA, ux = lerp(Math.sin(r.ea), dx / d, 0.45), uz = lerp(Math.cos(r.ea), dz / d, 0.45); o.vx = ux * f; o.vz = uz * f; o.stun = 0.36; o.emp = 0; o.por = r; o.gol = t; r.vx *= 0.25; r.vz *= 0.25; r.emp = 0; splat(o.x, 0.9, o.z, '#ffffff', 10); splat(o.x, 0.9, o.z, '#ffd23f', 6); sfx.punch(); sfx.boing(); J.envia?.(true); break; } }
     }
     separa(rig, 0.42);
     for (const r of rig) if (r.alive && !suelo(r.x, r.z)) {
@@ -90,7 +92,7 @@ export async function play(stage, info) {
   }
   // ---------- Dibujo ----------
   function pinta(dt, t) {
-    { const q = 0.6, i = Math.hypot(inc[0], inc[1]) * q; bal.rotation.set(inc[1] * q, 0, -inc[0] * q); bal.position.y = Math.sin(t * 1.3) * 0.05 + Math.max(0, Math.sin(i) * radio() - 0.55); }   // el lado que baja no llega a meterse en el agua
+    { const q = 0.72, i = Math.hypot(inc[0], inc[1]) * q; bal.rotation.set(inc[1] * q, 0, -inc[0] * q); bal.position.y = Math.sin(t * 1.3) * 0.05 + Math.max(0, Math.sin(i) * radio() - 0.62); }   // el lado que baja no llega a meterse en el agua
     let3.pinta(dt);
     for (const q of trozos) { if (q.est === 1) { q.m.position.set(rand(-0.035, 0.035), -0.04 + Math.sin(t * 34) * 0.035, rand(-0.035, 0.035)); } else if (q.est === 2) { const k = q.t; q.m.position.set(Math.cos(q.am) * k * 1.6, -k * k * 2.6, Math.sin(q.am) * k * 1.6); q.m.rotation.set(Math.sin(q.am) * k * 0.6, 0, -Math.cos(q.am) * k * 0.6); } }
     if (stage.espuma) stage.espuma.visible = radio() > 5;
@@ -111,5 +113,5 @@ export function ctrl(c) {
   if (!lv) return; const y = (lv.ba || []).find((x) => x[0] === mine.id); if (!y) return; const [, viv, st, re, tir] = y, jug = lv.ph === 'go' || lv.ph === 'prac';
   if (st && !g.st) vibrate([80, 40, 80]); if (!viv && g.viv) vibrate([200, 60, 250]); if (tir > (g.tir || 0)) { vibrate([40, 30, 90]); sfx.good(); } g.st = st; g.viv = viv; g.tir = tir;
   el.querySelector('#pqbt').classList.toggle('vac', !!re || !viv);
-  estado(el, lv.ph === 'end' ? 'Mira la tablet' : !viv ? 'Al agua. ¡Anima a los demás!' : st ? '¡Te han dado!' : lv.ol ? '¡Ola! Agárrate al centro' : jug ? (tir ? `Has tirado a ${tir}` : 'Empuja hacia fuera') : '¡Preparados!', !viv || st ? 'mal' : tir ? 's' : '');
+  estado(el, lv.ph === 'end' ? 'Mira la tablet' : !viv ? 'Al agua. ¡Anima a los demás!' : st ? '¡Te han dado!' : lv.ol === 1 ? '¡Ola! Agárrate al centro' : lv.ol ? '¡Se inclina! Corre cuesta arriba' : jug ? (tir ? `Has tirado a ${tir}` : 'Empuja hacia fuera') : '¡Preparados!', !viv || st ? 'mal' : tir ? 's' : '');
 }
