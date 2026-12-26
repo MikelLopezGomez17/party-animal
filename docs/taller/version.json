@@ -1,15 +1,12 @@
 {
- "v": 18,
- "dir": "v18",
- "juego": "2.12",
+ "v": 19,
+ "dir": "v19",
+ "juego": "2.13, en pruebas",
  "fecha": "2026-12-26",
  "app": 1,
  "notas": [
-  "Sale la 2.12: lo que hay aquí ya está en el juego",
-  "Guía de los minijuegos: en la ficha de cada juego puedes ver los dibujos que salen antes de jugar",
-  "Todos los minijuegos comparten ya agua, palmeras, rocas, árboles, luces y colores",
-  "De La tarta gigante para abajo, escenarios nuevos: poblado con hoguera, cala, embarcadero con faro, isla pirata, granja, cascada y más",
-  "Miniaturas nuevas de los minijuegos"
+  "El juego entero en español, inglés, italiano, francés y portugués: se elige en Opciones, y cada móvil o tablet puede ir en su idioma",
+  "Para probarlo de verdad con los móviles: mikellopezgomez17.github.io/party-animal/taller/prueba/"
  ],
  "cambian": []
 }
