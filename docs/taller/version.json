@@ -1,12 +1,12 @@
 {
- "v": 19,
- "dir": "v19",
- "juego": "2.13, en pruebas",
+ "v": 20,
+ "dir": "v20",
+ "juego": "2.13",
  "fecha": "2026-12-26",
  "app": 1,
  "notas": [
-  "El juego entero en español, inglés, italiano, francés y portugués: se elige en Opciones, y cada móvil o tablet puede ir en su idioma",
-  "Para probarlo de verdad con los móviles: mikellopezgomez17.github.io/party-animal/taller/prueba/"
+  "Sale la 2.13: lo que hay aquí ya está en el juego",
+  "El juego entero en español, inglés, italiano, francés y portugués"
  ],
  "cambian": []
 }
