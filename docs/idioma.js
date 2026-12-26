@@ -39,7 +39,7 @@
     const a = k[0], b = a === a.toUpperCase() ? a.toLowerCase() : a.toUpperCase(); if (a !== b) { r = D.get(b + k.slice(1)); if (r != null) return (a === a.toUpperCase() ? r[0].toUpperCase() : r[0].toLowerCase()) + r.slice(1); }
     return null;
   }
-  const esNum = (c) => /^[-+−]?[\d.,:/ ]*[%s]?$/.test(c);
+  const esNum = (c) => /^[-+−]?[\d.,:/ ]*[%s]?$/.test(c) || /^\d+\.?[ºª]$/.test(c) || !LETRA.test(c);
   function plantilla(k, h) {
     for (const l of [PRE.get(k.slice(0, 2)), SUF.get(k.slice(-2)), GEN]) if (l) for (const x of l) {
       if (!x.re) regla(x); const m = x.re.exec(k); if (!m) continue; const v = {};
@@ -54,20 +54,22 @@
   }
   const lista = (k) => (k.includes(' y ') || k.includes(', ')) && k.split(/, | y /).every((q) => nombres.includes(q)) ? k.replace(/ y /g, ` ${Y[lang]} `) : null;
   const SEP = [' · ', ' | ', ' — ', ': ', ', ', ' y ', ' + ', ' / '];
+  const cuantos = (k) => { const q = /^([+\-−]?\d[\d.,]*) (.+)$/.exec(k), r = q && exacto(q[2]); return r != null ? num(q[1]) + ' ' + r : null; };
   function trozos(k, h) {   // frases montadas con pedazos: se traduce cada pedazo
     if (h > 5) return null;
 { const r = lista(k); if (r != null) return r; }   // «Ana, Leo y Eva»
-    { const q = /^([+\-−]?\d[\d.,]*) (.+)$/.exec(k), r = q && exacto(q[2]); if (r != null) return num(q[1]) + ' ' + r; }   // «12 golpes»
+    { const r = cuantos(k); if (r != null) return r; }   // «12 golpes»
+    { const q = /^(.+?) ([+\-−]\d[\d.,]*)$/.exec(k), r = q && (exacto(q[1]) || plantilla(q[1], h + 1)); if (r != null) return r + ' ' + num(q[2]); }   // «¡Tiburón! −8»
     for (const n of nombres) if (k.endsWith(' ' + n)) { const r = exacto(k.slice(0, -n.length - 1)); if (r != null) return r + ' ' + n; }   // «Un tiburón muerde Ana»
     let m = /^(.+?)([.:;,!…]+)$/.exec(k); if (m) { const r = exacto(m[1]) || plantilla(m[1], h + 1); if (r != null) return r + (lang === 'fr' && /[:;!]/.test(m[2][0]) ? '\u00a0' : '') + m[2]; }
     m = /^([^A-Za-z\u00c0-\u024f¡¿\d]+)(.+)$/.exec(k); if (m) { const r = exacto(m[2]) || plantilla(m[2], h + 1); if (r != null) return m[1] + r; }
     m = k.replace(/([.!?…]»?) +(?=[A-Z\u00c0-\u00de¡¿«])/g, '$1\n').split('\n'); if (m.length > 1) return m.map((p) => busca(p, h + 1)).join(' ');   // frase a frase
-    for (const s of SEP) if (k.includes(s)) { const p = k.split(s), l = p.map((q) => ({ q, r: nombres.includes(q) || !LETRA.test(q) ? null : exacto(q) || plantilla(q, h + 1) })); if (l.some((o) => o.r != null)) return l.map((o) => (o.r != null ? o.r : LETRA.test(o.q) && !nombres.includes(o.q) ? busca(o.q, h + 1) : num(o.q))).join(s === ' y ' ? ` ${Y[lang]} ` : lang === 'fr' && s === ': ' ? '\u00a0: ' : s); }
+    for (const s of SEP) if (k.includes(s)) { const p = k.split(s), l = p.map((q) => ({ q, r: nombres.includes(q) || !LETRA.test(q) ? null : exacto(q) || plantilla(q, h + 1) || cuantos(q) })); if (l.some((o) => o.r != null)) return l.map((o) => (o.r != null ? o.r : LETRA.test(o.q) && !nombres.includes(o.q) ? busca(o.q, h + 1) : num(o.q))).join(s === ' y ' ? ` ${Y[lang]} ` : lang === 'fr' && s === ': ' ? '\u00a0: ' : s); }
     return null;
   }
   function busca(k, h) {
     if (nombres.includes(k)) return k; let r = exacto(k); if (r == null) r = plantilla(k, h); if (r == null) r = trozos(k, h);
-    if (r == null) { if (FALTAN && LETRA.test(k) && !/^[+\d.,/ ]+(s|m|ms|min|MB|K)$/.test(k) && !/^©|@/.test(k) && !/^(.|CoCo|Party|CoCo Party|VS|Firebase|GitHub|Three\.js|Nunito|Bot ?\d|K\.O\.|MVP|XP|OK|≈ .{1,8})$/.test(k)) FALTAN.add(k); return num(k); } return r;
+    if (r == null) { if (FALTAN && LETRA.test(k) && !/^[+\d.,/ ]+(s|m|ms|min|MB|K)$/.test(k) && !/^©|@/.test(k) && !/^(.|CoCo|Party|CoCo Party|VS|Firebase|GitHub|Three\.js|Nunito|Bot ?\d|K\.O\.|MVP|XP|OK|[xX]\d+!?|≈ .{1,8})$/.test(k)) FALTAN.add(k); return num(k); } return r;
   }
   /** Un texto en español, en el idioma elegido. */
   function tr(s) {
@@ -119,6 +121,6 @@
     dispatchEvent(new CustomEvent('cc-idioma', { detail: l }));
   }
   document.documentElement.lang = lang;
-  window.CCi = { LS, NM: { es: 'Español', en: 'English', it: 'Italiano', fr: 'Français', pt: 'Português' }, get lang() { return lang; }, get loc() { return LOC[lang]; }, tr, pon, cambia, set quien(f) { quien = f; mira(); }, faltan: FALTAN };
+  window.CCi = { LS, NM: { es: 'Español', en: 'English', it: 'Italiano', fr: 'Français', pt: 'Português' }, get lang() { return lang; }, get loc() { return LOC[lang]; }, tr, pon, cambia, suf: (n) => puesto(n + 'º').slice(String(n).length), set quien(f) { quien = f; mira(); }, faltan: FALTAN };
   if (lang !== 'es') document.write('<script src="' + ruta(lang) + '"><\/script>');   // se espera a tenerlo: así no se ve nada en español primero
 })();

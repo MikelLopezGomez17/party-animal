@@ -1522,7 +1522,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-bs
 const CCi = window.CCi;
 if (CCi) {
   const usuarioDe = () => { try { return JSON.parse(localStorage.getItem('pa.cuenta'))?.usuario; } catch (e) { return ''; } };
-  CCi.quien = () => [myProf?.nm, usuarioDe(), ...(S.lob || []).map((p) => p.nm), ...(S.st?.pl || []).map((p) => p.nm), ...(C.host?.s?.pl || []).map((p) => p?.nm), ...(C.host?.lob || []).map((p) => p?.nm)];
+  CCi.quien = () => [myProf?.nm, usuarioDe(), ...(S.lob || []).map((p) => p.nm), ...(S.st?.pl || []).map((p) => p.nm), ...(C.host?.s?.pl || []).map((p) => p?.nm), ...(C.host?.lob || []).map((p) => p?.nm)].filter((n) => n !== 'Invitado');
   document.querySelectorAll('[data-idioma]').forEach((d) => { d.innerHTML = CCi.LS.map((l) => `<button class="chip" data-lang="${l}" lang="${l}" translate="no">${CCi.NM[l]}</button>`).join(''); });
   const pinta = () => document.querySelectorAll('[data-lang]').forEach((b) => { const on = b.dataset.lang === CCi.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); pinta(); addEventListener('cc-idioma', pinta);
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== CCi.lang) { sfx.tap(); haptic(20); CCi.cambia(b.dataset.lang); } });

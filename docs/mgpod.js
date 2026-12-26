@@ -174,7 +174,7 @@ export async function podium(stage, info, rank, animals) {
     const c = document.createElement('div');
     c.className = 'pdc';
     c.style.setProperty('--c', s.col);
-    c.innerHTML = `<div><span class="pl">${s.place + 1}<small>º</small></span><span class="nm">${esc(s.nm)}</span><span class="mo${v ? (v < 0 ? ' neg' : '') : ' no'}"><b style="font-weight:400">${v > 0 ? '+0' : v < 0 ? `−${-v}` : '0'}</b>${COIN}${s.ids.length > 1 && same ? '<small>cada uno</small>' : ''}</span></div>`;
+    c.innerHTML = `<div><span class="pl">${s.place + 1}<small translate="no">${window.CCi?.suf(s.place + 1) || 'º'}</small></span><span class="nm">${esc(s.nm)}</span><span class="mo${v ? (v < 0 ? ' neg' : '') : ' no'}"><b style="font-weight:400">${v > 0 ? '+0' : v < 0 ? `−${-v}` : '0'}</b>${COIN}${s.ids.length > 1 && same ? '<small>cada uno</small>' : ''}</span></div>`;
     lay.appendChild(c);
     s.card = c; s.num = c.querySelector('.mo b'); s.v = v;
     s.ids.forEach((id, k) => {

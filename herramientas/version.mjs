@@ -5,6 +5,7 @@
 // --app N --obligatoria hace que las apps de Android más viejas que N dejen de actualizarse solas y pidan descargar la nueva.
 // No usarlo si el juego sigue funcionando en ellas: lo que necesite la app nueva se ofrece dentro del juego, sin obligar a nadie.
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 const D = new URL('../docs/', import.meta.url).pathname, F = join(D, 'version.json'), args = process.argv.slice(2);
@@ -30,6 +31,7 @@ if (app > (antes.app || 1) && ob < 0) throw new Error('Subir --app obliga a todo
 let i18n; const ni = args.indexOf('--notas'); if (ni >= 0) i18n = JSON.parse(readFileSync(args.splice(ni, 2)[1], 'utf8'));
 const [nombre, ...notas] = args;
 if (existsSync(join(D, 'idioma.js'))) for (const l of ['en', 'it', 'fr', 'pt']) if (!i18n || (i18n[l] || []).length !== notas.length) throw new Error('Faltan las notas en ' + l + ' (--notas archivo.json)');
+if (existsSync(join(D, 'idioma.js'))) { const r = spawnSync('node', [new URL('./idiomas.mjs', import.meta.url).pathname], { encoding: 'utf8' }); if (r.status) throw new Error('Hay textos sin traducir (herramientas/idiomas.mjs):\n' + r.stdout + r.stderr); }
 if (!/^\d+(\.\d+){1,2}$/.test(nombre || '')) throw new Error('Falta el nombre de la versión, por ejemplo 1.1');
 writeFileSync(F, JSON.stringify({ v: antes.v + 1, nombre, fecha: new Date().toISOString().slice(0, 10), app, notas, i18n, archivos }, null, 1) + '\n');
 console.log(`Versión ${nombre} (${antes.v + 1}): ${Object.keys(archivos).length} archivos`);
