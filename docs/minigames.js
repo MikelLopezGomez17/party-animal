@@ -2,7 +2,7 @@
 // Cada minijuego vive en su mg-*.js y ofrece play(stage, info) para la tablet y ctrl(c) para el móvil.
 // La tablet dibuja el minijuego en 3D y manda; los móviles son el mando.
 import { haptic, sfx } from './sfx.js';
-import { MINIGAMES } from './rules.js';
+import { MINIGAMES, T } from './rules.js';
 import * as Ya from './mg-ya.js';
 import * as Mates from './mg-mates.js';
 import * as Lava from './mg-lava.js';
@@ -35,6 +35,7 @@ import * as Apisona from './mg-apisona.js';
 import { palco, mandoPalco } from './mgpalco.js';
 import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG } from './mgkit.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
+import { guiaCartas, guiaBarra } from './guiamg.js';
 export { fmtS, MGDBG, teamName, modeLine } from './mgkit.js';
 
 const MODS = { ya: Ya, mates: Mates, lava: Lava, comba: Comba, saco: Saco, equilibrio: Equilibrio, canoas: Canoas, karts: Karts, parkour: Parkour, baile: Baile, flechas: Flechas, chef: Chef, remo: Remo, museo: Museo, pulpo: Pulpo, sierra: Sierra, tarta: Tarta, bomba: Bomba, cocotero: Cocotero, pesca: Pesca, balsa: Balsa, cangrejo: Cangrejo, coquito: Coquito, voley: Voley, globos: Globos, foto: Foto, camuflados: Camuflados, tesoro: Tesoro, apisona: Apisona };
@@ -162,7 +163,7 @@ const PING_SVG = '<svg viewBox="0 0 14 12" aria-hidden="true"><rect x="0" y="8" 
 const POSE_TXT = { h: 'Mejor con el móvil tumbado', v: 'Mejor con el móvil de pie', any: 'Como prefieras: de pie o tumbado' };
 
 // s: estado público; mine: mi jugador; live: estado en directo del minijuego (viene de la tablet);
-// send(mi) manda la jugada, sendSkip(n) avisa de que quiero saltar el ensayo y sendRe(re) manda un gesto desde el palco.
+// send(mi) manda la jugada, sendSkip(n) avisa de que quiero saltar la guía y sendRe(re) manda un gesto desde el palco.
 // Devuelve true si el minijuego ocupa la pantalla del móvil.
 export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const mg = s && s.mg;
@@ -175,19 +176,12 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
     CM.el = document.createElement('div');
     CM.el.id = 'cmg';
     CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><button class="rotb" id="cmsal" aria-label="Salir de la partida">${EXIT_ICON}<span>Salir</span></button><div class="tt" id="cmtt"></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span></div>
-      <div class="cmgp" id="cmgp"><span id="cmgpt">ENSAYO</span><small>no cuenta</small><button id="cmskip">Saltar</button></div><div class="cmgc" id="cmgc"></div></div>`;
+      <div class="cmgc" id="cmgc"></div></div>`;
     document.body.appendChild(CM.el);
     CM.el.querySelector('#cmrot').addEventListener('click', toggleRot);
     CM.el.querySelector('#cmside').addEventListener('click', () => { setCtlSide(ctlSide() === 'r' ? 'l' : 'r'); haptic(15); sfx.tap(); });
     CM.el.querySelector('#cmsal').hidden = !!CM.aqui;   // (en el entrenamiento con un solo aparato se sale desde la pausa)
     CM.el.querySelector('#cmsal').addEventListener('click', () => dispatchEvent(new Event('pa-salir')));
-    CM.el.querySelector('#cmskip').addEventListener('click', () => {
-      if (!CM.mgN || CM.skipped === CM.mgN) return;
-      CM.skipped = CM.mgN;
-      haptic(15); sfx.tap();
-      try { CM.sendSkip?.(CM.mgN); } catch { /* */ }
-      CM.paint?.();
-    });
     // Postura recomendada del juego: si la última vez hizo falta girar el mando a mano, se vuelve a girar solo
     CM.pose = g.pose || 'any';
     CM.rot = !CM.aqui && CM.pose !== 'any' && !!rotPref()[CM.pose] && natural() !== CM.pose;
@@ -203,33 +197,40 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const teamTxt = mg.mode === 'reto' ? `Reto contra ${nmOf(mg.tm[1 - ti][0])} · os jugáis ${Number(mg.bet) || 0} monedas`
     : mates.length ? `Vas en equipo con ${mates.join(' y ')}` : mg.mode === '1vN' ? '¡Eres el malo!' : modeLine(mg, nmOf);
   const lv = s.ph === 'mg' && live && live.n === mg.n ? live : null;
-  // Aviso de ensayo con el botón Saltar
+  // «Saltar»: cuántos lo han pulsado ya
   CM.paint = () => {
-    const pr = lv && Array.isArray(lv.pr) ? lv.pr : null;
-    const bar = root.querySelector('#cmgp');
-    bar.classList.toggle('on', !!pr);
-    if (!pr) return;
-    const mineSk = CM.skipped === mg.n;
-    root.querySelector('#cmgpt').textContent = `ENSAYO · ${Number(pr[0]) || 0} s`;
-    const b = root.querySelector('#cmskip');
-    b.textContent = mineSk ? `Esperando (${Number(pr[1]) || 0}/${Number(pr[2]) || 0})` : 'Saltar';
-    b.classList.toggle('ok', mineSk);
+    const b = root.querySelector('.gmb button'); if (!b) return;
+    const y = CM.skipped === mg.n, k = Array.isArray(mg.sk) ? ` ${Number(mg.sk[0]) || 0}/${Number(mg.sk[1]) || 0}` : '';
+    b.textContent = y ? `Listo${k}` : 'Saltar' + k; b.classList.toggle('ok', y);
   };
-  CM.paint();
   if (s.ph === 'mgintro') {
     const key = 'i' + mg.n;
     if (CM.key !== key) {
       cmReset();
       CM.key = key;
       root.querySelector('#cmtt').innerHTML = `${esc(g.nm)}<small>${esc(mg.mode === 'reto' ? 'Reto' : 'Fiesta')}</small>`;
-      el.className = 'cmgc intro';
+      el.className = 'cmgc intro' + (mg.gu ? ' gui' : '');
+      if (mg.gu) {   // La guía: solo lo que me toca a mí, y «Saltar» si ya me lo sé
+        el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' ? (ti ? 1 : 0) : undefined)}
+          ${g.pose && g.pose !== 'any' ? `<div class="pose">${poseSvg(g.pose)}<div><b>${esc(POSE_TXT[g.pose])}</b><span id="cmposet"></span><button id="cmposeb" hidden>Girar mando</button></div></div>` : ''}${guiaBarra(T.guia)}`;
+        el.querySelector('#cmposeb')?.addEventListener('click', toggleRot);
+        el.querySelector('.gmb button').addEventListener('click', () => {
+          if (CM.skipped === mg.n) return;
+          CM.skipped = mg.n; haptic(15); sfx.tap();
+          try { CM.sendSkip?.(mg.n); } catch { /* */ }
+          CM.paint?.();
+        });
+        const mide = () => el.classList.toggle('h', el.clientWidth > el.clientHeight * 1.15), ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mide) : null;
+        mide(); ro?.observe(el); CM.cleanup = () => { ro?.disconnect(); el.classList.remove('h'); };
+        updPose(); haptic([90, 60, 90]); CM.paint(); return true;
+      }
       el.innerHTML = `<h2>${esc(g.nm)}</h2><div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}<p>${esc(g.txt)}</p><p style="color:#ffd23f">${esc(g.ph)}</p>
         <div class="pose">${poseSvg(g.pose)}<div><b>${esc(POSE_TXT[g.pose] || POSE_TXT.any)}</b><span id="cmposet"></span><button id="cmposeb" hidden>Girar mando</button></div></div>
-        <div class="st">${mg.prac ? 'Primero, 10 s de ensayo' : '¡Empieza enseguida!'}</div>`;
+        <div class="st">¡Empieza enseguida!</div>`;
       el.querySelector('#cmposeb').addEventListener('click', toggleRot);
       updPose();
       haptic([90, 60, 90]);
-    }
+    } else CM.paint();
     return true;
   }
   // Acabo de volver tras una desconexión: un bot juega por mí y en 3 segundos me devuelve el mando

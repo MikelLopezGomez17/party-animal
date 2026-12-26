@@ -22,7 +22,7 @@ const MOVIL = [
   { k: 'espera', si: (x) => x.s && visto('tira') && !turno(x) && ['ask', 'dice', 'move', 'tcin'].includes(x.s.ph), no: (x) => turno(x) || x.s?.ph === 'round', t: 'Les toca a los demás', b: 'Mira la pantalla grande. Tu móvil vibra y te avisa cuando te vuelva a tocar.' },
   { k: 'mision', si: (x) => x.s && visto('espera') && x.mision && !mio(x) && ['ask', 'dice', 'move', 'tcin', 'msg'].includes(x.s.ph), no: (x) => mio(x) && x.s.pr.k !== 'turn', t: 'Tienes una misión secreta', b: 'Es la tarjeta del ojo y solo la ves tú. Si la cumples, cobras. Tócala para taparla.' },
   { k: 'ronda', si: (x) => x.s?.ph === 'round', no: (x) => mio(x), t: 'Fin de la ronda', b: `Así vais. En cada ronda tiráis todos una vez y cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos.` },
-  { k: 'fiesta', si: (x) => x.jugado, no: (x) => mio(x), t: '¡Tu primer minijuego!', b: 'Es donde más monedas se ganan. La primera vez que sale cada uno hay un ensayo que no cuenta.' },
+  { k: 'fiesta', si: (x) => x.jugado, no: (x) => mio(x), t: '¡Tu primer minijuego!', b: 'Es donde más monedas se ganan. Antes de cada uno sale una guía corta con dibujos: si ya lo conocéis, pulsad «Saltar».' },
   { k: 'final', si: (x) => x.s?.ph === 'over', no: (x) => !x.s, fin: 1, t: '¡Primera partida hecha!', b: 'En «Cómo se juega» tienes todas las casillas, los objetos y los minijuegos.' },
 ];
 const MESA = [

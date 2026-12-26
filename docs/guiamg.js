@@ -1,0 +1,238 @@
+// La guía de los minijuegos: lo que sale antes de cada uno, 10 segundos como mucho. Tres dibujos que se mueven (cuatro si uno va
+// contra los demás) con una frase cada uno: qué hay que hacer, con qué botones y qué te puede fastidiar.
+// Los dibujos son iconos negros en SVG con su propia animación en bucle: no pesan nada y se ven igual en la tele, la tablet y el móvil.
+const K = '#1d1b3a', W = '#ffffff', Y = '#ffd23f', R = '#ff4d6d', G = '#2fcf76', B = '#3f9bff', H = '#c9c4d6', N = '#ff8a3d';
+let D = 2.6;   // lo que dura el bucle del dibujo que se está haciendo, en segundos
+
+// ---------- Movimiento ----------
+const fx = (n) => Math.round(n * 100) / 100;
+const an = (tipo, v, k) => `<animateTransform attributeName="transform" type="${tipo}" dur="${D}s" repeatCount="indefinite" values="${v}"${k ? ` keyTimes="${k}"` : ''}/>`;
+const mv = (s, v, k) => `<g>${s}${an('translate', v, k)}</g>`, gi = (s, v, k) => `<g>${s}${an('rotate', v, k)}</g>`, es = (s, v, k) => `<g>${s}${an('scale', v, k)}</g>`;
+const ve = (s, v, k) => `<g>${s}<animate attributeName="opacity" dur="${D}s" repeatCount="indefinite" values="${v}"${k ? ` keyTimes="${k}"` : ''}/></g>`;
+const en = (x, y, s, e = 1, r = 0) => `<g transform="translate(${x} ${y})${r ? ` rotate(${r})` : ''}${e !== 1 ? ` scale(${e})` : ''}">${s}</g>`;
+
+// ---------- Piezas (todas alrededor del 0,0) ----------
+const INK = `stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+const p = (d, f = K, o = '') => `<path d="${d}" fill="${f}" ${o}/>`, li = (d, c = K, w = 3, o = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}/>`;
+const ci = (x, y, r, f = K, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`, re = (x, y, w, h, f = K, r = 0, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${o}/>`;
+const tx = (s, x = 0, y = 5, z = 14, c = K, o = '') => `<text x="${x}" y="${y}" font-size="${z}" fill="${c}" text-anchor="middle" ${o}>${s}</text>`;
+// Animalito de pie, con los pies en el 0,0
+const bicho = (c = K, ojo = c === K ? W : K) => p('M-9 0v-11q0-8 9-8t9 8v11z', c) + ci(0, -25, 10.5, c) + p('M-10-27l-1-10 8 4zM10-27l1-10-8 4z', c) + ci(-4, -26, 2, ojo) + ci(4, -26, 2, ojo);
+const cabeza = (c = K) => en(0, 25, ci(0, -25, 10.5, c) + p('M-10-27l-1-10 8 4zM10-27l1-10-8 4z', c) + ci(-4, -26, 2, W) + ci(4, -26, 2, W));
+const dedo = p('M-4 6V3a4 4 0 0 1 8 0v12l10 3a5 5 0 0 1 4 6l-2 9a8 8 0 0 1-8 6H4a9 9 0 0 1-7-3L-13 24a3.600 3.600 0 0 1 5-5l4 3z', W, INK);
+const ancho = (s) => Math.max(30, String(s).length * 8.6 + 15);
+const boton = (s, c = W, w = ancho(s)) => re(-w / 2, -12, w, 24, c, 9, INK) + tx(s, 0, 5, 14, c === K || c === R || c === B ? W : K);
+const PUL = '0;.3;.38;.56;.64;1';
+// El dedo entra por la esquina para no tapar lo que pone el botón
+const pulsa = (x, y, s, c = Y, k = PUL, w) => { const a = fx((w || ancho(s)) / 2 - 7); return en(x, y, es(boton(s, c, w), '1;1;.86;.86;1;1', k) + mv(en(0, 0, dedo, 0.8), `${a + 5} 20;${a + 5} 20;${a} 7;${a} 7;${a + 5} 20;${a + 5} 20`, k)); };
+const deja = (x, y, s, c = Y, a = '.1', b = '.75') => { const q = fx(ancho(s) / 2 - 7), k = `0;${a};${b};${fx(+b + 0.06)};1`; return en(x, y, es(boton(s, c), '1;.88;.88;1;1', k) + mv(en(0, 0, dedo, 0.8), `${q + 5} 20;${q} 7;${q} 7;${q + 5} 20;${q + 5} 20`, k)); };
+const palanca = (x, y, v, k, r = 17) => en(x, y, ci(0, 0, r, W, INK) + mv(ci(0, 0, 8, K), v, k));
+const flecha = (c = K) => p('M-13-4H2v-9L15 0 2 13V4h-15z', c), punta = (c = Y) => p('M-12-4H2v-8L14 0 2 12V4h-14z', c, INK);
+const coco = (r = 9, c = K) => ci(0, 0, r, c) + ci(-r * 0.34, -r * 0.2, r * 0.17, W) + ci(r * 0.34, -r * 0.2, r * 0.17, W) + ci(0, r * 0.32, r * 0.2, W);
+const cora = (c = R) => p('M0 9C-14-2-9-11-4-10Q-1-10 0-6 1-10 4-10C9-11 14-2 0 9z', c, `stroke="${K}" stroke-width="2.500"`);
+const no = (s = 1) => en(0, 0, li('M-9-9L9 9M9-9L-9 9', K, 9) + li('M-9-9L9 9M9-9L-9 9', R, 5), s), si = (s = 1) => en(0, 0, li('M-10 0l7 7L10-8', K, 9) + li('M-10 0l7 7L10-8', G, 5), s);
+const estre = (r = 8, c = Y) => p(Array.from({ length: 10 }, (_, i) => { const a = i * 0.6283 - 1.5708, q = i % 2 ? r * 0.45 : r; return `${i ? 'L' : 'M'}${fx(Math.cos(a) * q)} ${fx(Math.sin(a) * q)}`; }).join('') + 'z', c, `stroke="${K}" stroke-width="2.500" stroke-linejoin="round"`);
+const nota = p('M-5 8a4 3.300 0 1 1 2-3V-9l9-2v13a4 3.300 0 1 1-2.500-3v-6L0-5.500V6z', K), rayas = li('M0-7h-10M2 0h-15M0 7h-10', K, 3);
+const suelo = (y = 82, a = 14, b = 146) => li(`M${a} ${y}H${b}`, K, 3), agua = (y = 80, a = 8, b = 152, c = B) => mv(li('M' + (a - 16) + ' ' + y + Array.from({ length: Math.ceil((b - a + 32) / 16) }, () => 'q4-5 8 0t8 0').join(''), c, 4), '0 0;16 0');
+const lava = (y) => agua(y, 8, 152, N), polvo = (x, y) => en(x, y, es(ci(-8, 0, 4, H) + ci(0, -4, 5, H) + ci(9, 0, 4, H), '.2;1.2;.2'));
+const reloj = (r = 15, k) => ci(0, 0, r, W, INK) + re(-3, -r - 6, 6, 5, K, 1) + gi(li(`M0 0V${-r + 5}`, K, 3.500), '0;360', k), tele = re(-34, -24, 68, 44, K, 7) + re(-29, -19, 58, 34, W, 4) + li('M-12 26h24', K, 4);
+const joya = p('M-9-3l4-6H5l4 6L0 9z', B, INK) + li('M-9-3H9', K, 2), cofre = (c = Y) => re(-13, -6, 26, 16, c, 3, INK) + p('M-13-4q0-10 13-10t13 10z', c, INK) + re(-3, -5, 6, 7, K, 1);
+const pez = (c = K, s = 1) => en(0, 0, p('M12 0Q4-9-6-2l-8-6v16l8-6Q4 9 12 0z', c) + ci(6, -1.500, 1.600, c === K ? W : K), s), medusa = p('M-10 0a10 10 0 0 1 20 0z', '#c77bff', INK) + li('M-6 3q-3 4 0 8M0 3q-3 4 0 9M6 3q-3 4 0 8', K, 2.500);
+const castillo = p('M-14 14V-8h6v5h5v-5h6v5h5v-5h6v22z', '#f1c27b', INK), gota = p('M0-9q7 8 7 12a7 7 0 0 1-14 0q0-4 7-12z', B, `stroke="${K}" stroke-width="2.500"`);
+
+// ---------- Los mandos que se repiten: palanca y botón, con el animal haciendo lo mismo ----------
+const ACC = {
+  salta: (s) => mv(s, '0 0;0 0;0 -14;0 0;0 0', '0;.36;.5;.64;1'),
+  corre: (s) => mv(s + ve(en(-16, -14, rayas, 0.8), '0;0;1;1;0;0', '0;.36;.42;.6;.66;1'), '-14 0;-14 0;26 0;26 0;-14 0', '0;.36;.58;.8;1'),
+  mueve: (s) => mv(s, '0 0;26 0;26 0;-26 0;-26 0;0 0', '0;.2;.45;.65;.88;1'),
+};
+const mando = (bt, acc = 'mueve', o = {}) => (bt
+  ? en(80, 47, ACC[acc](bicho()) + (o.x || ''), 0.85) + li('M20 48H140', H, 3) + palanca(40, 76, '0 0;8 0;8 0;-8 0;0 0', '0;.15;.7;.85;1') + pulsa(112, 74, bt, o.c || Y)
+  : en(80, 47, ACC.mueve(bicho()) + (o.x || ''), 0.85) + li('M20 48H140', H, 3) + palanca(80, 76, '0 0;9 0;9 0;-9 0;-9 0;0 0', '0;.2;.45;.65;.88;1', 19) + mv(en(80, 80, dedo, 0.8), '0 0;9 0;9 0;-9 0;-9 0;0 0', '0;.2;.45;.65;.88;1'));
+const vidas = (n, malo) => Array.from({ length: n }, (_, i) => en(80 + (i - (n - 1) / 2) * 32, 38, i === n - 1 ? es(cora(), '1.300;1.300;1.600;0;0', '0;.4;.5;.62;1') : cora(), i === n - 1 ? 1 : 1.3)).join('') + en(80, 92, malo ? mv(bicho(), '0 0;0 0;-3 0;3 0;0 0;0 0', '0;.45;.5;.55;.6;1') : bicho(), 0.95);
+const barra = (cs, v, k, y = 0) => { const w = 116 / cs.length; return re(-61, y - 11, 122, 22, K, 9) + cs.map((c, i) => re(-58 + i * w, y - 8, w, 16, c, i && i < cs.length - 1 ? 0 : 5)).join('') + mv(re(-4, y - 15, 8, 30, W, 4, INK), v, k); };
+
+// ---------- Los dibujos y sus frases ----------
+// [dibujo, frase, de quién es]: en los de uno contra los demás, 0 = el malo y 1 = los otros. Una función por dibujo, para no hacerlos todos de golpe
+const D3 = (d, f) => () => { D = d; return f(); };
+export const GUIA = {
+  ya: [
+    [D3(3, () => en(80, 50, tele) + ve(en(80, 51, tx('3,45', 0, 5, 24)), '0;1;1', '0;.2;1')), 'Mira el tiempo que sale en la pantalla'],
+    [D3(3.6, () => en(50, 88, bicho(), 1.5) + ci(76, 44, 3) + ci(84, 36, 4) + p('M92 30a18 15 0 1 1 20 14q-6 6-14 4-12-2-6-18z', W, INK) + ['1', '2', '3'].map((n, i) => ve(tx(n, 108, 36, 22), ['0;1;1;0;0', '0;0;1;1;0;0', '0;0;1;1'][i], ['0;.05;.3;.34;1', '0;.33;.38;.62;.66;1', '0;.66;.7;1'][i])).join('')), 'Con el ¡YA!, cuenta en tu cabeza'],
+    [D3(2.6, () => en(46, 48, reloj(22)) + en(110, 46, es(ci(0, 0, 21, R, INK), '1;1;.86;.86;1;1', PUL) + mv(dedo, '6 16;6 16;2 2;2 2;6 16;6 16', PUL))), 'Pulsa el botón rojo cuando creas que ha llegado'],
+  ],
+  mates: [
+    [D3(2.6, () => mando('ROBA', 'salta')), 'Muévete con la palanca; el botón roba la pelota'],
+    [D3(2.8, () => en(66, 24, barra([R, Y, G, Y, R], '-50 0;0 0;0 0;-50 0', '0;.45;.8;1')) + li('M134 30v52M118 44h16', K, 4) + li('M106 46h16', N, 5) + mv(ci(0, 0, 8, N, INK), '50 78;50 78;84 12;114 46;114 80;114 80', '0;.45;.62;.76;.9;1') + en(36, 92, bicho())), 'Mantén pulsado y suelta en lo verde para tirar'],
+    [D3(2.4, () => li('M134 18v66M118 34h16', K, 4) + li('M100 36h20', N, 5) + suelo(86) + mv(en(0, 0, bicho() + ci(12, -34, 7, N, INK)), '34 84;60 84;92 58;92 58;92 84;34 84', '0;.3;.5;.62;.75;1')), 'Cerca del aro, el botón hace un mate: 2 puntos'],
+  ],
+  lava: [
+    [D3(1.6, () => en(80, 84, gi(bicho(), '-14;14;-14'), 1.4) + en(36, 38, mv(nota, '0 4;0 -6;0 4'), 1.5) + en(124, 34, mv(nota, '0 -6;0 4;0 -6'), 1.5) + suelo(86)), 'Baila mientras suene la música'],
+    [D3(2.6, () => lava(90) + [30, 80, 130].map((x, i) => re(x - 20, 66, 40, 14, i === 2 ? G : H, 6, INK)).join('') + mv(bicho(), '30 66;30 66;55 40;80 66;105 40;130 66;130 66', '0;.2;.32;.44;.56;.68;1')), 'Cuando pare, corre a una piedra encendida'],
+    [D3(2.6, () => lava(90) + en(40, 0, re(-20, 56, 40, 14, G, 6, INK) + en(0, 56, bicho())) + mv(re(92, 56, 36, 14, H, 6, INK) + li('M104 57l6 6-4 6', K, 2.500), '0 0;-2 0;2 0;-2 0;0 0;0 50;0 50', '0;.2;.28;.36;.42;.66;1') + mv(en(110, 56, bicho(H, K)), '0 0;0 0;0 50;0 50', '0;.42;.66;1')), 'Las demás se rompen y caen a la lava'],
+  ],
+  comba: [
+    [D3(1.8, () => en(80, 80, mv(bicho(), '0 0;0 0;0 -24;0 0;0 0', '0;.34;.52;.7;1')) + `<path fill="none" stroke="${R}" stroke-width="5" stroke-linecap="round" d="M22 50Q80 0 138 50"><animate attributeName="d" dur="${D}s" repeatCount="indefinite" values="M22 50Q80 -10 138 50;M22 50Q80 118 138 50;M22 50Q80 -10 138 50" keyTimes="0;.52;1"/></path>` + ci(18, 50, 7) + ci(142, 50, 7)), 'Salta justo antes de que llegue la cuerda'],
+    [D3(1.8, () => pulsa(80, 30, 'SALTA', Y, '0;.24;.34;.48;.56;1') + en(80, 88, tx('Un toque, un salto', 0, 0, 15))), 'Pulsa SALTA; no puedes saltar en el aire'],
+    [D3(2.6, () => vidas(3, 1)), 'Si te da la cuerda, pierdes una de tus 3 vidas'],
+  ],
+  saco: [
+    [D3(0.7, () => en(44, 44, es(boton('IZQ', R), '1;.84;1;1', '0;.25;.5;1') + mv(dedo, '6 14;3 3;6 14;6 14', '0;.25;.5;1')) + en(114, 44, es(boton('DER', B), '1;1;.84;1', '0;.5;.75;1') + mv(dedo, '6 14;6 14;3 3;6 14', '0;.5;.75;1'))), 'Pulsa los dos botones lo más rápido que puedas'],
+    [D3(0.7, () => suelo(90) + li('M112 6v10', K, 4) + en(112, 16, gi(re(-15, 0, 30, 54, R, 11, INK) + li('M-15 14h30', K, 3), '0;-14;0')) + en(62, 88, bicho(), 1.25) + mv(ci(0, 0, 8, R, INK), '74 60;92 52;74 60')), 'Cada pulsación es un puñetazo'],
+    [D3(3, () => en(46, 50, reloj(20)) + en(112, 58, ve(tx('60', 0, 0, 34), '0;0;1;1', '0;.5;.55;1') + ve(tx('24', 0, 0, 34), '1;1;0;0', '0;.5;.55;1'))), 'Tienes 30 segundos: gana quien más golpes dé'],
+  ],
+  equilibrio: [
+    [D3(3, () => li('M8 80H152', K, 3) + en(80, 80, gi(bicho() + li('M-34-14H34', K, 4) + re(-42, -22, 12, 16, K, 3) + re(30, -22, 12, 16, K, 3), '0;24;0;0', '0;.4;.75;1')) + ve(en(34, 26, boton('IZQ', Y)) + en(38, 30, dedo, 0.8), '.25;.25;1;1;.25', '0;.36;.42;.72;1')), 'Si te vences a un lado, pulsa el botón contrario'],
+    [D3(2.2, () => li('M8 84H152', K, 3) + en(96, 84, gi(bicho(), '0;0;26;26;0', '0;.3;.5;.7;1')) + mv(li('M0 0h34q9-1 7-9t-10-3M4 12h42q9 1 7 9t-10 3', B, 5), '-50 26;-10 26;24 26;60 26')), 'El viento empuja: carga peso en contra'],
+    [D3(2.6, () => li('M8 44H152', K, 3) + en(80, 44, gi(bicho(), '0;30;62;62;0', '0;.25;.42;.99;1')) + ve(en(80, 72, no(1.300)), '0;0;1;1;0', '0;.45;.5;.95;1')), 'Si te inclinas demasiado, te caes'],
+  ],
+  canoas: [
+    [D3(3, () => li('M80 98V66M80 66Q30 56 24 6M80 66V6M80 66Q130 56 136 6', B, 17) + mv(p('M0-15q9 15 0 30q-9-15 0-30z', R, INK), '80 90;80 66;80 66;80 90', '0;.45;.95;1') + ve(en(80, 34, p('M-46 10a13 13 0 0 1 10-21 17 17 0 0 1 30-6 16 16 0 0 1 30 2 13 13 0 0 1 12 25z', W, INK)), '0;1;1;0', '0;.3;.8;1')), 'La niebla tapa los tres caminos del río'],
+    [D3(2.6, () => [['‹', 34], ['^', 80], ['›', 126]].map(([, x], i) => en(x, 36, re(-18, -18, 36, 36, i === 1 ? Y : W, 9, INK) + en(0, 0, flecha(), 0.85, [-150, -90, -30][i]))).join('') + mv(dedo, '126 48;80 60;80 44;80 44;80 60;126 48', '0;.35;.45;.65;.75;1')), 'Elige uno en tu móvil, en secreto'],
+    [D3(2.8, () => re(56, 0, 48, 100, '#9adcf5', 0) + en(80, 38, re(-34, -8, 68, 16, '#a5683f', 7, INK)) + mv(p('M0-17q10 17 0 34q-10-17 0-34z', R, INK), '80 90;80 64;80 64;80 64', '0;.4;.95;1') + ve(en(80, 38, no(1.600)), '0;0;1;1;0', '0;.42;.48;.95;1')), 'Si hay un tronco o una catarata, quedas fuera'],
+  ],
+  karts: [
+    [D3(2.6, () => en(80, 40, gi(re(-13, -22, 26, 42, R, 8, INK) + re(-20, -17, 7, 12) + re(13, -17, 7, 12) + re(-20, 7, 7, 12) + re(13, 7, 7, 12) + ci(0, 0, 7), '0;-22;-22;22;22;0', '0;.2;.4;.6;.85;1')) + en(28, 78, ve(re(-16, -14, 32, 28, Y, 8, INK), '1;1;.3;.3;1', '0;.4;.45;.85;1') + en(0, 0, flecha(), 0.75, 180)) + en(132, 78, ve(re(-16, -14, 32, 28, Y, 8, INK), '.3;.3;1;1;.3', '0;.4;.45;.85;1') + en(0, 0, flecha(), 0.75))), 'Gira con las flechas: el kart acelera solo'],
+    [D3(3, () => deja(80, 26, 'DERRAPE', Y, '.08', '.6') + mv(ve(en(-20, 0, p('M0-7l-18 7 18 7z', N, INK)), '0;0;1;1;0', '0;.62;.66;.95;1') + gi(re(-18, -9, 36, 18, R, 7, INK) + ci(-10, 11, 5) + ci(11, 11, 5), '0;-14;-14;0;0', '0;.1;.6;.66;1'), '20 78;60 78;70 78;170 78', '0;.4;.62;1')), 'Mantén DERRAPE en la curva y suelta: sale el turbo'],
+    [D3(2.8, () => mv(re(-18, -9, 36, 18, R, 7, INK) + ci(-10, 11, 5) + ci(11, 11, 5), '20 74;74 74;74 74;110 74', '0;.4;.6;1') + ve(en(76, 40, p('M-14-2h28l-5 14H-9z', '#e3a969', INK) + ci(-6, -7, 6, R, INK) + ci(6, -7, 6, Y, INK)), '1;1;0;0;1', '0;.36;.42;.96;1') + ve(en(118, 26, boton('OBJETO')), '.25;.25;1;1;.25', '0;.42;.48;.96;1')), 'Coge las cestas de fruta y usa el OBJETO'],
+  ],
+  parkour: [
+    [D3(2.6, () => mando('SALTA', 'salta')), 'Muévete y salta de plataforma en plataforma'],
+    [D3(3.4, () => re(20, 60, 34, 10, H, 4, INK) + re(66, 42, 34, 10, H, 4, INK) + re(112, 24, 34, 10, Y, 4, INK) + mv(en(0, 0, bicho(), 0.75), '37 60;37 60;60 26;83 42;83 42;106 8;129 24;129 24', '0;.1;.2;.3;.45;.55;.65;1') + mv(re(0, 0, 160, 60, N) + agua(0, 0, 160, R), '0 96;0 66;0 66', '0;.9;1')), 'La lava sube sin parar: llega a la cima'],
+    [D3(2.6, () => vidas(2, 1)), 'Tienes 2 vidas: a la segunda, fuera'],
+  ],
+  flechas: [
+    [D3(3.6, () => [-90, 0, 90].map((a, i) => ve(en(34 + i * 46, 46, ci(0, 0, 19, Y, INK) + en(0, 0, flecha(), 0.85, a)), ['0;1;1;1', '0;0;1;1;1', '0;0;1;1'][i], ['0;.08;.9;1', '0;.28;.36;.9;1', '0;.56;.64;1'][i])).join('') + tx('1.º   2.º   3.º', 80, 88, 16, K, 'xml:space="preserve" textLength="112"')), 'Mira en qué orden señala la pata de piedra'],
+    [D3(3.6, () => [[0, -26, -90], [27, 0, 0], [0, 26, 90], [-27, 0, 180]].map(([x, y, a]) => en(80 + x, 44 + y, re(-13, -13, 26, 26, W, 7, INK) + en(0, 0, flecha(), 0.62, a))).join('') + mv(en(0, 0, dedo, 0.8), '84 38;80 20;84 34;108 46;104 60;80 70;84 70;84 38', '0;.15;.28;.42;.55;.7;.85;1')), 'Repítelas en tu móvil en el mismo orden'],
+    [D3(3, () => [0, 1, 2, 3].map((i) => { const s = en(28 + i * 35, 48, ci(0, 0, 15, i > 1 ? Y : W, INK) + en(0, 0, flecha(), 0.68, [-90, 0, 90, 180][i])); return i > 1 ? ve(s, '0;0;1;1;0', `0;${0.2 + i * 0.1};${0.26 + i * 0.1};.95;1`) : s; }).join('') + ve(en(116, 86, tx('+2', 0, 0, 22)), '0;0;1;1;0', '0;.5;.56;.95;1')), 'Cada ronda se añaden 2 flechas más'],
+  ],
+  baile: [
+    [D3(2.2, () => re(60, 4, 40, 92, W, 8, INK) + re(56, 62, 48, 30, 'none', 9, `stroke="${G}" stroke-width="5"`) + mv(en(80, 0, en(0, 0, punta(), 0.9, -90)), '0 -10;0 77;0 77;0 110', '0;.6;.75;1')), 'Bajan flechas por tu columna'],
+    [D3(2.2, () => re(50, 6, 60, 88, W, 11, INK) + ve(en(80, 32, punta(), 1.100), '0;1;1;0', '0;.15;.7;1') + mv(dedo, '66 58;66 58;98 58;98 58;66 58', '0;.3;.55;.9;1')), 'Desliza el dedo hacia donde apunta'],
+    [D3(2.6, () => re(28, 24, 44, 40, 'none', 9, `stroke="${G}" stroke-width="5"`) + en(50, 44, punta(), 0.9, -90) + ve(tx('GENIAL', 50, 88, 16), '0;1;1') + re(92, 24, 44, 40, 'none', 9, `stroke="${H}" stroke-width="5"`) + en(114, 24, punta(H), 0.9, -90) + ve(tx('MAL', 114, 88, 16), '0;0;1;1', '0;.4;.6;1')), 'Hazlo cuando esté dentro del marco'],
+  ],
+  chef: [
+    [D3(2.8, () => re(14, 8, 132, 34, H, 8, INK) + li('M34 16l-8 9 8 9M70 16l-8 9 8 9M106 16l-8 9 8 9', W, 4) + mv(ci(0, 0, 10, R, INK) + p('M-5-9l5-5 5 5z', G), '40 78;40 78;104 24;104 24;40 78', '0;.2;.6;.9;1') + mv(dedo, '40 80;40 80;104 27;112 44;40 80', '0;.2;.6;.75;1')), 'Arrastra comida hasta la cinta y suéltala', 0],
+    [D3(2.4, () => en(120, 58, p('M-24-14h48v18a18 18 0 0 1-18 18H-6a18 18 0 0 1-18-18z', K) + li('M-28-14h56', K, 6)) + mv(bicho(), '30 60;76 60;104 30;120 60;120 60', '0;.45;.62;.8;1') + re(94, 58, 52, 22, K, 8) + re(8, 60, 80, 8, H, 4, INK)), 'Haz que caigan a la olla', 0],
+    [D3(2.6, () => re(14, 40, 132, 9, H, 4, INK) + mv(li('M0-5l-6 5 6 5', K, 3), '130 60;20 60') + en(80, 40, bicho()) + en(56, 26, rayas, 0.7) + palanca(80, 78, '0 0;0 7;0 7;0 0', '0;.2;.85;1', 16)), 'La cinta te arrastra: corre hacia abajo', 1],
+    [D3(2.2, () => suelo(84) + mv(ci(0, 0, 11, G, INK) + li('M-6-7q3 7 0 14M4-9q3 9 0 18', K, 2.500), '150 72;6 72') + en(80, 84, mv(bicho(), '0 0;0 0;0 -32;0 0;0 0', '0;.28;.48;.68;1')) + ve(en(80, 22, boton('SALTA')), '.3;.3;1;1;.3', '0;.22;.3;.6;1')), 'SALTA por encima de las sandías', 1],
+  ],
+  remo: [
+    [D3(1.5, () => agua(92) + en(80, 46, p('M0-34q18 34 0 68q-18-34 0-68z', '#d99a5c', INK) + en(-1, 0, cabeza(), 0.7) + gi(li('M8 0H46', K, 5) + re(40, -6, 14, 12, B, 4, INK), '-24;24;-24') + gi(li('M-8 0H-46', K, 5) + re(-54, -6, 14, 12, B, 4, INK), '24;-24;24'))), 'Remad los dos a la vez para ir más rápido'],
+    [D3(2, () => agua(92) + en(80, 50, gi(p('M0-32q17 32 0 64q-17-32 0-64z', '#d99a5c', INK) + gi(li('M-8 0H-44', K, 5) + re(-52, -6, 14, 12, B, 4, INK), '24;-24;24') + li('M8 0H40', H, 5), '0;32;32;0', '0;.6;.85;1')) + ve(li('M104 18q22 8 22 30M118 42l8 8 8-9', K, 4), '0;1;1;0')), 'Si rema solo uno, la barca gira'],
+    [D3(3, () => ve(en(118, 30, ci(0, 0, 0) + p('M-18 12q-3-26 16-24 20 0 20 24z', '#9aa0aa', INK)), '1;1') + en(52, 28, li('M-12 8L0-4l12 12M-12 20L0 8l12 12', Y, 7)) + mv(p('M0-17q10 17 0 34q-10-17 0-34z', R, INK), '110 88;96 70;58 48;52 14;52 -20', '0;.25;.5;.75;1')), 'Esquivad las rocas; las flechas dan impulso'],
+  ],
+  museo: [
+    [D3(2.8, () => ve(re(0, 0, 160, 100, Y, 12), '0;0;.75;.75;0', '0;.42;.48;.75;1') + en(46, 60, bicho(), 1.200) + en(46, 24, p('M-9-6h18l5 14h-28z', K)) + pulsa(112, 46, '¡LUCES!', W, '0;.32;.4;.6;.7;1')), 'Pulsa ¡LUCES! para pillar a quien se mueva', 0],
+    [D3(2.6, () => suelo(86) + mv(en(0, 0, p('M-14 6q0-9 14-9t14 9z', K) + li('M-9-4l3-7 3 7 3-7 3 7 3-7 3 7', R, 3)), '40 40;40 40;104 78;104 78', '0;.2;.6;1') + mv(dedo, '40 44;40 44;104 82;118 60', '0;.2;.6;1')), 'Arrastra trampas al suelo: no las ven', 0],
+    [D3(3, () => re(104, 66, 44, 22, G, 5, INK) + mv(bicho() + ve(en(13, -34, joya, 0.95), '0;0;1;1;0;0', '0;.3;.32;.86;.9;1'), '30 84;30 84;126 80;126 80', '0;.35;.85;1') + ve(en(32, 32, joya), '1;1;0;0', '0;.28;.32;1')), 'Coge joyas y llévalas a la alfombra verde', 1],
+    [D3(2.8, () => en(52, 88, bicho(H, K), 1.300) + re(32, 88, 40, 8, H, 2, INK) + deja(112, 56, 'ESTATUA', Y, '.2', '.8') + ve(en(112, 20, gi(p('M-9 6q1-15 9-15t9 15z', R, INK), '-14;14;-14')), '0;1;1;0', '0;.12;.8;1')), 'Suena la alarma: mantén ESTATUA', 1],
+  ],
+  pulpo: [
+    [D3(2.8, () => re(28, 36, 104, 54, '#d99a5c', 6, INK) + li('M28 54h104M28 72h104', K, 2) + mv(ci(0, 0, 14, 'none', `stroke="${R}" stroke-width="5"`) + ci(0, 0, 4, R), '50 20;50 20;100 62;100 62;50 20', '0;.15;.55;.95;1') + mv(dedo, '50 22;50 22;100 64;114 74;50 22', '0;.15;.55;.7;1')), 'Elige un ataque, arrastra y suelta', 0],
+    [D3(2.6, () => agua(88) + re(16, 62, 60, 10, '#d99a5c', 4, INK) + mv(bicho(), '50 62;50 62;96 34;118 92;118 110', '0;.35;.55;.78;1') + mv(li('M0 0q24-6 40 12', '#ff5fa2', 11), '-50 44;4 44;4 44;-50 44', '0;.35;.55;1')), 'Tíralos a todos de la balsa', 0],
+    [D3(2.6, () => re(16, 70, 128, 14, '#d99a5c', 4, INK) + ve(en(56, 68, `<ellipse rx="22" ry="6" fill="none" stroke="${R}" stroke-width="4"/>`), '0;1;1;0', '0;.15;.7;1') + mv(bicho(), '56 68;56 68;112 68;112 68;56 68', '0;.25;.5;.95;1') + mv(p('M-10-60v48q10 14 20 0v-48z', '#ff5fa2', INK), '56 -10;56 -10;56 74;56 74;56 -10', '0;.5;.62;.75;1')), 'Apártate de la diana antes del golpe', 1],
+    [D3(2.2, () => re(16, 78, 128, 12, '#d99a5c', 4, INK) + mv(li('M0 0h30', '#ff5fa2', 12), '-34 70;164 70') + en(80, 78, mv(bicho(), '0 0;0 0;0 -32;0 0;0 0', '0;.26;.48;.7;1')) + ve(en(80, 20, boton('SALTA')), '.3;.3;1;1;.3', '0;.2;.3;.6;1')), 'SALTA el barrido y los agujeros', 1],
+  ],
+  sierra: [
+    [D3(2.6, () => en(80, 30, barra([R, Y, G, Y, R], '-50 0;50 0;0 0;0 0;-50 0', '0;.3;.45;.8;1')) + en(80, 74, es(boton('CORTA', Y), '1;1;.86;.86;1;1', '0;.42;.47;.6;.66;1') + mv(dedo, '9 15;9 15;5 3;5 3;9 15;9 15', '0;.42;.47;.6;.66;1'))), 'Pulsa cuando la flecha esté en el centro'],
+    [D3(2.4, () => en(80, 60, ci(0, 0, 21, Y, INK) + ci(-7, -5, 3.500, N) + ci(7, 5, 4.500, N)) + mv(li('M-44-24H44', K, 5) + li('M-40-20l5 5 5-5 5 5 5-5 5 5 5-5 5 5 5-5 5 5 5-5 5 5 5-5 5 5 5-5 5 5 5-5', K, 2), '72 62;88 62;72 62') + en(20, 92, bicho(), 0.95) + en(140, 92, bicho(), 0.95) + ve(en(20, 38, p('M-8-8h16L0 4z', G, INK)), '1;1;0;0', '0;.48;.52;1') + ve(en(140, 38, p('M-8-8h16L0 4z', G, INK)), '0;0;1;1', '0;.48;.52;1')), 'Os turnáis: primero uno y luego el otro'],
+    [D3(2.6, () => en(62, 46, ci(0, 0, 26, Y, INK) + ci(-8, -8, 4, N) + ci(2, 10, 5, N)) + mv(p('M0-26a26 26 0 0 1 0 52z', Y, INK), '66 46;66 46;104 70;104 70', '0;.35;.6;1') + ve(en(128, 34, tx('+1', 0, 0, 26)), '0;0;1;1', '0;.6;.68;1')), 'Al 100 % cae un trozo de queso: un punto'],
+  ],
+  tarta: [
+    [D3(2, () => suelo(90) + mv(en(0, 0, re(-20, -36, 40, 14, '#ffb3cf', 4, INK) + re(-15, -50, 30, 14, W, 4, INK) + re(-9, -63, 18, 13, '#ffb3cf', 4, INK) + ci(0, -67, 4, R) + li('M-30-20H30', K, 4)) + en(-32, 0, bicho(), 0.9) + en(32, 0, bicho(), 0.9), '66 88;94 88;66 88')), 'Llevad la tarta entre los dos, al mismo paso'],
+    [D3(2.6, () => suelo(90) + en(50, 88, bicho(), 0.95) + mv(en(0, 0, bicho(), 0.95), '102 88;124 88;124 88;102 88', '0;.35;.9;1') + en(78, 66, gi(re(-20, -14, 40, 14, '#ffb3cf', 4, INK) + re(-15, -27, 30, 13, W, 4, INK), '0;22;22;0', '0;.35;.9;1')) + mv(re(-9, -13, 18, 13, '#ffb3cf', 4, INK), '78 38;92 42;128 80;128 84;78 38', '0;.35;.6;.95;1')), 'Si uno corre más, se inclina y se cae un piso'],
+    [D3(3, () => en(80, 40, re(-14, -12, 28, 26, B, 4, INK) + li('M0-12v26', Y, 5) + li('M-7-18q7 0 7 6 0-6 7-6', K, 3)) + mv(re(-13, -9, 26, 18, '#ffb3cf', 5, INK) + en(-20, 10, cabeza(), 0.7) + en(20, 10, cabeza(), 0.7), '80 88;80 80;36 52;36 26;80 -14', '0;.2;.5;.75;1')), 'Rodead los regalos y las pelotas'],
+  ],
+  bomba: [
+    [D3(2.4, () => mando('CORRE', 'corre')), 'Muévete con la palanca; CORRE da un acelerón'],
+    [D3(2.8, () => suelo(86) + en(116, 84, bicho(H, K), 1.100) + mv(en(0, 0, bicho(), 1.100), '30 84;84 84;84 84;30 84', '0;.4;.6;1') + mv(coco(11) + li('M7-9q6-6 4-11', K, 3) + es(en(11, -21, estre(6, N)), '1;1.300;1'), '30 32;84 32;116 32;116 32;30 32', '0;.4;.52;.96;1')), 'Si llevas el coco, acércate a otro y pásaselo'],
+    [D3(2.6, () => en(80, 92, bicho()) + ve(en(80, 40, coco(13) + tx('1', 0, -20, 20)), '1;1;0;0', '0;.4;.44;1') + ve(en(80, 40, es(estre(24, N), '.4;.4;1.500;1.600;.4', '0;.42;.55;.75;1')), '0;0;1;1;0;0', '0;.42;.46;.75;.85;1') + en(128, 30, es(cora(), '1.300;1.300;0;0', '0;.5;.6;1')) + en(32, 30, cora(), 1.3)), 'Si te explota encima, pierdes una vida'],
+  ],
+  cocotero: [
+    [D3(3, () => ['1', '2', '3'].map((n, i) => en(36 + i * 44, 34, re(-17, -17, 34, 34, i === 1 ? Y : W, 9, INK) + tx(n, 0, 8, 22))).join('') + mv(dedo, '124 46;80 58;80 42;80 42;80 58;124 46', '0;.35;.45;.65;.75;1')), 'Elige cuántos pasos subir, en secreto'],
+    [D3(2.4, () => li('M80 98V12', '#a87647', 12) + p('M80 14q-26-14-40 6 22-8 40-4 18-4 40 4-14-20-40-6z', G, INK) + mv(en(0, 0, bicho(), 0.95), '80 92;80 92;80 58;80 58', '0;.3;.6;1') + ve(en(124, 56, tx('+2', 0, 0, 24)), '0;0;1;1', '0;.4;.5;1') + ve(en(34, 56, si(1.300)), '0;0;1;1', '0;.4;.5;1')), 'Si nadie más ha elegido lo mismo, subes'],
+    [D3(2.4, () => en(48, 92, mv(bicho(), '0 0;14 0;0 0;0 0', '0;.3;.45;1')) + en(112, 92, mv(bicho(), '0 0;-14 0;0 0;0 0', '0;.3;.45;1')) + en(48, 34, re(-14, -15, 28, 28, W, 8, INK) + tx('3', 0, 6, 19)) + en(112, 34, re(-14, -15, 28, 28, W, 8, INK) + tx('3', 0, 6, 19)) + ve(en(80, 58, no(1.300)), '0;0;1;1', '0;.28;.34;1')), 'Si coincidís, no sube ninguno'],
+  ],
+  pesca: [
+    [D3(3, () => agua(26, 40, 152) + li('M96 6v0', K, 1) + `<line x1="104" y1="4" x2="104" y2="30" ${INK}><animate attributeName="y2" dur="${D}s" repeatCount="indefinite" values="30;80;30"/></line>` + mv(li('M0 0v8a6 6 0 0 0 12 0', K, 4), '104 28;104 78;104 28') + en(34, 50, es(ci(0, 0, 17, Y, INK), '1;.86;.86;1;1', '0;.05;.5;.56;1') + mv(dedo, '6 14;3 2;3 2;6 14;6 14', '0;.05;.5;.56;1'))), 'Mantén pulsado para bajar; suelta para subir'],
+    [D3(3, () => agua(16) + mv(li('M0-70V0a6 6 0 0 0 12 0', K, 4), '56 70;56 40;56 10;56 70') + mv(pez(B, 1.300), '120 74;60 74;60 44;60 -20', '0;.25;.5;1') + mv(pez(Y, 0.85), '6 48;58 48;58 48;58 10', '0;.45;.5;1') + tx('1', 118, 46, 17) + en(136, 40, pez(B, 0.9)) + tx('3', 118, 72, 17) + en(136, 66, pez(Y, 0.8))), 'Coge hasta 3 peces: los dorados valen más'],
+    [D3(2.6, () => agua(16) + li('M66-6V54a6 6 0 0 0 12 0', K, 4) + mv(en(0, 0, medusa, 1.400), '130 56;84 56;84 56;130 56', '0;.35;.8;1') + ve(en(72, 34, p('M4-16l-14 18h9l-5 15 15-20H0z', Y, INK), 1.200), '0;0;1;0;1;0;0', '0;.36;.4;.48;.56;.8;1') + mv(pez(K), '66 66;66 66;40 104;40 104', '0;.42;.75;1')), 'Si tocas una medusa, lo sueltas todo'],
+  ],
+  balsa: [
+    [D3(2.4, () => mando('EMPUJA', 'corre', { x: en(38, 0, mv(bicho(H, K), '0 0;0 0;22 0;22 0;0 0', '0;.52;.68;.85;1')) })), 'Muévete y EMPUJA a los demás'],
+    [D3(3, () => agua(88) + en(80, 70, gi(re(-56, -5, 112, 11, '#d99a5c', 5, INK) + mv(bicho(), '34 -5;34 -5;-30 -5;-30 -5;34 -5', '0;.3;.6;.8;1') + en(18, -5, bicho(H, K)), '0;13;13;-9;0', '0;.25;.4;.75;1'))), 'La balsa se inclina: corre cuesta arriba'],
+    [D3(2.6, () => agua(90) + re(50, 60, 60, 11, '#d99a5c', 3, INK) + en(80, 60, bicho()) + [22, 114].map((x) => mv(re(x, 60, 24, 11, '#d99a5c', 3, INK), '0 0;-2 0;2 0;-2 0;0 0;0 46;0 46', '0;.2;.28;.36;.42;.7;1')).join('')), 'Los trozos de fuera se rompen: ve al centro'],
+  ],
+  cangrejo: [
+    [D3(3, () => en(80, 40, p('M-24 8a24 17 0 0 1 48 0q-24 14-48 0z', N, INK) + ci(-7, -12, 5, W, INK) + ci(7, -12, 5, W, INK) + ci(-7, -12, 2) + ci(7, -12, 2) + mv(ci(-37, 4, 11, R, INK), '0 0;0 0;0 -22;0 -22;0 0', '0;.15;.28;.8;1') + ci(37, 4, 11, B, INK)) + en(50, 84, es(boton('ROJA', R), '1;1;.86;.86;1;1', '0;.42;.5;.65;.72;1')) + en(112, 84, boton('AZUL', B)) + mv(en(0, 0, dedo, 0.8), '60 100;60 100;56 86;56 86;60 100;60 100', '0;.42;.5;.65;.72;1')), 'Pulsa el color de la pinza que levante'],
+    [D3(2.6, () => en(80, 52, p('M-24 8a24 17 0 0 1 48 0q-24 14-48 0z', N, INK) + ci(-7, -12, 5, W, INK) + ci(7, -12, 5, W, INK) + ci(-7, -12, 2) + ci(7, -12, 2) + ci(-37, 4, 11, R, INK) + mv(ci(37, 4, 11, B, INK), '0 0;0 -8;2 -9;-2 -8;2 -9;-2 -8;0 0;0 0', '0;.15;.25;.35;.45;.55;.7;1')) + ve(tx('Espera…', 80, 94, 17), '0;1;1;0', '0;.15;.6;.8')), 'Si la pinza tiembla, es un amago: espera'],
+    [D3(2.6, () => en(80, 56, p('M-24 8a24 17 0 0 1 48 0q-24 14-48 0z', N, INK) + ci(-7, -12, 5, W, INK) + ci(7, -12, 5, W, INK) + ci(-7, -12, 2) + ci(7, -12, 2) + mv(ci(-37, 4, 11, R, INK) + ci(37, 4, 11, B, INK), '0 0;0 -26;0 -26;0 0', '0;.2;.8;1')) + ve(en(80, 86, no()), '0;0;1;1;0', '0;.2;.28;.8;1')), 'Si levanta las dos, no toques nada'],
+  ],
+  coquito: [
+    [D3(2.8, () => suelo(50) + mv(bicho() + ve(en(-18, -14, rayas, 0.7), '1;1;0;0', '0;.6;.64;1'), '24 48;100 48;100 48', '0;.62;1') + en(136, 38, coco(10, '#e0a800')) + deja(80, 74, 'CORRE', Y, '.04', '.6')), 'Mantén pulsado para avanzar'],
+    [D3(2.8, () => ve(en(52, 24, boton('¡QUIETOS!', R)), '0;1;1;0', '0;.1;.85;1') + en(118, 58, es(`<ellipse rx="25" ry="20" fill="#2c8a4a" ${INK}/>` + li('M-9-9l9 8 9-8M0-1v12', K, 2.500) + ci(0, -24, 10, G, INK) + ci(-4, -25, 2) + ci(4, -25, 2), '.1 1;1 1;1 1;.1 1', '0;.25;.85;1')) + en(44, 88, bicho())), 'Si sale ¡QUIETOS!, suelta: la tortuga mira'],
+    [D3(2.8, () => suelo(80) + mv(bicho(), '96 78;104 78;104 78;30 78;30 78', '0;.2;.3;.6;1') + ve(en(66, 30, tx('−3 m', 0, 6, 25, R)), '0;0;1;1', '0;.3;.38;1') + ve(en(118, 40, li('M0-12V2M0 10v0', R, 7)), '0;0;1;0;0', '0;.18;.24;.5;1')), 'Si te ve moverte, 3 metros atrás'],
+  ],
+  voley: [
+    [D3(2.8, () => suelo(56) + en(112, 55, es(`<ellipse rx="17" ry="5" fill="none" stroke="${R}" stroke-width="4"/>`, '1;1.250;1')) + mv(coco(9), '10 8;60 -4;112 18;112 18', '0;.4;.75;1') + mv(bicho(), '40 55;112 55;112 55', '0;.6;1') + palanca(40, 80, '0 0;8 0;8 0;0 0', '0;.1;.6;.7', 14)), 'Corre a la marca: ahí va a caer el coco'],
+    [D3(2.4, () => li('M118 34v54M118 38h26', K, 4) + suelo(88) + en(52, 87, mv(bicho(), '0 0;0 0;0 -24;0 0;0 0', '0;.3;.45;.6;1')) + mv(coco(9), '60 2;64 24;150 66;150 66', '0;.45;.8;1') + ve(en(110, 16, boton('GOLPEA')), '.3;.3;1;1;.3', '0;.34;.42;.65;1')), 'GOLPEA cuando lo tengas encima'],
+    [D3(3, () => [0, 1, 2].map((i) => ve(en(34 + i * 46, 38, coco(12) + tx(String(i + 1), 0, 34, 20)), ['0;1;1', '0;0;1;1', '0;0;1;1'][i], ['0;.1;1', '0;.28;.36;1', '0;.54;.62;1'][i])).join('')), 'Tres toques por equipo. Gana quien llegue a 5'],
+  ],
+  globos: [
+    [D3(3, () => en(46, 66, castillo, 1.500) + mv(en(0, 0, bicho(), 0.95), '112 86;46 86;46 86;112 86', '0;.35;.7;1') + en(46, 66, ve(castillo, '0;0;1;1;0;0', '0;.28;.3;.72;.74;1'), 1.500) + en(130, 34, ci(0, 0, 17, W, INK) + mv(ci(0, 0, 8), '0 0;-8 0;-8 0;8 0;8 0;0 0', '0;.05;.35;.6;.9;1'))), 'Con la palanca, escóndete detrás de un castillo'],
+    [D3(2.8, () => suelo(90) + en(26, 88, bicho(), 0.95) + li('M36 54Q82-8 130 60', H, 4, 'stroke-dasharray="3 9"') + mv(gota, '36 54;36 54;82 18;130 66;130 66', '0;.55;.72;.9;1') + mv(dedo, '60 58;60 58;84 44;84 44;60 58', '0;.1;.45;.6;1')), 'Arrastra para apuntar y suelta para lanzar'],
+    [D3(3.2, () => en(56, 92, bicho(), 1.300) + [0, 1, 2, 3].map((i) => ve(en(98 + (i % 2) * 32, 26 + (i > 1 ? 36 : 0), gota, 1.400), '0;0;1;1', `0;${0.12 + i * 0.18};${0.16 + i * 0.18};1`)).join('')), 'Con 4 globazos estás fuera'],
+  ],
+  foto: [
+    [D3(3, () => re(76, 36, 66, 50, 'none', 6, `stroke="${K}" stroke-width="4" stroke-dasharray="14 10"`) + mv(bicho(), '26 82;110 80;110 80;26 82', '0;.5;.9;1') + ['3', '2', '1'].map((n, i) => ve(tx(n, 108, 26, 24), ['1;1;0;0', '0;0;1;1;0;0', '0;0;1;1;0'][i], ['0;.3;.32;1', '0;.3;.32;.6;.62;1', '0;.6;.62;.9;1'][i])).join('')), 'Corre al recuadro antes de la cuenta atrás'],
+    [D3(2.6, () => en(46, 90, bicho() + ve(li('M-9-12l-13-14M9-12l13-14', K, 6), '0;0;1;1;0', '0;.38;.42;.85;1'), 1.250) + pulsa(114, 34, 'POSA', Y) + ve(re(0, 0, 160, 100, W, 12), '0;0;1;0;0', '0;.56;.6;.72;1')), 'Pulsa POSA justo antes del disparo'],
+    [D3(2.8, () => en(80, 74, bicho(Y, K), 1.350) + mv(en(0, 0, bicho(), 1.700), '-30 98;80 98;80 98;190 98', '0;.4;.7;1') + ve(en(124, 28, no(1.200)), '0;0;1;1;0', '0;.36;.42;.7;.8')), 'Que nadie se te ponga delante'],
+  ],
+  camuflados: [
+    [D3(3, () => [[34, 66], [82, 78], [126, 62]].map(([x, y]) => en(x, y, p('M-17 8v-10q1-9 13-9h5q3-6 10-5 8 1 7 9t-6 8v7h-5v-5h-14v5z', '#a5683f', INK))).join('') + mv(li('M10 10l13 13', K, 8) + ci(0, 0, 15, 'rgba(255,255,255,.4)', `stroke="${K}" stroke-width="5"`), '34 34;84 62;126 48;34 34')), 'Mueve la lupa y fíjate en quién come', 0],
+    [D3(2.8, () => en(50, 60, p('M-17 8v-10q1-9 13-9h5q3-6 10-5 8 1 7 9t-6 8v7h-5v-5h-14v5z', '#a5683f', INK), 1.250) + mv(ci(0, 0, 27, 'none', INK) + li('M-19-19L19 19M-26-5L5 26M-5-26L26 5M19-19L-19 19M26-5L-5 26M5-26L-26 5', K, 2), '50 -40;50 -40;50 58;50 58;50 -40', '0;.45;.58;.92;1') + pulsa(116, 56, 'ATRAPA', Y)), 'Pulsa ATRAPA: solo tienes unas pocas redes', 0],
+    [D3(3.4, () => [[34, 34, H], [126, 36, H], [44, 80, H]].map(([x, y, c]) => en(x, y, p('M-17 8v-10q1-9 13-9h5q3-6 10-5 8 1 7 9t-6 8v7h-5v-5h-14v5z', c, INK))).join('') + mv(p('M-17 8v-10q1-9 13-9h5q3-6 10-5 8 1 7 9t-6 8v7h-5v-5h-14v5z', '#a5683f', INK) + en(4, -22, p('M-8-8h16L0 4z', Y, INK)), '66 60;104 72;104 72;66 60', '0;.4;.7;1')), 'Eres un capibara más: que no se te note', 1],
+    [D3(3, () => en(108, 74, p('M-24-4h48l-7 18h-34z', '#e3a969', INK) + ci(-10, -9, 8, R, INK) + ci(9, -9, 8, Y, INK)) + mv(en(0, 0, p('M-17 8v-10q1-9 13-9h5q3-6 10-5 8 1 7 9t-6 8v7h-5v-5h-14v5z', '#a5683f', INK), 1.250), '26 76;62 76;62 76;26 76', '0;.3;.9;1') + ve(tx('¡Ñam!', 74, 36, 22), '0;0;1;1;0', '0;.45;.55;.88;1')), 'Quédate quieto junto a una cesta para comer', 1],
+  ],
+  tesoro: [
+    [D3(3.4, () => en(80, 20, barra([B, '#7cc6ea', Y, N, R], '-50 0;50 0;50 0;-50 0', '0;.55;.85;1')) + suelo(92) + mv(bicho(), '26 90;124 90;124 90;26 90', '0;.55;.85;1')), 'La barra dice si estás frío o caliente'],
+    [D3(2.6, () => li('M8 60h42q8 0 10 8t14 8h16q10 0 14-8t12-8h36', K, 3) + mv(cofre(), '82 84;82 84;82 40;82 40', '0;.5;.75;1') + en(34, 60, bicho()) + pulsa(124, 28, 'CAVA', Y, '0;.24;.32;.46;.54;1')), 'Cuando queme, pulsa CAVA'],
+    [D3(2.6, () => en(52, 58, es(cofre(Y), '1.700;1.950;1.700')) + en(116, 62, tx('+3', 0, 0, 34)) + en(52, 20, ve(estre(8), '0;1;0')) + en(24, 34, ve(estre(6), '1;0;1'))), 'El cofre dorado vale 3 puntos'],
+  ],
+  apisona: [
+    [D3(2.6, () => suelo(56) + mv(gi(coco(17), '0;360') + en(0, -16, bicho(), 0.7), '30 38;126 38;126 38;30 38', '0;.55;.7;1') + palanca(40, 80, '0 0;8 0;8 0;-8 0;0 0', '0;.1;.55;.75;1', 14) + pulsa(112, 76, 'TURBO', Y)), 'Rueda encima de los demás; TURBO acelera', 0],
+    [D3(2.6, () => suelo(86) + en(122, 70, p('M-18 15q-4-32 18-30 22 0 18 30z', '#9aa0aa', INK)) + mv(gi(coco(20), '0;300;300;0', '0;.45;.6;1'), '28 64;82 64;66 64;28 64', '0;.45;.6;1') + ve(en(100, 30, estre(11, N)), '0;0;1;0;0', '0;.43;.48;.7;1')), 'Cuidado: las rocas y la valla te frenan', 0],
+    [D3(2.2, () => suelo(86) + mv(gi(coco(15), '0;-360'), '172 70;-12 70') + en(80, 86, mv(bicho(), '0 0;0 0;0 -40;0 0;0 0', '0;.26;.5;.74;1')) + ve(en(34, 22, boton('SALTA')), '.3;.3;1;1;.3', '0;.2;.28;.6;1')), 'Corre y SALTA en el último momento', 1],
+    [D3(3, () => en(46, 48, reloj(20)) + en(112, 86, mv(bicho(), '0 0;0 -8;0 0;0 -8;0 0'), 1.400)), 'Aguantad 1 minuto en pie para ganar', 1],
+  ],
+};
+
+// ---------- Pintarla ----------
+const CSS = `
+.gmg{display:grid;gap:clamp(8px,1.4vmin,16px);width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+.gmg.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gmc{position:relative;display:flex;flex-direction:column;border:3px solid #1d1b3a;border-radius:18px;background:#fff;box-shadow:0 4px 0 #1d1b3a;overflow:hidden;color:#1d1b3a;text-align:center;animation:gmin .42s cubic-bezier(.3,1.4,.5,1) both}
+.gmc:nth-child(2){animation-delay:.14s}.gmc:nth-child(3){animation-delay:.28s}.gmc:nth-child(4){animation-delay:.42s}
+@keyframes gmin{0%{opacity:0;transform:translateY(24px) scale(.9)}100%{opacity:1;transform:none}}
+.gmc svg{display:block;width:100%;height:auto;background:#fff6df;border-bottom:3px solid #1d1b3a}
+.gmc svg text{font-family:"Lilita One",sans-serif;letter-spacing:.2px}
+.gmc p{flex:1;display:flex;align-items:center;justify-content:center;margin:0;padding:.5em .55em .6em;font:800 clamp(14px,2.4vmin,40px)/1.22 Nunito,sans-serif}
+.gmc em{display:block;font:400 clamp(12px,2vmin,34px)/1 "Lilita One",sans-serif;font-style:normal;background:#2f9bff;color:#fff;border-bottom:3px solid #1d1b3a;padding:.34em .6em .4em}
+.gmc em.m{background:#ff4d6d}
+.gmb{display:flex;align-items:center;gap:12px;width:100%}
+.gmb i{flex:1;height:12px;border:3px solid #1d1b3a;border-radius:8px;background:#fff;overflow:hidden}
+.gmb u{display:block;height:100%;background:#ffd23f;transform-origin:0 50%;animation:gmb linear both}
+@keyframes gmb{0%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+.gmb button{flex:none;font:400 clamp(15px,2.3vmin,38px)/1 "Lilita One",sans-serif;border:3px solid #1d1b3a;border-radius:13px;background:#fff;color:#1d1b3a;padding:.42em 1em .5em;box-shadow:0 3px 0 #1d1b3a;cursor:pointer;min-width:6.500em}
+.gmb button.ok{background:#2fcf76;color:#fff}
+.pausado .gmb u{animation-play-state:paused}`;
+export function guiaCss() { if (document.getElementById('gmcss')) return; const s = document.createElement('style'); s.id = 'gmcss'; s.textContent = CSS; document.head.appendChild(s); }
+const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// Las tarjetas de un minijuego (g = su ficha de rules.js). rol: 0 el malo, 1 los demás; sin rol salen las de los dos bandos
+export function guiaCartas(g, rol) {
+  guiaCss(); const l = (GUIA[g.id] || []).filter((c) => c[2] === undefined || rol === undefined || c[2] === rol), ro = g.ro || ['el malo', 'los demás'];
+  return `<div class="gmg c${l.length}">${l.map(([f, t, r]) => `<div class="gmc">${r !== undefined && rol === undefined ? `<em class="${r ? '' : 'm'}">${mayus(ro[r])}</em>` : ''}<svg viewBox="0 0 160 100" aria-hidden="true">${f()}</svg><p>${t}</p></div>`).join('')}</div>`;
+}
+// La barra del tiempo que queda, con el botón de saltar. ms = lo que dura entera; ya = lo que ha pasado
+export const guiaBarra = (ms, ya = 0, txt = 'Saltar') => `<div class="gmb"><i><u style="animation-duration:${ms}ms;animation-delay:${-Math.max(0, ya)}ms"></u></i><button type="button">${txt}</button></div>`;

@@ -4,6 +4,7 @@
 // pasa a elegir minijuego.
 import { MINIGAMES, trainGame } from './rules.js';
 import { ctrlMinigame, ponAqui } from './minigames.js';
+import { guiaCartas } from './guiamg.js';
 
 const CSS = `
 #train{flex-direction:column;align-items:center;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px 24px;background:linear-gradient(#7fd0ff,#dff6ff 70%)}
@@ -122,7 +123,7 @@ export function monta(g) {
     if (!l.some((x) => x[0] === T.rol)) T.rol = l[0][0];
     box.innerHTML = `<div class="hhead"><h2 id="trnm">${esc(m.nm)}</h2><button class="btn small" data-x>Cerrar</button></div>
       <div class="trres${r?.si ? ' si' : ''}"${r ? '' : ' hidden'}><b>${esc(r?.t)}</b><small>${esc(r?.s)}</small></div>
-      <div class="trt"><img src="./img/mini/${m.id}.png" alt=""><p>${esc(m.ph)}</p></div>
+      <div class="trt"><img src="./img/mini/${m.id}.png" alt=""><p>${esc(m.txt)}</p></div>${guiaCartas(m)}
       <div class="trr"><h3>Tu papel</h3><div class="modes${l.length < 2 ? ' uno' : ''}">${l.map(([k, a, b]) => `<button class="mode${k === T.rol ? ' on' : ''}" data-rol="${esc(k)}" aria-pressed="${k === T.rol}"><b>${esc(a)}</b><small>${esc(b)}</small></button>`).join('')}</div></div>
       <div class="trr"><h3>Bots</h3><div class="seg">${LV.map((x, i) => `<button class="chip${i === T.lv ? ' on' : ''}" data-lv="${i}" aria-pressed="${i === T.lv}">${x}</button>`).join('')}</div></div>
       ${m.vr ? `<div class="trr"><h3>Versión</h3><div class="seg"><button class="chip${T.vr ? '' : ' on'}" data-vr="0" aria-pressed="${!T.vr}">Normal</button><button class="chip${T.vr ? ' on' : ''}" data-vr="1" aria-pressed="${!!T.vr}">Sorpresa: ${esc(m.vr.nm)}</button></div></div>` : ''}

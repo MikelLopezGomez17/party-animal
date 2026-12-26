@@ -123,13 +123,20 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 .pingv rect{fill:rgba(255,255,255,.3)}
 .pingv.g rect.on{fill:#2fcf76}.pingv.y rect.on{fill:#ffd23f}.pingv.r rect.on{fill:#ff5d7a}
 .pingv.off{background:#c8102e}
-#cmg .cmgp{flex:none;display:none;align-items:center;justify-content:center;gap:10px;padding:4px 10px;background:#ffd23f;color:#1d1b3a;font:400 15px "Lilita One",sans-serif}
-#cmg .cmgp.on{display:flex}
-#cmg .cmgp small{font:800 12px Nunito,sans-serif}
-#cmg .cmgp button{font:400 14px "Lilita One",sans-serif;border:2px solid #1d1b3a;border-radius:10px;background:#fff;color:#1d1b3a;padding:3px 12px;min-height:30px;box-shadow:0 2px 0 #1d1b3a}
-#cmg .cmgp button.ok{background:#2fcf76;color:#fff}
 #cmg .cmgc{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqh;padding:2cqh 4cqw;text-align:center}
 #cmg .cmgc.intro{justify-content:safe center;overflow:hidden auto;touch-action:pan-y}
+/* La guía en el móvil: tarjetas en filas (de pie) o una al lado de otra (tumbado) */
+#cmg .cmgc.gui{gap:clamp(6px,1.6cqh,14px)}
+#cmg .gui .gmg{grid-template-columns:1fr;gap:clamp(6px,1.4cqh,12px);max-width:520px}
+#cmg .gui .gmc{flex-direction:row;align-items:stretch;border-radius:16px}
+#cmg .gui .gmc svg{width:min(46%,26cqh);flex:none;border-bottom:0;border-right:3px solid #1d1b3a;align-self:center}
+#cmg .gui .gmc p{font:800 clamp(14px,4.2cqw,20px)/1.2 Nunito,sans-serif;max-width:none;padding:.3em .6em}
+#cmg .gui .pose{padding:4px 12px}#cmg .gui .pose svg{width:48px;height:36px}#cmg .gui .pose>div{display:flex;align-items:center;gap:10px}#cmg .gui .pose b{font-size:15px}#cmg .gui .pose span{display:none}#cmg .gui .pose button{margin:0;flex:none}
+#cmg .gui .vrb{padding:5px 12px 6px;border-radius:14px}#cmg .gui .vrb b{font-size:clamp(17px,5cqmin,22px)}#cmg .gui .vrb span{font-size:clamp(12px,3.4cqmin,15px);line-height:1.2}#cmg .gui .vrb~.gmg svg{width:min(42%,21cqh)}
+#cmg .gui .gmb{max-width:520px}#cmg .gui .gmb button{font-size:20px;padding:.5em 1em .55em}
+#cmg .gui.h .gmg{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}#cmg .gui.h .gmg.c2{grid-template-columns:repeat(2,minmax(0,250px));justify-content:center}
+#cmg .gui.h .gmc{flex-direction:column}#cmg .gui.h .gmc svg{width:auto;max-width:100%;height:min(38cqh,18cqw);align-self:stretch;border-right:0;border-bottom:3px solid #1d1b3a}
+#cmg .gui.h .gmc p{font-size:clamp(12px,1.9cqw,18px)}#cmg .gui.h .vrb~.gmg svg{width:auto;height:min(29cqh,18cqw)}#cmg .gui.h .gmb{max-width:none}#cmg .gui.h .pose{display:none}
 #cmg h2{font:400 clamp(22px,6.5cqmin,34px) "Lilita One",sans-serif;margin:0;-webkit-text-stroke:2px #1d1b3a;paint-order:stroke fill}
 #cmg p{margin:0;font:700 clamp(13px,3.6cqmin,16px)/1.35 Nunito,sans-serif;max-width:min(92cqw,600px)}
 #cmg .tmn{font:800 clamp(12px,3.2cqmin,14px) Nunito,sans-serif;background:rgba(255,255,255,.15);border-radius:12px;padding:5px 12px}

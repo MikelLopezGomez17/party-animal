@@ -17,7 +17,7 @@ export const GOALS = [
   { k: 'tg', v: 100, nm: 'Rápida' }, { k: 'tg', v: 150, nm: 'Normal' }, { k: 'tg', v: 200, nm: 'Larga' },
   { k: 'rd', v: 20, nm: '20 rondas' }, { k: 'rd', v: 30, nm: '30 rondas' }, { k: 'rd', v: 40, nm: '40 rondas' },
 ];
-// Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, ensayos, sorpresas y minijuegos apagados.
+// Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, guía de los minijuegos (pr), sorpresas y minijuegos apagados.
 export const cleanOpts = (o) => {
   const ids = MINIGAMES.filter((m) => !m.wip).map((m) => m.id), off = Array.isArray(o?.off) ? ids.filter((id) => o.off.includes(id)) : [];
   return { bd: [0, 1, 2].includes(o?.bd) ? o.bd : 1, bf: o?.bf === false || o?.bf === 0 ? 0 : 1, pr: o?.pr === false || o?.pr === 0 ? 0 : 1, sp: o?.sp === false || o?.sp === 0 ? 0 : 1, off: ids.length - off.length >= 3 ? off : [] };
@@ -27,7 +27,7 @@ export const cleanGoal = (g) => GOALS.find((o) => g && o.k === g.k && o.v === g.
 
 export const T = {
   turn: 2400, turnBot: 1150, isle: 5600,
-  intro: 7400, zip: 4300, dice: 2500, step: 300, msg: 2300, short: 1400, roul: 3300, mgintro: 7500, bot: 950, round: 3700, drum: 1500, award: 3700,
+  intro: 7400, zip: 4300, dice: 2500, step: 300, msg: 2300, short: 1400, roul: 3300, mgintro: 7500, guia: 10000, bot: 950, round: 3700, drum: 1500, award: 3700,
 };
 // Premios finales: se entregan al acabar la partida, antes del podio. En «Por rondas» dan monedas;
 // en «Carrera de monedas» son de honor (ya ha ganado quien llegó a la meta).
@@ -1041,10 +1041,6 @@ function surprise(st, g) {
 
 function startMinigameIntro(st) {
   const g = nextGame(st, st.ctx.rival ? 'todos' : st.ctx.mode || 'todos');
-  // Ensayo: la primera vez que sale cada minijuego en la partida hay 10 s de práctica.
-  st.seen = st.seen && typeof st.seen === 'object' ? st.seen : {};
-  const prac = !st.seen[g.id];
-  st.seen[g.id] = 1;
   let mode, tm, bet = 0, src;
   if (st.ctx.rival) {
     mode = 'reto'; src = 'reto'; bet = st.ctx.bet;
@@ -1059,10 +1055,10 @@ function startMinigameIntro(st) {
     } else if (mode === '1vN') tm = [[fs.solo], ids.filter((id) => id !== fs.solo)];
     else { mode = 'todos'; tm = ids.map((id) => [id]); }
   }
-  st.mg = { n: (st.mg?.n || 0) + 1, id: g.id, mode, tm, bet, src, res: null, prac: prac && !!st.op.pr, vr: surprise(st, g), lv: st.op.bd };
+  st.mg = { n: (st.mg?.n || 0) + 1, id: g.id, mode, tm, bet, src, res: null, prac: false, gu: st.op.pr ? 1 : 0, vr: surprise(st, g), lv: st.op.bd };
   st.ph = 'mgintro';
   st.pr = null;
-  st.until = Date.now() + T.mgintro + (st.mg.vr ? 2200 : 0);
+  st.until = Date.now() + (st.mg.gu ? T.guia : T.mgintro + (st.mg.vr ? 2200 : 0));   // con la guía (guiamg.js), 10 segundos como mucho
   st.after = 'mg';
 }
 

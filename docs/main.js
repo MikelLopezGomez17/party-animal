@@ -23,6 +23,7 @@ import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
 import { monta as montaTele } from './tele.js';
+import { guiaCartas, guiaBarra } from './guiamg.js';
 import { guiaMovil, guiaMesa, guiaBoton, guiaPon, guiaOn, guiaInicio } from './guia.js';
 
 const $ = (id) => document.getElementById(id);
@@ -485,7 +486,7 @@ $('goalBox').onclick = (e) => {
   store.set('pa.goal', S.goal);
   sfx.toggle(true); renderSetup();
 };
-// Opciones de la partida: dificultad y ritmo de los bots, ensayos, sorpresas y qué minijuegos entran. Se recuerdan para la próxima.
+// Opciones de la partida: dificultad y ritmo de los bots, guía de los minijuegos, sorpresas y qué minijuegos entran. Se recuerdan para la próxima.
 function setOp(o) { S.op = cleanOpts({ ...S.op, ...o }); store.set('pa.op', S.op); renderSetup(); goptSync(); }
 function goptSync() {
   const n = S.lob.length, bots = S.lob.filter((p) => p.ty === 'bot').length;
@@ -609,7 +610,7 @@ function hostMi(pc, mi) {
   const p = (mgPl || []).find((q) => q.cid === pc);
   if (p && !p.bot) MG.input(p.id, mi);
 }
-// Lo mismo para una elección del tablero (tirar, camino, tienda…), una reacción y el «Saltar» del ensayo
+// Lo mismo para una elección del tablero (tirar, camino, tienda…), una reacción y el «Saltar» de la guía
 function hostAct(pc, a) {
   if (S.pause || !a || typeof a !== 'object' || typeof a.n !== 'number') return false;
   const last = lastA.get(pc);
@@ -643,11 +644,23 @@ function hostRe(pc, re) {
   if (S.st.ph === 'mg') { if (MG?.gesto(p.id, re)) sfx.react(); return; }
   showReact(p.id, re);
 }
+// «Saltar» en la guía de un minijuego: cuando lo han pulsado todos los que juegan con su móvil, empieza ya
+const GM = { n: 0, si: new Set() };
+const conMovil = (mg) => mg.tm.flat().map((id) => byId(S.st, id)).filter((p) => p && p.ty === 'remote' && online.has(p.cid));
 function hostSkip(pc, n) {
-  if (!MG || S.st.ph !== 'mg' || n !== S.st.mg.n) return;
-  const p = S.st.pl.find((q) => q.cid === pc);
-  if (p) MG.skip(p.id);
+  const st = S.st;
+  if (!st || st.ph !== 'mgintro' || !st.mg?.gu || n !== st.mg.n || S.pause) return;
+  if (GM.n !== n) { GM.n = n; GM.si.clear(); }
+  const l = conMovil(st.mg), p = l.find((q) => q.cid === pc);
+  if (!p || GM.si.has(p.id)) return;
+  GM.si.add(p.id); sfx.tick?.();
+  const v = l.filter((q) => GM.si.has(q.id)).length;
+  st.mg.sk = [v, l.length];
+  if (v >= l.length) st.until = Date.now(); else onState();
+  guiaCuenta(st.mg);
 }
+const guiaCuenta = (mg) => { const b = $('mggu').querySelector('button'); if (b) b.textContent = Array.isArray(mg.sk) ? `Saltar ${mg.sk[0]}/${mg.sk[1]}` : 'Saltar'; };
+$('mggu').addEventListener('click', (e) => { if (!e.target.closest('button') || S.pause || S.st?.ph !== 'mgintro') return; sfx.go(); S.st.until = Date.now(); });
 function retryHost(e) {
   clearTimeout(hostRetryT);
   if (e && TERMINAL.includes(e.code)) { setHostStatus('bad', NO_ROOM_H); return; }
@@ -743,7 +756,7 @@ function onHostPeers(peers) {
     for (const c of ctrls) hostRe(c.presence.cid, c.presence.re);
     // Jugadas de los minijuegos (el propio minijuego descarta las repetidas)
     for (const c of ctrls) hostMi(c.presence.cid, c.presence.mi);
-    // «Saltar» del ensayo: cada móvil avisa con el número del minijuego
+    // «Saltar» de la guía: cada móvil avisa con el número del minijuego
     for (const c of ctrls) hostSkip(c.presence.cid, c.presence.sk);
     for (const c of ctrls) if (hostAct(c.presence.cid, c.presence.a)) ch = true;
     if (ch) onState(); else renderHud();
@@ -863,7 +876,7 @@ function setPause(on) {
   S.pause = Date.now();
   if (m) { RJ.para(a - (nowReal() - performance.now())); pausaAudio(true); } else setMusic(null);
   sfx.close();
-  $('pausa').classList.remove('cta'); $('pausa').classList.add('on');
+  $('pausa').classList.remove('cta'); $('pausa').classList.add('on'); document.body.classList.add('pausado');
   $('pausm').hidden = false; $('pausn').hidden = true;
   $('pauSal').textContent = st.tr ? 'Salir del entrenamiento' : 'Salir de la partida';
   dicePausa({ a, r: 0, m, o: Math.round(RJ.desfase()) });
@@ -892,7 +905,7 @@ function cuentaPausa(el, falta, fin) {
 function finPausa(bien) {
   const st = S.st, d = Date.now() - S.pause, p = S.pau;
   S.pause = 0; clearInterval(pauT); pauT = 0;
-  $('pausa').classList.remove('on', 'cta');
+  $('pausa').classList.remove('on', 'cta'); document.body.classList.remove('pausado');
   if (p?.m) { RJ.sigue(bien ? p.o + p.r - p.a : undefined); pausaAudio(false); }
   if (bien && st) {
     if (st.until) st.until += d;
@@ -1355,15 +1368,19 @@ function effects(st) {
       const phones = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && p.ty === 'remote' && online.has(p.cid));
       const how = [
         phones.length ? `${g.ph} ${POSE_TXT[g.pose] || ''}` : '',
-        mg.prac && phones.length ? 'Primero, 10 segundos de ensayo.' : '',
         pads.length ? `Sin móvil conectado (juega un bot): ${pads.map((p) => p.nm).join(', ')}.` : '',
       ].filter(Boolean).join(' ');
       mgCss();
       $('mghow').innerHTML = `${phones.length ? poseSvg(g.pose) : ''}<span>${esc(how)}</span>`;
+      // Con la guía, en vez del texto salen los dibujos con movimiento, la barra del tiempo y «Saltar»
+      mi.classList.toggle('gui', !!mg.gu);
+      $('mggu').hidden = !mg.gu;
+      $('mggu').innerHTML = mg.gu ? guiaCartas(g) + guiaBarra(T.guia, T.guia - (st.until - Date.now())) : '';
+      if (mg.gu) guiaCuenta(mg);
       sfx.whoosh(); setTimeout(() => sfx.stamp(), 740); setTimeout(() => sfx.alert(), 1150);
     }
     mi.classList.add('on');
-  } else if (st.ph !== 'mg' || mgRunning !== st.mg?.n) mi.classList.remove('on');   // al empezar el minijuego la quita la cortina
+  } else if (st.ph !== 'mg' || mgRunning !== st.mg?.n) { if (mi.classList.contains('on')) $('mggu').innerHTML = ''; mi.classList.remove('on'); }   // al empezar el minijuego la quita la cortina
   for (const id of OVS) { const el = $(id); if (el.classList.contains('on') && !ovWas.includes(id)) el.classList.toggle('swap', ovWas.length > 0); }
   // Fin
   // Fin: primero suben al podio y luego sale el panel abajo, sin taparlo.
@@ -1625,7 +1642,7 @@ function helpPart(t) {
     h = `<div class="hgrid">${order.filter((k) => SQ[k]).map((k) => `<div class="hitem"><img src="${icon(k)}" alt=""><div><b>${esc(SQ[k].nm)}</b><span>${esc(SQ[k].txt)}</span></div></div>`).join('')}</div>`;
   } else if (t === 'obj') h = `<p class="muted" style="margin:0">Se compran al caer o al pasar por una tienda (como mucho llevas ${MAX_CARDS}) y se usan en tu turno, antes de tirar.</p>
       <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)} · ${c.price} ${COIN}</b><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
-  else h = `<p class="muted" style="margin:0">La primera vez que sale cada uno hay 10 segundos de ensayo. De vez en cuando toca la versión sorpresa.</p>
+  else h = `<p class="muted" style="margin:0">Antes de cada uno sale una guía de 10 segundos con dibujos que se mueven. De vez en cuando toca la versión sorpresa.</p>
       <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
 }
