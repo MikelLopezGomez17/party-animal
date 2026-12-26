@@ -9,15 +9,15 @@
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, AGUA, FUR, grupo, franja, tejado, LD, D } from './mg-mates.js';
 import { splats } from './mgequipo.js';
+import { LEN, CW, CX, BR, LIM, DRAG, STR, CURVA_GL, curva, rumbo, course, cajaX, paso } from './rmsim.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
-import { esc, wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, seeded, holdBtn, nowMs, hostNow, toLocal, clockOk, MGDBG } from './mgkit.js';
+import { esc, wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, holdBtn, nowMs, hostNow, toLocal, clockOk, MGDBG } from './mgkit.js';
 import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
-const LEN = 190, CW = 4.1, CX = 6.3, TMAX = 110;              // largo de la carrera, media anchura del canal y centro de cada canal
+const TMAX = 110;                                              // tope de la carrera (s)
 const SYNC = 190, REST = 400, WAITS = 340;                     // ms: margen para «a la vez», descanso entre remadas y espera antes de darla por suelta
-const DRAG = 0.62, STR = 0.5, TURN = 0.42, BEAT = 640;         // freno del agua, cuánto se endereza sola la barca, giro de una remada suelta y compás del tambor (ms)
-const BR = 0.95;                                               // radio de la barca para los choques
+const TURN = 0.42, BEAT = 640;                                 // giro de una remada suelta y compás del tambor (ms)
 
 function css() {
   if (document.getElementById('rmcss')) return;
@@ -48,20 +48,6 @@ function css() {
 }
 const OAR = (k) => `<svg viewBox="0 0 100 60" aria-hidden="true" ${k ? 'style="transform:scaleX(-1)"' : ''}><g stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"><path d="M92 8L38 38" stroke-width="13" stroke-linecap="round"/><path d="M92 8L38 38" stroke="#ffcf8f" stroke-width="6" stroke-linecap="round"/><path d="M42 30l8 13C38 58 16 58 6 52c4-10 20-22 36-22z" fill="#ff8a4a"/></g></svg>`;
 
-// Obstáculos y corrientes: los mismos en los dos canales
-function course(seed, war) {
-  const R = seeded(seed), rocks = [], boosts = [], cajas = [];
-  let last = 0;
-  for (let s = 24; s < LEN - 12; s += 13.5 + R() * 3.5) {
-    let side; do { side = Math.floor(R() * 3) - 1; } while (side === last && R() < 0.75);
-    last = side;
-    const r = 0.85 + R() * 0.25, x = side * 2.1;
-    rocks.push({ s, x, r, seed: 1 + Math.floor(R() * 90) });
-    if (!war && s > 90 && R() < 0.4 && side) rocks.push({ s: s + 0.8, x: x > 0 ? -3.2 : 3.2, r: 0.6, seed: 3 + Math.floor(R() * 90) });
-    if (war) cajas.push({ s: s + 6.8, x: (R() < 0.5 ? -1 : 1) * R() * 2.1 }); else if (R() < 0.42) boosts.push({ s: s + 6.6, x: (R() < 0.5 ? -1 : 1) * (0.6 + R() * 1.3) });
-  }
-  return { rocks, boosts, cajas };
-}
 // Batalla naval: cocos que caben en el cañón, lo que tarda en caer cada uno (s), a qué distancia da y lo que dura el trompo (s)
 const CARGA = 3, VUELO = 1.55, RADIO = 1.7, TROMPO = 1.1;
 const COCO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#8a5229" stroke="#1d1b3a" stroke-width="4"/><circle cx="14" cy="16" r="2.8" fill="#1d1b3a"/><circle cx="25" cy="15" r="2.8" fill="#1d1b3a"/><circle cx="20" cy="25" r="3.2" fill="#1d1b3a"/></svg>';
@@ -86,7 +72,8 @@ function cielo() {
 const agua = (clock, uB) => new THREE.Mesh(new THREE.PlaneGeometry(70, 150).rotateX(-Math.PI / 2), noInk(new THREE.ShaderMaterial({ uniforms: { uT: clock, uC: { value: new THREE.Vector3() }, uB },
   vertexShader: 'varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `uniform float uT; uniform vec3 uC; uniform vec4 uB[2]; varying vec2 vP;
-${AGUA}void main(){ float d = distance(vP, uC.xz), ax = abs(vP.x), e = min(abs(ax - ${EDGE.toFixed(1)}), abs(ax - ${MID.toFixed(1)})); vec2 p = vP + vec2(0.0, -uT * 0.45); float cer = 1.0 - smoothstep(16.0, 52.0, d);
+${AGUA}${CURVA_GL}
+void main(){ float d = distance(vP, uC.xz), ax = abs(vP.x - curva(-vP.y)), e = min(abs(ax - ${EDGE.toFixed(1)}), abs(ax - ${MID.toFixed(1)})); vec2 p = vP + vec2(0.0, -uT * 0.45); float cer = 1.0 - smoothstep(16.0, 52.0, d);
  float dn = e + 0.35; vec3 c = aguaCoco(p, dn + 1.6, uT, 8.0, cer); c = mix(vec3(0.36, 0.86, 0.86), c, smoothstep(0.0, 1.5, e));
  float rf = smoothstep(2.4, 0.5, e + 0.3 * sin(p.y * 2.6 + uT * 1.4)) * (0.5 + 0.5 * sin(vP.y * 0.42 + sin(vP.y * 1.3) * 0.8)); c = mix(c, vec3(0.98, 0.62, 0.80), rf * 0.24);
  float l = 0.16 + 0.1 * sin(vP.y * 1.4 + uT * 1.1) + 0.07 * sin(vP.y * 3.3 - uT); float fo = smoothstep(l + 0.05, l, e), q = fract(e * 0.75 - uT * 0.16 + 0.12 * sin(vP.y * 0.9)); fo = max(fo, smoothstep(0.86, 0.9, q) * smoothstep(1.7, 0.5, e) * smoothstep(-0.3, 0.3, sin(vP.y * 2.1 + floor(e * 0.75 - uT * 0.16) * 2.0)) * 0.7);
@@ -95,6 +82,9 @@ ${AGUA}void main(){ float d = distance(vP, uC.xz), ax = abs(vP.x), e = min(abs(a
   fo = max(fo, smoothstep(0.16, 0.03, abs(length(vec2(la * 1.75, al)) - 2.15 - 0.09 * sin(uT * 3.0))) * 0.75); }
  c = mix(c, vec3(0.97, 1.0, 1.0), clamp(fo, 0.0, 1.0) * 0.92); c = mix(c, vec3(0.86, 0.90, 0.98), smoothstep(23.0, 68.0, d)); gl_FragColor = vec4(c, 1.0);
 }` })));
+// El río hace curvas pequeñas: cada cosa se corre lo mismo que el agua a su altura
+const dobla = (m) => { m.traverse?.((o) => { if (!o.isMesh || o.isInstancedMesh || o.geometry.isInstancedBufferGeometry || o.geometry.userData.curva) return; const X = new THREE.Vector3(); o.updateMatrix(); const a = o.geometry.attributes.position, inv = o.matrix.clone().invert(); for (let i = 0; i < a.count; i++) { X.fromBufferAttribute(a, i).applyMatrix4(o.matrix); X.x += curva(-X.z); X.applyMatrix4(inv); a.setXYZ(i, X.x, X.y, X.z); } a.needsUpdate = true; o.geometry.userData.curva = 1; o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox(); }); return m; };
+const corre = (l) => l.map((q) => [q[0] + curva(-q[2]), ...q.slice(1)]);
 function lake(S, crs) {
   const clock = { value: 0 }, hop = { value: 0.25 }, uB = { value: [new THREE.Vector4(-CX, 0, 0, 0), new THREE.Vector4(CX, 0, 0, 0)] }, sun = { key: [-0.5, 0.75, 0.42], keyCol: '#ffeccb', sky: '#c6d2f8', gnd: '#8f7f96', k: 0.74 }, R = rng(21), zonas = [], ROJO = '#e8453c', ORO = '#ffd23f';
   S.background = new THREE.Color('#dbe6fa'); S.fog = new THREE.Fog('#dbe6fa', 30, 69);
@@ -170,16 +160,16 @@ function lake(S, crs) {
       const z = -230; B.add(BOLA, '#8fdc72', [0, -0.6, z], [16, 3.4, 13], null, { low: '#e8c88e', lk: 0.45 }); for (let i = 0; i < 5; i++) { const w = 7.4 - i * 1.15, y = 2.5 + i * 2.55; B.add(cbox(w * 0.74, 2, w * 0.74, 0.06), '#fff3dc', [0, y + 1, z], 1, null, { low: '#e8c6a4' }); for (const q of [-1, 0, 1]) B.add(cbox(0.2, 2, 0.2, 0.03), ROJO, [q * w * 0.36, y + 1, z + w * 0.37]); for (const q of [-0.5, 0.5]) B.add(cbox(w * 0.2, 1.1, 0.08, 0.02), '#ffe08a', [q * w * 0.36, y + 0.95, z + w * 0.375], 1, null, { glow: 1 }); B.add(tejado(w * 0.92, 1.5), '#e0685a', [0, y + 2, z], 1, null, { low: '#8a2a4a', lk: 0.3 }); for (const a of [-1, 1]) farol(B, a * w * 0.6, y + 1.75, z + w * 0.6, '#ffd76a', 1.1); } B.add(LD.cyl, ORO, [0, 16.6, z], [0.12, 2.6, 0.12]).add(LD.ball, ORO, [0, 18, z], 0.36); L.push([0, 8, z + 3, 16, 18, '#ffb45a', 0.35]);
       for (const s of [-1, 1]) { cerezo(B, F, s * 6, 1.8, z + 7, 1.7); cerezo(B, F, s * 9.5, 1, z + 2, 1.7); cerezo(B, F, s * (EDGE + 3), 0.5, z0 - 6, 1.4); }
     }
-    zona(z0, z1, B.mesh({ ink: 0.0026 }), N.mesh(), F.mesh({ sway: clock, amp: 0.2 }), L.length ? glows(L) : []);
+    zona(z0, z1, dobla(B.mesh({ ink: 0.0026 })), dobla(N.mesh()), dobla(F.mesh({ sway: clock, amp: 0.2 })), L.length ? glows(corre(L)) : []);
   }
-  for (const [k, a, b] of [['ini', 6, -14], ['pte', -46, -100], ['fin', -180, -200]]) zona(a, b, crowd(clock, hop, gente[k], { sky: '#dcd6f4', gnd: '#8f7f96', k: 0.62, keyCol: '#ffeccb' }));
+  for (const [k, a, b] of [['ini', 6, -14], ['pte', -46, -100], ['fin', -180, -200]]) zona(a, b, crowd(clock, hop, corre(gente[k]), { sky: '#dcd6f4', gnd: '#8f7f96', k: 0.62, keyCol: '#ffeccb' }));
   // Cascadas del bambú
-  const cat = paint(128, 256, (c, w, h) => { const q = rng(2); c.fillStyle = '#8fe0f5'; c.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { const x = q() * w, y = q() * h, l = 40 + q() * 90; c.fillStyle = i % 3 ? 'rgba(255,255,255,.8)' : 'rgba(60,170,210,.5)'; for (const d of [0, -h]) { c.beginPath(); c.roundRect(x, y + d, 3 + q() * 7, l, 5); c.fill(); } } }, [1, 1]), cm2 = skin(cat); { const l = []; for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 5.4), cm2); m.rotation.y = -s * Math.PI / 2; m.position.set(s * (EDGE + 0.42), 2.4, 16 - 3 * SEG - 22 - (s > 0 ? 4 : 0)); l.push(m, motes(clock, { n: 14, box: [s * (EDGE - 0.2) - 0.5, s * (EDGE - 0.2) + 0.5, 0, 1.2, m.position.z - 1.4, m.position.z + 1.4], vel: [0, 0.7, 0], size: [0.2, 0.5], cols: ['#ffffff'], glow: false, alpha: 0.4 })); } zona(-134, -146, l); }
+  const cat = paint(128, 256, (c, w, h) => { const q = rng(2); c.fillStyle = '#8fe0f5'; c.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { const x = q() * w, y = q() * h, l = 40 + q() * 90; c.fillStyle = i % 3 ? 'rgba(255,255,255,.8)' : 'rgba(60,170,210,.5)'; for (const d of [0, -h]) { c.beginPath(); c.roundRect(x, y + d, 3 + q() * 7, l, 5); c.fill(); } } }, [1, 1]), cm2 = skin(cat); { const l = []; for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 5.4), cm2); m.rotation.y = -s * Math.PI / 2; m.position.set(0, 2.4, 16 - 3 * SEG - 22 - (s > 0 ? 4 : 0)); const cv = curva(-m.position.z); m.position.x = s * (EDGE + 0.42) + cv; l.push(m, motes(clock, { n: 14, box: [s * (EDGE - 0.2) - 0.5 + cv, s * (EDGE - 0.2) + 0.5 + cv, 0, 1.2, m.position.z - 1.4, m.position.z + 1.4], vel: [0, 0.7, 0], size: [0.2, 0.5], cols: ['#ffffff'], glow: false, alpha: 0.4 })); } zona(-134, -146, l); }
   // Rocas (con musgo, bonsái o farolillo encima) y corrientes de los dos canales
   const rings = [];
   const RB = Array.from({ length: 5 }, () => bag(sun));
   for (const ti of [0, 1]) crs.rocks.forEach((o, n) => {
-    const cx = ti ? CX : -CX;
+    const cx = (ti ? CX : -CX) + curva(o.s);
     const B = RB[clamp(Math.floor(o.s / 40), 0, 4)], x = cx + o.x, z = -o.s, r = o.r, y = r * 0.9; B.add(lump(o.seed, 1, 0.26), '#aab3d2', [x, 0.06, z], [r, r, r], null, { low: '#4f5a86', lk: 0.55 }).add(lump(o.seed + 4, 1, 0.24), '#c3cade', [x + r * 0.62, 0.02, z + r * 0.5], r * 0.46, null, { low: '#5d6690' }).add(lump(o.seed + 9, 1, 0.24), '#98a2c4', [x - r * 0.7, 0, z + r * 0.35], r * 0.36, null, { low: '#4f5a86' }).add(BOLA, '#7fd06a', [x - 0.05, y, z], [r * 0.6, 0.16, r * 0.55], null, { low: '#4fa658' });
     const G = grupo(B, x, y, z, n, 0.8); if (r > 0.8 && n % 3 === 0) { G.add(tube([[0, 0, 0], [0.16, 0.4, 0], [-0.1, 0.75, 0], [0.16, 1.1, 0]], 0.07, 6, 6), '#8a5a44'); for (const [p, q, w] of [[0.4, 0.72, 0.36], [-0.36, 0.98, 0.36], [0.16, 1.28, 0.42]]) G.add(BOLA, '#4fae72', [p, q, 0], [w, w * 0.5, w * 0.9], null, { low: '#24704e' }); } else if (r > 0.8 && n % 3 === 1) piedraluz(B, x, y, z, 0.62); else G.add(BOLA, '#5cc06a', [0.1, 0.12, 0.1], [0.3, 0.2, 0.4], null, { low: '#2f8a48' }).add(LD.ball, '#8fdc72', [0.1, 0.2, 0.52], 0.13).add(LD.dot, '#ff7aa8', [-0.4, 0.14, 0.2], 0.1).add(LD.dot, '#ffffff', [-0.28, 0.12, 0.36], 0.08);
     rings.push([x, 0.04, z, r * 3.3, r * 3.3, '#ffffff', 0.9]);
@@ -189,7 +179,7 @@ function lake(S, crs) {
   if (rings.length) S.add(glows(rings, foam, { floor: true, dark: true, order: 1 }));
   const chev = paint(128, 256, (c) => { const g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(255,230,120,0)'); g.addColorStop(0.5, 'rgba(255,230,120,.55)'); g.addColorStop(1, 'rgba(255,230,120,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 256); c.lineCap = c.lineJoin = 'round'; for (const [col, w] of [['rgba(200,110,20,.55)', 30], ['#fff6b0', 18]]) { c.strokeStyle = col; c.lineWidth = w; for (let y = 30; y < 256; y += 64) { c.beginPath(); c.moveTo(28, y + 34); c.lineTo(64, y); c.lineTo(100, y + 34); c.stroke(); } } }, [1, 1]);
   const bm = noInk(new THREE.MeshBasicMaterial({ map: chev, transparent: true, depthWrite: false })), bg = new THREE.PlaneGeometry(2.1, 4.6).rotateX(-Math.PI / 2);
-  for (const ti of [0, 1]) for (const b of crs.boosts) { const m = new THREE.Mesh(bg, bm); m.position.set((ti ? CX : -CX) + b.x, 0.05, -b.s); m.renderOrder = 1; S.add(m); }
+  for (const ti of [0, 1]) for (const b of crs.boosts) { const m = new THREE.Mesh(bg, bm); m.position.set((ti ? CX : -CX) + b.x + curva(b.s), 0.05, -b.s); m.rotation.y = -rumbo(b.s); m.renderOrder = 1; S.add(m); }
   // Cartel de la meta y cinta a cuadros
   const meta = skin(paint(320, 112, (c, w, h) => { c.fillStyle = '#2b2550'; c.fillRect(0, 0, w, h); c.font = '400 88px "Lilita One",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ORO; c.fillText('META', w / 2, h / 2 + 6); })), chk = skin(paint(512, 64, (c) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#1d1b3a' : '#ffffff'; c.fillRect(i * 32, j * 32, 32, 32); } })); { const l = []; for (const cx of [-CX, CX]) { const a = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.86), meta), b = new THREE.Mesh(new THREE.PlaneGeometry(CW * 2, 1).rotateX(-Math.PI / 2), chk); a.position.set(cx, 6.45, -LEN + 0.48); b.position.set(cx, 0.045, -LEN); b.renderOrder = 1; l.push(a, b); } zona(-LEN + 1, -LEN - 1, l); }
   // Carpas de colores bajo el agua y patos con sus patitos
@@ -202,8 +192,8 @@ function lake(S, crs) {
     view(cam, z) { sky.position.set(cam.position.x * 0.6, 19, z - 86); water.position.set(0, 0, z - 52); water.material.uniforms.uC.value.copy(cam.position); pet.material.uniforms.uLo.value.z = z - 46; for (const q of zonas) { const on = q.z0 > z - 66 && q.z1 < z + 9, ink = q.z0 > z - 24; for (const m of q.m) { m.visible = on; const o = m.material.userData.outlineParameters; if (o && o.thickness) o.visible = ink; } } },
     step(t, dt) {
       clock.value = t; chev.offset.y -= dt * 1.4; cat.offset.y += dt * 1.1; hop.value += (0.25 - hop.value) * Math.min(1, dt * 0.6);
-      kk.forEach((f, i) => { const a = t * f.w + f.o; koi.setMatrixAt(i, M.compose(V.set(f.x + Math.sin(a) * 1.1, 0.03, f.z + Math.cos(a * 0.7) * 2), Q.setFromEuler(E.set(0, Math.atan2(Math.cos(a) * 1.1, -Math.sin(a * 0.7) * 1.4) + Math.PI + Math.sin(t * 7 + f.o) * 0.16, 0)), V1.setScalar(f.k))); }); koi.instanceMatrix.needsUpdate = true;
-      pat.forEach(([x, z, k, s, i], n) => patos.setMatrixAt(n, M.compose(V.set(x + Math.sin(t * 0.5 + i + z) * 0.12, Math.sin(t * 2.2 + n) * 0.03, z + Math.sin(t * 0.25 + i) * 0.8), Q.setFromEuler(E.set(0, Math.PI + Math.sin(t * 0.4 + i) * 0.4, Math.sin(t * 2.5 + n) * 0.06)), V1.setScalar(k)))); patos.instanceMatrix.needsUpdate = true;
+      kk.forEach((f, i) => { const a = t * f.w + f.o; koi.setMatrixAt(i, M.compose(V.set(f.x + curva(-f.z) + Math.sin(a) * 1.1, 0.03, f.z + Math.cos(a * 0.7) * 2), Q.setFromEuler(E.set(0, Math.atan2(Math.cos(a) * 1.1, -Math.sin(a * 0.7) * 1.4) + Math.PI + Math.sin(t * 7 + f.o) * 0.16, 0)), V1.setScalar(f.k))); }); koi.instanceMatrix.needsUpdate = true;
+      pat.forEach(([x, z, k, s, i], n) => patos.setMatrixAt(n, M.compose(V.set(x + curva(-z) + Math.sin(t * 0.5 + i + z) * 0.12, Math.sin(t * 2.2 + n) * 0.03, z + Math.sin(t * 0.25 + i) * 0.8), Q.setFromEuler(E.set(0, Math.PI + Math.sin(t * 0.4 + i) * 0.4, Math.sin(t * 2.5 + n) * 0.06)), V1.setScalar(k)))); patos.instanceMatrix.needsUpdate = true;
     },
   };
 }
@@ -245,7 +235,7 @@ export async function play(stage, info) {
   // ---------- Barcas ----------
   const boats = teams.map((tm, ti) => {
     const cx = ti ? CX : -CX, g = new THREE.Group(), tilt = new THREE.Group(); g.add(tilt); tilt.add(new THREE.Mesh(boatGeo(tm.col), ink)); world.add(g);
-    const b = { ti, cx, g, tilt, ids: tm.ids, s: 0, x: 0, v: 0, th: 0, turn: 0, shake: 0, hurt: 0, boost: 0, combo: 0, best: 0, fin: 0, last: [-1e9, -1e9], pend: [0, 0], paired: [true, true], syn: 0, solo: 0, next: 0, botAt: [0, 0], hint: 0, hitR: null, slide: 0, ammo: 0, shots: 0, bombs: [], got: new Set(), spin: 0, fireAt: 0, fT: 1 };
+    const b = { ti, cx, g, tilt, ids: tm.ids, s: 0, x: 0, v: 0, th: 0, turn: 0, shake: 0, hurt: 0, boost: 0, combo: 0, best: 0, fin: 0, last: [-1e9, -1e9], pend: [0, 0], paired: [true, true], syn: 0, solo: 0, next: 0, botAt: [0, 0], hint: 0, roca: null, slide: 0, ammo: 0, shots: 0, bombs: [], got: new Set(), spin: 0, fireAt: 0, fT: 1 };
     if (WAR) tilt.add(new THREE.Mesh(canonG, ink));
     b.row = tm.ids.map((id, k) => {
       const p = pl.find((q) => q.id === id), a = buildAnimal(p), s = k ? 1 : -1; a.scale.setScalar(0.72); a.position.set(s * 0.46, 0.36, 0.28); a.rotation.y = Math.PI; tilt.add(a);
@@ -257,7 +247,7 @@ export async function play(stage, info) {
     b.arrow = new THREE.Group(); b.arrow.add(new THREE.Mesh(arrG, flat('#1d1b3a', { outline: false })), new THREE.Mesh(arrG, flat('#ffd23f', { outline: false }))); b.arrow.children[0].scale.setScalar(1.2); b.arrow.children[1].position.z = 0.03; b.arrow.visible = false; g.add(b.arrow);
     b.cam = new THREE.PerspectiveCamera(52, 1, 0.1, 220); b.cam.position.set(cx, 4.6, 8);
     b.el = document.createElement('div'); b.el.className = 'rmv'; b.el.innerHTML = `<div class="rmbar"><i style="background:${esc(tm.col)}"></i></div><div class="rmc"></div>`; stage.el.insertBefore(b.el, stage.hud);
-    if (WAR) { b.el.insertAdjacentHTML('beforeend', `<div class="rmam">${COCO.repeat(CARGA)}</div>`); b.amE = [...b.el.querySelectorAll('.rmam svg')]; crs.cajas.forEach((o, n) => { const m = new THREE.Mesh(cajaG, ink); m.position.set(cx + o.x, 0, -o.s); m.rotation.y = n; world.add(m); cajas.push({ m, o, b, n }); }); }
+    if (WAR) { b.el.insertAdjacentHTML('beforeend', `<div class="rmam">${COCO.repeat(CARGA)}</div>`); b.amE = [...b.el.querySelectorAll('.rmam svg')]; crs.cajas.forEach((o, n) => { const m = new THREE.Mesh(cajaG, ink); m.position.set(cx + cajaX(o, 0) + curva(o.s), 0, -o.s); m.rotation.y = n; world.add(m); cajas.push({ m, o, b, n }); }); }
     b.lab = b.el.querySelector('.rmc'); b.bar = b.el.querySelector('.rmbar i');
     return b;
   });
@@ -282,7 +272,7 @@ export async function play(stage, info) {
   const drawHud = () => { const v = boats.map((b) => Math.min(LEN, Math.max(0, Math.round(b.s)))), k = `${v}|${phase}|${prac}`; if (k === hudK) return; hudK = k; const mx = Math.max(...v); scoreHud(stage, info, v.map((x) => `${Math.round((x / LEN) * 100)} %`), prac ? '<div class="sc clock">Ensayo</div>' : '', mx > 0 ? v.map((x, i) => (x === mx ? i : -1)) : []); boats.forEach((b) => { b.bar.style.width = `${clamp((b.s / LEN) * 100, 0, 100)}%`; }); };
   if (MGDBG.dbg) MGDBG.dbg.remo = { boats, crs, phase: () => phase, secs };
   const say = (b, txt, cls) => { b.lab.textContent = txt; b.lab.className = `rmc on pop ${cls}`; void b.lab.offsetWidth; b.sayT = 0.75; };
-  const splat = splats(stage), pala = (b, k) => { const s = k ? 1 : -1, c = Math.cos(b.th), sn = Math.sin(b.th); return [b.cx + b.x + s * 2.6 * c, -b.s + s * 2.6 * sn]; };
+  const splat = splats(stage), bx = (b) => b.cx + b.x + curva(b.s), pala = (b, k) => { const s = k ? 1 : -1, a = b.th + rumbo(b.s), c = Math.cos(a), sn = Math.sin(a); return [bx(b) + s * 2.6 * c, -b.s + s * 2.6 * sn]; };
   const spray = (b, k, n) => { const [x, z] = pala(b, k); splat(x, 0.12, z, '#f4ffff', n, 0.75); splat(x, 0.1, z, '#9fe9f0', Math.ceil(n / 2), 0.6); };
   // Aros que deja cada remada en el agua
   const aroG = new THREE.RingGeometry(0.78, 1, 26).rotateX(-Math.PI / 2), aros = [], aro = (x, z, rad = 1.1, dur = 0.9, col = '#ffffff') => { const m = new THREE.Mesh(aroG, noInk(new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false }))); m.position.set(x, 0.06, z); m.renderOrder = 2; world.add(m); aros.push({ m, t: 0, rad, dur }); };
@@ -295,14 +285,14 @@ export async function play(stage, info) {
     b.fireAt = n; carga(b, -1); b.fT = rand(0.8, 2.6);
     // Va adonde estará el rival si sigue igual: con un giro o un acelerón se esquiva
     const x = clamp(riv.x + riv.v * Math.sin(riv.th + riv.turn) * (1 - Math.exp(-STR * VUELO)) / STR + rand(-0.3, 0.3), -CW + 0.8, CW - 0.8), s = riv.s + Math.max(0, riv.v) * (1 - Math.exp(-DRAG * VUELO)) / DRAG + 0.9;
-    const m = new THREE.Mesh(cocoG, ink), mk = new THREE.Mesh(marcaG, noInk(new THREE.MeshBasicMaterial({ map: marcaT, transparent: true, depthWrite: false }))); mk.position.set(riv.cx + x, 0.07, -s); mk.renderOrder = 3; world.add(m, mk);
-    riv.bombs.push({ x, s, t: 0, m, mk, a: [b.cx + b.x, 1.5, -b.s - 2], de: b, vis: Math.random() < [0.35, 0.6, 0.82][Math.min(...b.row.map((q1) => lvOf(q1.p)))] });
-    b.shake = 0.18; sfx.kthrow(); splat(b.cx + b.x, 1.5, -b.s - 2, '#ffffff', 8); say(b, '¡Fuego!', 's'); sendLive(true);
+    const m = new THREE.Mesh(cocoG, ink), mk = new THREE.Mesh(marcaG, noInk(new THREE.MeshBasicMaterial({ map: marcaT, transparent: true, depthWrite: false }))); mk.position.set(riv.cx + x + curva(s), 0.07, -s); mk.renderOrder = 3; world.add(m, mk);
+    riv.bombs.push({ x, s, t: 0, m, mk, a: [bx(b), 1.5, -b.s - 2], de: b, vis: Math.random() < [0.35, 0.6, 0.82][Math.min(...b.row.map((q1) => lvOf(q1.p)))] });
+    b.shake = 0.18; sfx.kthrow(); splat(bx(b), 1.5, -b.s - 2, '#ffffff', 8); say(b, '¡Fuego!', 's'); sendLive(true);
   }
   const quita = (o) => { world.remove(o.m, o.mk); o.mk.material.dispose(); };
   function bombas(b, dt) {
     for (const o of b.bombs) {
-      o.t += dt; const k = clamp(o.t / VUELO, 0, 1), X = b.cx + o.x;
+      o.t += dt; const k = clamp(o.t / VUELO, 0, 1), X = b.cx + o.x + curva(o.s);
       o.m.position.set(lerp(o.a[0], X, k), lerp(o.a[1], 0.2, k) + Math.sin(k * Math.PI) * 6.5, lerp(o.a[2], -o.s, k)); o.m.rotation.set(o.t * 8, o.t * 5, 0); o.mk.scale.setScalar(RADIO * 2 * (1.5 - 0.5 * k) * (1 + 0.07 * Math.sin(o.t * 26)));
       if (k < 1) continue;
       o.fin = true; quita(o); splat(X, 0.3, -o.s, '#f4ffff', 20, 1); splat(X, 0.3, -o.s, '#8a5229', 6, 1); aro(X, -o.s, 3.4, 0.8); sfx.splash();
@@ -311,7 +301,7 @@ export async function play(stage, info) {
     b.bombs = b.bombs.filter((o) => !o.fin); b.spin = Math.max(0, b.spin - dt);
     // Coger cajas; quien va por detrás se lleva dos cocos de una vez
     const riv = boats[1 - b.ti];
-    if (go && !b.fin) for (const c of cajas) if (c.b === b && !b.got.has(c.n) && Math.abs(c.o.s - b.s) < 1.7 && Math.abs(c.o.x - b.x) < 1.5) { b.got.add(c.n); c.m.visible = false; carga(b, riv.s - b.s > 6 ? 2 : 1); b.boost = Math.max(b.boost, 0.75); say(b, '¡Coco al cañón!', 's'); sfx.pop(); aro(b.cx + c.o.x, -c.o.s, 2, 0.5, '#ffd23f'); splat(b.cx + c.o.x, 0.6, -c.o.s, '#d99a55', 8); sendLive(true); }
+    if (go && !b.fin) for (const c of cajas) if (c.b === b && !b.got.has(c.n) && Math.abs(c.o.s - b.s) < 1.7 && Math.abs(cajaX(c.o, clockT) - b.x) < 1.5) { b.got.add(c.n); c.m.visible = false; carga(b, riv.s - b.s > 6 ? 2 : 1); b.boost = Math.max(b.boost, 0.75); say(b, '¡Coco al cañón!', 's'); sfx.pop(); aro(c.m.position.x, -c.o.s, 2, 0.5, '#ffd23f'); splat(c.m.position.x, 0.6, -c.o.s, '#d99a55', 8); sendLive(true); }
     // Los bots disparan al rato de cargar; si el compañero es una persona, le dejan a ella
     if (go && b.ammo && !b.fin && b.row.some((q1) => q1.p.bot)) { b.fT -= dt * (b.row.every((q1) => q1.p.bot) ? 1 : 0.22); if (b.fT <= 0) fuego(b); }
   }
@@ -337,7 +327,7 @@ export async function play(stage, info) {
   info.onSeat = (pid) => { const q1 = byPid.get(pid); if (q1) q1[0].row[q1[1]].seq = undefined; };
   // Hacia dónde hay que ir: 1 derecha (solo el remo izquierdo), −1 izquierda (solo el derecho), 0 recto
   function steer(b) {
-    const px = (s) => { const T = Math.max(0, s - b.s) / Math.max(1.6, b.v); return clamp(b.x + b.v * Math.sin(b.th + b.turn) * (1 - Math.exp(-STR * T)) / STR, -CW + BR, CW - BR); };
+    const px = (s) => { const T = Math.max(0, s - b.s) / Math.max(1.6, b.v); return clamp(b.x + b.v * Math.sin(b.th + b.turn) * (1 - Math.exp(-STR * T)) / STR, -LIM, LIM); };
     b.hint = 0; let goal = null, at = 0;
     // Un coco que viene: hay que apartarse de la marca
     for (const o of b.bombs) { const p = px(o.s); if (!o.vis && b.row.every((q1) => q1.p.bot)) continue; if (Math.abs(p - o.x) > RADIO + 0.1 || o.s < b.s - 0.5) continue; const op = [o.x - RADIO - 0.5, o.x + RADIO + 0.5].filter((x) => Math.abs(x) <= CW - BR + 0.3); if (op.length) { goal = op.reduce((a, c) => (Math.abs(c - p) < Math.abs(a - p) ? c : a)); at = o.s; b.hint = Math.sign(goal - p) || 1; } }
@@ -348,7 +338,7 @@ export async function play(stage, info) {
       const op = [ox - need - 0.3, ox + need + 0.3].filter((x) => Math.abs(x) <= CW - BR + 0.25); if (!op.length) continue;
       goal = op.reduce((a, c) => (Math.abs(c - p) < Math.abs(a - p) ? c : a)); at = o.s; b.hint = Math.sign(goal - p) || 1; break;
     }
-    if (goal === null) { const c = (WAR ? crs.cajas : crs.boosts).find((o) => o.s > b.s + 2 && o.s < b.s + 11); if (c) { goal = c.x; at = c.s; { const e = Math.abs(goal - px(at)); if (e < (WAR ? 1.35 : 1.1) || (WAR && e > 2.7)) goal = null; } } else if (Math.abs(px(b.s + 9)) > 2.4) { goal = 0; at = b.s + 9; } }
+    if (goal === null) { const c = (WAR ? crs.cajas : crs.boosts).find((o) => o.s > b.s + 2 && o.s < b.s + 11); if (c) { goal = WAR ? cajaX(c, clockT + (c.s - b.s) / Math.max(1.6, b.v)) : c.x; at = c.s; { const e = Math.abs(goal - px(at)); if (e < (WAR ? 1.35 : 1.1) || (WAR && e > 2.7)) goal = null; } } else if (Math.abs(px(b.s + 9)) > 2.4) { goal = 0; at = b.s + 9; } }
     b.need = goal === null ? 0 : Math.sign(goal - px(at));
   }
   function bots(b) {
@@ -366,29 +356,17 @@ export async function play(stage, info) {
     for (const k of [0, 1]) if (!b.paired[k] && n - b.pend[k] > WAITS) { b.paired[k] = true; b.turn += (k ? -1 : 1) * TURN; b.combo = 0; b.solo++; say(b, k ? '◀ Solo el derecho' : 'Solo el izquierdo ▶', ''); }
     if (WAR) bombas(b, dt);
     steer(b); if (go && !b.fin && b.spin <= 0) bots(b);
-    const dth = b.turn * Math.min(1, dt / 0.22); b.turn -= dth; b.th = clamp((b.th + dth) * Math.exp(-STR * dt), -0.85, 0.85);
-    b.v *= Math.exp(-DRAG * dt); if (b.boost > 0) { b.boost -= dt; b.v += 3.4 * dt; } b.hurt = Math.max(0, b.hurt - dt);
     // A quien va muy por detrás le ayuda un poco la corriente
-    const help = go && !b.fin && riv.s - b.s > 8 ? 1.09 : 1;
-    b.s += b.v * Math.cos(b.th) * dt * help; b.x += (b.v * Math.sin(b.th) + b.slide) * dt; b.slide *= Math.exp(-1.5 * dt);
-    if (b.s < -1.5) { b.s = -1.5; b.v = Math.max(0, b.v); }
-    const lim = CW - BR + 0.1; if (Math.abs(b.x) > lim) { if (Math.abs(b.v * Math.sin(b.th)) > 0.9) { sfx.kscrape(); b.shake = 0.2; } b.x = Math.sign(b.x) * lim; b.th *= -0.35; b.turn = 0; b.v *= 0.8; }
+    paso(b, dt, crs.rocks, go, go && !b.fin && riv.s - b.s > 8 ? 1.09 : 1, (e, o) => {
+      if (e === 'orilla') { sfx.kscrape(); b.shake = 0.2; return; }
+      const x = b.cx + o.x + curva(o.s); b.shake = 0.5; sfx.crash(); say(b, '¡Crac!', ''); aro(x, -o.s, 2.6, 0.7); splat(x, 0.7, -o.s + o.r * 0.6, '#c3cade', 8); for (let i = 0; i < 9; i++) spray(b, i % 2, 1);
+    });
     if (go && !b.fin) {
-      for (const o of crs.rocks) {
-        if (Math.abs(o.s - b.s) > 4) continue; const ox = o.x;
-        for (const f of [0.95, -0.7]) { const px = b.x + Math.sin(b.th) * f, ps = b.s + Math.cos(b.th) * f, dx = px - ox, ds = ps - o.s, d = Math.hypot(dx, ds) || 0.01, m = o.r + 0.72; if (d >= m) continue;
-          b.x = clamp(b.x + (dx / d) * (m - d), -lim, lim); b.s += (ds / d) * (m - d);
-          if (b.hitR === o && b.hurt > 0) continue; b.hitR = o;
-          if (b.v > 1.2) { b.shake = 0.5; sfx.crash(); say(b, '¡Crac!', ''); aro(b.cx + ox, -o.s, 2.6, 0.7); splat(b.cx + ox, 0.7, -o.s + o.r * 0.6, '#c3cade', 8); vibrate(60); for (let i = 0; i < 9; i++) spray(b, i % 2, 1); }
-          // Rebota y resbala hacia el lado por el que cabe, para no quedarse nunca atascada
-          const nd = o.r + 1.1, L = ox - nd >= -lim, Rr = ox + nd <= lim, sd = L && Rr ? (dx >= 0 ? 1 : -1) : Rr ? 1 : L ? -1 : ox > 0 ? -1 : 1, front = ds < 0 && Math.abs(dx) < m * 0.75;
-          b.v = front ? Math.min(-0.5, b.v * -0.35) : b.v * 0.45; b.slide = sd * (front ? 2.7 : 1.4); b.hurt = 0.7; b.combo = 0; b.turn = 0; b.th = sd * 0.26; break; }
-      }
-      for (const c of crs.boosts) if (Math.abs(c.s - b.s) < 1.9 && Math.abs(c.x - b.x) < 1.35 && b.boost <= 0) { b.boost = 0.95; sfx.kboost(); aro(b.cx + b.x, -b.s, 2.8, 0.6, '#fff2a0'); say(b, '¡Corriente!', 's'); }
+      for (const c of crs.boosts) if (Math.abs(c.s - b.s) < 1.9 && Math.abs(c.x - b.x) < 1.35 && b.boost <= 0) { b.boost = 0.95; sfx.kboost(); aro(bx(b), -b.s, 2.8, 0.6, '#fff2a0'); say(b, '¡Corriente!', 's'); }
       if (b.s >= LEN && !prac) { b.fin = secs(); say(b, '¡Meta!', 's'); sfx.good(); for (let i = -1; i < 2; i++) confetti(stage, new THREE.Vector3(b.cx + i * 2, 3, -LEN - 2), 24, 0.9); set.hop.value = 1.6; if (boats.filter((q1) => q1.fin).length === 1) fuegos(-LEN); sendLive(true); } else if (prac && b.s > 60) { b.s = 0; b.got.clear(); for (const c of cajas) if (c.b === b) c.m.visible = true; }
     }
   }
-  const reset = () => boats.forEach((b, i) => { if (WAR) { b.bombs.forEach(quita); b.bombs = []; b.got.clear(); b.spin = 0; b.hits = 0; b.ammo = 0; carga(b, 0); for (const c of cajas) if (c.b === b) c.m.visible = true; } Object.assign(b, { s: 0, x: 0, v: 0, th: 0, turn: 0, shake: 0, hurt: 0, boost: 0, combo: 0, best: 0, fin: 0, last: [-1e9, -1e9], paired: [true, true], next: nowMs() + 500 + i * 90, mate: null, hitR: null, slide: 0 }); });
+  const reset = () => boats.forEach((b, i) => { if (WAR) { b.bombs.forEach(quita); b.bombs = []; b.got.clear(); b.spin = 0; b.hits = 0; b.ammo = 0; carga(b, 0); for (const c of cajas) if (c.b === b) c.m.visible = true; } Object.assign(b, { s: 0, x: 0, v: 0, th: 0, turn: 0, shake: 0, hurt: 0, boost: 0, combo: 0, best: 0, fin: 0, last: [-1e9, -1e9], paired: [true, true], next: nowMs() + 500 + i * 90, mate: null, roca: null, libre: 0, raspa: 0, slide: 0 }); });
   let lastR = 0;
   stage.frame = (dt, t) => {
     // Con el tiempo real: las remadas van por reloj, y la barca tiene que avanzar lo mismo aunque la tablet vaya a tirones
@@ -398,10 +376,10 @@ export async function play(stage, info) {
     if (go) { const bt = Math.floor((nowMs() - T0) / BEAT); if (bt !== lastBeat && phase !== 'end') { lastBeat = bt; tone(118, 0.13, 'sine', 0.2, 0, -50); hiss(0.03, 0.03, 'lowpass', 900); } }
     for (let i = aros.length - 1; i >= 0; i--) { const o = aros[i]; o.t += dt; const k = o.t / o.dur; if (k >= 1) { world.remove(o.m); o.m.material.dispose(); aros.splice(i, 1); } else { o.m.scale.setScalar(0.25 + o.rad * Math.sqrt(k)); o.m.material.opacity = 0.8 * (1 - k); } }
     for (let i = cohetes.length - 1; i >= 0; i--) { const o = cohetes[i]; o.t -= dt; if (o.t > 0) continue; cohetes.splice(i, 1); sfx.punch(); for (let n = 0; n < 30; n++) { const a = n * 2.4, y = 1 - (2 * (n + 0.5)) / 30, w = Math.sqrt(1 - y * y), v = 5.4, m = mesh(D.dot, flat(n % 3 ? o.c : '#ffffff', { outline: false }), [o.x, o.y, o.z], 0.17); stage.fx.push({ m, v: new THREE.Vector3(Math.cos(a) * w * v, y * v + 2, Math.sin(a) * w * v), r: new THREE.Vector3(), t: 1.5 }); S.add(m); } }
-    for (const c of cajas) if (c.m.visible) { c.m.position.y = Math.sin(t * 2.2 + c.n) * 0.08; c.m.rotation.set(Math.sin(t * 1.7 + c.n) * 0.07, c.n + t * 0.25, Math.sin(t * 2 + c.n) * 0.06); }
+    for (const c of cajas) if (c.m.visible) { c.m.position.x = c.b.cx + cajaX(c.o, clockT) + curva(c.o.s); c.m.position.y = Math.sin(t * 2.2 + c.n) * 0.08; c.m.rotation.set(Math.sin(t * 1.7 + c.n) * 0.07, c.n + t * 0.25, Math.sin(t * 2 + c.n) * 0.06); }
     for (const b of boats) {
-      set.boats[b.ti].set(b.cx + b.x, -b.s, b.th, b.v); if (b.v > 2.6 && Math.random() < dt * b.v * 1.6) { const q1 = Math.random() < 0.5 ? 1 : -1; splat(b.cx + b.x + Math.sin(b.th) * 1.7 + q1 * 0.6, 0.15, -b.s - Math.cos(b.th) * 1.7, '#f4ffff', 1, 0.6); }
-      b.g.position.set(b.cx + b.x, Math.sin(t * 1.9 + b.ti) * 0.05, -b.s); b.g.rotation.y = -b.th + (b.spin > 0 ? (1 - (b.spin / TROMPO)) ** 0.7 * Math.PI * 4 : 0); b.shake = Math.max(0, b.shake - dt);
+      const X = bx(b), yaw = b.th + rumbo(b.s); set.boats[b.ti].set(X, -b.s, yaw, b.v); if (b.v > 2.6 && Math.random() < dt * b.v * 1.6) { const q1 = Math.random() < 0.5 ? 1 : -1; splat(X + Math.sin(yaw) * 1.7 + q1 * 0.6, 0.15, -b.s - Math.cos(yaw) * 1.7, '#f4ffff', 1, 0.6); }
+      b.g.position.set(X, Math.sin(t * 1.9 + b.ti) * 0.05, -b.s); b.g.rotation.y = -yaw + (b.spin > 0 ? (1 - (b.spin / TROMPO)) ** 0.7 * Math.PI * 4 : 0); b.shake = Math.max(0, b.shake - dt);
       b.tilt.rotation.set(-clamp(b.v * 0.012, 0, 0.09), 0, Math.sin(t * 1.5 + b.ti * 2) * 0.03 - b.th * 0.16 + (b.shake > 0 ? Math.sin(t * 40) * b.shake * 0.25 : 0));
       for (const r of b.row) {
         r.t += dt; const u = r.a.userData, p = r.t / 0.46, on = p < 1, w = on ? (p < 0.62 ? p / 0.62 : 1 - (p - 0.62) / 0.38) : 0, dip = on && p < 0.62 ? 1 : 0;
@@ -409,7 +387,7 @@ export async function play(stage, info) {
         animateAnimal(r.a, t, 0, b.fin ? 2 : 0, 0); if (!b.fin) { u.rig.rotation.x = 0.2 - 0.42 * w; for (const i of [0, 1]) { u.arms[i].rotation.x = -1.5 + 0.55 * w; u.arms[i].rotation.z = (i ? 1 : -1) * 0.25; } } else { u.rig.rotation.x = 0; u.arms[0].rotation.x = u.arms[1].rotation.x = 0; }
       }
       const h = go && !b.fin ? b.hint : 0; b.arrow.visible = !!h; if (h) { b.arrow.position.set(h * 0.4 + Math.sin(t * 9) * 0.18 * h, 2.6, -1.2); b.arrow.rotation.y = b.th + (h < 0 ? Math.PI : 0); b.arrow.scale.set(0.72, 0.72, h < 0 ? -0.72 : 0.72); }
-      const c = b.cam, k = 1 - Math.exp(-dt * 5), sh = b.shake * 0.35, zc = -b.s + 7.4; c.position.x = lerp(c.position.x, b.cx + b.x * 0.62, k) + rand(-sh, sh); c.position.y = 4.7 + rand(-sh, sh); c.position.z = lerp(c.position.z, zc, 1 - Math.exp(-dt * 9)); c.lookAt(b.cx + b.x * 0.55, 0.5, c.position.z - 13.4);
+      const c = b.cam, k = 1 - Math.exp(-dt * 5), sh = b.shake * 0.35, zc = -b.s + 7.4; c.position.x = lerp(c.position.x, b.cx + b.x * 0.62 + curva(b.s - 5), k) + rand(-sh, sh); c.position.y = 4.7 + rand(-sh, sh); c.position.z = lerp(c.position.z, zc, 1 - Math.exp(-dt * 9)); c.lookAt(b.cx + b.x * 0.55 + curva(b.s + 5), 0.5, c.position.z - 13.4);
       if (b.sayT > 0) { b.sayT -= dt; if (b.sayT <= 0) b.lab.classList.remove('on', 'pop'); }
     }
     stepFx(stage, dt); drawHud();
