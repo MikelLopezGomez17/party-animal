@@ -184,10 +184,10 @@ export const MINIGAMES = [
   },
   {
     id: 'cocotero', nm: 'Sube el cocotero', pose: 'any', md: ['todos', '1v1'],
-    br: 'Elige 1, 3 o 5 pasos… sin coincidir con nadie.',
-    vr: { nm: 'El mono mandón', txt: 'Cada ronda, un mono prohíbe un número: quien lo elija baja un paso.' },
-    txt: 'Cada uno trepa por su cocotero. En cada ronda elegís en secreto cuántos pasos subir: 1, 3 o 5. Si nadie más ha elegido lo mismo que tú, subes. Si coincidís dos o más, chocáis y no sube ninguno de esos. Son 7 rondas y la última vale doble. Gana quien acabe más alto; si alguien llega al coco dorado, gana al momento.',
-    ph: 'Toca 1, 3 o 5 antes de que se acabe el tiempo. Que nadie vea tu móvil.',
+    br: 'Elige 1, 2 o 3 pasos… sin coincidir con nadie.',
+    vr: { nm: 'El coco mortal', txt: 'Los números son 1, 3 y 5. Si coincidís, os cae un coco dorado y bajáis 2 pasos.' },
+    txt: 'Cada uno trepa por su cocotero. En cada ronda elegís en secreto cuántos pasos subir: 1, 2 o 3. Si nadie más ha elegido lo mismo que tú, subes. Si coincidís dos o más, chocáis y no sube ninguno de esos. Gana quien llegue primero al coco dorado, en el paso 15; si llegáis varios en la misma ronda, os repartís el premio. Son 10 rondas como máximo (la última vale doble): si no llega nadie, gana quien esté más arriba.',
+    ph: 'Toca un número antes de que se acabe el tiempo. Que nadie vea tu móvil.',
   },
   {
     id: 'pesca', nm: 'Pesca en el muelle', pose: 'any', md: ['todos', '1v1'],

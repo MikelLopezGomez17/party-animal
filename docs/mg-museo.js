@@ -138,7 +138,7 @@ export async function play(stage, info) {
   boss.position.set(0, 3.33, -HZ - 1.1); world.add(boss); const bTag = nameTag(bossP.nm, '#ffd23f', 0.62); bTag.position.set(0, 2.55, 0); boss.add(bTag);
   const X = { al: 5, st: 0, t: 0, seq: null, want: 0, tk: TMAX, tr: [], tw: 3, bot: () => bossP.bot };   // al: segundos hasta poder dar las luces; st: 0 nada, 1 aviso, 2 encendidas
   // ---------- Joyas ----------
-  const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = TRES ? 10 : 8, NG = TRES ? 6 : 5, PENA = TRES ? 3 : 2.2, MUERTE = 5;   // segundos fuera: si te pilla la luz y si caes en una trampa
+  const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = TRES ? 12 : 10, NG = TRES ? 6 : 5, PENA = TRES ? 3 : 2.2, MUERTE = 5;   // segundos fuera: si te pilla la luz y si caes en una trampa
   const halo = glows([[0, 0, 0, 1.7, 1.7, '#ffffff', 0.5]]).geometry, haloM = GEMS.map((c) => noInk(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, map: glowMap() })));
   function glowMap() { return (glowMap.t ||= paint(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })); }
   const raysG = glows([[0, 0, 0, 2.6, 2.6, '#ffd23f', 0.9]]).geometry;

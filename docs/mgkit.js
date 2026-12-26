@@ -39,7 +39,7 @@ export function injectCss() {
   st.id = 'mgcss';
   st.textContent = `
 .mgx{position:fixed;inset:0;z-index:15;background:#1d1b3a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
-.mgx.esp{position:absolute;z-index:0;border-radius:inherit}.mgx.esp>div{display:none!important}
+.mgx.esp{position:absolute;z-index:0;border-radius:inherit}.mgx.esp>div:not(.ve){display:none!important}
 .mgx>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .mgx .hud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;gap:8px clamp(8px,1.2vw,18px);align-items:start;padding:10px;pointer-events:none}
 .mgx .hud>div:not(.sc){display:flex;flex-wrap:wrap;gap:8px}.mgx .hud .hl{justify-content:flex-end;grid-column:1}.mgx .hud .hr{grid-column:3}.mgx .hud .clock{grid-column:2;grid-row:1}

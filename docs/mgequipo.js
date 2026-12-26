@@ -104,7 +104,7 @@ export const estado = (el, txt, cls = '') => { const st = el.querySelector('#pqs
 export const fichas = (mg, s, esc) => mg.tm[1].map((id) => { const p = s.pl.find((q) => q.id === id) || {}; return `<u data-r="${esc(id)}" style="background:${esc(p.co)};left:50%;top:50%">${esc((p.nm || '?')[0].toUpperCase())}</u>`; }).join('');
 // Plano donde se arrastra el dedo (quien va solo, o quien apunta). cb.baja, cb.mueve y cb.suelta reciben x y z de -1 a 1
 export function plano(map, cb) {
-  let id = null; const at = (e) => { const [u, v] = relXY(map, e); return [clamp(u, 0, 1) * 2 - 1, clamp(v, 0, 1) * 2 - 1]; };
+  let id = null; const at = (e) => { if (cb.en) return cb.en(e); const [u, v] = relXY(map, e); return [clamp(u, 0, 1) * 2 - 1, clamp(v, 0, 1) * 2 - 1]; };
   map.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); if (id !== null) return; id = e.pointerId; try { map.setPointerCapture(id); } catch { /* */ } cb.baja?.(...at(e)); });
   map.addEventListener('pointermove', (e) => { if (e.pointerId === id) cb.mueve?.(...at(e)); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) map.addEventListener(n, (e) => { if (e.pointerId !== id) return; id = null; cb.suelta?.(...at(e), n !== 'pointerup'); });
