@@ -1,0 +1,2869 @@
+// CoCo Party: pantallas, partida en la tablet (anfitriona) y mando del móvil.
+// La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
+import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
+import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE } from './rules.js';
+import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
+import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
+import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
+import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowReal } from './mgkit.js';
+import * as RJ from './reloj.js';
+import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, canVibrate } from './sfx.js';
+import { TILES } from './board.js';
+import { monta as montaEntreno } from './entreno.js';
+import { drawIcon } from './island.js';
+import { roomNs, ownNet, hasNet, esCod, nuevoCod, limpiaCod, daPase, leePase } from './net.js';
+import { abre as abreLegal } from './legal.js';
+import { hayCuentas, sesion, alCambiar } from './cuenta.js';
+import { monta as montaPerfil, COCO } from './perfil.js';
+import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
+import { cocos } from './misiones.js';
+import { cosa, deHueco, lleva, LIBRES, FIJAS, partesPo, juntaPo } from './catalogo.js';
+import { paleta, esColor, parecido, colorAzar } from './paleta.js';
+import { titulo } from './logros.js';
+import { marco } from './marcos.js';
+import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
+import { monta as montaTele } from './tele.js';
+import { guiaCartas, guiaBarra } from './guiamg.js';
+import { guiaMovil, guiaMesa, guiaBoton, guiaPon, guiaOn, guiaInicio } from './guia.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';
+const LISTS = { an: ANIMALS, h: HATS, e: EYES, n: NECKS };
+const nombreAn = (id) => (ANIMALS.find((a) => a.id === id) || cosa(id))?.nm || '';
+const GOAL_SUB = { tg100: '≈ 30 min', tg150: '≈ 45 min', tg200: '≈ 1 h', rd20: '≈ 30 min', rd30: '≈ 45 min', rd40: '≈ 1 h' };
+const BOT_NAMES = ['Bot Pancho', 'Bot Lola', 'Bot Chema', 'Bot Rocío', 'Bot Paquito'];
+// Errores de la sala que no tiene sentido reintentar.
+const TERMINAL = ['revoked', 'not_granted', 'not_permitted', 'capability_disabled', 'capability_removed', 'transform_error'];
+
+// ---------- Almacenamiento local (puede fallar) ----------
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* nada */ } },
+};
+// Qué estaba haciendo este dispositivo (tablet 'h' o mando 'c'), para volver solo tras una recarga.
+// Solo vale para la misma pestaña y si el juego estaba en marcha: al abrirlo de cero se va siempre al menú de inicio
+// (la partida no se pierde: en «Jugar» están «Volver a la sala» y «Continuar la partida guardada»).
+const live = {
+  set(m) { try { sessionStorage.setItem('pa.live', JSON.stringify({ m, t: Date.now() })); } catch { /* nada */ } live.beat(); },
+  del() { try { sessionStorage.removeItem('pa.live'); } catch { /* nada */ } },
+  beat() { try { sessionStorage.setItem('pa.on', String(Date.now())); } catch { /* nada */ } },
+  get() {
+    try {
+      const v = JSON.parse(sessionStorage.getItem('pa.live')), gap = Date.now() - (Number(sessionStorage.getItem('pa.on')) || 0);
+      // Recarga de la página, o el móvil la había descargado de la memoria estando en segundo plano
+      const seguia = document.wasDiscarded === true || (performance.getEntriesByType?.('navigation')[0]?.type === 'reload' && gap < 45e3);
+      return v && v.m && seguia ? v : null;
+    } catch { return null; }
+  },
+};
+guiaInicio();
+store.del('pa.live');   // (las versiones anteriores lo guardaban también en el dispositivo)
+const validSave = (sv) => !!(sv && sv.v === 2 && sv.st && sv.st.v === 3 && Array.isArray(sv.st.pl) && sv.st.ph !== 'over');
+
+// ---------- Sala: la de la página dentro de Claude, la propia (net.js) en la web, el iPhone y la app de Android ----------
+const roomName = (code) => 'pa-' + code.toLowerCase();
+const NO_ROOM_H = hasNet() ? 'Los móviles no pueden conectarse ahora. Comprueba la conexión a internet y vuelve a abrir la sala.' : 'Las salas con móviles aún no están listas en esta versión: de momento, solo con bots.';
+const NO_ROOM_C = !ownNet() ? 'Este dispositivo no puede conectarse a la sala. Abre el enlace con la cuenta de Claude iniciada.' : hasNet() ? 'Este móvil no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.' : 'Las salas aún no están listas en esta versión. Llegarán en una próxima actualización.';
+
+// Fuera de Claude, para unirse sin escribir nada: un código QR con la dirección del juego y la sala
+// (con «index.html» a propósito: así el QR abre siempre el navegador, que es quien sabe pasarle el código a la app)
+const enlace = (code) => `${SITE}index.html?sala=${code}`;
+const SITE = window.PAApp ? 'https://mikellopezgomez17.github.io/party-animal/' : location.origin + location.pathname.replace(/index\.html$/, '');
+const withQr = () => ownNet() && hasNet();
+let qrLib = null;
+const qrMade = new Map();
+async function qrSvg(text) {
+  if (qrMade.has(text)) return qrMade.get(text);
+  const q = (await (qrLib ||= import('./vendor/qrcode.js'))).default(0, 'M');
+  q.addData(text); q.make();
+  const n = q.getModuleCount();
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  const svg = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="Código QR para unirse a la partida"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#1d1b3a"/></svg>`;
+  qrMade.set(text, svg);
+  return svg;
+}
+async function drawQr(el, code) {
+  if (!withQr() || !esCod(code || '')) { el.hidden = true; return; }
+  if (el.dataset.c === code) { el.hidden = false; return; }
+  el.dataset.c = code;
+  try {
+    const svg = await qrSvg(enlace(code));
+    if (el.dataset.c === code) { el.innerHTML = svg; el.hidden = false; }
+  } catch (e) { console.warn(e); qrLib = null; delete el.dataset.c; el.hidden = true; }
+}
+
+// ---------- Perfiles ----------
+function cleanProfile(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const deTienda = (k, v) => cosa(v)?.k === k;
+  const inList = (k, v, d) => (LISTS[k].some((o) => o.id === v) || deTienda(k, v) ? v : d);
+  return {
+    nm: String(p.nm || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 14) || 'Sin nombre',
+    an: inList('an', p.an, 'perro'),
+    co: esColor(p.co) ? p.co : COLORS[0],
+    h: inList('h', p.h, 'no'), e: inList('e', p.e, 'no'), n: inList('n', p.n, 'no'),
+    ...Object.fromEntries(['ro', 'au', 'ma', 'ba'].filter((k) => deTienda(k, p[k])).map((k) => [k, p[k]])),
+    ...((po) => (po ? { po } : {}))(juntaPo(partesPo(p.po))), ...(titulo(p.ti) ? { ti: p.ti } : {}),
+  };
+}
+function randomProfile(nm, used = []) {
+  return {
+    nm, an: pick(ANIMALS).id,
+    co: COLORS.find((c) => !used.some((u) => parecido(u, c))) || pick(COLORS),
+    h: pick(HATS).id, e: pick(EYES).id, n: pick(NECKS).id,
+  };
+}
+
+// ---------- Estado de esta pantalla ----------
+const S = { mode: 'home', lob: [], goal: GOALS[1], op: cleanOpts(store.get('pa.op')), code: '', st: null, pause: 0, pau: null };
+const C = { code: '', joined: false, view: false, host: null, live: false, sent: 0, sentAt: 0, err: '', bad: false, jn: 0, lastPr: 0, rdy: false, slow: false };
+let board = null;
+let hostRoom = null, ctrlRoom = null;
+let online = new Set();
+// Desde cuándo está desconectado cada móvil: si tarda en volver, un bot juega por él
+const offAt = new Map(), byeC = new Set();   // byeC: móviles que se han despedido con «Salir»
+let viewAt = Date.now();
+const ABSENT_MS = 8000;
+function absent(p) {
+  if (!p || p.ty === 'bot') return false;
+  if (p.ty !== 'remote') return true; // jugadores sin móvil (partidas antiguas)
+  if (online.has(p.cid)) return false;
+  if (byeC.has(p.cid)) return true;   // ha pulsado «Salir»
+  return Date.now() - Math.max(viewAt, offAt.get(p.cid) || 0) > ABSENT_MS;
+}
+const lastA = new Map();
+let loopId = 0, mgRunning = 0, MG = null;
+// (las claves fm.* son de la versión anterior del juego: se conservan el identificador y el animal)
+let cid = store.get('pa.cid') ?? store.get('fm.cid');
+if (typeof cid !== 'string' || !/^[a-z0-9]{8,16}$/.test(cid)) { cid = Math.random().toString(36).slice(2, 12).padEnd(10, '0'); store.set('pa.cid', cid); }
+if (store.get('pa.cid') !== cid) store.set('pa.cid', cid);
+// Quien no ha entrado con su cuenta juega como invitado: solo pone su nombre, y el animal y la ropa le tocan al azar en cada sala.
+// (Dentro de Claude no hay cuentas: cada uno prepara su animal y se guarda en el dispositivo, como siempre.)
+const esInvitado = () => hayCuentas() && (!sesion() || sesion().falta);
+const viejoProf = () => store.get('pa.prof') || store.get('fm.prof');
+const alAzar = (nm) => cleanProfile({ ...randomProfile(nm), co: pick(COLORS) });
+// Los invitados llevan un animal de los básicos con ropa sencilla; elegir animal y ropa es cosa de las cuentas.
+const deInvitado = (nm) => cleanProfile({ nm, an: pick(['perro', 'gato', 'rana', 'pato']), co: pick(COLORS), h: pick(['no', 'gorra', 'gorro']), e: 'no', n: 'no' });
+const cargaProf = () => cleanProfile(esInvitado() ? store.get('pa.inv') || deInvitado(viejoProf()?.nm || 'Invitado') : viejoProf() || alAzar('Yo'));
+let myProf = cargaProf(), eraInv = esInvitado();
+
+function ensureBoard() {
+  if (board) return board;
+  try { board = new BoardView($('board'), { follow: 'auto' }); board.setQuality(store.get('pa.gfx') || 'auto'); } catch (e) { console.error(e); board = null; }
+  return board;
+}
+
+function show(mode) {
+  S.mode = mode;
+  for (const id of ['home', 'setup', 'game', 'ctrl', 'train']) $(id).classList.toggle('on', id === mode);
+  const inGame = mode === 'game';
+  $('ginfo').hidden = !inGame;
+  $('gcorner').hidden = !inGame;
+  $('rside').hidden = !inGame;
+  if (!inGame) for (const id of ['roul', 'mgi', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
+  if (!inGame && MG) { MG.stop(); MG = null; }
+  if (!inGame) { $('mpau').hidden = true; document.body.classList.remove('conmg'); }
+  if (!inGame) board?.sleep(mode === 'train');
+  if ($('escan').classList.contains('on')) closeScan();
+  if (mode !== 'setup') dropLobStage();
+  if (!inGame) { $('msg').classList.remove('on'); $('dicepop').classList.remove('on'); $('turnfx').classList.remove('on'); cineEnd(); if (mode !== 'setup' && mode !== 'train') setMusic(null); }
+  document.body.classList.toggle('ctrlmode', mode === 'ctrl');
+  if (mode !== 'ctrl') { C.view = false; document.body.classList.remove('view'); $('cvbar').hidden = true; $('cvhint').hidden = true; }
+  $('board').style.display = (mode === 'ctrl' && !C.view) || mode === 'setup' || mode === 'train' ? 'none' : '';
+  if (!inGame && S.pause) finPausa(false);
+  dirSync();
+}
+
+// ======================================================================
+// Inicio
+// ======================================================================
+function homePage(play) { $('hmain').hidden = !!play; $('hplay').hidden = !play; }
+function renderHome(play) {
+  homePage(play === true);
+  $('bCont').hidden = !validSave(store.get('pa.save'));
+  renderHomeProf();
+  show('home');
+  renderRejoin();
+  const b = ensureBoard();
+  if (b) b.setLobby([
+    { id: 'd1', nm: '', an: 'cabra', co: '#9b5cff', h: 'atras', e: 'pixel', n: 'cadena' },
+    { id: 'd2', nm: '', an: 'capibara', co: '#2fcf76', h: 'corona', e: 'no', n: 'pajarita' },
+    { id: 'd3', nm: '', an: 'gato', co: '#ff3d7f', h: 'gorra', e: 'trapero', n: 'no' },
+  ]);
+}
+
+$('bPlay').onclick = () => { unlockAudio(); sfx.open(); homePage(true); };
+$('bPlayX').onclick = () => { sfx.close(); homePage(false); };
+// Salir: la app de Android se cierra sola; una página web no puede cerrarse a sí misma casi nunca, así que se despide y dice cómo
+$('bExit').onclick = () => {
+  unlockAudio(); sfx.leave();
+  if (typeof window.PAApp?.salir === 'function') { window.PAApp.salir(); return; }
+  try { window.close(); } catch { /* */ }
+  const inst = !!window.PAApp || navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  $('byetx').textContent = inst ? 'Ya puedes cerrar la app: desliza desde abajo hacia arriba.' : 'Ya puedes cerrar esta pestaña.';
+  $('bye').classList.add('on');
+};
+$('byeX').onclick = () => { sfx.open(); $('bye').classList.remove('on'); };
+$('bHost').onclick = () => {
+  unlockAudio(); sfx.tap(); keepAwake();
+  S.lob = []; S.st = null; S.goal = lastGoal();
+  S.code = nuevoCod();
+  lastA.clear();
+  sfx.whoosh();
+  renderSetup();
+};
+const lastGoal = () => { const g = store.get('pa.goal'); return GOALS.find((x) => g && x.k === g.k && x.v === g.v) || GOALS[1]; };
+function resumeHost() {
+  const sv = store.get('pa.save');
+  if (!validSave(sv)) return false;
+  Object.assign(S, { lob: sv.lob || [], goal: cleanGoal(sv.goal), code: esCod(sv.code) ? sv.code : nuevoCod(), st: sv.st });
+  lastA.clear();
+  startGameView();
+  openHostRoom();
+  return true;
+}
+$('bCont').onclick = () => { unlockAudio(); sfx.tap(); keepAwake(); if (!resumeHost()) renderHome(); };
+// Perfil (nombre y animal): se prepara desde el inicio y queda guardado en el dispositivo.
+const hasProf = () => !!(esInvitado() ? store.get('pa.inv') : viejoProf());
+function keepProf(p) { myProf = p; store.set('pa.prof', p); renderHomeProf(); }
+function saveProf(p) { keepProf(p); CTA?.perfil(p); }
+// Cuentas (solo fuera de Claude): el botón de arriba a la derecha y su ventana. Sin cuenta se juega igual.
+let CTA = null;
+// El Perfil de las cuentas: tu animal, los Cocotazos y las misiones
+const PF = montaPerfil({ esc, sfx, retrato: (p, w) => portrait(p, w), previa: (cv) => new Preview(cv), ponte: (p) => saveProf(cleanProfile(p)), perfil: () => myProf, usuario: () => sesion()?.usuario || '', edita: (v) => openEditor(myProf, 'Mi animal', (p) => { saveProf(p); v(); }, v) });
+const ctaP = !hayCuentas() ? Promise.resolve() : import('./cuentaui.js').then((m) => { CTA = m.monta({ esc, sfx, toast, retrato: (p) => portrait(p), perfil: () => myProf, adopta: (p) => keepProf(cleanProfile(p)),
+  // El primer animal de una cuenta nueva: el que ya tuviera en este móvil o, si no, el que le ha tocado de invitado
+  nuevo: (us) => { const v = viejoProf(); return cleanProfile(v ? { ...v, nm: store.get('pa.inv')?.nm || v.nm } : { ...myProf, nm: us }); },
+  entra: (sala) => { if (S.mode === 'home' && esCod(sala)) enterCtrl(sala); } }); }).catch((e) => console.warn(e));
+// Al entrar o salir de la cuenta cambia el animal. Al salir no se queda aquí el de esa cuenta.
+alCambiar(() => {
+  if (esInvitado() === eraInv) return;
+  eraInv = !eraInv;
+  if (eraInv && !sesion()) { store.del('pa.prof'); store.del('fm.prof'); }
+  myProf = cargaProf(); renderHomeProf();
+});
+/** Preparar quién juega: con cuenta, el editor del animal; de invitado, solo el nombre. o = { t, b, solo, sala }. */
+function quienSoy(o, ok, no) {
+  const conEditor = () => openEditor(myProf, hasProf() ? 'Mi perfil' : 'Crea tu perfil', (p) => { saveProf(p); ok?.(); }, no);
+  if (!esInvitado()) return conEditor();
+  ctaP.then(() => {
+    if (!CTA) return conEditor();
+    CTA.invitado({ ...o, nm: hasProf() ? myProf.nm : viejoProf()?.nm || '', no, ok: (nm) => {
+      if (nm) { myProf = cleanProfile({ ...myProf, nm }); store.set('pa.inv', { ...store.get('pa.inv'), ...myProf }); renderHomeProf(); }
+      ok?.();
+    } });
+  });
+}
+// En cada sala nueva, a un invitado le toca otro animal (si solo está volviendo a la misma, sigue con el suyo)
+function sorteaInvitado(code) {
+  if (!esInvitado()) return;
+  const v = store.get('pa.inv');
+  if (v?.sala === code) { myProf = cleanProfile(v); return; }
+  myProf = deInvitado(myProf.nm);
+  store.set('pa.inv', { ...myProf, sala: code });
+}
+function renderHomeProf() {
+  if (esInvitado()) { $('proftx').innerHTML = `Perfil<span class="sub">${hasProf() ? `Invitado · ${esc(myProf.nm)}` : 'Pon tu nombre'}</span>`; return; }
+  $('proftx').innerHTML = hasProf()
+    ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${PF.linea() || `${esc(myProf.nm)} · ${esc(nombreAn(myProf.an))}`}</span>`
+    : 'Perfil<span class="sub">Pon tu nombre y elige tu animal</span>';
+}
+$('bProf').onclick = () => { unlockAudio(); if (hasProf() && PF.abre()) { sfx.open(); return; } sfx.tap(); quienSoy({ t: 'Perfil de invitado' }); };
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-mis]')) { unlockAudio(); if (PF.abre(true)) sfx.open(); } });
+alMover(() => { renderHomeProf(); if (S.mode === 'ctrl') renderCtrl(); });
+// Volver a entrar de un toque: la sala abierta que haya ahora mismo o, si no se ve ninguna, la última en la que estuvo este móvil
+function lastRoom() {
+  const c = store.get('pa.ctrl');
+  return c && esCod(c.code || '') && Date.now() - (Number(c.t) || 0) < 8 * 3600e3 ? c.code : '';
+}
+function renderRejoin() {
+  const b = $('bRejoin'), last = lastRoom(), d = DIR.list.find((x) => x.code === last) || DIR.list[0], code = d ? d.code : last;
+  b.hidden = !code;
+  const ps = $('playsub'); ps.hidden = !d; ps.textContent = d ? `Sala ${d.code} abierta ahora` : '';
+  if (!code) return;
+  b.dataset.c = code;
+  const h = `${code === last ? 'Volver a la sala' : 'Entrar en la sala'} ${esc(code)}<span class="sub">${d ? `Abierta ahora${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}` : 'La última en la que jugaste'}</span>`;
+  if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+}
+function quickJoin(code) {
+  unlockAudio(); sfx.go();
+  if (!hasProf()) quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala: code }, () => enterCtrl(code)); else enterCtrl(code);
+}
+$('bRejoin').onclick = () => { C.tr = false; quickJoin($('bRejoin').dataset.c); };
+$('bHomeSet').onclick = () => { unlockAudio(); openOpts(); };
+$('bLobSet').onclick = () => openOpts();
+// Tocar el QR lo pone en grande, para apuntar desde lejos
+const qrGrande = (id) => { sfx.open(); $('qrzq').innerHTML = $(id).innerHTML; $('qrzc').textContent = S.code; $('qrz').classList.add('on'); };
+$('lobqr').onclick = () => qrGrande('lobqr');
+$('qrz').onclick = (e) => { if (e.target === $('qrz') || e.target.closest('#qrzX, .qrbox')) { sfx.close(); $('qrz').classList.remove('on'); } };
+
+// Salas abiertas: la tablet apunta su código en una sala común y los móviles la encuentran sin tener que escribirlo.
+const DIR = { room: null, role: '', n: 0, list: [], last: '', t: 0 };
+// (fuera de Claude no hay lista: la web es pública y enseñaría vuestros nombres; ahí se entra con el QR o el código)
+const dirWant = () => (ownNet() ? '' : hostWanted() ? 'h' : S.mode === 'home' || (S.mode === 'ctrl' && !C.joined) ? 'c' : '');
+async function dirSync() {
+  const role = dirWant();
+  if (role === DIR.role) { if (role === 'h') dirSay(); return; }
+  clearTimeout(DIR.t);
+  const old = DIR.room, my = ++DIR.n;
+  DIR.role = role; DIR.room = null; DIR.last = ''; if (role !== 'c') DIR.list = [];
+  if (old) old.leave().catch(() => {});
+  if (!role) return;
+  const ns = await roomNs();
+  if (my !== DIR.n || !ns) return;
+  const again = () => { if (my !== DIR.n) return; DIR.room = null; DIR.role = ''; DIR.list = []; DIR.t = setTimeout(dirSync, 6000); };
+  let rm;
+  try { rm = await ns.join('pa-abiertas'); } catch (e) { if (!(e && TERMINAL.includes(e.code))) again(); return; }
+  if (my !== DIR.n) { rm.leave().catch(() => {}); return; }
+  DIR.room = rm;
+  rm.onPeers((ch) => {
+    if (DIR.room !== rm || role !== 'c') return;
+    const seenC = new Set(), l = [];
+    for (const q of ch.peers.filter((x) => !x.sameTab && x.presence && x.presence.r === 'd').sort((a, b) => b.updatedAt - a.updatedAt)) {
+      const d = q.presence;
+      if (!esCod(d.code || '') || seenC.has(d.code)) continue;
+      seenC.add(d.code);
+      l.push({ code: d.code, nm: (Array.isArray(d.nm) ? d.nm : []).slice(0, 4).map((x) => String(x).slice(0, 14)), g: d.g ? 1 : 0 });
+    }
+    DIR.list = l.slice(0, 4);
+    if (S.mode === 'home') renderRejoin(); else if (S.mode === 'ctrl' && !C.joined) renderCtrl();
+  }, again);
+  if (role === 'h') dirSay();
+}
+function dirSay() {
+  if (!DIR.room || DIR.role !== 'h') return;
+  const pl = S.st ? S.st.pl : S.lob, d = { r: 'd', code: S.code, nm: pl.filter((q) => q.ty !== 'bot').map((q) => q.nm), g: S.st ? 1 : 0 }, t = JSON.stringify(d);
+  if (t === DIR.last) return;
+  DIR.last = t;
+  DIR.room.presence(d).catch(() => { DIR.last = ''; });
+}
+// tr = true: se viene de «Entrenamiento», y el código es el que da el otro dispositivo
+function goJoin(tr) { C.tr = tr === true; C.code = C.tr ? '' : (store.get('pa.ctrl') || {}).code || ''; C.joined = false; C.err = ''; show('ctrl'); renderCtrl(); }
+$('bJoin').onclick = () => {
+  unlockAudio(); sfx.tap();
+  // La primera vez se pide el perfil; después se entra directamente con el guardado.
+  if (!hasProf()) quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado' }, goJoin);
+  else goJoin();
+};
+
+async function keepAwake() {
+  try { await navigator.wakeLock?.request('screen'); } catch { /* no permitido */ }
+}
+
+// ======================================================================
+// Lobby de la tablet
+// ======================================================================
+function usedColors() { return S.lob.map((p) => p.co); }
+function addBot() {
+  if (S.lob.length >= 4) return;
+  const names = BOT_NAMES.filter((n) => !S.lob.some((p) => p.nm === n));
+  // Los bots van con un baile y un podio al azar de los que se pueden conseguir
+  const de = (k) => pick([...LIBRES[k], ...FIJAS.filter((x) => x.k === k)]).id;
+  S.lob.push({ ...cleanProfile({ ...randomProfile(names[0] || 'Bot', usedColors()), ba: de('ba'), po: [de('pb'), 'x', de('pa')].join('_') }), id: 'b' + Date.now().toString(36), ty: 'bot' });
+  sfx.join();
+  renderSetup();
+}
+
+// Cortinilla de colores para los cambios grandes de pantalla: lo de dentro cambia cuando está todo tapado.
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const POSE_TXT = { h: 'Mejor con el móvil tumbado.', v: 'Mejor con el móvil de pie.', any: 'Con el móvil de pie o tumbado, como prefieras.' };
+// La cortina va en dos tiempos: baja, se cambia lo de dentro y no se abre hasta que lo nuevo se ha dibujado de verdad.
+// Antes se abría a tiempo fijo: en una tablet lenta dejaba ver un instante la pantalla a medio cambiar (un parpadeo).
+let wipeT = 0, wipeT2 = 0, wipeN = 0;
+const frames = (n) => new Promise((res) => {
+  let k = n;
+  const f = () => { if (--k <= 0) res(); else requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+  setTimeout(res, 1500);   // con la pestaña en segundo plano no hay fotogramas: no se espera para siempre
+});
+function wipe(cb) {
+  const el = $('wipe');
+  clearTimeout(wipeT); clearTimeout(wipeT2);
+  if (calm()) { el.className = ''; cb?.(); return; }
+  const n = ++wipeN;
+  el.className = ''; void el.offsetWidth; el.className = 'on in';
+  sfx.whoosh();
+  wipeT = setTimeout(async () => {
+    try { await cb?.(); } catch (e) { console.error(e); }
+    await frames(3);
+    if (n !== wipeN) return;
+    el.className = 'on out';
+    wipeT2 = setTimeout(() => { if (n === wipeN) el.className = ''; }, 640);
+  }, 570);
+}
+
+// Escenario 3D de la sala: los animales aparecen sobre los pedestales y su nombre va encima, en HTML.
+let lobStage = null, lobLay = null;
+const lobSeen = new Set();
+function ensureLobStage() {
+  if (lobStage) return lobStage;
+  try { lobStage = new LobbyStage($('lobcv'), (lay) => { lobLay = lay; renderLobTags(); }); } catch (e) { console.error(e); lobStage = null; }
+  return lobStage;
+}
+// Al salir de la sala se suelta su motor gráfico: cada motor abierto de más le quita memoria al tablero.
+// (Un lienzo que ha soltado su motor no puede crear otro: se cambia por uno nuevo para la próxima vez.)
+function dropLobStage() {
+  if (!lobStage) return;
+  try { lobStage.dispose(); } catch { /* */ }
+  lobStage = null; lobLay = null;
+  const old = $('lobcv');
+  if (old) old.replaceWith(old.cloneNode(false));
+}
+function renderLobTags() {
+  const box = $('lobtags'), W = box.clientWidth || 600, H = box.clientHeight || 400;
+  const lay = lobLay || [0, 1, 2, 3].map((i) => ({ x: W * (i * 2 + 1) / 8, top: H * 0.5, mid: H * 0.6, w: W / 5 }));
+  box.innerHTML = lay.map((l, i) => {
+    const p = S.lob[i];
+    if (!p) return `<button class="ptag free" data-free style="left:${l.x.toFixed(1)}px;top:${l.mid.toFixed(1)}px" aria-label="Sitio libre: toca para poner un bot"><span class="pn">Libre</span></button>`;
+    const off = p.ty === 'remote' && !online.has(p.cid), fresh = !lobSeen.has(p.id);
+    return `<div class="ptag${fresh ? ' in' : ''}${l.w < 128 ? ' sm' : ''}" style="left:${l.x.toFixed(1)}px;top:${Math.max(62, l.top).toFixed(1)}px;--c:${esc(p.co)};--w:${Math.round(Math.max(72, l.w))}px">
+      <span class="pn"><i></i><b>${esc(p.nm)}</b></span>${titulo(p.ti) ? `<span class="ptt">${esc(titulo(p.ti))}</span>` : ''}
+      <span class="pa"><small class="${p.rdy && !off ? 'rdy' : ''}">${p.ty === 'bot' ? 'Bot' : off ? 'Reconectando…' : p.rdy ? '¡Listo!' : 'Móvil'}</small>${p.ty !== 'remote' ? `<button data-ed="${i}" aria-label="Cambiar el animal de ${esc(p.nm)}"><span class="ic">${ICONS.edit}</span></button>` : ''}<button data-rm="${i}" aria-label="Quitar a ${esc(p.nm)}"><span class="ic">${ICONS.x}</span></button></span></div>`;
+  }).join('');
+  S.lob.forEach((p) => lobSeen.add(p.id));
+  for (const id of [...lobSeen]) if (!S.lob.some((p) => p.id === id)) lobSeen.delete(id);
+}
+addEventListener('resize', () => { if (S.mode === 'setup') renderLobTags(); });
+
+const LEN_NM = ['Rápida', 'Normal', 'Larga'];
+// Quién falta por darle a «¡Listo!» en su móvil. Un móvil desconectado también cuenta: o vuelve, o se le quita con la X. Los bots, no.
+const noListos = () => S.lob.filter((p) => p.ty === 'remote' && !(p.rdy && online.has(p.cid)));
+const nombres = (l) => l.map((p) => esc(p.nm)).join(', ').replace(/, ([^,]*)$/, ' y $1');
+function renderSetup() {
+  if (S.mode !== 'setup') { show('setup'); openHostRoom(); lobSeen.clear(); }
+  setMusic('sala');
+  const n = S.lob.length, tg = S.goal.k === 'tg';
+  const hum = S.lob.filter((p) => p.ty === 'remote'), no = noListos(), off = no.filter((p) => !online.has(p.cid)), all = n >= 2 && hum.length > 0 && !no.length;
+  const mgT = MINIGAMES.filter((g) => !g.wip).length, mgOn = mgT - S.op.off.length;
+  $('goptsub').innerHTML = `${tg ? `Carrera a ${S.goal.v} monedas` : `${S.goal.v} rondas`}<span class="xb"> · bots ${['fáciles', 'normales', 'difíciles'][S.op.bd]}</span>`;
+  $('mgsub').textContent = mgOn === mgT ? `Entran los ${mgT}` : `Entran ${mgOn} de ${mgT}`;
+  $('bStart').classList.toggle('allr', all);
+  if (all && !S.allR) { sfx.good(); toast('¡Estáis todos listos! Toca «¡A jugar!»'); }
+  S.allR = all;
+  const gh = `<h3>Modalidad</h3><div class="modes">
+      <button class="mode${tg ? ' on' : ''}" data-m="tg" aria-pressed="${tg}"><span class="ic">${ICONS.meta}</span><b>Carrera de monedas</b><small>Gana quien llegue antes a la meta</small></button>
+      <button class="mode${tg ? '' : ' on'}" data-m="rd" aria-pressed="${!tg}"><span class="ic">${ICONS.rondas}</span><b>Por rondas</b><small>Gana quien tenga más al acabar</small></button>
+    </div><h3>Duración</h3><div class="lens">${GOALS.map((g, i) => (g.k !== S.goal.k ? '' : `<button class="len${g.v === S.goal.v ? ' on' : ''}" data-g="${i}" aria-pressed="${g.v === S.goal.v}"><b>${LEN_NM[i % 3]}</b><span>${tg ? `${g.v} ${COIN}` : `${g.v} rondas`}</span><small>${GOAL_SUB[g.k + g.v] || ''}</small></button>`)).join('')}</div>`;
+  const gb = $('goalBox');
+  if (gb.dataset.h !== gh) { gb.dataset.h = gh; gb.innerHTML = gh; }
+  $('bStart').disabled = n < 2 || no.length > 0;
+  $('bStart').innerHTML = n < 2 ? 'Faltan jugadores (mínimo 2)'
+    : off.length ? `${off.length === 1 ? `${nombres(off)} no tiene conexión` : `${off.length} móviles sin conexión`}<span class="sub">Espera a que vuelva${off.length === 1 ? '' : 'n'} o toca la X de su ficha</span>`
+      : no.length ? (no.length === 1 ? `Falta ${nombres(no)}<span class="sub">Tiene que tocar «¡Listo!» en su móvil</span>` : `Faltan ${no.length} jugadores<span class="sub">${nombres(no)} tienen que tocar «¡Listo!»</span>`)
+        : `¡A jugar!<span class="sub">${n} de 4 jugadores${hum.length ? ' · todos listos' : ''}</span>`;
+  $('code').textContent = S.code;
+  if (withQr() && !$('lobcode').classList.contains('qr')) {
+    $('lobcode').classList.add('qr');
+    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirme a una partida</b> y escanéalo desde ahí o escribe el código.';
+  }
+  drawQr($('lobqr'), S.code);
+  ensureLobStage()?.set(S.lob);
+  renderLobTags();
+  pushPresence();
+}
+$('lobtags').onclick = (e) => {
+  if (e.target.closest('[data-free]')) { addBot(); return; }
+  const ed = e.target.closest('[data-ed]'), rm = e.target.closest('[data-rm]');
+  if (ed) {
+    const p = S.lob[+ed.dataset.ed];
+    sfx.open();
+    openEditor(p, 'Editar jugador', (np) => { Object.assign(p, np); renderSetup(); });
+  } else if (rm) {
+    const p = S.lob.splice(+rm.dataset.rm, 1)[0];
+    if (p && p.ty === 'remote') lastA.set('kick:' + p.cid, p.jn || 1);
+    sfx.leave(); renderSetup();
+  }
+};
+$('goalBox').onclick = (e) => {
+  const m = e.target.closest('[data-m]'), b = e.target.closest('[data-g]');
+  if (m) { const i = Math.max(0, GOALS.indexOf(S.goal)) % 3; S.goal = GOALS[(m.dataset.m === 'tg' ? 0 : 3) + i] || GOALS[1]; }
+  else if (b) S.goal = GOALS[+b.dataset.g] || GOALS[1];
+  else return;
+  store.set('pa.goal', S.goal);
+  sfx.toggle(true); renderSetup();
+};
+// Opciones de la partida: dificultad y ritmo de los bots, guía de los minijuegos, sorpresas y qué minijuegos entran. Se recuerdan para la próxima.
+function setOp(o) { S.op = cleanOpts({ ...S.op, ...o }); store.set('pa.op', S.op); renderSetup(); goptSync(); }
+function goptSync() {
+  const n = S.lob.length, bots = S.lob.filter((p) => p.ty === 'bot').length;
+  $('gopt').querySelectorAll('[data-op]').forEach((b) => b.setAttribute('aria-checked', String(!!S.op[b.dataset.op])));
+  $('gopt').querySelectorAll('[data-bd]').forEach((b) => b.classList.toggle('on', +b.dataset.bd === S.op.bd));
+  $('botn').textContent = bots; $('botm').disabled = !bots; $('botp').disabled = n >= 4;
+}
+$('bGopt').onclick = () => { sfx.open(); goptSync(); musSync(); $('gopt').classList.add('on'); };
+$('goptX').onclick = () => { sfx.close(); $('gopt').classList.remove('on'); };
+$('gopt').onclick = (e) => {
+  if (e.target === $('gopt')) { sfx.close(); $('gopt').classList.remove('on'); return; }
+  const o = e.target.closest('[data-op]'), d = e.target.closest('[data-bd]');
+  if (o) { const v = S.op[o.dataset.op] ? 0 : 1; sfx.toggle(!!v); setOp({ [o.dataset.op]: v }); }
+  else if (d) { sfx.toggle(true); setOp({ bd: +d.dataset.bd }); }
+};
+$('botp').onclick = () => { addBot(); goptSync(); };
+$('botm').onclick = () => {
+  const i = S.lob.map((p) => p.ty).lastIndexOf('bot');
+  if (i < 0) return;
+  S.lob.splice(i, 1); sfx.leave(); renderSetup(); goptSync();
+};
+// Minijuegos: una ficha por cada uno, con su imagen y de qué va. Las fichas se crean una vez y luego solo cambian de estado.
+const MD_NM = { todos: 'Todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': '1 contra 3' };
+const MD_TX = (md) => md.map((m, i) => { const x = { todos: 'Todos contra todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': 'Uno contra todos' }[m]; return i ? x.toLowerCase() : x; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
+function mgsSync() {
+  const l = MINIGAMES.filter((g) => !g.wip), on = l.length - S.op.off.length, box = $('goptmg');
+  if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><span class="mgmd">${g.md.map((m) => `<em class="m${m}">${MD_NM[m]}</em>`).join('')}</span><i></i></button>`).join('');
+  box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+  $('goptn').textContent = `${on} de ${l.length} activados`;
+  $('mgsAll').disabled = !S.op.off.length;
+}
+$('bMgs').onclick = () => { sfx.open(); mgsSync(); $('mgs').classList.add('on'); };
+$('mgsX').onclick = () => { sfx.close(); $('mgs').classList.remove('on'); };
+$('mgsAll').onclick = () => { sfx.good(); setOp({ off: [] }); mgsSync(); };
+$('mgs').onclick = (e) => {
+  if (e.target === $('mgs')) { sfx.close(); $('mgs').classList.remove('on'); return; }
+  const g = e.target.closest('[data-mgid]');
+  if (!g) return;
+  const id = g.dataset.mgid, off = S.op.off.includes(id) ? S.op.off.filter((x) => x !== id) : [...S.op.off, id];
+  if (MINIGAMES.filter((x) => !x.wip).length - off.length < 3) { sfx.error(); toast('Tienen que quedar al menos 3 minijuegos'); return; }
+  sfx.toggle(off.length < S.op.off.length); setOp({ off }); mgsSync();
+};
+$('bBack').onclick = () => { sfx.close(); leaveHostRoom(); S.code = ''; renderHome(true); };
+$('bStart').onclick = () => {
+  if (S.lob.length < 2 || noListos().length || $('bStart').dataset.go) return;
+  $('bStart').dataset.go = 1;
+  sfx.start();
+  wipe(() => {
+    delete $('bStart').dataset.go;
+    S.st = newGame(S.lob.map((p) => ({ ...p })), S.goal, S.op);
+    lastA.clear();
+    startGameView();
+  });
+};
+
+// ---------- Sala de la tablet ----------
+const hostWanted = () => (S.mode === 'setup' || S.mode === 'game' || S.mode === 'train') && !!S.code;
+let hostJoin = 0, hostRetryT = 0, hostTries = 0, hostBusy = 0, hostOcup = 0;   // hostBusy: hay una entrada a la sala en marcha · hostOcup: códigos que ya eran de otra sala
+function setHostStatus(kind, txt) {
+  for (const el of [$('hstatus'), $('trst')]) { el.className = 'status ' + kind; el.querySelector('span').textContent = txt; }
+}
+async function openHostRoom() {
+  if (hostRoom && hostRoom.name === roomName(S.code)) return;
+  leaveHostRoom();
+  const code = S.code, my = ++hostJoin;
+  const stale = () => my !== hostJoin || S.code !== code || !hostWanted();
+  setHostStatus('', 'Conectando la sala…');
+  hostBusy = my;
+  let r;
+  try {
+    const ns = await roomNs();
+    if (stale()) return;
+    if (!ns) { setHostStatus('bad', NO_ROOM_H); return; }
+    try { r = await ns.join(roomName(code), 'h'); } catch (e) {
+      if (stale()) return;
+      // Ese código lo tiene ya otra sala: se coge otro
+      if (e && e.code === 'ocupado' && hostOcup++ < 5) { hostBusy = 0; S.code = nuevoCod(); if (S.mode === 'setup') renderSetup(); else if (S.mode === 'train') TR.pinta(); openHostRoom(); return; }
+      retryHost(e); return;
+    }
+  } finally { if (hostBusy === my) hostBusy = 0; }
+  if (stale()) { r.leave().catch(() => {}); return; }
+  hostRoom = r; hostTries = hostOcup = 0; presLast = {};
+  const lost = (e) => { if (hostRoom !== r) return; hostRoom = null; online = new Set(); retryHost(e); renderHud(); };
+  r.onConnection((c) => setHostStatus(c ? 'ok' : '', c ? (withQr() ? 'Sala abierta' : 'Sala abierta: los móviles ya pueden unirse') : 'Reconectando…'), lost);
+  r.onPeers((ch) => onHostPeers(ch.peers), lost);
+  // Vía rápida: las pulsaciones y el ping llegan además como avisos sueltos, que no esperan al siguiente fotograma.
+  if (typeof r.on === 'function') {
+    r.on('mi', (m) => {
+      const d = m && m.data;
+      if (hostRoom !== r || !d || typeof d !== 'object' || typeof d.c !== 'string' || !online.has(d.c) || !esSuyo(m, d.c)) return;
+      try {
+        if (d.m) hostMi(d.c, d.m);
+        if (S.mode === 'setup' && d.re) { lobRe(d.c, d.re); return; }
+        if (S.mode !== 'game' || !S.st) return;
+        if (d.a && hostAct(d.c, d.a)) onState();
+        if (d.re) hostRe(d.c, d.re);
+        if (typeof d.sk === 'number') hostSkip(d.c, d.sk);
+      } catch (e) { console.warn(e); }
+    }, () => {});
+    r.on('pg', (m) => {
+      const d = m && m.data;
+      if (hostRoom !== r || !d || typeof d !== 'object' || typeof d.c !== 'string' || typeof d.n !== 'number' || !/^[a-z0-9]{8,16}$/.test(d.c) || !esSuyo(m, d.c)) return;
+      const h = Math.round(nowReal()), was = pgSeen.get(d.c);
+      if (!was || was[0] !== d.n) pgSeen.set(d.c, [d.n, h]);
+      r.emit('pe', { c: d.c, n: d.n, h }).catch(() => {});
+    }, () => {});
+  }
+  pushPresence();
+  renderHud();
+}
+// Una jugada de minijuego que llega de un móvil, por cualquiera de las dos vías. Cada una trae su número de orden (sq):
+// la que llega repetida se deja pasar (el minijuego ya las descarta) y la que llega vieja, detrás de otra más nueva, no.
+const miSeen = new Map();
+function hostMi(pc, mi) {
+  if (!MG || !S.st || S.st.ph !== 'mg' || !mi || typeof mi !== 'object' || mi.g !== S.st.mg.n) return;
+  if (typeof mi.sq === 'number') {
+    if (mi.sq < (miSeen.get(pc) || 0)) return;
+    miSeen.set(pc, mi.sq);
+  }
+  // Mientras un bot ocupa su sitio (hasta que acaba la cuenta atrás de la vuelta), lo que mande su móvil no cuenta
+  const p = (mgPl || []).find((q) => q.cid === pc);
+  if (p && !p.bot) MG.input(p.id, mi);
+}
+// Lo mismo para una elección del tablero (tirar, camino, tienda…), una reacción y el «Saltar» de la guía
+function hostAct(pc, a) {
+  if (S.pause || !a || typeof a !== 'object' || typeof a.n !== 'number') return false;
+  const last = lastA.get(pc);
+  if (last === a.n || (last > a.n && last - a.n < 10000)) return false;   // repetida, o una copia vieja que llega detrás
+  lastA.set(pc, a.n);
+  const p = S.st.pl.find((q) => q.cid === pc);
+  if (!p || (typeof a.v !== 'string' && typeof a.v !== 'number')) return false;
+  if (!act(S.st, p.id, { v: a.v, pid: a.pid })) return false;
+  sfx.tap();
+  return true;
+}
+// Saludos y bailes desde el móvil mientras se espera en la sala: los hace su animal en el pedestal
+function lobRe(pc, re) {
+  const rn = re && typeof re.n === 'number' ? re.n : 0, rpc = 're:' + pc;
+  if (!rn || lastA.get(rpc) >= rn) return;
+  const first = !lastA.has(rpc);
+  lastA.set(rpc, rn);
+  if (first && Date.now() - rn > 5000) return;   // reacción vieja que venía de antes
+  const i = S.lob.findIndex((q) => q.cid === pc);
+  if (i >= 0 && EMOTES.some((x) => x.k === re.e)) { lobStage?.emote(i, re.e); sfx.react(); }
+}
+function hostRe(pc, re) {
+  // La primera vez que vemos a un móvil solo se apunta, para no repetir una reacción vieja
+  const rn = re && typeof re.n === 'number' ? re.n : 0, rpc = 're:' + pc;
+  if (!lastA.has(rpc)) { lastA.set(rpc, rn); return; }
+  if (!rn || lastA.get(rpc) >= rn) return;
+  lastA.set(rpc, rn);
+  const p = S.st.pl.find((q) => q.cid === pc);
+  if (!p || !gestoOk(re)) return;
+  // En un minijuego los gestos son de quien está en el palco (eliminado)
+  if (S.st.ph === 'mg') { if (MG?.gesto(p.id, re)) sfx.react(); return; }
+  showReact(p.id, re);
+}
+// «Saltar» en la guía de un minijuego: cuando lo han pulsado todos los que juegan con su móvil, empieza ya
+const GM = { n: 0, si: new Set() };
+const conMovil = (mg) => mg.tm.flat().map((id) => byId(S.st, id)).filter((p) => p && p.ty === 'remote' && online.has(p.cid));
+function hostSkip(pc, n) {
+  const st = S.st;
+  if (!st || st.ph !== 'mgintro' || !st.mg?.gu || n !== st.mg.n || S.pause) return;
+  if (GM.n !== n) { GM.n = n; GM.si.clear(); }
+  const l = conMovil(st.mg), p = l.find((q) => q.cid === pc);
+  if (!p || GM.si.has(p.id)) return;
+  GM.si.add(p.id); sfx.tick?.();
+  const v = l.filter((q) => GM.si.has(q.id)).length;
+  st.mg.sk = [v, l.length];
+  if (v >= l.length) st.until = Date.now(); else onState();
+  guiaCuenta(st.mg);
+}
+const guiaCuenta = (mg) => { const b = $('mggu').querySelector('button'); if (b) b.textContent = Array.isArray(mg.sk) ? `Saltar ${mg.sk[0]}/${mg.sk[1]}` : 'Saltar'; };
+$('mggu').addEventListener('click', (e) => { if (!e.target.closest('button') || S.pause || S.st?.ph !== 'mgintro') return; sfx.go(); S.st.until = Date.now(); });
+function retryHost(e) {
+  clearTimeout(hostRetryT);
+  if (e && TERMINAL.includes(e.code)) { setHostStatus('bad', NO_ROOM_H); return; }
+  hostTries++;
+  if (e && e.code === 'muchos') setHostStatus('bad', 'Has abierto muchas salas seguidas. Espera un rato y se abrirá sola'); else if (ownNet() && hostTries > 1) setHostStatus('bad', 'Sin conexión: comprueba el internet de esta pantalla'); else setHostStatus('', 'Reconectando la sala…');
+  hostRetryT = setTimeout(() => { if (hostWanted()) openHostRoom(); }, Math.min(10000, 2000 * hostTries));
+}
+function leaveHostRoom() {
+  clearTimeout(hostRetryT);
+  hostJoin++;
+  if (hostRoom) { hostRoom.leave().catch(() => {}); hostRoom = null; }
+  online = new Set();
+}
+
+const pgSeen = new Map();   // móvil → [su última marca de ping, hora de la tablet al recibirla]
+// Qué aparato es cada jugador. Mientras siga conectado, otro aparato no puede decir que es él (fuera de Claude, cada uno
+// tiene su identidad y el final de su nombre en la sala es una cifra que cambia al volver a entrar).
+const aparatoDe = new Map(), aparato = (peer) => String(peer || '').slice(0, -1);
+const esSuyo = (m, c) => !ownNet() || !aparatoDe.has(c) || aparatoDe.get(c) === aparato(m.peer);
+function onHostPeers(peers) {
+  let all = peers.filter((p) => !p.sameTab && p.presence && p.presence.r === 'c'
+    && typeof p.presence.cid === 'string' && /^[a-z0-9]{8,16}$/.test(p.presence.cid));
+  if (ownNet()) {
+    const hay = new Set(all.map((p) => aparato(p.peer)));
+    for (const [c, a] of aparatoDe) if (!hay.has(a)) aparatoDe.delete(c);
+    for (const p of all) if (!aparatoDe.has(p.presence.cid)) aparatoDe.set(p.presence.cid, aparato(p.peer));
+    all = all.filter((p) => aparatoDe.get(p.presence.cid) === aparato(p.peer));
+  }
+  const ctrls = all.filter((p) => !p.presence.bye);
+  const was = online;
+  online = new Set(ctrls.map((p) => p.presence.cid));
+  for (const c of was) if (!online.has(c)) offAt.set(c, Date.now());
+  for (const c of online) { offAt.delete(c); byeC.delete(c); }
+  // Quien pulsa «Salir» en su móvil se despide: no se le espera, un bot sigue por él desde ya (y puede volver con el mismo código)
+  for (const p of all) if (p.presence.bye && !online.has(p.presence.cid) && !byeC.has(p.presence.cid)) {
+    byeC.add(p.presence.cid);
+    const q = S.mode === 'game' && S.st && !S.st.tr && S.st.ph !== 'over' && S.st.pl.find((x) => x.cid === p.presence.cid);
+    if (q) { toast(`${q.nm} se ha salido: sigue un bot en su sitio`); sfx.leave(); }
+  }
+  // Eco del ping: cada móvil manda una marca y la tablet se la devuelve; así mide la ida y vuelta.
+  // Junto a la marca va la hora de la tablet en ese instante: con las dos, el móvil pone su reloj en hora con el de la tablet.
+  const pe = {};
+  for (const c of ctrls) if (typeof c.presence.pg === 'number') {
+    const id = c.presence.cid, was = pgSeen.get(id);
+    if (!was || was[0] !== c.presence.pg) pgSeen.set(id, [c.presence.pg, Math.round(nowReal())]);
+    pe[id] = pgSeen.get(id);
+  }
+  for (const id of pgSeen.keys()) if (!pe[id]) pgSeen.delete(id);
+  const peT = JSON.stringify(pe);
+  if (peT !== S.peT) { S.peT = peT; S.pe = pe; pushPresence(); }
+  if (S.mode === 'setup' || S.mode === 'train') {
+    let ch = false;
+    // Un móvil que pulsa «Salir» se despide antes de irse; uno que solo pierde la conexión se queda en la lista.
+    for (const c of all) if (c.presence.bye) {
+      const i = S.lob.findIndex((p) => p.cid === c.presence.cid);
+      if (i >= 0) { S.lob.splice(i, 1); ch = true; }
+    }
+    // La ropa sale tal como la ha editado cada uno (cl), le toque el color que le toque. El color propio (co: nombre,
+    // peana y marcadores) no se puede repetir ni parecerse: si el elegido lo lleva un bot, el bot cambia de color; si lo lleva
+    // otra persona, quien llega después recibe otro color propio pero conserva su ropa.
+    const ownColor = (prof, ex) => {
+      const clash = S.lob.find((p) => p !== ex && parecido(p.co, prof.cl));
+      if (!clash) return prof.cl;
+      const free = (me) => COLORS.find((x) => !parecido(x, prof.cl) && !S.lob.some((p) => p !== me && parecido(p.co, x)));
+      if (clash.ty !== 'remote' && free(clash)) { clash.co = free(clash); ch = true; return prof.cl; }
+      return ex ? ex.co : free(null) || prof.cl;
+    };
+    for (const c of ctrls) {
+      const pc = c.presence.cid, jn = Number(c.presence.jn) || 0;
+      const prof = cleanProfile(c.presence.prof);
+      prof.cl = prof.co;
+      const ex = S.lob.find((p) => p.cid === pc);
+      if (c.presence.re) lobRe(pc, c.presence.re);
+      if (ex) {
+        ex.jn = jn;
+        const rd = !!c.presence.rdy;
+        if (!!ex.rdy !== rd) { ex.rdy = rd; ch = true; if (rd) { sfx.kready(); lobStage?.emote(S.lob.indexOf(ex), 'salto'); } }
+        prof.co = ownColor(prof, ex);
+        if (['nm', 'an', 'co', 'cl', 'h', 'e', 'n', 'ro', 'au', 'ma', 'ba', 'po', 'ti'].some((k) => ex[k] !== prof[k])) { for (const k of ['ro', 'au', 'ma', 'ba', 'po', 'ti']) delete ex[k]; Object.assign(ex, prof); ch = true; }
+      } else if (S.lob.length < 4 && c.presence.j === S.code && lastA.get('kick:' + pc) !== (jn || 1)) {
+        prof.co = ownColor(prof, null);
+        S.lob.push({ ...prof, id: 'm' + pc, ty: 'remote', cid: pc, jn });
+        if (S.mode !== 'train') toast(`${prof.nm} se ha unido desde su móvil`);   // (en el entrenamiento ya se ve su nombre)
+        sfx.join();
+        ch = true;
+      }
+    }
+    if (ch || was.size !== online.size || [...online].some((x) => !was.has(x))) { if (S.mode === 'train') { TR.pinta(); pushPresence(); } else renderSetup(); }
+    return;
+  }
+  if (S.mode === 'game' && S.st) {
+    let ch = false;
+    for (const c of ctrls) hostRe(c.presence.cid, c.presence.re);
+    // Jugadas de los minijuegos (el propio minijuego descarta las repetidas)
+    for (const c of ctrls) hostMi(c.presence.cid, c.presence.mi);
+    // «Saltar» de la guía: cada móvil avisa con el número del minijuego
+    for (const c of ctrls) hostSkip(c.presence.cid, c.presence.sk);
+    for (const c of ctrls) if (hostAct(c.presence.cid, c.presence.a)) ch = true;
+    if (ch) onState(); else renderHud();
+  }
+}
+
+let presLast = {};
+let reactN = 0, reactAt = 0;
+function showReact(pid, re) {
+  if (Date.now() - reactAt < 350) return;
+  reactAt = Date.now();
+  const out = { n: ++reactN, p: pid };
+  if (EMOTES.some((x) => x.k === re.e)) { board?.emote(pid, re.e); out.e = re.e; }
+  else if (Number.isInteger(re.f) && PHRASES[re.f]) { board?.react(pid, '', PHRASES[re.f]); out.f = re.f; }
+  else { board?.react(pid, REACTS[re.i]); out.i = re.i; }
+  sfx.react();
+  S.re = out;
+  pushPresence();
+}
+
+// Vía rápida de la tablet a los móviles. La presencia viaja siempre entera (partida incluida) y agrupada, unas 30 veces por
+// segundo: mandando por ahí cada cambio de un minijuego, los envíos hacen cola y todo llega tarde. Ahora lo que corre prisa
+// (el estado del minijuego y cada cambio de la partida) sale como aviso suelto y pequeño, y la presencia queda de copia segura.
+const HF = { ok: true, win: [], q: 0, at: 0, t: 0, ph: '' };
+const stamp = () => (HF.q = Math.max(HF.q + 1, Date.now()));   // número de orden: el móvil se queda siempre con lo más nuevo
+function hostEmit(data) {
+  if (!HF.ok || !hostRoom || typeof hostRoom.emit !== 'function') return false;
+  const now = performance.now();
+  HF.win = HF.win.filter((t) => now - t < 1000);
+  if (HF.win.length >= 24) return false;   // la sala admite unos 40 envíos por segundo entre todo
+  HF.win.push(now);
+  hostRoom.emit('pe', data).catch((e) => { if (e && e.code === 'not_permitted') HF.ok = false; });
+  return true;
+}
+function pushLive(l) {
+  const bk = backList();
+  S.mgl = { ...l, zq: stamp() };
+  if (bk) S.mgl.bk = bk; else delete S.mgl.bk;
+  const now = performance.now(), sent = hostEmit({ l: S.mgl });
+  clearTimeout(HF.t);
+  // La copia segura: al momento si el aviso no ha podido salir o cambia la fase, y si no, unas 3 veces por segundo
+  if (!sent || l.ph !== HF.ph || now - HF.at >= 330) { HF.ph = l.ph; HF.at = now; pushPresence(); }
+  else HF.t = setTimeout(() => { HF.at = performance.now(); pushPresence(); }, 330 - (now - HF.at));
+  TR.live();
+}
+
+// Lo de las misiones solo viaja si hay cuentas
+function paraMoviles(st) { const s = publicState(st); if (!hayCuentas()) delete s.cu; return s; }
+function pushPresence() {
+  dirSay();
+  if (!hostRoom) return;
+  const pres = S.mode === 'game' && S.st
+    ? { r: 'h', code: S.code, s: paraMoviles(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, pau: S.pau, tr: S.st.tr ? 1 : 0 }
+    : { r: 'h', code: S.code, s: null, lob: S.lob.map((p) => ({ nm: p.nm, ...lleva(p), cid: p.cid || null, b: p.ty === 'bot' ? 1 : 0, rd: p.rdy ? 1 : 0 })), gl: S.goal,
+      no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, pau: S.pau, tr: S.mode === 'train' ? 1 : 0 };
+  // Se manda al momento (sin esperas) y solo lo que ha cambiado desde el último envío.
+  const patch = {};
+  let n = 0;
+  for (const k in pres) {
+    const t = JSON.stringify(pres[k]);
+    if (presLast[k] !== t) { presLast[k] = t; patch[k] = pres[k]; n++; }
+  }
+  if (!n) return;
+  if ('s' in patch) {
+    patch.zs = stamp();
+    if (patch.s && presLast.s.length < 3300) hostEmit({ s: patch.s, zs: patch.zs });
+  }
+  hostRoom.presence(patch).catch((e) => { presLast = {}; console.warn('presence', e); });
+}
+
+// ======================================================================
+// Partida en la tablet
+// ======================================================================
+const seen = { msg: 0, dice: 0, toast: 0, roul: 0, pr: 0, mg: 0, rk: 0, pos: -1, cur: '' };
+
+function startGameView() {
+  show('game');
+  const st = S.st;
+  viewAt = Date.now();
+  Object.assign(seen, { tn: 0, md: st.md?.n || 0, msg: 0, dice: st.dice?.n || 0, toast: st.toast?.n || 0, roul: st.ph === 'roul' ? 0 : st.roul?.n || 0, pr: 0, mg: 0, rk: 0, aw: '', pos: -1, cur: '' });
+  const b = ensureBoard();
+  if (b) { b.st = null; b.prev = null; b.onJump = () => sfx.boing(); b.onFx = (n) => (n === 'coin1' ? sfx.coin(1) : sfx[FX_SND[n] || n]?.()); }
+  clearInterval(loopId);
+  loopId = setInterval(hostLoop, 100);
+  onState();
+}
+
+function hostLoop() {
+  const st = S.st;
+  if (!st || S.mode !== 'game' || S.pause) return;
+  let ch = tick(st);
+  if (st.ph === 'ask' && st.pr) {
+    const p = byId(st, st.pr.p);
+    // Los bots, y quien no tiene el móvil conectado, juegan solos
+    if (p && (p.ty === 'bot' || absent(p)) && Date.now() >= st.botAt) {
+      const a = botAct(st);
+      if (a && act(st, p.id, a)) ch = true;
+    }
+  }
+  if (st.ph === 'mg' && mgRunning !== st.mg.n) runMinigame();
+  mgSeats();
+  if (ch) onState();
+}
+
+// Pausa: el juego se queda quieto donde está, también en mitad de un minijuego (ahí se para su reloj: reloj.js). Al reanudar hay una
+// cuenta atrás de 3 segundos, a la vez en la tablet y en los móviles. S.pau es lo que se les cuenta a ellos:
+// a: a qué hora de la tablet se paró (0: no hay pausa) · r: a qué hora sigue (0: aún no se sabe) · m: en un minijuego · o: lo parado en total
+const PAU_MS = 3000;
+let pauT = 0;
+function dicePausa(p) { S.pau = { z: stamp(), ...p }; hostEmit({ pau: S.pau }); pushPresence(); }
+function setPause(on) {
+  const st = S.st;
+  if (!st || S.mode !== 'game' || st.ph === 'over' || (st.ph === 'mg' && !MG)) return;
+  if (!on) return reanuda();
+  if (S.pause) return;
+  const m = MG ? 1 : 0, a = Math.round(nowReal());
+  S.pause = Date.now();
+  if (m) { RJ.para(a - (nowReal() - performance.now())); pausaAudio(true); } else setMusic(null);
+  sfx.close();
+  $('pausa').classList.remove('cta'); $('pausa').classList.add('on'); document.body.classList.add('pausado');
+  $('pausm').hidden = false; $('pausn').hidden = true;
+  $('pauSal').textContent = st.tr ? 'Salir del entrenamiento' : 'Salir de la partida';
+  dicePausa({ a, r: 0, m, o: Math.round(RJ.desfase()) });
+}
+// Reanudar: 3, 2, 1 y sigue
+function reanuda() {
+  if (!S.pause || !S.pau || S.pau.r) return;
+  const r = Math.round(nowReal()) + PAU_MS;
+  $('pausa').classList.add('cta'); $('pausm').hidden = true; $('pausn').hidden = false;
+  dicePausa({ ...S.pau, z: stamp(), r });
+  cuentaPausa($('pausn'), () => r - nowReal(), () => finPausa(true));
+}
+/** Cuenta atrás en grande dentro de el; falta() dice cuántos ms quedan. */
+function cuentaPausa(el, falta, fin) {
+  let n = -1;
+  clearInterval(pauT);
+  const paso = () => {
+    const f = falta();
+    if (f <= 0) { clearInterval(pauT); pauT = 0; fin(); return; }
+    const k = Math.min(3, Math.ceil(f / 1000));
+    if (k !== n) { n = k; el.textContent = k; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); sfx.count(); haptic(35); }
+  };
+  pauT = setInterval(paso, 30); paso();
+}
+// Se acaba la pausa: porque sigue el juego (bien) o porque se sale de él
+function finPausa(bien) {
+  const st = S.st, d = Date.now() - S.pause, p = S.pau;
+  S.pause = 0; clearInterval(pauT); pauT = 0;
+  $('pausa').classList.remove('on', 'cta'); document.body.classList.remove('pausado');
+  if (p?.m) { RJ.sigue(bien ? p.o + p.r - p.a : undefined); pausaAudio(false); }
+  if (bien && st) {
+    if (st.until) st.until += d;
+    if (st.botAt) st.botAt += d;
+    for (const q of mgPl || []) { if (q.back) q.back += d; if (q.gone) q.gone += d; }
+    sfx.go(); if (!MG) music(st);
+  }
+  if (st && S.mode === 'game') dicePausa({ a: 0, r: 0, m: 0, o: Math.round(RJ.desfase()) }); else S.pau = { z: stamp(), a: 0, r: 0, m: 0, o: Math.round(RJ.desfase()) };
+}
+$('bPause').onclick = $('mpau').onclick = () => { unlockAudio(); setPause(true); };
+$('bResume').onclick = () => setPause(false);
+$('pauOp').onclick = () => openOpts();
+$('pauSal').onclick = () => { if (S.st?.tr) { finPausa(false); TR.deja(); } else { sfx.open(); $('quit').classList.add('on'); } };
+
+// Los sitios del minijuego en marcha: si un móvil se cae, al poco sigue un bot por él; cuando vuelve, sale una cuenta
+// atrás de 3 segundos en su pantalla y, al terminar, recupera el mando (el bot deja de jugar en ese mismo instante).
+const AWAY_MS = 2500, BACK_MS = 3000;
+let mgPl = null;
+function mgSeats() {
+  if (!MG || !mgPl || S.pause) return;
+  const now = performance.now();
+  let ch = false;
+  for (const p of mgPl) {
+    if (!p.cid) continue;
+    if (!online.has(p.cid)) {
+      if (p.back) { p.back = 0; ch = true; }
+      if (p.bot) continue;
+      if (!p.gone) p.gone = now;
+      if (byeC.has(p.cid) || now - p.gone > AWAY_MS) { p.gone = 0; p.bot = p.away = true; MG.seat(p.id, true); }
+      continue;
+    }
+    p.gone = 0;
+    if (!p.bot) continue;
+    if (!p.back) {
+      p.back = now + (S.mgl ? BACK_MS : 0); ch = true;
+      if (S.mgl) toast(`${p.nm} ha vuelto: recupera el mando en 3 segundos`);
+    }
+    if (now >= p.back) { p.back = 0; p.bot = p.away = false; ch = true; MG.seat(p.id, false); }
+  }
+  if (ch && S.mgl) pushLive(S.mgl);
+}
+// Lo que falta para devolver el mando a quien ha vuelto: [[jugador, ms]], o null
+function backList() {
+  const l = (mgPl || []).filter((p) => p.back).map((p) => [p.id, Math.max(0, Math.round(p.back - performance.now()))]);
+  return l.length ? l : null;
+}
+
+async function runMinigame() {
+  const st = S.st;
+  const mg = st.mg;
+  mgRunning = mg.n;
+  const pl = mg.tm.flat().map((id) => {
+    const p = byId(st, id);
+    const away = p.ty === 'remote' && !online.has(p.cid);   // tiene móvil, pero ahora no está: empieza un bot en su sitio
+    return { id: p.id, nm: p.nm, ...lleva(p), mo: p.mo, bot: p.ty === 'bot' || p.ty === 'local' || away, away, cid: p.ty === 'remote' ? p.cid : null, pad: false };
+  });
+  // En los retos, quien pierde no puede pagar más de lo que tiene.
+  const prizes = (rank) => {
+    const pz = mgPrizes(mg, rank, rank.pos);
+    if (mg.mode === 'reto' && !(Array.isArray(rank.pos) && rank.pos[1] === 1)) {
+      const w = mg.tm[rank[0]][0], l = mg.tm[rank[1]][0], paid = Math.min(mg.bet, byId(st, l)?.mo ?? 0);
+      pz[w] = paid; pz[l] = -paid;
+    }
+    return pz;
+  };
+  S.mgl = null;
+  let rank = null, stats = null;
+  if (!st.tr) await new Promise((r) => wipe(r));   // (en el entrenamiento la cortina ya está echada)
+  $('mgi').classList.remove('on');   // la presentación se queda hasta que la cortina lo tapa todo (sin destello del tablero en medio)
+  if (S.st !== st || st.ph !== 'mg' || st.mg !== mg) return;
+  // El tablero deja de dibujarse y suelta su lienzo mientras dura el minijuego; vuelve con la cortina de salida echada.
+  board?.sleep(true);
+  $('mpau').hidden = !!st.tr; document.body.classList.add('conmg');
+  try {
+    MG = playMinigame({ id: mg.id, mg, pl, prizes, onLive: pushLive, leave: () => new Promise((r) => wipe(r)) });
+    mgPl = pl;
+    stats = MG.stats;
+    rank = await MG.done;
+  } catch (e) { console.error(e); }
+  MG = null; S.mgl = null; mgPl = null; $('mpau').hidden = true; document.body.classList.remove('conmg');
+  if (st.tr) { TR.fin(st, rank); return; }
+  board?.sleep(false);
+  if (rank && S.st === st && st.ph === 'mg' && st.mg === mg) {
+    act(st, '#host', { k: 'mgres', v: rank, p: rank.pos, s: stats });   // rank.pos: puestos compartidos, si el minijuego acaba con empates
+    onState();
+  }
+}
+
+function onState() {
+  const st = S.st;
+  if (!st) return;
+  const pub = JSON.parse(JSON.stringify(publicState(st)));
+  if (board) board.setState(pub);
+  renderHud();
+  renderPrompt();
+  effects(st);
+  music(st);
+  if (st.ph !== 'over') {
+    store.set('pa.save', { v: 2, t: Date.now(), code: S.code, goal: S.goal, lob: S.lob, st });
+    live.set('h');
+  }
+  pushPresence();
+}
+
+// Música según la zona donde está quien juega (en silencio durante los minijuegos).
+const ZONES = ['playa', 'bosque', 'volcan', 'bajada', 'valle', 'fondo'];
+function music(st) {
+  if (S.mode !== 'game' || !st) return setMusic(null);
+  const p = curPlayer(st);
+  if (st.ph === 'mg') return; // el minijuego pone su propia música
+  setMusic(st.ph === 'mgintro' ? null : st.ph === 'over' ? 'playa' : ZONES[TILES[p?.pos]?.b ?? 0]);
+}
+
+const EV_TAG = { volcan: 'Erupción', marea: 'Marea alta', rebajas: 'Tiendas a mitad de precio' };
+function renderHud() {
+  const st = S.st;
+  if (!st || S.mode !== 'game') return;
+  guiaMesa($('hguia'), st);
+  const cur = curPlayer(st);
+  // Clasificación pequeña a la derecha
+  const rk = [...st.pl].sort((a, b) => b.mo - a.mo);
+  const pos = (p) => 1 + rk.filter((q) => q.mo > p.mo).length;
+  const rsH = `<table>${rk.map((p) => {
+    const off = p.ty !== 'bot' && absent(p), rc = p.ty === 'remote' && !online.has(p.cid);
+    return `<tr data-id="${esc(p.id)}" class="${p === cur && st.ph !== 'over' ? 'cur' : ''}${rc || off ? ' off' : ''}"><td class="k">${pos(p)}º</td><td class="n"><i style="background:${esc(p.co)}">${face(p)}</i>${esc(p.nm)}${off ? '<small>bot</small>' : rc ? '<small>…</small>' : ''}</td><td class="m">${p.mo} ${COIN}</td></tr>`;
+  }).join('')}</table>`;
+  const rs = $('rside');
+  if (rs.dataset.h !== rsH) { rs.dataset.h = rsH; rs.innerHTML = rsH; }
+  // Cuando alguien gana monedas, vuelan hasta su fila; si las pierde, la fila tiembla en rojo
+  if (hudG !== st.gid) { hudG = st.gid; hudMo.clear(); }
+  for (const p of st.pl) {
+    const old = hudMo.get(p.id);
+    hudMo.set(p.id, p.mo);
+    if (old === undefined || old === p.mo) continue;
+    const row = [...rs.querySelectorAll('tr')].find((r) => r.dataset.id === p.id);
+    if (!row) continue;
+    row.classList.add(p.mo > old ? 'gain' : 'lose');
+    if (p.mo > old && st.ph !== 'mg' && !document.body.classList.contains('cine')) {
+      const r = row.getBoundingClientRect();
+      flyCoins(Math.min(8, p.mo - old), { x: r.right - 30, y: r.top + r.height / 2 - 15 });
+    }
+  }
+  const g = st.goal;
+  const gi = $('ginfo'), giH = (g.k === 'tg' ? `Ronda ${st.rd} · Meta ${g.v} ${COIN}` : `Ronda ${Math.min(st.rd, g.v)} de ${g.v}`) + (st.pl.length > 1 && st.rd % PARTY_EVERY === 0 ? ' · Fiesta al acabar' : '') + (st.ev && EV_TAG[st.ev.k] ? ` <span class="evt ${st.ev.k}">${EV_TAG[st.ev.k]} · ${st.ev.t} ${st.ev.t === 1 ? 'ronda' : 'rondas'}</span>` : '');
+  if (gi.dataset.h !== giH) { gi.dataset.h = giH; gi.innerHTML = giH; }
+  const oc = $('ocode'), code = S.code || '····';
+  if (oc.textContent !== code) oc.textContent = code;
+}
+
+const hudMo = new Map();
+let hudG = '';
+function flyCoins(n, to) {
+  if (calm() || document.hidden) return;
+  const box = $('fly'), x0 = innerWidth / 2 - 15, y0 = innerHeight * 0.5;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('span');
+    c.className = 'coin';
+    box.appendChild(c);
+    const sx = x0 + (Math.random() - 0.5) * 140, sy = y0 + (Math.random() - 0.5) * 80;
+    const an = c.animate([
+      { transform: `translate(${sx}px,${sy}px) scale(.3)`, opacity: 0 },
+      { transform: `translate(${sx}px,${sy - 70}px) scale(1.3)`, opacity: 1, offset: 0.28 },
+      { transform: `translate(${to.x}px,${to.y}px) scale(.6)`, opacity: 1 },
+    ], { duration: 760, delay: 250 + i * 70, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' });
+    an.onfinish = an.oncancel = () => c.remove();
+  }
+}
+
+// ---------- Cinemáticas y efectos en pantalla (tablet) ----------
+const face = (p) => { const pic = portrait(p), m = marco(p); return pic ? `<img${m.c ? ` class="${m.c}" style="${esc(m.s)}"` : ''} src="${pic}" alt="">` : ''; };
+const vcardOf = (p) => (p ? `<span class="vcard" style="--c:${esc(p.co)}">${face(p)}<b>${esc(p.nm)}</b></span>` : '');
+const MEDAL = '<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M20 4h11l5 22-11 4zM44 4H33l-5 22 11 4z" fill="#ff3d7f" stroke="#1d1b3a" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="46" r="20" fill="#ffd23f" stroke="#1d1b3a" stroke-width="4"/><path d="M32 34l3.6 7.4 8.1 1.1-5.9 5.7 1.4 8.1L32 52.5l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.1z" fill="#fff" stroke="#1d1b3a" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+const CROWN = '<svg class="wcrown" viewBox="0 0 64 44" aria-hidden="true"><path d="M6 38L3 11l16 11L32 4l13 18 16-11-3 27z" fill="#ffd23f" stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.500" fill="#ff3d7f" stroke="#1d1b3a" stroke-width="2.500"/></svg>';
+// Número que sube contando hasta su valor
+function countUp(el, n, ms) {
+  if (calm()) { el.textContent = n; return; }
+  const t0 = performance.now() + 450;
+  const f = (t) => { const u = Math.max(0, Math.min(1, (t - t0) / ms)); el.textContent = Math.round(n * (1 - (1 - u) ** 3)); if (u < 1 && el.isConnected) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+const awardUnit = (a, d) => `${Number(a.v) || 0} ${Number(a.v) === 1 ? d.u[0] : d.u[1]}`;
+let cineTs = [];
+function cineIntro(st) {
+  const el = $('cine');
+  cineTs.forEach(clearTimeout); cineTs = [];
+  $('cinet').textContent = st.msg.t;
+  $('cinesub').innerHTML = st.goal.k === 'tg' ? `Gana quien llegue antes a ${st.goal.v} ${COIN}` : `Gana quien tenga más ${COIN} tras ${st.goal.v} rondas`;
+  $('cineord').innerHTML = st.ord.map((id, i) => { const p = byId(st, id); return p ? `<div class="ocard" style="--i:${i};--c:${esc(p.co)}"><i>${i + 1}º</i>${face(p)}<b>${esc(p.nm)}</b></div>` : ''; }).join('');
+  el.classList.remove('on', 'in'); void el.offsetWidth; el.classList.add('on');
+  document.body.classList.add('cine');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+  cineTs.push(setTimeout(() => sfx.stamp(), 400), setTimeout(() => sfx.swish(), 3350));
+  st.ord.forEach((_, i) => cineTs.push(setTimeout(() => sfx.pop(), 4080 + i * 380)));
+}
+function cineEnd() {
+  const el = $('cine');
+  if (!el.classList.contains('on')) return;
+  cineTs.forEach(clearTimeout); cineTs = [];
+  el.classList.remove('in');
+  document.body.classList.remove('cine');
+  setTimeout(() => { if (!el.classList.contains('in')) el.classList.remove('on'); }, 650);
+}
+let turnFxT = 0;
+function turnBanner(p, ms = 1950) {
+  if (!p) return;
+  const el = $('turnfx'), pic = portrait(p);
+  el.style.setProperty('--c', p.co);
+  const m = marco(p); $('tfimg').hidden = !pic; $('tfimg').className = m.c.trim(); $('tfimg').style.cssText = m.c ? m.s : ''; if (pic) $('tfimg').src = pic;
+  $('tfnm').textContent = p.nm;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(turnFxT); turnFxT = setTimeout(() => el.classList.remove('on'), ms);
+  sfx.swish();
+}
+function flash(k) { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = k; }
+// Cada tipo de mensaje suena distinto: tienda, trampa, robo, cambio de sitio, botín, escudo…
+const FX_SND = { ksplash: 'splash', kgulp: 'swish', ksizzle: 'gust', kfire: 'whoosh', kturbo: 'kboost', kwhoosh: 'whoosh', ding: 'bell' };   // sonidos de las animaciones de las casillas
+function msgSound(m) {
+  if (m.k === 'isle') return ({ volcan: sfx.rumble, marea: () => { sfx.splash(); sfx.gust(); }, lluvia: () => sfx.chest(), rebajas: () => { sfx.shop(); sfx.sparkle(); } }[m.e] || sfx.alert)();
+  const t = String(m.t).toLowerCase(), all = t + ' ' + String(m.b).toLowerCase();
+  if (/escudo/.test(t)) return sfx.sparkle();
+  if (/trampa puesta/.test(t)) return sfx.pop();
+  if (/trampa/.test(t)) return sfx.trap();
+  if (/tienda/.test(t)) return m.m > 0 ? sfx.shop() : sfx.close();
+  if (/botín: \+/.test(t)) return sfx.chest();
+  if (/robo|ardilla|gaviota|robin/.test(t)) return sfx.steal();
+  if (/cambiazo|intercambio/.test(t)) return sfx.swap();
+  if (/gana|puede con todos/.test(t) && m.m > 0) { sfx.good(); return sfx.coin(5); }
+  if (m.m > 0) return /moneda|bolsa|\+\d/.test(all) ? sfx.coin(4) : sfx.good();
+  if (m.m < 0) return sfx.bad();
+  sfx.pop();
+}
+
+// Texto y opciones de la pregunta actual (lo usan la tablet y el móvil).
+function promptView(st) {
+  const pr = st.pr;
+  if (!pr || !Array.isArray(pr.o)) return null;
+  const p = byId(st, pr.p);
+  if (!p) return null;
+  const v = { p, k: pr.k, title: '', note: '', opts: pr.o.map((o) => ({ ...o, sub: o.s || '', coin: false })) };
+  const steps = pr.steps === 1 ? 'Te queda 1 paso.' : `Te quedan ${Number(pr.steps) || 0} pasos.`;
+  switch (pr.k) {
+    case 'turn':
+      v.title = `Turno de ${p.nm}`;
+      break;
+    case 'truc': v.title = 'Dado trucado: ¿cuánto avanzas?'; break;
+    case 'target': v.title = `¿A quién le robas ${ROB_HIT} monedas?`; break;
+    case 'swap': v.title = '¿Con quién cambias el sitio?'; break;
+    case 'branch': v.title = '¿Por dónde vas?'; v.note = steps; break;
+    case 'shop':
+      v.title = pr.pass ? 'Pasas por una tienda' : 'Tienda';
+      v.note = `Tienes ${p.mo} monedas y ${p.cd.length} de ${MAX_CARDS} objetos.${pr.pass ? ' Después sigues andando: ' + steps.toLowerCase() : ''}`;
+      v.opts.forEach((o) => { if (CARDS[o.v]) { o.sub = CARDS[o.v].txt; o.coin = true; o.price = priceOf(st, o.v); } });
+      if (st.ev && st.ev.k === 'rebajas') v.note = '¡Todo a mitad de precio! ' + v.note;
+      break;
+    case 'rival': v.title = '¡Reto! Elige rival'; v.note = 'Una ruleta decide la apuesta y un minijuego decide quién gana.'; break;
+  }
+  v.opts.forEach((o) => { if (o.v === 'zip') o.coin = true; });
+  return v;
+}
+// Dibujo de cada objeto de la tienda (se ve en la tienda, al usarlo en tu turno y en la pestaña Objetos)
+const CI = (body) => `<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#1d1b3a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+const CARD_ICON = {
+  dado2: CI('<rect x="4" y="17" width="24" height="24" rx="6" fill="#fff" transform="rotate(-10 16 29)"/><rect x="21" y="6" width="23" height="23" rx="6" fill="#ff3d7f" transform="rotate(12 32.5 17.5)"/><g fill="#1d1b3a" stroke="none"><circle cx="10.5" cy="25" r="2.3"/><circle cx="16" cy="29.5" r="2.3"/><circle cx="21.5" cy="34" r="2.3"/></g><g fill="#fff" stroke="none"><circle cx="28.5" cy="13" r="2.2"/><circle cx="37" cy="22" r="2.2"/></g>'),
+  trucado: CI('<rect x="6" y="14" width="28" height="28" rx="7" fill="#7b5cff"/><path d="M20 19.500l2.500 5.200 5.700.700-4.200 4 1.100 5.600-5.100-2.800-5.100 2.800 1.100-5.600-4.200-4 5.700-.700z" fill="#ffd23f" stroke-width="2.200"/><path d="M39 3.500l1.600 4.400L45 9.500l-4.400 1.600L39 15.500l-1.600-4.400L33 9.500l4.400-1.600z" fill="#ffd23f" stroke-width="2"/><circle cx="41.500" cy="23" r="2.200" fill="#fff" stroke-width="2"/>'),
+  escudo: CI('<path d="M24 4l16 6v12c0 10-6.500 17.500-16 22C14.500 39.500 8 32 8 22V10z" fill="#3fa9ff"/><path d="M24 6.800V40.800c7.600-3.900 13-10.300 13-18.800V12z" fill="#1f6fe0" stroke="none" opacity=".5"/><path d="M16.500 23.500l5.500 5.500 10-11.500" fill="none" stroke="#fff" stroke-width="4.600"/>'),
+  robo: CI('<circle cx="24" cy="30" r="14" fill="#ffd23f"/><circle cx="24" cy="30" r="8.500" fill="none" stroke="#d98a00" stroke-width="2.400"/><path d="M4 8.500c6.500-3 13-3 20 .500 7-3.500 13.500-3.500 20-.500v8.500c-6.500 4-13.500 4.200-20 1-6.500 3.200-13.500 3-20-1z" fill="#1d1b3a"/><g fill="#fff" stroke="none"><ellipse cx="14.500" cy="13" rx="4.400" ry="2.900"/><ellipse cx="33.500" cy="13" rx="4.400" ry="2.900"/></g>'),
+  trampa: CI('<path d="M6 30a18 18 0 0 1 36 0z" fill="#c3c8d6"/><path d="M8 30l4-8 4 8 4-8 4 8 4-8 4 8 4-8 4 8z" fill="#fff" stroke-width="2.200"/><rect x="3.500" y="30" width="41" height="9.500" rx="4.700" fill="#ff4d5e"/><circle cx="24" cy="34.700" r="2.300" fill="#1d1b3a" stroke="none"/><path d="M24 4v7" stroke="#ff4d5e" stroke-width="4"/><circle cx="24" cy="16" r="1.600" fill="#ff4d5e" stroke="#ff4d5e"/>'),
+  cambio: CI('<g fill="none"><path d="M8 16h31M30 7.500l9 8.500-9 8.500" stroke-width="9.500"/><path d="M8 16h31M30 7.500l9 8.500-9 8.500" stroke="#3fa9ff" stroke-width="4.600"/><path d="M40 33H9M18 24.500L9 33l9 8.500" stroke-width="9.500"/><path d="M40 33H9M18 24.500L9 33l9 8.500" stroke="#ff3d7f" stroke-width="4.600"/></g>'),
+};
+const cardIcon = (c, cls = '') => (CARD_ICON[c] ? `<i class="cic ${cls}">${CARD_ICON[c]}</i>` : '');
+function optsHtml(v, disabled, skipRoll = false) {
+  const route = v.k === 'branch';
+  // Los objetos llevan su dibujo; en la tienda, además, el precio va en una etiqueta aparte
+  const shop = v.k === 'shop';
+  return v.opts.map((o, i) => {
+    if (skipRoll && o.v === 'roll') return '';
+    const ic = CARD_ICON[o.v] && o.sub ? cardIcon(o.v) : '', price = shop && ic ? o.price || CARDS[o.v].price : 0;
+    return `<button class="btn ${i === 0 && !route && !ic ? 'pink' : ''} ${o.sub ? 'card-opt' : ''} ${ic ? 'hasic' : ''} ${route ? 'route' : ''}" data-i="${i}" ${route ? `style="--rc:${ROUTE_COL[i % ROUTE_COL.length]}"` : ''} ${o.ok === false || disabled ? 'disabled' : ''}>
+    ${ic}<span>${esc(price ? CARDS[o.v].nm : o.l)}${o.coin && !price ? ' ' + COIN : ''}</span>${price ? `<em class="cpr">${price < CARDS[o.v].price ? `<s>${CARDS[o.v].price}</s> ` : ''}${price} ${COIN}</em>` : ''}${o.sub ? `<span class="sub">${esc(o.sub)}</span>` : ''}</button>`;
+  }).join('');
+}
+
+// La tablet solo informa: cada jugador elige en su móvil.
+function renderPrompt() {
+  const st = S.st, el = $('prompt');
+  const v = st.ph === 'ask' && st.pr ? promptView(st) : null;
+  if (!v) { el.classList.remove('on'); el.innerHTML = ''; el.dataset.k = ''; return; }
+  const who = v.p.ty === 'bot' ? `${v.p.nm} está pensando…` : absent(v.p) ? `${v.p.nm} no tiene el móvil conectado: juega un bot por él` : `${v.p.nm} elige en su móvil`;
+  const key = st.pr.id + '|' + who;
+  if (el.dataset.k === key && el.classList.contains('on')) return;
+  el.dataset.k = key;
+  el.style.borderTop = `8px solid ${v.p.co}`;
+  el.innerHTML = `<h2>${esc(v.title)}</h2><div class="note">${esc(who)}</div>`;
+  el.classList.add('on');
+}
+
+let toastT = 0, diceT = 0, diceT2 = 0, roulT = 0, roulRot = 0, roulAnim = null;
+function toast(txt, ms = 2600) {
+  const el = $('toast');
+  el.textContent = txt;
+  el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), ms);
+}
+
+// Clasificación de final de ronda: cada fila sale en su puesto anterior y se recoloca en el nuevo.
+const RH = 58;
+function rankHtml(st, meId) {
+  const rows = (st.rk?.rows || []).filter((r) => r && byId(st, r.id)).slice(0, 4);
+  const num = (x) => Math.round(Number(x)) || 0;
+  const old = [...rows].sort((a, b) => (num(b.mo) - num(b.d)) - (num(a.mo) - num(a.d)));
+  return `<div class="rk" style="height:${rows.length * RH - 8}px">${rows.map((r, i) => {
+    const p = byId(st, r.id), d = num(r.d), mo = num(r.mo), was = old.indexOf(r);
+    return `<div class="rrow prow${r.id === meId ? ' me' : ''}" data-to="${i}" data-mo="${mo}" style="top:${was * RH}px">
+      <span class="pos disp">${was + 1}</span><span class="dot" style="background:${esc(p.co)}"></span><span class="nm">${esc(p.nm)}</span>
+      <span class="dl ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</span>
+      <span class="disp tot"><span class="num">${mo - d}</span> ${COIN}</span></div>`;
+  }).join('')}</div>`;
+}
+function animateRank(root) {
+  setTimeout(() => {
+    root.querySelectorAll('.rrow').forEach((el) => {
+      el.style.top = el.dataset.to * RH + 'px';
+      el.querySelector('.pos').textContent = +el.dataset.to + 1;
+      el.querySelector('.num').textContent = el.dataset.mo;
+    });
+    sfx.pop();
+  }, 900);
+}
+
+function effects(st) {
+  // Mensajes
+  const m = $('msg');
+  // Cinemática de turno: la cinta con el retrato sale mientras la cámara se acerca al animal
+  if (st.ph === 'tcin' && st.tn && seen.tn !== st.tn.n) {
+    seen.tn = st.tn.n; seen.turn = st.gid + '|' + st.rd + '|' + st.cur;
+    turnBanner(byId(st, st.tn.p), Math.min(1950, st.tn.d * 0.82)); sfx.kwhoosh();
+  }
+  if (st.ph === 'zip' && st.zip && seen.zip !== st.zip.n) { seen.zip = st.zip.n; sfx.zip(); }
+  const intro = st.ph === 'msg' && st.msg && st.msg.k === 'intro';
+  if (intro) {
+    if (seen.msg !== st.msg.n) { seen.msg = st.msg.n; cineIntro(st); }
+    m.classList.remove('on');
+  } else if (st.ph === 'msg' && st.msg) {
+    cineEnd();
+    if (seen.msg !== st.msg.n) {
+      seen.msg = st.msg.n;
+      const who = st.msg.p ? byId(st, st.msg.p) : null;
+      m.style.setProperty('--c', who ? who.co : 'var(--pink)');
+      m.querySelector('h2').textContent = st.msg.t;
+      m.querySelector('p').textContent = st.msg.b;
+      m.classList.toggle('isle', st.msg.k === 'isle');
+      m.classList.toggle('low', !!st.msg.sq || st.msg.k === 'dbl');   // abajo, para que se vea lo que pasa en la casilla
+      m.classList.remove('on'); void m.offsetWidth; m.classList.add('on');
+      msgSound(st.msg);
+      if (st.msg.m < 0) flash('bad'); else if (st.msg.m > 0 && /\+\d|moneda|bolsa|gana/i.test(st.msg.t + st.msg.b)) flash('good');
+    }
+  } else { cineEnd(); m.classList.remove('on'); }
+  // Toast
+  if (st.toast && st.toast.n !== seen.toast) { seen.toast = st.toast.n; toast(st.toast.txt); sfx.chest(); }
+  // Misión secreta cumplida: ahora sí se entera todo el mundo
+  if (st.md && st.md.n !== seen.md) {
+    seen.md = st.md.n;
+    const who = byId(st, st.md.p), txt = missionText(st.md, (id) => byId(st, id)?.nm || '?');
+    if (who) setTimeout(() => { toast(`¡${who.nm} cumple su misión secreta! ${txt.replace(/ \(.*\)/, '').replace(/[.!¡]+/g, ' ').trim()}: +${st.md.v} monedas`, 4200); sfx.sparkle(); }, 700);
+  }
+  // Dado: el número sale cuando el dado 3D termina de girar
+  if (st.dice && st.dice.n !== seen.dice) {
+    seen.dice = st.dice.n;
+    sfx.dice();
+    const v = st.dice.v, el = $('dicepop');
+    clearTimeout(diceT); clearTimeout(diceT2);
+    diceT = setTimeout(() => {
+      el.textContent = diceTxt(st.dice);
+      el.classList.add('on');
+      sfx.pop();
+    }, 1550);
+    diceT2 = setTimeout(() => el.classList.remove('on'), T.dice + 700);
+  }
+  // Pasos
+  const cur = curPlayer(st);
+  if (st.ph === 'move' && seen.cur === cur.id && seen.pos !== cur.pos) sfx.hop();
+  seen.cur = cur.id; seen.pos = cur.pos;
+  // Nueva pregunta
+  if (st.pr && st.pr.id !== seen.pr) {
+    seen.pr = st.pr.id;
+    if (st.pr.k === 'turn') {
+      // Cinta con el retrato de quien juega, solo al empezar su turno (no al volver de usar un objeto)
+      const key = st.gid + '|' + st.rd + '|' + st.cur;
+      if (seen.turn !== key) { seen.turn = key; turnBanner(byId(st, st.pr.p)); }
+      sfx.turn();
+    } else if (st.pr.k === 'shop') sfx.shop();
+    else sfx.ask();
+  }
+  // Si un panel sustituye a otro, el fondo oscuro no vuelve a fundirse desde cero (se veía un destello del tablero)
+  const OVS = ['rnd', 'awd', 'roul', 'mgi'], ovWas = OVS.filter((id) => $(id).classList.contains('on'));
+  // Resumen de la ronda
+  const rn = $('rnd');
+  if (st.ph === 'round' && st.rk) {
+    if (st.rk.n !== seen.rk) {
+      seen.rk = st.rk.n;
+      $('rtitle').textContent = `Fin de la ronda ${st.rk.rd}`;
+      $('rrank').innerHTML = rankHtml(st);
+      animateRank($('rrank'));
+      const left = st.goal.k === 'rd' ? st.goal.v - st.rd + 1 : 0;
+      $('rnote').innerHTML = (left === 1 ? '¡Última ronda! ' : left > 1 ? `Quedan ${left} rondas. ` : '') + (st.rd % PARTY_EVERY === 0 && (st.goal.k !== 'rd' || left >= 1) ? `Al acabar la ronda ${st.rd} hay Fiesta. ` : '')
+        + (st.chest ? `El cofre del tesoro ya vale ${st.chest.v} ${COIN}. ` : '') + (st.pot ? `Botín: ${st.pot.v} ${COIN}` : '');
+      sfx.round();
+    }
+    rn.classList.add('on');
+  } else rn.classList.remove('on');
+  // Premios finales: primero se anuncia el premio con un redoble y luego se descubre quién se lo lleva
+  const awd = $('awd');
+  const awNow = st.ph === 'award' && st.aw && st.aw.list[st.aw.i];
+  if (awNow) {
+    const a = awNow, d = AWARDS[a.k] || AWARDS.trota, key = `${st.gid}|${st.aw.n}|${st.aw.i}|${st.aw.r}`;
+    if (seen.aw !== key) {
+      seen.aw = key;
+      $('awk').textContent = `Premios finales · ${st.aw.i + 1} de ${st.aw.list.length}`;
+      $('awic').innerHTML = MEDAL;
+      $('awnm').textContent = d.nm;
+      $('awtx').textContent = d.txt;
+      if (!st.aw.r) {
+        $('awwho').innerHTML = '<span class="awq">¿Quién se lo lleva?</span>';
+        $('awv').textContent = '';
+        awd.classList.remove('on'); void awd.offsetWidth;
+        sfx.drum(T.drum / 1000 - 0.15);
+      } else {
+        $('awwho').innerHTML = a.ids.map((id) => vcardOf(byId(st, id))).join('');
+        $('awv').innerHTML = `${esc(awardUnit(a, d))} · ${st.aw.c ? `+${st.aw.c} ${COIN}${a.ids.length > 1 ? ' para cada uno' : ''}` : 'premio de honor'}`;
+        sfx.good(); flash('win');
+        if (st.aw.c) setTimeout(() => sfx.coin(3), 350);
+      }
+      awd.classList.toggle('rev', !!st.aw.r);
+    }
+    awd.classList.add('on');
+  } else awd.classList.remove('on');
+  // Ruleta
+  const ro = $('roul');
+  if (st.ph === 'roul' && st.roul) {
+    ro.classList.add('on');   // primero se muestra y luego se lanza: la rueda tiene que estar ya en pantalla para girar
+    if (st.roul.n !== seen.roul) { seen.roul = st.roul.n; spinWheel(st.roul); }
+  } else ro.classList.remove('on');
+  // Intro del minijuego: nombre, modo, equipos y cómo se juega (unos 6 segundos)
+  const mi = $('mgi');
+  if (st.ph === 'mgintro' && st.mg) {
+    if (st.mg.n !== seen.mg) {
+      seen.mg = st.mg.n;
+      const mg = st.mg, g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
+      const vcard = (id) => vcardOf(byId(st, id));
+      // Un bando a cada lado del VS (2 y 2, o 1 y 3); en «todos contra todos», los cuatro en fila con un VS entre cada uno
+      $('mgvs').className = 'vs n' + mg.tm.length;
+      $('mgvs').innerHTML = mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
+      $('mgname').textContent = g.nm;
+      $('mgtxt').textContent = g.txt;
+      const vr = mg.vr && g.vr;
+      $('mgvr').hidden = !vr;
+      if (vr) { $('mgvr').innerHTML = `<b>¡Sorpresa! ${esc(vr.nm)}</b><span>${esc(vr.txt)}</span>`; setTimeout(() => sfx.kgold(), 1700); }
+      const pads = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && (p.ty === 'local' || (p.ty === 'remote' && !online.has(p.cid))));
+      const phones = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && p.ty === 'remote' && online.has(p.cid));
+      const how = [
+        phones.length ? `${g.ph} ${POSE_TXT[g.pose] || ''}` : '',
+        pads.length ? `Sin móvil conectado (juega un bot): ${pads.map((p) => p.nm).join(', ')}.` : '',
+      ].filter(Boolean).join(' ');
+      mgCss();
+      $('mghow').innerHTML = `${phones.length ? poseSvg(g.pose) : ''}<span>${esc(how)}</span>`;
+      // Con la guía, en vez del texto salen los dibujos con movimiento, la barra del tiempo y «Saltar»
+      mi.classList.toggle('gui', !!mg.gu);
+      $('mggu').hidden = !mg.gu;
+      $('mggu').innerHTML = mg.gu ? guiaCartas(g) + guiaBarra(T.guia, T.guia - (st.until - Date.now())) : '';
+      if (mg.gu) guiaCuenta(mg);
+      sfx.whoosh(); setTimeout(() => sfx.stamp(), 740); setTimeout(() => sfx.alert(), 1150);
+    }
+    mi.classList.add('on');
+  } else if (st.ph !== 'mg' || mgRunning !== st.mg?.n) { if (mi.classList.contains('on')) $('mggu').innerHTML = ''; mi.classList.remove('on'); }   // al empezar el minijuego la quita la cortina
+  for (const id of OVS) { const el = $(id); if (el.classList.contains('on') && !ovWas.includes(id)) el.classList.toggle('swap', ovWas.length > 0); }
+  // Fin
+  // Fin: primero suben al podio y luego sale el panel abajo, sin taparlo.
+  const ov = $('overs');
+  if (st.ph === 'over') {
+    if (!ov.classList.contains('on') && !overT) {
+      overT = setTimeout(() => {
+        overT = 0;
+        const s2 = S.st;
+        if (!s2 || s2.ph !== 'over') return;
+        const w = byId(s2, s2.win);
+        $('wtitle').textContent = `¡${w.nm} gana!`;
+        $('wsub').textContent = s2.goal.k === 'tg' ? `Meta de ${s2.goal.v} monedas · ronda ${s2.rd}` : `Tras ${s2.goal.v} rondas`;
+        const mos = s2.pl.map((p) => p.mo), best = Math.max(1, ...mos);
+        $('wrank').innerHTML = finalOrder(s2).map((p, i) => {
+          const aw = (s2.aw?.list || []).filter((a) => a.ids.includes(p.id)).map((a) => `<span class="wmed" title="${esc((AWARDS[a.k] || AWARDS.trota).nm)}">${MEDAL}${esc((AWARDS[a.k] || AWARDS.trota).nm)}</span>`).join('');
+          return `<div class="wrow w${i + 1}" style="--c:${esc(p.co)};--i:${i};--w:${Math.round(p.mo / best * 100)}%"><span class="wpos">${i + 1}</span><span class="wface">${face(p)}${i ? '' : CROWN}</span>
+          <span class="wmid"><b>${esc(p.nm)}${titulo(p.ti) ? `<small>${esc(titulo(p.ti))}</small>` : ''}</b><span class="wbar"><i></i></span>${aw ? `<span class="waws">${aw}</span>` : ''}</span><span class="wmo"><span class="num" data-n="${p.mo}">0</span> ${COIN}</span></div>`;
+        }).join('');
+        $('wrank').querySelectorAll('.num').forEach((el) => countUp(el, Number(el.dataset.n) || 0, 1100));
+        ov.classList.add('on');
+        document.body.classList.add('fin');
+      }, 2800);
+      setTimeout(() => { sfx.win(); flash('win'); }, 900);
+      store.del('pa.save'); live.del('h');
+    }
+  } else { clearTimeout(overT); overT = 0; ov.classList.remove('on'); document.body.classList.remove('fin'); }
+}
+
+let overT = 0;
+const WHEEL_COL = ['#3f8cff', '#2fcf76', '#ffb020', '#ff3d7f'];
+function drawWheel(labels) {
+  const pt = (deg, r) => { const a = deg * Math.PI / 180; return [(Math.sin(a) * r).toFixed(2), (-Math.cos(a) * r).toFixed(2)]; };
+  const k = 360 / labels.length;
+  $('wheel').innerHTML = labels.map((b, i) => {
+    const [x1, y1] = pt(i * k, 100), [x2, y2] = pt(i * k + k, 100), [tx, ty] = pt(i * k + k / 2, 60);
+    const fs = String(b).length > 4 ? 26 : 40;
+    return `<path d="M0 0 L${x1} ${y1} A100 100 0 0 1 ${x2} ${y2} Z" fill="${WHEEL_COL[i % 4]}" stroke="#1d1b3a" stroke-width="5"/>
+      <text x="${tx}" y="${ty}" transform="rotate(${i * k + k / 2} ${tx} ${ty})" text-anchor="middle" dominant-baseline="central" font-family="Lilita One, sans-serif" font-size="${fs}" fill="#fff" stroke="#1d1b3a" stroke-width="5" paint-order="stroke">${esc(b)}</text>`;
+  }).join('') + '<circle r="16" fill="#fff" stroke="#1d1b3a" stroke-width="5"/>';
+}
+// Ruleta de la apuesta (retos) o del modo (fiestas).
+function spinWheel(ro) {
+  const w = $('wheel'), out = $('roulv');
+  const labels = Array.isArray(ro.o) && ro.o.length ? ro.o : ['?'];
+  const i = Math.max(0, Math.min(labels.length - 1, ro.i | 0)), k = 360 / labels.length, c = i * k + k / 2;
+  $('roultitle').textContent = ro.k === 'mode' ? 'Ruleta de la fiesta' : 'Ruleta de la apuesta';
+  drawWheel(labels);
+  clearTimeout(roulT);
+  out.innerHTML = '&nbsp;';
+  const from = roulRot, delta = ((-c - roulRot) % 360 + 360) % 360;
+  roulRot += 360 * 5 + delta;
+  // El giro se anima de forma explícita (antes dependía de que el navegador hubiese pintado ya la rueda parada,
+  // y según el dispositivo saltaba directamente al resultado sin girar).
+  try { roulAnim?.cancel(); } catch { /* */ }
+  roulAnim = null;
+  w.style.transition = 'none';
+  w.style.transform = `rotate(${roulRot}deg)`;
+  if (!calm() && typeof w.animate === 'function') {
+    roulAnim = w.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${roulRot}deg)` }], { duration: 2600, easing: 'cubic-bezier(.15,.8,.2,1)', fill: 'backwards' });
+  } else if (!calm()) {
+    w.style.transform = `rotate(${from}deg)`;
+    void w.getBoundingClientRect();
+    w.style.transition = '';
+    w.style.transform = `rotate(${roulRot}deg)`;
+  }
+  sfx.spin();
+  const v = labels[i];
+  const txt = ro.k === 'mode' ? (v === 'Todos' ? '¡Todos contra todos!' : v === '2 vs 2' ? '¡2 contra 2! Equipos al azar' : '¡Uno contra todos!') : `¡Se apuestan ${esc(v)} ${COIN}!`;
+  out.classList.remove('res');
+  roulT = setTimeout(() => { out.innerHTML = txt; out.classList.add('res'); sfx.good(); sfx.coin(3); }, 2700);
+}
+
+// Botones de la partida
+// Opciones de la tablet: código grande, sonidos, música, gráficos y ayuda
+const optSync = () => {
+  const q = store.get('pa.gfx') || 'auto';
+  $('ogfx').querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
+  $('ocode').textContent = S.code || '····';
+  $('ocode').parentElement.hidden = !S.code;
+  drawQr($('oqr'), S.code);
+  audioSync();
+  diagSync();
+};
+// Línea de diagnóstico de Opciones: cómo va el dibujo en este dispositivo (sirve para saber qué pasa si algo va mal)
+const GLVL = ['completa', 'alta', 'sin sombras', 'ligera', 'mínima'];
+let diagT = 0;
+function diagSync() {
+  const el = $('odiag');
+  if (!el) return;
+  clearInterval(diagT);
+  const draw = () => {
+    if (!$('opts').classList.contains('on')) { clearInterval(diagT); return; }
+    const d = board?.diag?.();
+    el.textContent = d ? `Calidad ${GLVL[d.lvl] || d.lvl}${d.auto ? ' (automática)' : ''} · ${d.fps || '–'} imágenes por segundo · ${d.w}×${d.h}${d.losses ? ` · motor reiniciado ${d.losses} ${d.losses === 1 ? 'vez' : 'veces'}` : ''}` : '';
+  };
+  draw();
+  diagT = setInterval(draw, 1000);
+}
+// Sonido y vibración: interruptores y volúmenes iguales en la tablet (Opciones) y en el móvil (Ajustes)
+function audioSync() {
+  const a = getAudio();
+  document.querySelectorAll('[data-tog]').forEach((b) => b.setAttribute('aria-checked', String(!!a[b.dataset.tog])));
+  document.querySelectorAll('[data-vol]').forEach((r) => {
+    if (document.activeElement !== r) r.value = Math.round(a[r.dataset.vol] * 100);
+    r.disabled = !a[r.dataset.vol.replace('Vol', 'On')];
+    r.style.setProperty('--v', r.value + '%');
+  });
+  document.querySelectorAll('[data-vib]').forEach((b) => { b.classList.toggle('on', +b.dataset.vib === a.vibLvl); b.disabled = !a.vibOn; });
+  document.querySelectorAll('.vibno').forEach((no) => { no.hidden = canVibrate(); });
+}
+const musicNow = () => { if (S.mode === 'game') music(S.st); else if (S.mode === 'setup') setMusic('sala'); };
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tog]'), v = e.target.closest('[data-vib]');
+  if (t) {
+    unlockAudio();
+    const k = t.dataset.tog, on = !getAudio()[k];
+    setAudio({ [k]: on });
+    if (k === 'vibOn' && on) haptic(70);
+    if (k === 'sfxOn' && !on) { /* ya no suena nada */ } else sfx.toggle(on);
+    if (k === 'musOn') musicNow();
+    audioSync();
+  } else if (v) { setAudio({ vibLvl: +v.dataset.vib }); haptic([80, 60, 80]); sfx.tap(); audioSync(); }
+});
+document.addEventListener('input', (e) => {
+  const r = e.target.closest?.('[data-vol]');
+  if (!r) return;
+  unlockAudio(); setAudio({ [r.dataset.vol]: r.value / 100 }); r.style.setProperty('--v', r.value + '%');
+});
+document.addEventListener('change', (e) => { const r = e.target.closest?.('[data-vol]'); if (r && r.dataset.vol === 'sfxVol') sfx.coin(2); });
+// Tamaño de los botones del mando (se guarda en cada móvil)
+function sizeSync() {
+  const z = store.get('pa.bsz') === 'g' ? 'g' : 'n';
+  document.body.classList.toggle('bigb', z === 'g');
+  document.querySelectorAll('[data-bsz]').forEach((b) => b.classList.toggle('on', b.dataset.bsz === z));
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-bsz]'); if (b) { store.set('pa.bsz', b.dataset.bsz); sizeSync(); sfx.tap(); haptic(20); } });
+// Idioma (se guarda en cada aparato; de cambiar los textos se encarga idioma.js). Los nombres de los jugadores no se traducen
+const CCi = window.CCi;
+if (CCi) {
+  const usuarioDe = () => { try { return JSON.parse(localStorage.getItem('pa.cuenta'))?.usuario; } catch (e) { return ''; } };
+  CCi.quien = () => [myProf?.nm, usuarioDe(), ...(S.lob || []).map((p) => p.nm), ...(S.st?.pl || []).map((p) => p.nm), ...(C.host?.s?.pl || []).map((p) => p?.nm), ...(C.host?.lob || []).map((p) => p?.nm)].filter((n) => n !== 'Invitado');
+  document.querySelectorAll('[data-idioma]').forEach((d) => { d.innerHTML = CCi.LS.map((l) => `<button class="chip" data-lang="${l}" lang="${l}" translate="no">${CCi.NM[l]}</button>`).join(''); });
+  const pinta = () => document.querySelectorAll('[data-lang]').forEach((b) => { const on = b.dataset.lang === CCi.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); pinta(); addEventListener('cc-idioma', pinta);
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== CCi.lang) { sfx.tap(); haptic(20); CCi.cambia(b.dataset.lang); } });
+}
+sizeSync();
+$('ogfx').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; store.set('pa.gfx', b.dataset.q); for (let i = 1; i <= 4; i++) store.del('pa.ktq' + i); for (const g of MINIGAMES) store.del('pa.mgq.' + g.id); board?.setQuality?.(b.dataset.q, true); sfx.tap(); optSync(); };
+function openOpts() { sfx.open(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de hasta 30 MB o WAV de hasta 80 MB'); MU.pg = 0; musSync(); $('opts').classList.add('on'); $('optbody').scrollTop = 0; }
+// ---------- Música del juego: original o personalizada (canciones guardadas en este aparato) ----------
+const MU = { work: null, ask: '', askT: 0, l: [], pg: 0 }, MU_PG = 5;   // pg: página de la lista (5 canciones en cada una)
+const fmtMin = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function musDraw() {
+  const own = ownMusic(), n = MU.l.length;
+  document.querySelectorAll('[data-mu]').forEach((b) => { const y = (b.dataset.mu === '1') === own; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+  $('mown').hidden = !own;
+  $('gmumsg').textContent = !own ? 'La música de siempre en todos los minijuegos'
+    : n ? `${n === 1 ? 'Tu canción suena' : `Tus ${n} canciones suenan`} en «Bailarín profesional». Se añaden en Opciones, desde el menú principal` : 'Aún no hay canciones: sonará la original. Añádelas en Opciones, desde el menú principal';
+  const np = Math.max(1, Math.ceil(n / MU_PG)); MU.pg = Math.max(0, Math.min(np - 1, MU.pg));
+  $('mupg').hidden = np < 2; $('mupn').textContent = `Página ${MU.pg + 1} de ${np}`; $('muprev').disabled = MU.pg < 1; $('munext').disabled = MU.pg >= np - 1;
+  const wk = MU.work ? `<li><span><b>${esc(MU.work.nm)}</b><small>${MU.work.of > 1 ? `${MU.work.i} de ${MU.work.of} · ` : ''}Buscando el ritmo…</small><div class="barra"><i></i></div></span></li>` : '';
+  $('mulist').innerHTML = wk + MU.l.slice(MU.pg * MU_PG, (MU.pg + 1) * MU_PG).map((f) => `<li><span><b>${esc(f.nm)}</b><small>${fmtMin(f.dur)} · ${Math.round(f.bpm)} pulsos por minuto</small></span><button class="btn small${MU.ask === f.id ? ' pink' : ''}" data-mdel="${f.id}">${MU.ask === f.id ? '¿Seguro?' : 'Quitar'}</button></li>`).join('');
+  $('muadd').disabled = !!MU.work;
+}
+const muPage = (d) => { MU.pg += d; MU.ask = ''; sfx.tap(); musDraw(); $('mulist').scrollTop = 0; };
+$('muprev').onclick = () => muPage(-1);
+$('munext').onclick = () => muPage(1);
+async function musSync() { try { MU.l = await canciones(); } catch { MU.l = []; } musDraw(); }
+const musSay = (t, mal = false) => { $('mumsg').textContent = t; $('mumsg').classList.toggle('mal', mal); };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-mu]');
+  if (!b) return;
+  sfx.toggle(b.dataset.mu === '1'); setOwnMusic(b.dataset.mu === '1'); musSync();
+});
+$('muadd').onclick = () => {
+  // La primera app de Android no sabía abrir los archivos: hay que instalar la nueva encima, una sola vez
+  if (window.PAApp && window.PAApp.version() < 3) { musSay('Para elegir canciones en este aparato hace falta la app nueva. Está en la web del juego y se instala encima, sin perder nada', true); return; }
+  sfx.tap(); $('mufile').value = ''; $('mufile').click();
+};
+$('mufile').onchange = async () => {
+  const fs = [...$('mufile').files], mal = [];
+  if (!fs.length || MU.work) return;
+  let ok = 0;
+  for (const [i, f] of fs.entries()) {
+    MU.work = { nm: songName(f.name), i: i + 1, of: fs.length };
+    musSay(''); musDraw(); $('mulist').scrollTop = 0;
+    try { await addSong(f, (k) => { const q = $('mulist').querySelector('.barra i'); if (q) q.style.width = `${Math.round(k * 100)}%`; }); ok++; } catch (e) { mal.push(`${songName(f.name)}: ${e.message}`); }
+    try { MU.l = await canciones(); } catch { /* */ }
+  }
+  MU.work = null; if (ok) MU.pg = 1e3;   // la nueva va al final: se enseña su página
+  musDraw(); if (ok) { $('mulist').scrollTop = 1e4; sfx.good(); }
+  musSay(mal.length ? mal.join('. ') : (ok === 1 ? '¡Canción añadida!' : `¡${ok} canciones añadidas!`) + (soloMemoria() ? ' Aquí no se pueden guardar: habrá que elegirlas otra vez al volver a abrir el juego' : ''), !!mal.length);
+};
+$('mulist').onclick = async (e) => {
+  const b = e.target.closest('[data-mdel]');
+  if (!b || MU.work) return;
+  if (MU.ask !== b.dataset.mdel) { MU.ask = b.dataset.mdel; clearTimeout(MU.askT); MU.askT = setTimeout(() => { MU.ask = ''; musDraw(); }, 6000); sfx.tap(); musDraw(); return; }
+  MU.ask = ''; sfx.leave();
+  try { await delSong(b.dataset.mdel); musSay('Canción quitada'); } catch { musSay('No se ha podido quitar', true); }
+  musSync();
+};
+$('bOpts').onclick = openOpts;
+$('bUpd').addEventListener('click', () => sfx.tap());   // (lo que hace está en app.js)
+$('optX').onclick = () => { sfx.close(); $('opts').classList.remove('on'); };
+$('opts').onclick = (e) => { if (e.target === $('opts')) $('opts').classList.remove('on'); };
+$('bHelp').onclick = () => { $('opts').classList.remove('on'); openHelp(); };
+$('bHelpHome').onclick = () => openHelp();
+$('opts').addEventListener('click', (e) => { const b = e.target.closest('[data-legal]'); if (b) abreLegal(b.dataset.legal, sfx); });
+
+// ---------- Ayuda: casillas, objetos y reglas ----------
+// Ayuda (la usan la tablet y la pestaña Ayuda del móvil)
+const HT = { tab: 'go', cache: {} };
+const HTABS = [['go', 'Empezar'], ['reg', 'Reglas'], ['cas', 'Casillas'], ['obj', 'Objetos'], ['min', 'Minijuegos']];
+const HQ = [
+  ['fx', 'Entra con tu móvil', 'La pantalla grande es el tablero y cada móvil, un mando. Entra en la sala y pulsa «¡Listo!»: hasta que no estéis todos, no se puede empezar.'],
+  ['home', 'Tira los dados', 'Cuando te toque, toca los dos dados en tu móvil. Si sacas dobles, andas, caes en tu casilla y luego tiras un dado más. En los cruces eliges camino: el corto tiene más peligros.'],
+  ['obj', 'Junta monedas', 'Azules y doradas dan, rojas quitan. Al pasar por la Salida cobras, y en las tiendas compras objetos para fastidiar.'],
+  ['baile', 'Gana los minijuegos', `Cada ${PARTY_EVERY} rondas hay Fiesta para todos y reparte muchas monedas. Tu móvil te dice qué botones usar.`],
+  ['eye', 'Cumple tu misión', 'Tu móvil te da una misión que solo ves tú. Si la cumples, cobras. ¡No la enseñes!'],
+];
+const has1 = () => MINIGAMES.some((g) => !g.wip && g.md.includes('1vN'));
+function helpPart(t) {
+  if (HT.cache[t]) return HT.cache[t];
+  let h = '';
+  if (t === 'go') h = `<div class="hq">${HQ.map(([ic, a, b], i) => `<div class="hqc"><em>${i + 1}</em><span class="ic">${ICONS[ic]}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('')}</div>`;
+  else if (t === 'reg') h = `
+      <h3>La partida</h3>
+      <ul class="rules">
+        <li>Gana quien llegue antes a la meta de Monedas Doradas ${COIN}, o quien tenga más al acabar las rondas (se elige al crear la partida).</li>
+        <li>En cada turno se tiran ${DICE} dados. Si salen iguales (dobles), andas y caes en tu casilla como siempre, y después tiras un dado más para moverte otra vez.</li>
+        <li>Cada vez que pasas por la Salida cobras ${PASS_BONUS} ${COIN}. En la cima del volcán puedes bajar en tirolina por ${ZIP_COST} ${COIN} y llegas directo a la Salida.</li>
+        <li>Al final de la vuelta el camino se mete bajo el mar por el túnel de cristal: tiene su propia tienda, el submarino, y tiburones sueltos.</li>
+        <li>Los atajos ahorran de 5 a 10 casillas, pero tienen tiburones, arenas movedizas y desprendimientos.</li>
+        <li>El cofre del tesoro se abre al pasar por su casilla y vale más cada ronda.</li>
+        <li>Las monedas que se pierden en casillas malas, la tirolina y parte de los robos y trampas van al Botín (como mucho ${POT_MAX}). Está a mitad de camino, donde pasa todo el mundo: quien cae en su casilla se lo lleva todo.</li>
+      </ul>
+      <h3>Misiones secretas</h3>
+      <ul class="rules">
+        <li>Cada jugador tiene una misión que solo aparece en su móvil. Al cumplirla cobra de 5 a 8 ${COIN} y se anuncia en la pantalla grande; al acabar la ronda recibe otra.</li>
+        <li>Si alguien mira tu móvil, toca la misión para taparla.</li>
+      </ul>
+      ${hayCuentas() ? `<h3>Misiones de tu cuenta</h3>
+      <ul class="rules">
+        <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en Perfil y dan Cocotazos ${COCO}, que se guardan en tu cuenta.</li>
+        <li>En la tienda de tu Perfil los cambias por animales, ropa, auras y marcos: hay ocho cosas a la vez y cada lunes cambian. Los bailes y las piezas de tu podio están siempre. Es solo para lucir: no da ventaja en la partida.</li>
+        <li>Los logros son retos largos. Cada uno te da un título para poner bajo tu nombre y algunos, además, algo que no se vende.</li>
+        <li>Cuentan en las partidas, también con bots. En el entrenamiento, no.</li>
+      </ul>` : ''}
+      <h3>Eventos de la isla</h3>
+      <ul class="rules">
+        <li><b>Erupción:</b> caen bolas de lava y esas casillas arden durante ${ISLE.volcan.rounds} rondas.</li>
+        <li><b>Marea alta:</b> el agua tapa la playa y el muelle durante ${ISLE.marea.rounds} rondas; quien cae ahí pierde 3 ${COIN}.</li>
+        <li><b>Lluvia de monedas:</b> salen montones por toda la isla y se cogen al pasar por encima.</li>
+        <li><b>Mercadillo:</b> las tiendas venden a mitad de precio durante ${ISLE.rebajas.rounds} rondas.</li>
+      </ul>
+      <h3>Fiestas y retos</h3>
+      <ul class="rules">
+        <li>Cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos. Con 4 jugadores, una ruleta decide si es todos contra todos${has1() ? ', 2 contra 2 o uno contra todos (va solo quien lleve más monedas)' : ' o 2 contra 2'}. Por parejas solo salen los minijuegos que se juegan bien en equipo.</li>
+        <li>Premios: ${FFA_PRIZES[4].join(' / ')} con 4 jugadores, ${FFA_PRIZES[3].join(' / ')} con 3 y ${FFA_PRIZES[2].join(' / ')} con 2. En 2 contra 2, ${TEAM_PRIZE} a cada ganador. ${has1() ? `En uno contra todos, ${SOLO_PRIZE} si gana el que va solo o ${TRIO_PRIZE} a cada uno del equipo.` : ''} Si varios empatan, se reparten los premios de sus puestos.</li>
+        <li>En los Retos eliges rival para un 1 contra 1 y la ruleta decide cuántas monedas os jugáis.</li>
+        <li>Al final hay tres premios: Rey del saco, Pisotón y Manos largas (si falta alguno, Trotamundos o Gafe). Jugando por rondas dan ${AWARD_COINS} ${COIN} cada uno.</li>
+      </ul>
+      <h3>Si un móvil se desconecta</h3>
+      <ul class="rules"><li>Un bot juega por él hasta que vuelva. Al abrir otra vez el juego en ese móvil, sale «Volver a la sala»: un toque y sigue con su animal. En mitad de un minijuego hay una cuenta atrás de 3 segundos antes de devolverle el mando.</li></ul>`;
+  else if (t === 'cas') {
+    const icon = (k) => { const c = document.createElement('canvas'); c.width = c.height = 256; drawIcon(c.getContext('2d'), k); return c.toDataURL(); };
+    const order = ['S', 'L', 'G', 'N', 'R', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'D', 'J', 'U', 'Q', 'E', 'X', 'Z'];
+    h = `<div class="hgrid">${order.filter((k) => SQ[k]).map((k) => `<div class="hitem"><img src="${icon(k)}" alt=""><div><b>${esc(SQ[k].nm)}</b><span>${esc(SQ[k].txt)}</span></div></div>`).join('')}</div>`;
+  } else if (t === 'obj') h = `<p class="muted" style="margin:0">Se compran al caer o al pasar por una tienda (como mucho llevas ${MAX_CARDS}) y se usan en tu turno, antes de tirar.</p>
+      <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)} · ${c.price} ${COIN}</b><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
+  else h = `<p class="muted" style="margin:0">Antes de cada uno sale una guía de 10 segundos con dibujos que se mueven. De vez en cuando toca la versión sorpresa.</p>
+      <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
+  return (HT.cache[t] = h);
+}
+const helpHtml = () => `<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}${HT.tab === 'go' ? guiaBoton() : ''}</div>`;
+document.addEventListener('click', (e) => {
+  const q = e.target.closest('[data-gpon]');
+  if (q) { guiaPon(q.dataset.gpon === '1'); sfx.toggle(guiaOn()); haptic(20); toast(guiaOn() ? 'Consejos encendidos' : 'Consejos quitados'); if ($('help').classList.contains('on')) $('helpBody').innerHTML = helpHtml(); else renderCtrl(); return; }
+  const b = e.target.closest('[data-ht]');
+  if (!b || HT.tab === b.dataset.ht) return;
+  HT.tab = b.dataset.ht; sfx.tap();
+  if ($('help').classList.contains('on')) { $('helpBody').innerHTML = helpHtml(); $('help').querySelector('.helpbox').scrollTop = 0; } else renderCtrl();
+});
+function openHelp() {
+  sfx.open();
+  $('helpBody').innerHTML = helpHtml();
+  $('help').classList.add('on');
+}
+$('helpX').onclick = () => { sfx.close(); $('help').classList.remove('on'); };
+$('help').onclick = (e) => { if (e.target === $('help')) $('help').classList.remove('on'); };
+$('bMenu').onclick = () => { sfx.open(); $('quit').classList.add('on'); };
+$('bQuitNo').onclick = () => { sfx.close(); $('quit').classList.remove('on'); };
+$('bQuitYes').onclick = () => { $('quit').classList.remove('on'); wipe(() => { exitGame(); }); };
+$('bHome').onclick = () => { store.del('pa.save'); exitGame(); };
+$('bAgain').onclick = () => {
+  sfx.go();
+  const old = S.st;
+  const pl = old.pl.map((p) => ({ id: p.id, nm: p.nm, ...lleva(p), ty: p.ty, cid: p.cid }));
+  S.st = newGame(pl, old.goal, old.op || S.op);
+  $('overs').classList.remove('on');
+  startGameView();
+};
+// «Volver a la sala»: la misma gente y el mismo código, pero se puede cambiar todo antes de empezar otra partida
+$('bLobby').onclick = () => {
+  const old = S.st;
+  if (!old) return;
+  sfx.whoosh();
+  wipe(() => {
+    clearInterval(loopId);
+    store.del('pa.save'); live.del('h');
+    S.lob = old.pl.map((p) => ({ id: p.id, nm: p.nm, ...lleva(p), ty: p.ty, cid: p.cid, rdy: false }));
+    S.st = null; S.allR = false;
+    renderSetup();
+  });
+};
+function exitGame() {
+  clearInterval(loopId);
+  mgRunning = 0;   // si se sale en mitad de un minijuego, al continuar la partida ese minijuego vuelve a empezar
+  S.st = null; guiaMesa($('hguia'), null);
+  leaveHostRoom();
+  S.code = '';
+  live.del('h');
+  renderHome();
+}
+
+// ======================================================================
+// Editor del animal
+// ======================================================================
+const ED = { p: null, ok: null, no: null, prev: null };
+const EDT = [['an', 'Animal'], ['co', 'Color'], ['ro', 'Ropa'], ['h', 'Cabeza'], ['e', 'Gafas'], ['n', 'Cuello'], ['au', 'Aura'], ['ma', 'Marco']];
+// El baile, el podio y el título van aparte: arriba se elige qué parte, y el podio tiene sus tres piezas
+const EDG = [['est', 'Estilo', EDT], ['ba', 'Baile'], ['po', 'Podio', [['pb', 'Base'], ['pc', 'Color'], ['pa', 'Adorno']]], ['ti', 'Título']];
+const edG = (k) => EDG.find(([g, , l]) => g === k || l?.some(([x]) => x === k))[0], DEPO = { pb: 'pb', pc: 'c', pa: 'pa' };
+const DE_TIENDA = { ro: 'Sudadera', au: 'Sin aura', ma: 'Sin marco' };   // huecos que solo se llenan con la tienda
+const edLista = (k) => (k === 'ti' ? [{ id: 'no', nm: 'Sin título' }, ...logros().filter((l) => l.ok).map((l) => ({ id: l.id, nm: l.ti }))] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k).filter((x) => tiene(x.id))] : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k).filter((x) => tiene(x.id))]);
+$('edbox').innerHTML = `<canvas id="edcv" aria-label="Vista previa del animal"></canvas><div class="opts">
+  <h2 id="edtitle"></h2>
+  <div class="ednr"><label for="ednm">Nombre</label><input type="text" id="ednm" maxlength="14" autocomplete="off" spellcheck="false"></div>
+  <div class="edtabs edg">${EDG.map(([k, n]) => `<button data-eg="${k}">${n}</button>`).join('')}</div>
+  ${EDG.filter((x) => x[2]).map(([g, , l]) => `<div class="edtabs" data-g="${g}">${l.map(([k, n]) => `<button data-et="${k}">${n}</button>`).join('')}</div>`).join('')}
+  <div class="edgrid" id="edgrid"></div>
+  <div class="edbtns"><button class="btn pink" id="edok">Guardar</button><button class="btn small" id="edrnd">Al azar</button><button class="btn small" id="edno">Cancelar</button></div></div>`;
+function openEditor(p, title, ok, no) {
+  ED.p = cleanProfile(p); ED.ok = ok; ED.no = no;
+  $('edtitle').textContent = title;
+  $('ednm').value = ED.p.nm;
+  $('edbox').classList.toggle('ticta', !!cartera());
+  $('edmodal').classList.add('on');
+  ED.tab = 'an';
+  if (!ED.prev) { try { ED.prev = new Preview($('edcv')); } catch (e) { console.error(e); } }
+  edRender();
+}
+// Al cerrar el editor se suelta el motor de su vista previa (cada motor abierto de más le quita memoria al tablero).
+function closeEditor() {
+  $('edmodal').classList.remove('on');
+  if (!ED.prev) return;
+  try { ED.prev.dispose(); } catch { /* */ }
+  ED.prev = null;
+  const cv = $('edcv');
+  if (cv) cv.replaceWith(cv.cloneNode(false));
+}
+// Cada opción lleva su dibujo: el animal con esa prenda puesta. Se dibujan de una en una para no parar el móvil.
+function edLook(k, v) {
+  const b = { an: ED.p.an, co: ED.p.co, h: 'no', e: 'no', n: 'no' };
+  if (DEPO[k]) return { ...ED.p, po: juntaPo({ ...partesPo(ED.p.po), [DEPO[k]]: v }) || 'clasico_x_no' };
+  if (k === 'an' || k === 'co' || k === 'ma') return { ...ED.p, [k]: v };
+  return { ...b, [k]: v };
+}
+function edRender() {
+  const k = ED.tab, g = edG(k), liso = k === 'co' || k === 'pc', list = liso ? [] : edLista(k), lleva1 = DEPO[k] ? partesPo(ED.p.po)[DEPO[k]] : ED.p[k] || 'no';
+  $('edbox').querySelectorAll('[data-et]').forEach((b) => b.classList.toggle('on', b.dataset.et === k));
+  $('edbox').querySelectorAll('[data-eg]').forEach((b) => b.classList.toggle('on', b.dataset.eg === g));
+  $('edbox').querySelectorAll('[data-g]').forEach((b) => { b.hidden = b.dataset.g !== g; });
+  $('edgrid').classList.toggle('txt', k === 'ti'); $('edgrid').classList.toggle('liso', liso);
+  $('edgrid').innerHTML = list.map((o) => `<button class="edit${lleva1 === o.id ? ' on' : ''}" data-v="${o.id}" aria-pressed="${lleva1 === o.id}">${k === 'ti' ? '' : `<span class="edim"></span>`}<b>${esc(o.nm)}</b></button>`).join('') + (cartera() && !liso ? `<p class="edmas">${k === 'ti' ? 'Cada logro de tu Perfil da un título' : `Consigue más en la tienda${LIBRES[k] ? ' y con los logros' : ''} de tu Perfil`}</p>` : '');
+  if (liso) edPaleta(k);
+  const my = ED.n = (ED.n || 0) + 1, cells = [...$('edgrid').querySelectorAll('.edim')];
+  let i = 0;
+  const step = () => {
+    if (my !== ED.n || !ED.prev || i >= cells.length || liso) return;
+    const lk = edLook(k, list[i].id), u = portrait(lk, k === 'ba' ? 'ba' : DEPO[k] ? 'po' : ['ro', 'au', 'n'].includes(k) ? 2 : k !== 'ma'), mk = marco(lk);
+    if (u) cells[i].innerHTML = k === 'ma' ? `<img class="${mk.c}" style="${esc(mk.s)}" src="${u}" alt="">` : `<img src="${u}" alt="">`;
+    i++;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  edPrev();
+}
+// «Color» es una paleta: se arrastra el dedo y el animal se va pintando. El podio, además, puede ir a juego con el animal.
+function edPaleta(k) {
+  const caja = $('edgrid'), pod = k === 'pc', c0 = pod ? partesPo(ED.p.po).c : '', junto = c0 === 'x'; let t = 0, luego = 0;
+  if (pod) caja.innerHTML = `<button class="btn small pala${junto ? ' green' : ''}" type="button" aria-pressed="${junto}">Como tu animal</button>`;
+  const pon = (c) => { if (pod) ED.p.po = juntaPo({ ...partesPo(ED.p.po), c }); else ED.p.co = c; };
+  const pal = paleta(caja, {
+    color: !pod || junto ? ED.p.co : c0.length === 6 ? '#' + c0 : COLORS[c0], vivos: COLORS.map((c, i) => [c, COLOR_NM[i]]),
+    cambia(c, fin) {
+      pon(pod ? c.slice(1) : c); if (pod) { const b = caja.querySelector('.pala'); b.classList.remove('green'); b.setAttribute('aria-pressed', false); }
+      clearTimeout(luego); const falta = 90 - (performance.now() - t), pinta = () => { t = performance.now(); if (ED.p && ED.tab === k) edPrev(); };   // el dibujo se rehace como mucho once veces por segundo
+      if (fin || falta <= 0) pinta(); else luego = setTimeout(pinta, falta);
+      if (fin) sfx.tap();
+    },
+  });
+  if (pod) caja.querySelector('.pala').onclick = () => { pon('x'); sfx.tap(); pal.pon(ED.p.co); const b = caja.querySelector('.pala'); b.classList.add('green'); b.setAttribute('aria-pressed', true); edPrev(); };
+}
+// La vista previa: en «Baile» baila y en «Podio» se aleja para que se vea entero
+function edPrev() {
+  const pod = !!DEPO[ED.tab], ba = ED.tab === 'ba';
+  ED.prev?.setProfile(pod ? { ...ED.p, po: ED.p.po || 'clasico_x_no' } : ED.p);
+  ED.prev?.modo(ba ? ED.p.ba : '', pod);
+  if (ED.prev) ED.prev.cheer = ba && !cosa(ED.p.ba) ? 1.5 : 0;
+}
+const COLOR_NM = ['Rosa', 'Azul', 'Verde', 'Ámbar', 'Morado', 'Turquesa', 'Naranja', 'Negro'];
+$('edbox').onclick = (e) => {
+  const g = e.target.closest('[data-eg]'), t = e.target.closest('[data-et]'), b = e.target.closest('.edgrid [data-v]');
+  if (g) { ED.tab = EDG.find(([k]) => k === g.dataset.eg)[2]?.[0][0] || g.dataset.eg; sfx.tap(); $('edgrid').scrollTop = 0; edRender(); return; }
+  if (t) { ED.tab = t.dataset.et; sfx.tap(); $('edgrid').scrollTop = 0; edRender(); return; }
+  if (!b) return;
+  if (DEPO[ED.tab]) ED.p.po = juntaPo({ ...partesPo(ED.p.po), [DEPO[ED.tab]]: b.dataset.v }); else ED.p[ED.tab] = b.dataset.v;
+  sfx.tap();
+  $('edgrid').querySelectorAll('[data-v]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+  edPrev();
+};
+$('ednm').oninput = () => { ED.p.nm = $('ednm').value; };
+$('edrnd').onclick = () => { const { nm, ti } = ED.p; ED.p = { nm }; for (const k of [...EDT.map((x) => x[0]), 'ba']) ED.p[k] = k === 'co' ? colorAzar() : pick(edLista(k)).id; const po = {}; for (const k in DEPO) po[DEPO[k]] = k === 'pc' ? 'x' : pick(edLista(k)).id; ED.p.po = juntaPo(po); ED.p.ti = ti; sfx.pop(); edRender(); };
+$('edok').onclick = () => {
+  const p = cleanProfile({ ...ED.p, nm: $('ednm').value });
+  closeEditor();
+  sfx.good();
+  ED.ok?.(p);
+};
+$('edno').onclick = () => { closeEditor(); ED.no?.(); };
+
+// ======================================================================
+// Mando del móvil
+// ======================================================================
+// Lo que ha salido: «4 + 4 = 8 · ¡dobles!», «3 + 5 = 8» o «¡5!» (el dado extra de los dobles va aparte)
+function diceTxt(d) {
+  const v = d.v.map(Number), sum = v.reduce((a, b) => a + b, 0);
+  if (d.d) return `${v.join(' + ')} = ${sum} · ¡dobles!`;
+  return v.length > 1 ? `${v.join(' + ')} = ${sum}` : `¡${sum}!`;
+}
+// Dado 3D (un cubo de CSS): flota mientras espera, y al tirar gira y cae en su número.
+const FACE_ROT = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const dieHtml = (tap) => `<button class="d3${tap ? ' idle" data-roll aria-label="Tirar el dado"' : '" disabled aria-hidden="true"'}><span class="sh"></span><span class="jump"><span class="tilt"><span class="cube">${
+  [1, 2, 3, 4, 5, 6].map((n) => `<span class="f f${n}">${Array.from({ length: 9 }, (_, i) => (PIPS[n].includes(i) ? '<i></i>' : '<b></b>')).join('')}</span>`).join('')}</span></span></span></button>`;
+const DIE = { key: '', t: 0 };
+// Reacciones que se mandan desde el móvil y salen en grande encima del animal.
+function diceOff() { clearTimeout(DIE.t); DIE.key = ''; $('cdice').hidden = true; }
+function ctrlDice(s, mine) {
+  const box = $('cdice'), wrap = $('cdwrap'), lab = $('cdlabel'), res = $('cdres');
+  const myTurn = s.ph === 'ask' && s.pr && s.pr.k === 'turn' && mine && s.pr.p === mine.id;
+  const rolled = (s.ph === 'dice' || s.ph === 'move') && s.dice && Array.isArray(s.dice.v);
+  box.hidden = false;
+  box.classList.toggle('off', !myTurn && !rolled);
+  if (!myTurn && !rolled) {
+    // No es tu turno: el dado se ve, pero apagado
+    if (DIE.key !== 'w' && !(DIE.key.startsWith('r') && s.ph !== 'ask')) {
+      clearTimeout(DIE.t); DIE.key = 'w';
+      wrap.innerHTML = dieHtml(false); res.textContent = '';
+    }
+    if (DIE.key === 'w') lab.textContent = s.ph === 'ask' && s.pr?.p === mine.id ? 'Elige abajo' : s.ph === 'tcin' && s.tn?.p === mine.id ? '¡Te toca! Prepárate…' : 'Espera tu turno';
+    return;
+  }
+  if (myTurn) {
+    const n = s.pr.x ? 1 : DICE, key = 'i' + s.pr.id;
+    const waiting = (C.sent === s.pr.id && Date.now() - C.sentAt < 4000) || !!C.host?.pz;
+    if (DIE.key !== key) {
+      clearTimeout(DIE.t); DIE.key = key;
+      wrap.innerHTML = dieHtml(true).repeat(n);
+      res.textContent = '';
+    }
+    lab.textContent = C.host?.pz ? 'Partida en pausa' : waiting ? '¡Allá va!' : s.pr.x ? '¡Dado extra por los dobles! Tócalo' : n > 1 ? '¡Te toca! Toca los dados' : '¡Te toca! Toca el dado';
+    wrap.querySelectorAll('.d3').forEach((d) => { d.disabled = waiting || !C.live; });
+    return;
+  }
+  const v = s.dice.v.map(Number).filter((x) => FACE_ROT[x]).slice(0, 3);
+  const key = 'r' + s.dice.n;
+  if (DIE.key === key || !v.length) return;
+  const fresh = s.ph === 'dice';      // si llegamos cuando ya se mueve, se enseña el resultado sin animación
+  const keepDice = DIE.key.startsWith('i') && wrap.children.length === v.length;
+  clearTimeout(DIE.t); DIE.key = key;
+  const who = s.pl.find((q) => q.id === s.dice.p);
+  const isMine = !!(mine && who && who.id === mine.id);
+  lab.textContent = isMine ? 'Tu tirada' : `Tira ${who ? who.nm : ''}`;
+  if (!keepDice) wrap.innerHTML = dieHtml(false).repeat(v.length);
+  const txt = diceTxt(s.dice);
+  [...wrap.children].forEach((d, i) => {
+    const cube = d.querySelector('.cube'), [ax, ay] = FACE_ROT[v[i]], rz = Math.round((Math.random() - 0.5) * 30);
+    d.disabled = true; d.removeAttribute('data-roll');
+    d.classList.remove('idle', 'hit', 'pre');
+    cube.style.transition = 'none';
+    cube.style.transform = fresh ? 'rotateZ(0deg) rotateX(0deg) rotateY(0deg)' : `rotateZ(${rz}deg) rotateX(${ax}deg) rotateY(${ay}deg)`;
+    if (!fresh) return;
+    void cube.offsetWidth;
+    d.classList.add('hit');
+    cube.style.transition = '';
+    cube.style.transform = `rotateZ(${rz + 360}deg) rotateX(${ax + 720}deg) rotateY(${ay + 1080 + i * 360}deg)`;
+  });
+  res.textContent = fresh ? '' : txt;
+  if (!fresh) return;
+  sfx.dice();
+  DIE.t = setTimeout(() => { res.textContent = txt; sfx.pop(); if (isMine) { haptic(40); } }, 1750);
+}
+
+// Sala de espera en el móvil: tu animal, quién más hay, a qué se va a jugar, «¡Listo!» y saludos para la pantalla grande
+function lobbyHtml(h, lob) {
+  const entr = !!h.tr;   // la pantalla grande está en «Entrenamiento»: aquí solo se espera a que elija minijuego
+  const me = lob.find((p) => p && p.cid === cid) || {}, g = cleanGoal(h.gl), tg = g.k === 'tg', pic = portrait(cleanLook(me), true);
+  const cards = [0, 1, 2, 3].map((i) => {
+    const p = lob[i];
+    if (!p) return '<div class="lbp free"><span class="lbf">+</span><b>Libre</b><small>Esperando…</small></div>';
+    const f = portrait(cleanLook(p)), on = p.rd || p.b;
+    return `<div class="lbp${p.cid === cid ? ' mio' : ''}"><span class="lbf${marco(p).c}" style="${esc(marco(p).s)}">${f ? `<img src="${f}" alt="">` : ''}</span><b>${esc(p.nm)}</b>${titulo(p.ti) ? `<em>${esc(titulo(p.ti))}</em>` : ''}<small class="${on ? 'ok' : ''}">${p.b ? 'Bot' : p.rd ? '¡Listo!' : 'Aún no'}</small></div>`;
+  }).join('');
+  if (entr) return `<h2>Entrenamiento</h2>
+    <div class="lbtop">${pic ? `<img class="lbpic" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS.mando}</span><b>Este dispositivo es el mando</b><small>Elige el minijuego en el otro dispositivo</small></div></div>
+    <div class="lbpl">${cards.replace(/>Aún no</g, '>Listo<')}</div>
+    <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
+  return `<h2>¡Estás dentro!</h2>
+    <div class="lbtop">${pic ? `<img class="lbpic${C.rdy ? ' go' : ''}" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS[tg ? 'meta' : 'rondas']}</span><b>${tg ? 'Carrera de monedas' : 'Por rondas'}</b><small>${tg ? `Gana quien llegue antes a <span class="nw">${g.v} ${COIN}</span>` : `Gana quien tenga más ${COIN} tras ${g.v} rondas`}<br>${esc(GOAL_SUB[g.k + g.v] || '')}</small></div></div>
+    <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!<span class="sub">${!C.rdy ? 'Sin ti no se puede empezar' : lob.every((p) => !p || p.b || p.rd) ? 'Ya podéis empezar en la pantalla grande' : 'Esperando al resto · toca para quitarlo'}</span></button>
+    <div class="lbpl">${cards}</div>
+    <div class="lbemo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>
+    ${PF.boton()}
+    <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
+}
+const cleanLook = (p) => ({ ...cleanProfile(p), co: esColor(p.co) ? p.co : COLORS[0], cl: esColor(p.cl) ? p.cl : undefined });
+$('cmain').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-emo]');
+  if (!b || !ctrlRoom || !C.live || Date.now() - (C.reAt || 0) < 1200) return;
+  C.reAt = Date.now();
+  sfx.react(); haptic(12);
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  const re = { n: Date.now(), e: b.dataset.emo };
+  fastEmit('mi', { c: cid, re });
+  ctrlRoom.presence({ re }).catch(() => {});
+});
+
+// Misión secreta: solo se enseña la de este móvil, y se puede tapar por si alguien mira
+function missionCard(s, mine, show) {
+  const el = $('cmis'), m = mine && s && s.ms && typeof s.ms === 'object' ? s.ms[mine.id] : null;
+  const busy = s && s.ph === 'ask' && s.pr && mine && s.pr.p === mine.id && s.pr.k !== 'turn';
+  const txt = m ? missionText(m, (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?') : '';
+  el.hidden = !show || !txt || !!busy;
+  if (el.hidden) return;
+  const n = Math.max(1, Number(m.n) || 1), c = Math.max(0, Math.min(n, Number(m.c) || 0)), hid = !!C.misHid && !m.d;
+  const h = `<span class="ic">${ICONS.eye}</span><span class="mt"><small>${m.d ? '¡Misión cumplida!' : `Misión secreta · premio ${Number(m.v) || 0} ${COIN}`}</small><b>${hid ? 'Tapada. Toca para verla' : m.d ? `+${Number(m.v) || 0} ${COIN} · la próxima, al acabar la ronda` : esc(txt)}</b></span>${m.d || hid ? '' : n > 1 ? `<em>${c}/${n}</em>` : ''}`;
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+  el.classList.toggle('done', !!m.d); el.classList.toggle('hid', hid);
+}
+$('cmis').onclick = () => { C.misHid = !C.misHid; sfx.tap(); haptic(10); renderCtrl(); };
+
+// Escanear el QR de la pantalla grande con la cámara, sin salir del juego
+let escM = null;
+async function openScan() {
+  unlockAudio(); sfx.open(); $('cerr').textContent = C.err = '';
+  const el = $('escan'), say = (t, mal) => { $('escant').textContent = t; el.classList.toggle('mal', !!mal); };
+  el.classList.remove('lista'); el.classList.add('on');
+  // La primera app de Android no podía usar la cámara: hay que instalar la nueva encima
+  if (window.PAApp && window.PAApp.version() < 5) { $('escanb').hidden = false; return say('La app que tienes instalada no puede usar la cámara. Escribe el código o, si quieres escanear desde aquí, instala la app nueva una vez (es opcional).', true); }
+  say('Abriendo la cámara…');
+  try { escM ||= await import('./escaner.js'); } catch { return say('No se ha podido abrir la cámara. Escribe el código.', true); }
+  if (!el.classList.contains('on')) return;
+  escM.abre($('escanv'), {
+    listo: () => { el.classList.add('lista'); say('Apunta al código QR de la pantalla grande'); },
+    otro: () => say('Ese QR no es de una sala de CoCo Party'),
+    fallo: (t) => say(t, true),
+    sala: (c) => { haptic([40, 40, 90]); closeScan(); quickJoin(c); },
+  });
+}
+function closeScan() { escM?.cierra(); $('escan').classList.remove('on', 'lista'); }
+$('escanX').onclick = () => { sfx.close(); closeScan(); };
+// Al irse a otra aplicación se apaga la cámara (el aviso del permiso no cuenta: todavía no está en marcha)
+document.addEventListener('visibilitychange', () => { if (document.hidden && escM?.enMarcha()) closeScan(); });
+
+$('cbk').onclick = () => { if (C.joined) leaveCtrl(); else sfx.tap(); C.err = ''; if (C.tr) TR.abre(); else renderHome(true); };
+
+function setMain(html) {
+  const main = $('cmain');
+  if (main.dataset.h === html) return false;
+  main.dataset.h = html;
+  main.innerHTML = html;
+  return true;
+}
+
+function renderCtrl() {
+  drawPing();
+  if (S.mode !== 'ctrl') return;
+  // «Volver» de la esquina: mientras aún no se está en ninguna sala (al escribir el código o buscando la tablet)
+  const bk = !C.joined || !C.host; $('cbk').hidden = !bk; $('ctrl').classList.toggle('conbk', bk);
+  const jb = $('joinbox'), me = $('cme'), main = $('cmain'), conn = $('cconn');
+  if (!C.joined) {
+    jb.hidden = false; me.hidden = true; main.hidden = true; conn.hidden = true;
+    for (const id of ['cturn', 'cview', 'ctab', 'ctabs', 'cmis']) $(id).hidden = true;
+    $('ctrl').classList.remove('cgame');
+    diceOff();
+    if (!jb.dataset.built) {
+      jb.dataset.built = 1;
+      jb.innerHTML = `<h2 id="cjt"></h2>
+        <p class="muted" id="cjtr" style="margin:0;font-size:14px">En el otro dispositivo entra en Jugar → Entrenamiento y toca «Utilizar este dispositivo como juego». Te dará un código${withQr() ? ' y un QR' : ''}.</p>
+        <div id="copen"></div>
+        <label class="muted" for="ccode" id="cjl" style="font-size:13px"></label>
+        <input type="text" id="ccode" class="codein" maxlength="5" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false">
+        <div class="prow asme" id="cprof"></div>
+        <button class="btn pink" id="cgo" data-sitio="sala">Entrar</button>
+        ${withQr() ? `<button class="btn yellow" id="cscan"><span class="ic">${ICONS.qr}</span><span>Escanear QR</span></button>` : ''}
+        <div class="muted" id="cerr" style="font-size:14px"></div>`;
+      // (las mayúsculas las pone el estilo: cambiar el texto mientras se escribe duplica letras en algunos teclados de Android)
+      $('ccode').oninput = () => { const v = $('ccode').value, l = v.replace(/[^0-9a-z]/gi, ''); if (l !== v) $('ccode').value = l; };
+      $('cgo').onclick = () => {
+        unlockAudio();
+        const code = limpiaCod($('ccode').value);
+        if (!esCod(code)) { $('cerr').textContent = code.length < 5 ? 'El código son 5 letras y números.' : 'Ese código no puede ser. Míralo otra vez en la pantalla grande.'; return; }
+        sfx.go();
+        enterCtrl(code);
+      };
+      if ($('cscan')) $('cscan').onclick = openScan;
+      $('cprof').onclick = (e) => { if (e.target.closest('#cedit')) { sfx.tap(); quienSoy({ t: 'Tu nombre' }, () => renderCtrl()); } };
+      $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
+    }
+    $('cjt').textContent = C.tr ? 'Conectar este mando' : 'Unirme a una partida'; $('cjtr').hidden = !C.tr;
+    $('cjl').textContent = C.tr ? 'Escribe el código que sale en el otro dispositivo' : withQr() ? 'Escribe el código que sale en la pantalla grande' : 'O escribe el código que sale en la tablet';
+    if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
+    const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
+    if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
+    const pic = !esInvitado() && portrait(myProf), ph = esInvitado() ? `<span class="dot azar">?</span><span class="who"><small>Entras como invitado</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Cambiar</button>` : `${pic ? `<img class="pic${marco(myProf).c}" src="${pic}" alt="${esc(nombreAn(myProf.an))}" style="${esc(marco(myProf).s)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
+    if ($('cprof').dataset.h !== ph) { $('cprof').dataset.h = ph; $('cprof').innerHTML = ph; }
+    $('cerr').textContent = C.err;
+    return;
+  }
+  jb.hidden = true; me.hidden = false;
+  const h = C.host, s = h && h.s && typeof h.s === 'object' && Array.isArray(h.s.pl) && Array.isArray(h.s.ord) ? h.s : null;
+  const mine = s ? s.pl.find((q) => q && q.cid === cid) : null;
+  const prof = mine || myProf;
+  const place = mine ? 1 + s.pl.filter((q) => q && Number(q.mo) > Number(mine.mo)).length : 0;
+  $('ctrl').classList.toggle('cgame', !!mine);
+  // Barra de arriba: tu animal, tu nombre, tus monedas y tu puesto
+  const pic = portrait(prof);
+  const meH = `${pic ? `<img class="pic${marco(prof).c}" src="${pic}" alt="" style="${esc(marco(prof).s)}">` : `<span class="dot" style="background:${esc(prof.co)}"></span>`}
+    <span class="nmb"><span class="nm">${esc(prof.nm)}</span>${mine ? `<span class="rkb">${place}.º de ${s.pl.length}</span>` : ''}</span>
+    ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button><button class="gearb" id="cexit" aria-label="Salir de la partida"><span class="ic">${ICONS.salir}</span></button>`;
+  if (me.dataset.h !== meH) { me.dataset.h = meH; me.innerHTML = meH; }
+  // Aviso de conexión: el móvil vuelve a entrar solo, sin tocar nada.
+  const lostHost = !!h && !C.live;
+  const pz = !!(h && h.pz && s);
+  $('cpau').style.visibility = C.live ? '' : 'hidden';   // sin la tablet, lo que importa es el aviso de la conexión
+  conn.hidden = !(C.bad || lostHost || pz || C.slow) || !!C.err;
+  conn.className = 'status panel' + (pz && !C.bad && !lostHost ? ' pz' : C.slow && !C.bad && !lostHost ? ' slow' : '');
+  conn.querySelector('span').textContent = C.bad ? 'Sin conexión. Reconectando…' : lostHost ? 'Esperando a la tablet… Volverás a entrar automáticamente.' : pz ? 'Partida en pausa. Se reanuda desde la tablet.' : 'La conexión va mala. Toca aquí para ver cómo mejorarla.';
+  // De quién es el turno
+  // Entrenamiento con más móviles que sitios: quien no juega este minijuego solo ve que le toca mirar
+  const mira = !!(h && h.tr && s && mine && s.mg && Array.isArray(s.mg.tm) && !s.mg.tm.some((t) => t.includes(mine.id)));
+  const tu = $('cturn');
+  const ending = !!s && (s.ph === 'over' || s.ph === 'award');   // premios finales y podio: ya no hay turnos
+  const curP = s && mine && !ending ? s.pl.find((q) => q.id === s.ord[s.cur]) : null;
+  tu.hidden = !curP;
+  if (curP) {
+    const isMe = curP.id === mine.id, th = isMe ? '¡Te toca a ti!' : `Turno de ${esc(curP.nm)}`;
+    const key = th + curP.co;
+    if (tu.dataset.h !== key) { tu.dataset.h = key; tu.innerHTML = `<i style="background:${esc(curP.co)}"></i>${th}`; tu.classList.toggle('mine', isMe); }
+  }
+  $('cview').hidden = !s;
+  $('cview').textContent = 'Ver tablero';
+  if (mine) {
+    const g = cuentaMis(s, mine), v = g.reduce((a, x) => a + x.v, 0), n = g.filter((x) => x.q === 'dia' || x.q === 'sem').length;
+    for (const l of g.filter((x) => x.q === 'logro')) setTimeout(() => { toast(`¡Logro! ${l.x}. Tienes un título nuevo en tu Perfil`, 5200); sfx.kgold(); haptic([60, 40, 60, 40, 220]); }, n ? 4300 : 300);
+    if (n) { toast(`${n > 1 ? `¡${n} misiones hechas!` : '¡Misión hecha!'} +${cocos(v)}`, 4200); setTimeout(() => { sfx.kgold(); haptic([50, 40, 50, 40, 160]); }, 350); }
+  }
+  let html = '';
+  if (C.err) html = `<h2>No se puede conectar</h2><p class="muted" style="margin:0">${esc(C.err)}</p><button class="btn" id="cleave">Volver</button>`;
+  else if (!h) html = `<h2>Buscando ${C.tr ? 'el otro dispositivo' : 'la tablet'}…</h2><p class="muted" style="margin:0">Código ${esc(C.code)}. ${C.tr ? 'El otro dispositivo tiene que estar enseñando este código.' : 'La tablet tiene que tener abierta la partida con este código.'}</p><button class="btn small" id="cleave">Cambiar código</button>`;
+  else if (!s) {
+    const lob = Array.isArray(h.lob) ? h.lob : [];
+    const inLob = lob.some((p) => p && p.cid === cid);
+    const kicked = Array.isArray(h.no) && h.no.some((k) => Array.isArray(k) && k[0] === cid && k[1] === C.jn);
+    if (inLob && !C.inLob) { sfx.join(); haptic([50, 40, 90]); }
+    C.inLob = inLob;
+    html = inLob
+      ? lobbyHtml(h, lob)
+      : kicked ? '<h2>Te han quitado de la sala</h2><p class="muted" style="margin:0">Puedes volver a pedir sitio.</p><button class="btn pink" id="cagain">Volver a entrar</button><button class="btn small" id="cleave">Salir</button>'
+        : lob.length >= 4 ? '<h2>Sala llena</h2><p class="muted" style="margin:0">Ya hay 4 jugadores.</p><button class="btn small" id="cleave">Salir</button>'
+          : '<h2>Uniéndote…</h2><button class="btn small" id="cleave">Salir</button>';
+  } else if (!mine) {
+    html = '<h2>La partida ya ha empezado</h2><p class="muted" style="margin:0">No estás en esta partida, pero puedes ver el tablero.</p><button class="btn small" id="cleave">Salir</button>';
+  } else if (mira) {
+    html = `<h2>Te toca mirar</h2><p class="muted" style="margin:0">${esc(modeLine(s.mg, (id) => s.pl.find((p) => p.id === id)?.nm || '?'))}. Al acabar se elige otro minijuego.</p><button class="btn small" id="cleave">Salir</button>`;
+  } else {
+    html = ctrlGameHtml(s, mine);
+  }
+  if (s && C.rdy) { C.rdy = false; ctrlRoom?.presence({ rdy: 0 }).catch(() => {}); }   // al empezar la partida, el «¡Listo!» se borra para la próxima
+  main.hidden = !html;
+  if (setMain(html)) {
+    $('crdy') && ($('crdy').onclick = () => { C.rdy = !C.rdy; if (C.rdy) { sfx.kready(); haptic([40, 40, 90]); } else sfx.toggle(false); ctrlRoom?.presence({ rdy: C.rdy ? 1 : 0 }).catch(() => {}); renderCtrl(); });
+    $('cleave') && ($('cleave').onclick = leaveCtrl);
+    $('cagain') && ($('cagain').onclick = () => { sfx.go(); enterCtrl(C.code); });
+    $('cedit2') && ($('cedit2').onclick = () => quienSoy({ t: 'Tu nombre', solo: true }, () => { ctrlRoom?.presence({ prof: myProf }).catch(() => {}); renderCtrl(); }));
+    const rk = main.querySelector('.rk');
+    if (rk) animateRank(rk);
+  }
+  // Mientras eliges otra cosa (tienda, camino, rival…) el dado apagado no pinta nada: deja sitio a las opciones
+  const choosing = s && mine && s.ph === 'ask' && s.pr && s.pr.p === mine.id && s.pr.k !== 'turn';
+  if (s && mine && !ending && !choosing && !mira) ctrlDice(s, mine); else diceOff();
+  // Minijuego a pantalla completa en el móvil
+  let inMg = false;
+  try {
+    inMg = ctrlMinigame(s && mine ? s : null, mine, h && h.mgl, sendMi, sendSkip, sendRe);
+  } catch (e) { console.warn(e); }
+  drawPing();   // el ping pasa a la barra del mando durante el minijuego y vuelve a su esquina al salir
+  if (inMg && C.view) { toggleView(false); return; }
+  coinNotice(s, mine);
+  phoneSignals(s, mine);
+  const re = h && h.re;
+  if (re && typeof re.n === 'number') {
+    if (C.reSeen !== undefined && C.reSeen !== re.n && C.view && board) {
+      if (re.e) board.emote(re.p, re.e);
+      else if (Number.isInteger(re.f) && PHRASES[re.f]) board.react(re.p, '', PHRASES[re.f]);
+      else if (REACTS[re.i]) board.react(re.p, REACTS[re.i]);
+    }
+    C.reSeen = re.n;
+  }
+  // Pestañas de abajo: cada una es una pantalla; Inicio es el mando (turno, dado y elecciones)
+  $('ctabs').hidden = !mine;
+  const home = !mine || C.tab === 'home';
+  $('ctab').hidden = home;
+  missionCard(s, mine, home && !ending);
+  if (!home) { tu.hidden = true; $('cdice').hidden = true; $('cview').hidden = true; main.hidden = true; }
+  $('ctabs').querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (mine ? C.tab : 'home')));
+  if (!home) renderTab(s, mine);
+  if (mira) for (const id of ['cturn', 'cview', 'cdice', 'ctab', 'ctabs', 'cmis']) $(id).hidden = true;
+  guiaMovil($('cguia'), { s: s && mine ? s : null, yo: mine, sala: !!h && !s && C.inLob, mision: !$('cmis').hidden, casa: home && !lostHost && !pz, mini: inMg, toca: () => { sfx.tap(); haptic(12); } });
+  if (C.view) {
+    const ct = $('cvturn');
+    const tk = viewTapKind(), myAsk = s.ph === 'ask' && s.pr?.p === mine.id;
+    ct.textContent = curP ? (curP.id === mine.id ? (tk === 'die' ? (s.pr.x ? '¡Dobles! Toca el dado extra' : s.pr.o.length > 1 ? '¡Te toca! Toca los dados · cartas en el mando' : '¡Te toca! Toca los dados para tirar') : tk === 'route' ? '¡Elige camino! Toca una flecha' : myAsk && C.sent !== s.pr.id ? '¡Te toca! Vuelve al mando' : '¡Es tu turno!') : `Turno de ${curP.nm}`) : '';
+    ct.classList.toggle('mine', !!(curP && mine && curP.id === mine.id));
+    if (board) { board.tapDie = tk === 'die'; board.tapRoutes = tk === 'route'; }
+  }
+  if (C.view && board && s) { try { board.setState(JSON.parse(JSON.stringify(s))); } catch (e) { console.warn(e); } }
+}
+
+// ---------- Pestañas del mando: objetos, clasificación, fiesta (emojis, frases, bailes) y ayuda ----------
+// Iconos sencillos en negro (trazo) para la interfaz del mando
+const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  home: SV('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h4.5v-6h4v6h4.5V10"/>'),
+  obj: SV('<path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="13" rx="3"/><path d="M9 13h6"/>'),
+  rk: SV('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z"/>'),
+  fx: SV('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/>'),
+  help: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01" stroke-width="3"/>'),
+  ...EMO_IC,
+  x: SV('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>'),
+  edit: SV('<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>'),
+  meta: SV('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 11.5v1" stroke-width="3.2"/>'),
+  rondas: SV('<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><path d="M4 20v-4.5h4.5"/>'),
+  gear: SV('<circle cx="12" cy="12" r="3.1"/><path d="M10.3 3h3.4l.5 2.6 1.9.8 2.2-1.500 2.400 2.400-1.500 2.200.800 1.900 2.600.500v3.400l-2.600.500-.800 1.900 1.500 2.200-2.400 2.400-2.200-1.500-1.900.800-.500 2.600h-3.400l-.500-2.600-1.900-.800-2.200 1.500-2.400-2.400 1.500-2.200-.800-1.900-2.600-.500v-3.400l2.600-.500.800-1.900-1.500-2.200 2.400-2.400 2.200 1.500 1.900-.800z" transform="translate(12 12) scale(.93) translate(-12 -12)" stroke-width="2"/>'),
+  salir: SV('<path d="M13 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h7M10 12h10M16.500 8l4 4-4 4"/>'),
+  pausa: SV('<path d="M8.500 5v14M15.500 5v14" stroke-width="4"/>'),
+  vol: SV('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  mus: SV('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+  vib: SV('<rect x="8" y="3.5" width="8" height="17" rx="2"/><path d="M4.5 8.5v7M19.5 8.5v7M2 10.5v3M22 10.5v3"/>'),
+  eye: SV('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+  play: SV('<path d="M7 4.500v15l12.500-7.500z"/>'),
+  mando: SV('<path d="M7 7h10a5 5 0 0 1 4.900 6l-.700 3.400a2.500 2.500 0 0 1-4.400 1L15 15H9l-1.800 2.400a2.500 2.500 0 0 1-4.400-1L2.100 13A5 5 0 0 1 7 7z"/><path d="M8 9.500v3M6.500 11h3M15.500 10h.01M17.500 12h.01"/>'),
+  qr: SV('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.500v2.500M20 14v2M14 20h2.500M20 19.500v.500h-1"/>'),
+  exit: SV('<path d="M10 4H5.5v16H10"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
+};
+document.querySelectorAll('[data-ic]').forEach((e) => { e.innerHTML = ICONS[e.dataset.ic] || ''; });
+C.tab = 'home'; C.fxTab = 'anim';
+function renderTab(s, mine) {
+  const el = $('ctab');
+  let html = '';
+  if (C.tab === 'obj') {
+    const cd = Array.isArray(mine.cd) ? mine.cd.filter((c) => CARDS[c]) : [];
+    const pot = s.pot && Number.isFinite(Number(s.pot.v)) ? Number(s.pot.v) : null, chest = s.chest && Number.isFinite(Number(s.chest.v)) ? Number(s.chest.v) : null;
+    // Tu mochila: una tarjeta por objeto y los huecos que te quedan; debajo, el catálogo de la tienda
+    const slots = Array.from({ length: MAX_CARDS }, (_, i) => (cd[i]
+      ? `<div class="icard own">${cardIcon(cd[i], 'big')}<b>${esc(CARDS[cd[i]].nm)}</b><span>${esc(CARDS[cd[i]].txt)}</span></div>`
+      : '<div class="icard empty"><i class="cic big">+</i><b>Hueco libre</b><span>Compra en una tienda del camino</span></div>')).join('');
+    html = `<h2>Objetos</h2><div class="muted" style="font-size:13px">Tienes ${cd.length} de ${MAX_CARDS}. Se usan en tu turno, antes de tirar los dados (en Inicio).</div>
+      <div class="inv">${slots}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${chest !== null ? `<span class="tag" style="font-size:14px">Cofre del tesoro: ${chest} ${COIN}</span>` : ''}${pot !== null ? `<span class="tag" style="font-size:14px">Botín: ${pot} ${COIN}</span>` : ''}</div>
+      <h3>Todos los objetos de la tienda</h3><div class="inv cat">` + Object.entries(CARDS).map(([k, c]) => `<div class="icard">${cardIcon(k)}<b>${esc(c.nm)}</b><em class="cpr">${priceOf(s, k) < c.price ? `<s>${c.price}</s> ` : ''}${priceOf(s, k)} ${COIN}</em><span>${esc(c.txt)}</span></div>`).join('') + '</div>';
+  } else if (C.tab === 'rk') {
+    const rk = [...s.pl].sort((a, b) => Number(b.mo) - Number(a.mo));
+    const g = s.goal || {};
+    html = `<h2>Clasificación</h2><div class="muted" style="font-size:14px">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
+      const pos = 1 + rk.filter((q) => Number(q.mo) > Number(p.mo)).length, nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p);
+      return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img class="${marco(p).c}" src="${pic}" alt="" style="${esc(marco(p).s)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${esc(p.nm)}<br><small>${nc} ${nc === 1 ? 'objeto' : 'objetos'}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
+    }).join('')}</div>${PF.boton()}`;
+  } else if (C.tab === 'fx') {
+    const sub = C.fxTab;
+    const body = sub === 'emo' ? `<div class="emo">${REACTS.map((e, i) => `<button data-re="${i}" aria-label="Reacción ${i + 1}">${e}</button>`).join('')}</div>`
+      : sub === 'chat' ? `<div class="phr">${PHRASES.map((t, i) => `<button data-ph="${i}">${esc(t)}</button>`).join('')}</div>`
+        : `<div class="emo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>`;
+    html = `<h2>Reacciones</h2><div class="sub2"><button data-sub="anim" class="${sub === 'anim' ? 'on' : ''}">Animaciones</button><button data-sub="emo" class="${sub === 'emo' ? 'on' : ''}">Emojis</button><button data-sub="chat" class="${sub === 'chat' ? 'on' : ''}">Chat rápido</button></div>
+      ${body}<div class="muted" style="font-size:13px">Tu animal lo hace en la tablet para que lo vean todos.</div>`;
+  } else {
+    html = `<div class="helpin"><h2>Ayuda</h2>${helpHtml()}</div>`;
+  }
+  if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+}
+$('ctabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  if (C.tab === b.dataset.tab) return;
+  C.tab = b.dataset.tab;
+  sfx.tap(); haptic(12); renderCtrl();
+  $('ctrl').scrollTop = 0;
+  for (const id of ['ctab', 'cdice', 'cmain', 'cview']) { const el = $(id); el.classList.remove('tin'); void el.offsetWidth; el.classList.add('tin'); }
+});
+$('ctab').addEventListener('click', (e) => {
+  const sb = e.target.closest('[data-sub]');
+  if (sb) { C.fxTab = sb.dataset.sub; sfx.tap(); renderCtrl(); return; }
+  const b = e.target.closest('[data-re],[data-emo],[data-ph]');
+  if (!b || !ctrlRoom || !C.live || Date.now() - (C.reAt || 0) < 1200) return;
+  C.reAt = Date.now();
+  sfx.react();
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  const all = $('ctab').querySelectorAll('[data-re],[data-emo],[data-ph]');
+  all.forEach((x) => { x.disabled = true; });
+  setTimeout(() => all.forEach((x) => { x.disabled = false; }), 1200);
+  const re = { n: Date.now() };
+  if (b.dataset.re !== undefined) re.i = +b.dataset.re;
+  else if (b.dataset.emo) re.e = b.dataset.emo;
+  else re.f = +b.dataset.ph;
+  sendRe(re);
+});
+$('cview').onclick = () => { sfx.tap(); toggleView(); };
+// Ajustes del móvil: sonidos, vibración y salir de la partida
+$('cme').addEventListener('click', (e) => { if (e.target.closest('#cexit')) { unlockAudio(); pideSalir(); } else if (e.target.closest('#cgear')) { unlockAudio(); sfx.open(); audioSync(); sizeSync(); $('cset').classList.add('on'); } });
+$('csetX').onclick = () => { sfx.close(); $('cset').classList.remove('on'); };
+$('cset').onclick = (e) => { if (e.target === $('cset')) $('cset').classList.remove('on'); };
+$('ctest').onclick = () => { unlockAudio(); sfx.mine(); haptic([90, 60, 90, 60, 160], true); };
+$('cquit').onclick = () => pideSalir();
+
+// Aviso a pantalla completa en el móvil
+function youFx(txt) {
+  const el = $('cyou');
+  el.querySelector('b').textContent = txt;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(C.youT); C.youT = setTimeout(() => el.classList.remove('on'), 1300);
+}
+// Señales del móvil según lo que pasa en la partida: empieza, minijuego, fin de ronda y final
+function phoneSignals(s, mine) {
+  if (!s || !mine) { C.sig = null; return; }
+  const g = s.gid || '';
+  if (!C.sig || C.sig.g !== g) {
+    const fresh = s.ph === 'msg' && s.msg && s.msg.k === 'intro';
+    C.sig = { g, mg: s.ph === 'mgintro' ? -1 : s.mg?.n || 0, rk: s.rk?.n || 0, over: s.ph === 'over' };
+    if (fresh) { youFx('¡Empieza!'); sfx.start(); haptic([70, 50, 70, 50, 160]); }
+  }
+  const sig = C.sig;
+  // Tu misión secreta: aviso al cumplirla y cuando llega otra
+  const m = s.ms && s.ms[mine.id];
+  if (m) {
+    const k = m.i + '|' + (m.d ? 1 : 0);
+    if (sig.mi !== undefined && sig.mi !== k) {
+      if (m.d) { youFx('¡Misión cumplida!'); sfx.kgold(); haptic([60, 40, 60, 40, 200]); } else if (s.ph !== 'over') { sfx.sparkle(); haptic([30, 40, 30]); const c = $('cmis'); c.classList.remove('new'); void c.offsetWidth; c.classList.add('new'); }
+    }
+    sig.mi = k;
+  }
+  // Empieza tu turno: el aviso sale ya durante la cinemática, para que mires la pantalla grande
+  if (s.ph === 'tcin' && s.tn && s.tn.p === mine.id && sig.tn !== s.tn.n) {
+    sig.tn = s.tn.n; C.turnKey = (s.gid || '') + '|' + s.rd + '|' + s.cur;
+    if (C.tab !== 'home') { C.tab = 'home'; setTimeout(renderCtrl, 0); }
+    youFx('¡Te toca!'); sfx.mine(); haptic([90, 60, 150]);
+  }
+  if (s.ph === 'mgintro' && s.mg && sig.mg !== s.mg.n) { sig.mg = s.mg.n; youFx('¡Minijuego!'); sfx.alert(); haptic([60, 40, 60, 40, 160]); }
+  if (s.ph === 'round' && s.rk && sig.rk !== s.rk.n) { sig.rk = s.rk.n; sfx.round(); haptic(45); }
+  // Premios finales: aviso cuando se descubre cada uno
+  const aw = s.ph === 'award' && s.aw && Array.isArray(s.aw.list) ? s.aw.list[s.aw.i] : null;
+  if (aw && s.aw.r && sig.aw !== `${s.aw.n}|${s.aw.i}`) {
+    sig.aw = `${s.aw.n}|${s.aw.i}`;
+    if (Array.isArray(aw.ids) && aw.ids.includes(mine.id)) { youFx('¡Premio!'); sfx.good(); haptic([80, 50, 80, 50, 200]); } else { sfx.pop(); haptic(30); }
+  }
+  if (s.ph === 'over' && !sig.over) {
+    sig.over = true;
+    if (s.win === mine.id) { youFx('¡Has ganado!'); sfx.win(); haptic([120, 70, 120, 70, 320]); } else { sfx.lose(); haptic(220); }
+  }
+  if (s.ph !== 'over') sig.over = false;
+}
+
+// Aviso grande cuando ganas o pierdes monedas (con vibración).
+function coinNotice(s, mine) {
+  if (!s || !mine) { C.mo = undefined; return; }
+  const mo = Number(mine.mo) || 0, gid = s.gid || '';
+  if (C.mo !== undefined && C.moG === gid && mo !== C.mo) {
+    const d = mo - C.mo, fx = $('cfx');
+    fx.className = d > 0 ? 'up' : 'down';
+    fx.innerHTML = `<b>${d > 0 ? '+' : '−'}${Math.abs(d)}</b>${COIN}`;
+    void fx.offsetWidth; fx.classList.add('on');
+    clearTimeout(C.fxT); C.fxT = setTimeout(() => fx.classList.remove('on'), 1700);
+    if (d > 0) sfx.coin(d); else sfx.bad();
+    haptic(d > 0 ? 35 : [70, 50, 70]);
+    const m = document.querySelector('#cme .mo');
+    if (m) { m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
+  }
+  C.mo = mo; C.moG = gid;
+}
+
+// Tu podio en tu móvil, al acabar: el que has montado tú, quedes como quedes
+function finPo(s, mine) { const u = portrait(cleanLook({ ...mine, po: mine.po || 'clasico_x_no_no' }), 'po'), i = finalOrder(s).findIndex((p) => p.id === mine.id); return u ? `<div class="finpo"><img src="${u}" alt="Tu podio"><b>${i + 1}.º</b></div>` : ''; }
+function ctrlGameHtml(s, mine) {
+  const nm = (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?';
+  if (s.ph === 'over') {
+    const won = (s.aw && Array.isArray(s.aw.list) ? s.aw.list : []).filter((a) => a && Array.isArray(a.ids) && a.ids.includes(mine.id)).map((a) => (AWARDS[a.k] || AWARDS.trota).nm);
+    return `<h2>${s.win === mine.id ? '¡Has ganado!' : `Gana ${esc(nm(s.win))}`}</h2><p class="muted" style="margin:0">Terminas con ${Number(mine.mo) || 0} ${COIN}.${won.length ? ` Te llevas ${won.length > 1 ? 'los premios' : 'el premio'} ${esc(won.join(' y '))}.` : ''} La revancha se elige en la tablet.</p>${finPo(s, mine)}${PF.resumen(s.gid) || (hayCuentas() && esInvitado() ? '<p class="muted" style="margin:0">Con una cuenta gratis, tus partidas cumplen misiones y ganas Cocotazos.</p>' : '')}<button class="btn small" id="cleave">Salir</button>`;
+  }
+  const aw = s.ph === 'award' && s.aw && Array.isArray(s.aw.list) ? s.aw.list[s.aw.i] : null;
+  if (aw && Array.isArray(aw.ids)) {
+    const d = AWARDS[aw.k] || AWARDS.trota, c = Number(s.aw.c) || 0, got = aw.ids.includes(mine.id);
+    const head = `<p class="muted" style="margin:0">Premios finales · ${(Number(s.aw.i) || 0) + 1} de ${s.aw.list.length}</p><h2>${esc(d.nm)}</h2><p class="muted" style="margin:0">${esc(d.txt)}</p>`;
+    if (!s.aw.r) return `${head}<h2 style="color:var(--pink)">¿Quién se lo lleva?</h2>`;
+    return `${head}<h2 style="color:var(--pink)">${got ? '¡Es tuyo!' : aw.ids.map((id) => esc(nm(id))).join(' y ')}</h2>
+      <p style="margin:0;font-weight:800">${esc(awardUnit(aw, d))} · ${c ? `+${c} ${COIN}` : 'premio de honor'}</p>`;
+  }
+  if (s.ph === 'round' && s.rk && Array.isArray(s.rk.rows)) {
+    const i = s.rk.rows.findIndex((r) => r && r.id === mine.id);
+    const d = i >= 0 ? Math.round(Number(s.rk.rows[i].d)) || 0 : 0;
+    return `<h2>Fin de la ronda ${Number(s.rk.rd) || ''}</h2>${rankHtml(s, mine.id)}
+      <p class="muted" style="margin:0">${i === 0 ? '¡Vas en cabeza!' : `Vas ${i + 1}.º.`} Esta ronda: ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} ${COIN}</p>`;
+  }
+  if (s.ph === 'ask' && s.pr && s.pr.p === mine.id) {
+    const v = promptView(s);
+    if (v) {
+      const waiting = (C.sent === s.pr.id && Date.now() - C.sentAt < 4000) || !C.live || !!C.host?.pz;
+      if (C.lastPr !== s.pr.id) {
+        C.lastPr = s.pr.id; C.tab = 'home';
+        if (s.pr.k === 'turn') {
+          // Aviso grande solo al empezar tu turno (no al volver de usar un objeto)
+          const key = (s.gid || '') + '|' + s.rd + '|' + s.cur;
+          if (C.turnKey !== key) { C.turnKey = key; youFx('¡Te toca!'); sfx.mine(); haptic([90, 60, 150]); } else { sfx.ask(); haptic(40); }
+        } else { sfx.ask(); haptic(55); }
+      }
+      if (s.pr.k === 'turn') {
+        const extra = v.opts.some((o) => o.v !== 'roll');
+        return extra ? `<div class="muted">Antes de tirar puedes usar un objeto:</div><div class="row">${optsHtml(v, waiting, true)}</div>` : '';
+      }
+      return `<h2>${esc(v.title)}</h2>${v.note ? `<div class="muted">${esc(v.note)}</div>` : ''}<div class="row">${optsHtml(v, waiting)}</div>`;
+    }
+  }
+  const cur = s.pl.find((q) => q.id === s.ord[s.cur]);
+  let t = '', b = '';
+  if (s.ph === 'msg' && s.msg) { t = s.msg.t; b = s.msg.b; }
+
+  else if (s.ph === 'move') b = cur && cur.id === mine.id ? 'Mira la tablet: tu animal avanza.' : `${cur?.nm} se mueve…`;
+  else if (s.ph === 'roul') b = s.roul && s.roul.k === 'mode' ? 'La ruleta decide cómo se juega la fiesta…' : 'La ruleta decide la apuesta del reto…';
+  else if (s.ph === 'zip') b = cur && cur.id === mine.id ? '¡Bajas en tirolina hasta la salida!' : `${cur?.nm} baja en tirolina…`;
+  else if ((s.ph === 'mg' || s.ph === 'mgintro') && s.mg && Array.isArray(s.mg.tm)) b = `Minijuego en la tablet: ${modeLine(s.mg, nm)}.`;
+  else if (s.ph === 'ask' && cur && cur.id !== mine.id) b = `${cur.nm} está eligiendo…`;
+  if (!t && !b) return '';
+  return `${t ? `<h2>${esc(t)}</h2>` : ''}<p class="muted" style="margin:0">${esc(b)}</p>`;
+}
+
+function sendChoice(v) {
+  const s = C.host?.s;
+  if (!s || !s.pr || !ctrlRoom || !C.live || C.host.pz) return;
+  C.sent = s.pr.id; C.sentAt = Date.now();
+  sfx.tap(); haptic(18);
+  const a = { n: Date.now(), pid: s.pr.id, v };
+  fastEmit('mi', { c: cid, a });   // directo; la presencia queda de copia segura
+  ctrlRoom.presence({ a }).catch(() => { C.sent = 0; renderCtrl(); });
+  renderCtrl();
+  setTimeout(renderCtrl, 4100);
+}
+$('cmain').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-i]');
+  const o = b && C.host?.s?.pr?.o?.[+b.dataset.i];
+  if (o) sendChoice(o.v);
+});
+// El dado responde al tocarlo, sin esperar a la tablet: salta y empieza a girar ya.
+$('cdice').addEventListener('pointerdown', (e) => {
+  const d = e.target.closest('[data-roll]');
+  if (!d || d.disabled || !C.live) return;
+  d.classList.remove('idle'); d.classList.add('pre');
+  sendChoice('roll');
+});
+$('cdice').addEventListener('click', (e) => { const d = e.target.closest('[data-roll]'); if (d && !d.disabled && !d.classList.contains('pre')) sendChoice('roll'); });
+// Respuesta al instante en el móvil: una vibración corta al tocar cualquier botón, sin esperar a la tablet
+// (los mandos de los minijuegos ya dan la suya).
+addEventListener('pointerdown', (e) => {
+  if (S.mode !== 'ctrl') return;
+  const b = e.target.closest?.('button, .btn, [data-v]');
+  if (b && !b.disabled && !b.closest('#cmg') && !b.closest('#cdice')) haptic(8);
+}, { passive: true, capture: true });
+
+// ---------- Ping: lo que tarda en ir y volver un aviso entre este móvil y la tablet ----------
+const PING = { n: 0, at: 0, got: 0, ms: null, okAt: 0 };
+// Qué significa el número: hasta 130 ms va al momento; de 130 a 250 se nota un poco; más de 250, mala.
+const PING_OK = 130, PING_BAD = 250, PING_NM = ['', 'Mala', 'Regular', 'Buena'];
+const NET_TXT = {
+  Buena: 'Todo llega casi al momento. No hay que hacer nada.',
+  Regular: 'Se puede jugar bien, pero los botones tardan un poquito. Si notas retraso, prueba lo de abajo.',
+  Mala: 'Los botones llegan tarde a la pantalla grande. Prueba esto, de más a menos útil:',
+};
+// Fuera de Claude: por dónde van los botones, directos por la wifi o dando la vuelta por internet
+function viaTxt() {
+  const i = ctrlRoom?.info?.(), h = i && i.peers.find((p) => p.dc) ;
+  return !i ? '' : h ? ' Vas <b>directo a la pantalla grande por la wifi</b>, que es lo más rápido.' : ' Ahora mismo vas <b>por internet</b>. Con todos en la misma wifi suele ir más rápido.';
+}
+function openNet() {
+  const ms = PING.ms, nm = ms === null ? '' : PING_NM[ms <= PING_OK ? 3 : ms <= PING_BAD ? 2 : 1];
+  $('cnetb').innerHTML = `<div class="netb ${{ Buena: 'g', Regular: 'y', Mala: 'r' }[nm] || ''}"><b>${nm || 'Midiendo…'}</b><span>${ms === null ? '' : `${ms} ms en ir y volver`}</span></div><p>${NET_TXT[nm] || 'Espera un momento.'}${viaTxt()}</p>
+    <ol class="rules"><li>Conecta los móviles y la tablet a la <b>misma wifi</b> (mejor la de 5 GHz), no a los datos del móvil.</li><li>Acercaos al router: una pared de por medio ya se nota.</li><li>Quita el <b>ahorro de batería</b>: duerme la wifi del móvil entre toque y toque.</li><li>Para vídeos, descargas y otras aplicaciones mientras jugáis.</li></ol>`;
+  sfx.open(); $('cnet').classList.add('on');
+}
+$('cping').onclick = openNet;
+$('cconn').onclick = () => { if (C.slow) openNet(); };
+$('cnetX').onclick = () => { sfx.close(); $('cnet').classList.remove('on'); };
+$('cnet').onclick = (e) => { if (e.target === $('cnet')) $('cnet').classList.remove('on'); };
+function drawPing() {
+  const el = $('cping');
+  const on = S.mode === 'ctrl' && C.joined && !C.err;
+  // Durante un minijuego el ping va en la barra del mando (#cmping) y la pastilla fija se esconde
+  const mgp = document.getElementById('cmping');
+  el.hidden = !on || !!mgp;
+  document.body.classList.toggle('hasping', on && !mgp);
+  if (!on) return;
+  const dead = !ctrlRoom || !C.live || C.bad || (PING.at && performance.now() - Math.max(PING.okAt, PING.t0 || 0) > 3000);
+  const ms = PING.ms;
+  const lvl = dead ? 0 : ms === null ? 0 : ms <= PING_OK ? 3 : ms <= PING_BAD ? 2 : 1;
+  const txt = dead ? 'sin conexión' : ms === null ? '…' : `${ms} ms · ${PING_NM[lvl]}`;
+  const label = dead ? 'Sin conexión con la tablet' : ms === null ? 'Midiendo la conexión' : `Conexión con la tablet: ${PING_NM[lvl]}, ${ms} milisegundos`;
+  const cls = dead ? 'off' : ['', 'r', 'y', 'g'][lvl];
+  for (const [e, base] of [[el, ''], [mgp, 'pingv ']]) {
+    if (!e) continue;
+    e.className = base + cls;
+    e.querySelectorAll('rect').forEach((r, i) => r.classList.toggle('on', i < lvl));
+    e.querySelector('b').textContent = txt;
+    e.setAttribute('aria-label', label);
+  }
+}
+// Vía rápida de las jugadas: todas van en la presencia (lo seguro: si se pierde una, la siguiente la corrige) y las
+// pulsaciones sueltas (now) salen además como aviso directo, que llega antes. Cada una lleva su número de orden.
+const FAST = { ok: true, q: Date.now(), win: [] };
+// Un gesto (baile, emoji o frase): directo a la pantalla, y la presencia queda de copia segura
+function sendRe(re) { if (!ctrlRoom) return; fastEmit('mi', { c: cid, re }); ctrlRoom.presence({ re }).catch(() => {}); }
+function fastEmit(topic, data) {
+  if (!FAST.ok || !ctrlRoom || typeof ctrlRoom.emit !== 'function') return false;
+  const now = performance.now();
+  FAST.win = FAST.win.filter((t) => now - t < 1000);
+  if (FAST.win.length >= 24) return false;   // la sala admite unos 40 envíos por segundo entre todo: nos quedamos lejos
+  FAST.win.push(now);
+  ctrlRoom.emit(topic, data).catch((e) => { if (e && e.code === 'not_permitted') FAST.ok = false; });
+  return true;
+}
+function sendMi(mi, now) {
+  if (!ctrlRoom || !C.live || !mi || typeof mi !== 'object') return;
+  UP.m = { ...mi, sq: ++FAST.q };
+  const t = performance.now();
+  // Aviso directo: al momento si es una pulsación o si hace un rato del último; si no, sale enseguida con lo último que haya
+  clearTimeout(UP.et);
+  if (now || t - UP.ea >= 45) upEmit(); else UP.et = setTimeout(upEmit, 45 - (t - UP.ea));
+  // Copia segura por la presencia: unas 5 por segundo como mucho (antes salían 30, y sumadas a los avisos pasaban del límite de la sala)
+  clearTimeout(UP.pt);
+  if (!FAST.ok || t - UP.pa >= 200) upSafe(); else UP.pt = setTimeout(upSafe, 200 - (t - UP.pa));
+}
+const UP = { m: null, ea: 0, et: 0, pa: 0, pt: 0 };
+function upEmit() { UP.ea = performance.now(); if (UP.m && !fastEmit('mi', { c: cid, m: UP.m }) && FAST.ok) UP.et = setTimeout(upEmit, 60); }
+function upSafe() { UP.pa = performance.now(); if (UP.m && ctrlRoom && C.live) ctrlRoom.presence({ mi: UP.m }).catch(() => {}); }
+function sendSkip(n) {
+  if (!ctrlRoom || !C.live) return;
+  fastEmit('mi', { c: cid, sk: n });
+  ctrlRoom.presence({ sk: n }).catch(() => {});
+}
+// Solo ha cambiado el estado del minijuego: se actualiza el mando sin repintar el resto de la pantalla
+function ctrlLive() {
+  const h = C.host, s = h && h.s, mine = s && Array.isArray(s.pl) ? s.pl.find((q) => q && q.cid === cid) : null;
+  if (!mine) return;
+  try { ctrlMinigame(s, mine, h.mgl, sendMi, sendSkip, sendRe); } catch (e) { console.warn(e); }
+}
+// Pausa vista desde el móvil: el mando se para y sigue a la misma hora que la tablet (ver setPause). Lo que dice la tablet va en C.host.pau
+const CP = { z: 0, a: 0, r: 0, t: 0 };
+function ctrlPausa() {
+  const h = C.host, p = S.mode === 'ctrl' && C.joined && h && h.pau && typeof h.pau === 'object' && typeof h.pau.z === 'number' ? h.pau : null;
+  if (!p || p.z === CP.z) return;
+  CP.z = p.z;
+  const o = Number(p.o) || 0, a = Number(p.a) || 0, r = Number(p.r) || 0, m = p.m === 1;
+  // De la hora de la tablet a la de este móvil; si los relojes aún no están en hora, se cuenta desde que llega el aviso
+  const ya = () => performance.now(), local = (x, si) => (CLOCK.off === null ? si : x - CLOCK.off - (nowReal() - ya()));
+  if (!a) { quitaPausa(o); return; }
+  if (a !== CP.a) { CP.a = a; CP.r = 0; if (m) { RJ.pon(o); RJ.para(Math.min(ya(), local(a, ya()))); } haptic(40); }
+  const el = $('cpau');
+  el.classList.toggle('on', m || !!r); el.classList.toggle('cta', !!r);
+  $('cpaut').hidden = !!r; $('cpaun').hidden = !r;
+  if (r && r !== CP.r) {
+    CP.r = r;
+    const fin = local(r, ya() + PAU_MS);
+    cuentaPausa($('cpaun'), () => fin - ya(), () => quitaPausa(o + (m ? r - a : 0)));
+  }
+}
+function quitaPausa(o) {
+  clearInterval(pauT); pauT = 0; CP.a = CP.r = 0;
+  RJ.sigue(o); $('cpau').classList.remove('on', 'cta');
+}
+// Salir de la partida solo yo: se pregunta antes, porque el botón está a mano en mitad del juego
+function pideSalir() {
+  sfx.open(); haptic(15);
+  const s = C.host?.s, juego = !!s && s.ph !== 'over' && Array.isArray(s.pl) && s.pl.some((q) => q && q.cid === cid);
+  $('csalt').textContent = juego && !C.host.tr ? `Los demás siguen jugando y un bot ocupa tu sitio. Puedes volver cuando quieras con el código ${C.code}.` : 'Los demás se quedan en la sala.';
+  $('csal').classList.add('on');
+}
+$('csalno').onclick = () => { sfx.close(); $('csal').classList.remove('on'); };
+$('csal').onclick = (e) => { if (e.target === $('csal')) $('csal').classList.remove('on'); };
+$('csalsi').onclick = () => { $('csal').classList.remove('on'); $('cset').classList.remove('on'); leaveCtrl(); };
+addEventListener('pa-salir', pideSalir);
+// Reloj común: cada eco trae la hora de la tablet. Suponiendo que la ida y la vuelta tardan parecido, la hora de la tablet
+// en mitad del viaje es la que trae el eco; el error es como mucho media ida y vuelta, así que manda la muestra más rápida.
+const CLK = { s: [] };
+function clockSample(off, rtt) {
+  const now = performance.now(), best = CLK.s.reduce((a, b) => (!a || b.rtt < a.rtt ? b : a), null);
+  // Una muestra que no cuadra con la mejor (más allá de lo que explican sus retrasos) es que algún reloj ha saltado: se empieza de nuevo
+  if (best && Math.abs(off - best.off) > (rtt + best.rtt) / 2 + 30) CLK.s = [];
+  CLK.s.push({ off, rtt, at: now });
+  CLK.s = CLK.s.filter((x) => now - x.at < 180000).slice(-40);
+  const b = CLK.s.reduce((a, x) => (!a || x.rtt < a.rtt ? x : a), null);
+  CLOCK.off = b.off; CLOCK.rtt = b.rtt; CLOCK.n = CLK.s.length;
+}
+function clockReset(host) { CLK.s = []; CLOCK.off = host ? 0 : null; CLOCK.rtt = host ? 0 : null; CLOCK.n = 0; }
+// El eco puede llegar por la presencia o como aviso directo: vale el primero que llega de cada ping.
+function pingEcho() {
+  const raw = C.host && C.host.pe && typeof C.host.pe === 'object' ? C.host.pe[cid] : null;
+  if (Array.isArray(raw)) pingGot(raw[0], raw[1]); else pingGot(raw, null);
+}
+function pingGot(e, hostAt) {
+  if (!PING.n || e !== PING.n || PING.got === PING.n) return;
+  PING.got = PING.n;
+  const t4 = nowReal();
+  const one = Math.max(1, Math.round(performance.now() - PING.at));
+  PING.okAt = performance.now();
+  PING.h = [...(PING.h || []), one].slice(-8);
+  PING.ms = [...PING.h.slice(-5)].sort((a, b) => a - b)[Math.min(4, PING.h.length - 1) >> 1];   // la mediana de las últimas: un tirón suelto no la dispara
+  LAG.rtt = Math.min(...PING.h);   // la mejor de las últimas medidas: lo que tarda la red cuando no se atasca
+  if (typeof hostAt === 'number' && isFinite(hostAt)) clockSample(hostAt - (PING.t1 + t4) / 2, t4 - PING.t1);
+  drawPing();
+}
+function pingTick() {
+  if (S.mode !== 'ctrl' || !C.joined) {
+    if (PING.n || CLOCK.off !== 0) { PING.n = 0; PING.ms = null; PING.at = 0; PING.h = []; LAG.rtt = null; clockReset(true); drawPing(); }
+    return;
+  }
+  if (CLOCK.off === 0 && !CLK.s.length) clockReset(false);   // este dispositivo ya no aloja: su reloj vuelve a medirse contra la tablet
+  // Al entrar, varias medidas seguidas para poner el reloj en hora enseguida; después, una cada 2 s
+  const every = CLK.s.length < 6 ? 450 : document.body.classList.contains('inmg') ? 900 : 1800;
+  if (ctrlRoom && !document.hidden && (!PING.at || performance.now() - PING.at >= every - 40)) {
+    if (!PING.at) PING.t0 = performance.now();
+    PING.n = Date.now(); PING.at = performance.now(); PING.t1 = nowReal();
+    fastEmit('pg', { c: cid, n: PING.n });
+    // Por la presencia, solo si la vía rápida no contesta: cada respuesta por ahí obliga a la tablet a reenviar la partida entera
+    if (!FAST.ok || performance.now() - (PING.okAt || PING.t0) > 5000) ctrlRoom.presence({ pg: PING.n }).catch(() => {});
+  }
+  // Conexión mala un buen rato (10 s): se avisa una vez cada varios minutos; al mejorar, el aviso se va
+  const t = performance.now(), bad = PING.ms !== null && PING.ms > PING_BAD && C.live;
+  PING.badT = bad ? PING.badT || t : 0;
+  const slow = bad && t - PING.badT > 10000 && !document.body.classList.contains('inmg');
+  if (slow !== C.slow) { C.slow = slow; renderCtrl(); } else drawPing();
+}
+setInterval(pingTick, 450);
+// La wifi de móviles y tablets se duerme en cuanto pasan un par de décimas sin mandar nada, y entonces lo que llega
+// espera a que despierte (de 100 a 300 ms). Mientras se juega, cada aparato manda un aviso mínimo si lleva callado 0,12 s.
+setInterval(() => {
+  if (document.hidden) return;
+  const now = performance.now();
+  if (S.mode === 'ctrl') {
+    if (!C.live || now - (FAST.win[FAST.win.length - 1] || 0) < 115) return;
+    const s = C.host && C.host.s;
+    if (document.body.classList.contains('inmg') || (s && s.pr && s.ph === 'ask' && (s.pl.find((q) => q && q.cid === cid) || {}).id === s.pr.p)) fastEmit('mi', { c: cid });
+  } else if (S.mode === 'game' && S.st && online.size && (S.st.ph === 'mg' || S.st.ph === 'ask')) {
+    if (now - (HF.win[HF.win.length - 1] || 0) >= 115) hostEmit({ k: 1 });
+  }
+}, 60);
+clockReset(true);
+
+// ---------- Sala del móvil, con reconexión automática ----------
+let ctrlJoin = 0, ctrlRetryT = 0, ctrlTries = 0, badT = 0, ctrlBusy = 0;   // ctrlBusy: hay una entrada a la sala en marcha
+function enterCtrl(code) {
+  sorteaInvitado(code);
+  CP.z = 0; quitaPausa(0);
+  C.code = code; C.joined = true; C.rdy = false; C.host = null; C.live = false; C.err = ''; C.bad = false; C.jn = Date.now();
+  store.set('pa.ctrl', { code, t: Date.now() });
+  live.set('c');
+  show('ctrl');
+  keepAwake();
+  joinCtrlRoom();
+  renderCtrl();
+  PING.ms = null; PING.at = 0; PING.n = 0;
+  clockReset(false);
+  setTimeout(pingTick, 400);
+}
+async function joinCtrlRoom() {
+  const code = C.code, my = ++ctrlJoin;
+  const stale = () => my !== ctrlJoin || !C.joined || C.code !== code;
+  clearTimeout(ctrlRetryT);
+  if (ctrlRoom) { ctrlRoom.leave().catch(() => {}); ctrlRoom = null; }
+  ctrlBusy = my;
+  let r;
+  try {
+    const ns = await roomNs();
+    if (stale()) return;
+    if (!ns) { C.err = NO_ROOM_C; return renderCtrl(); }
+    try { r = await ns.join(roomName(code), 'c'); } catch (e) { if (!stale()) retryCtrl(e); return; }
+  } finally { if (ctrlBusy === my) ctrlBusy = 0; }
+  if (stale()) { r.leave().catch(() => {}); return; }
+  ctrlRoom = r; ctrlTries = 0; C.err = '';
+  const lost = (e) => { if (ctrlRoom !== r) return; ctrlRoom = null; C.live = false; retryCtrl(e); };
+  r.onConnection((c) => {
+    clearTimeout(badT);
+    if (c) { if (C.bad) { C.bad = false; sfx.toggle(true); renderCtrl(); } } else badT = setTimeout(() => { C.bad = true; sfx.error(); haptic([40, 50, 40]); renderCtrl(); }, 2500);
+  }, lost);
+  r.onPeers((ch) => {
+    const hosts = ch.peers.filter((p) => !p.sameTab && p.presence && p.presence.r === 'h' && p.presence.code === code)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+    C.live = !!hosts[0];
+    if (hosts[0]) {
+      const h = hosts[0].presence, was = C.host;
+      // Lo que ya llegó por la vía rápida y es más nuevo que esta copia, se queda
+      if (was && was.code === h.code) {
+        const oldS = was.zs > (h.zs || 0) && was.zs - (h.zs || 0) < 15000, zl = (h.mgl && h.mgl.zq) || 0, oldL = was.mgl && was.mgl.zq > zl && (!zl || was.mgl.zq - zl < 15000);
+        const oldP = was.pau && h.pau && was.pau.z > h.pau.z;
+        C.host = oldS || oldL || oldP ? { ...h, ...(oldP ? { pau: was.pau, pz: was.pz } : null), ...(oldS ? { s: was.s, zs: was.zs } : null), ...(oldL ? { mgl: was.mgl } : null) } : h;
+      } else C.host = h;
+    }
+    pingEcho();
+    live.set('c');
+    ctrlPausa();
+    renderCtrl();
+  }, lost);
+  if (typeof r.on === 'function') r.on('pe', (m) => {
+    const d = m && m.data;
+    if (ctrlRoom !== r || !d || typeof d !== 'object') return;
+    if (d.c === cid) pingGot(d.n, d.h);
+    const h = C.host;
+    if (!h) return;
+    if (d.pau && typeof d.pau === 'object' && d.pau.z > (h.pau?.z || 0)) { C.host = { ...h, pau: d.pau, pz: d.pau.a ? 1 : 0 }; ctrlPausa(); renderCtrl(); }
+    if (d.l && typeof d.l === 'object' && typeof d.l.zq === 'number' && !(h.mgl && h.mgl.zq >= d.l.zq && h.mgl.zq - d.l.zq < 15000)) {
+      C.host = { ...C.host, mgl: d.l };
+      if (document.body.classList.contains('inmg')) ctrlLive(); else renderCtrl();
+    }
+    if (d.s && typeof d.s === 'object' && typeof d.zs === 'number' && !(h.zs >= d.zs && h.zs - d.zs < 15000)) { C.host = { ...C.host, s: d.s, zs: d.zs }; renderCtrl(); }
+  }, () => {});
+  r.presence({ r: 'c', cid, j: code, jn: C.jn, prof: myProf, a: null, re: null, bye: null, rdy: C.rdy ? 1 : 0 }).catch((e) => console.warn(e));
+  renderCtrl();
+}
+function retryCtrl(e) {
+  clearTimeout(ctrlRetryT);
+  if (!C.joined) return;
+  if (e && TERMINAL.includes(e.code)) { C.err = NO_ROOM_C; return renderCtrl(); }
+  // (si la pantalla acaba de poner el código, puede tardar un momento en estar: se mira tres veces)
+  if (e && e.code === 'noexiste' && ctrlTries >= 2) { ctrlTries = 0; C.err = `No hay ninguna sala con el código ${C.code}. Mira que sea el que sale en la pantalla grande.`; return renderCtrl(); }
+  if (e && e.code === 'muchos') { C.err = 'Has probado muchos códigos seguidos. Espera un rato y vuelve a entrar.'; return renderCtrl(); }
+  C.bad = true;
+  renderCtrl();
+  ctrlRetryT = setTimeout(() => { if (C.joined && !ctrlRoom) joinCtrlRoom(); }, Math.min(8000, 1500 * ++ctrlTries));
+}
+function leaveCtrl() {
+  sfx.tap();
+  C.joined = false; C.host = null; C.live = false; C.err = ''; C.bad = false; C.rdy = false; C.slow = false;
+  ctrlJoin++;
+  clearTimeout(ctrlRetryT); clearTimeout(badT);
+  live.del('c');
+  if (C.view) toggleView();
+  CP.z = 0; quitaPausa(0); $('csal').classList.remove('on');
+  ctrlMinigame(null);   // el mando del minijuego, si estaba puesto
+  const r = ctrlRoom;
+  ctrlRoom = null;
+  // Se despide para que la tablet lo quite de la lista en vez de esperarle.
+  if (r) r.presence({ bye: 1 }).catch(() => {}).then(() => setTimeout(() => r.leave().catch(() => {}), 250));
+  renderCtrl();
+  dirSync();
+}
+// «Ver tablero» en el móvil: el tablero a pantalla completa con zoom y desplazamiento
+const VW = { pts: new Map(), d0: 0, a0: 0, moved: 0, hintT: 0, tap: null };
+const TAP_SLOP = 12;   // píxeles que puede moverse el dedo y seguir siendo un toque
+// Lo que se puede tocar ahora en la vista del tablero: 'die' (tirar el dado), 'route' (elegir camino) o nada.
+function viewTapKind() {
+  const s = C.host?.s, mine = s && Array.isArray(s.pl) ? s.pl.find((p) => p && p.cid === cid) : null;
+  if (!C.view || !C.live || !s || !mine || s.ph !== 'ask' || !s.pr || s.pr.p !== mine.id || C.sent === s.pr.id) return '';
+  return s.pr.k === 'turn' ? 'die' : s.pr.k === 'branch' ? 'route' : '';
+}
+function viewHint(txt, ms = 2600) {
+  const el = $('cvhint');
+  el.textContent = txt; el.hidden = false;
+  clearTimeout(VW.hintT);
+  VW.hintT = setTimeout(() => { el.hidden = true; }, ms);
+}
+function viewTap(x, y) {
+  const kind = viewTapKind();
+  if (!kind || !board) return;
+  const hit = board.pickAt(x, y);
+  if (!hit || hit.k !== kind) return;
+  if (kind === 'die') { board.pokeDie(); sfx.dice(); sendChoice('roll'); }
+  else if (hit.ok === false) { sfx.error(); haptic(40); viewHint('No te llegan las monedas para ese camino'); }
+  else sendChoice(hit.v);
+}
+function toggleView(force) {
+  C.view = typeof force === 'boolean' ? force : !C.view;
+  document.body.classList.toggle('view', C.view);
+  $('board').style.display = C.view ? '' : 'none';
+  $('cvbar').hidden = !C.view;
+  $('cvhint').hidden = !C.view;
+  clearTimeout(VW.hintT);
+  if (C.view) {
+    $('cvhint').textContent = 'Arrastra para moverte · pellizca para acercar';
+    VW.hintT = setTimeout(() => { $('cvhint').hidden = true; }, 3500);
+    const b = ensureBoard();
+    if (b) { b.follow = 'follow'; b.st = null; b.freeCam(false); }
+    $('cvcen').textContent = 'Mover';
+  } else if (board) { board.follow = 'auto'; board.freeCam(false); }
+  renderCtrl();
+}
+function vwFree() {
+  if (board && !board.free) { board.freeCam(true); $('cvcen').textContent = 'Seguir'; }
+}
+const cvs = $('board');
+cvs.addEventListener('pointerdown', (e) => {
+  if (!C.view) return;
+  try { cvs.setPointerCapture(e.pointerId); } catch { /* */ }
+  VW.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  // Un solo dedo que casi no se mueve es un toque (dado o flecha); si se mueve, arrastra el tablero.
+  VW.tap = VW.pts.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), drag: false } : null;
+  if (VW.pts.size === 2) { const [p, q] = [...VW.pts.values()]; VW.d0 = Math.hypot(p.x - q.x, p.y - q.y); VW.a0 = Math.atan2(q.y - p.y, q.x - p.x); }
+});
+cvs.addEventListener('pointermove', (e) => {
+  if (!C.view || !VW.pts.has(e.pointerId)) return;
+  const prev = VW.pts.get(e.pointerId);
+  const nx = e.clientX, ny = e.clientY;
+  if (VW.pts.size === 1) {
+    const tp = VW.tap;
+    if (tp && tp.id === e.pointerId && !tp.drag) {
+      if (Math.hypot(nx - tp.x, ny - tp.y) <= TAP_SLOP) return;   // todavía puede ser un toque: no mueve la cámara
+      tp.drag = true;
+    }
+    if (Math.abs(nx - prev.x) + Math.abs(ny - prev.y) > 0) { vwFree(); board?.panBy(nx - prev.x, ny - prev.y); }
+  } else if (VW.pts.size === 2) {
+    vwFree();
+    VW.pts.set(e.pointerId, { x: nx, y: ny });
+    const [p, q] = [...VW.pts.values()];
+    const d = Math.hypot(p.x - q.x, p.y - q.y), an = Math.atan2(q.y - p.y, q.x - p.x);
+    if (VW.d0 > 10 && d > 10) board?.zoomBy(VW.d0 / d);
+    board?.rotateBy(-(an - VW.a0));
+    VW.d0 = d; VW.a0 = an;
+    return;
+  }
+  VW.pts.set(e.pointerId, { x: nx, y: ny });
+});
+const vwUp = (e) => {
+  VW.pts.delete(e.pointerId); if (VW.pts.size < 2) VW.d0 = 0;
+  const tp = VW.tap;
+  if (tp && tp.id === e.pointerId) {
+    VW.tap = null;
+    if (e.type === 'pointerup' && !tp.drag && performance.now() - tp.t < 700 && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) <= TAP_SLOP) viewTap(e.clientX, e.clientY);
+  }
+};
+cvs.addEventListener('pointerup', vwUp);
+cvs.addEventListener('pointercancel', vwUp);
+cvs.addEventListener('wheel', (e) => { if (!C.view) return; e.preventDefault(); vwFree(); board?.zoomBy(e.deltaY > 0 ? 1.12 : 1 / 1.12); }, { passive: false });
+$('cvback').onclick = () => { sfx.tap(); toggleView(false); };
+$('cvzin').onclick = () => { sfx.tap(); vwFree(); board?.zoomBy(1 / 1.3); };
+$('cvzout').onclick = () => { sfx.tap(); vwFree(); board?.zoomBy(1.3); };
+$('cvcen').onclick = () => {
+  sfx.tap();
+  if (!board) return;
+  if (board.free) { board.freeCam(false); $('cvcen').textContent = 'Mover'; } else vwFree();
+};
+
+// Al volver a la pestaña o recuperar la red, se reabre lo que haga falta.
+function wake() {
+  if (document.hidden) return;
+  if (S.mode === 'game' || (S.mode === 'ctrl' && C.joined)) keepAwake();
+  // (si ya se está entrando no se pide otra vez: dos entradas a la vez a la misma sala podrían pisarse)
+  if (S.mode === 'ctrl' && C.joined && !C.err) { if (!ctrlRoom && !ctrlBusy) joinCtrlRoom(); else renderCtrl(); }
+  if (hostWanted() && !hostRoom && !hostBusy) openHostRoom();
+}
+addEventListener('visibilitychange', wake);
+addEventListener('online', wake);
+addEventListener('pageshow', wake);
+
+// ======================================================================
+// Arranque y recarga en caliente
+// ======================================================================
+addEventListener('pointerdown', () => { unlockAudio(); if (S.mode === 'game' || S.mode === 'ctrl') keepAwake(); }, { once: true });
+
+// Al apuntar al QR, el móvil abre siempre el navegador. Si es un móvil o una tablet, se da a elegir: el juego instalado o seguir aquí.
+const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const enNavegador = () => ownNet() && !window.PAApp && (esIphone || /Android/.test(navigator.userAgent))
+  && navigator.standalone !== true && !['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
+function preguntaDonde(sala, noApp, sigue) {
+  const el = $('donde');
+  store.set('pa.ctrl', { code: sala, t: Date.now() });   // si cierra esto o se actualiza el juego, en «Jugar» le queda el botón de esa sala
+  $('dondec').textContent = sala;
+  // Si el juego no está instalado, el navegador vuelve aquí con «app=no»
+  const falta = () => { $('dondet').textContent = 'No se ha abierto el juego: en este aparato no está instalado o es una versión antigua. Descárgalo e instálalo encima, o sigue en el navegador.'; $('dondeb').hidden = false; };
+  $('dondea').hidden = esIphone; $('dondeb').hidden = true;
+  $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar», «Unirme a una partida» y «Escanear QR», o escribe este código. También puedes seguir aquí.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
+  if (noApp && !esIphone) falta();
+  let pase = null, desde = 0;
+  const pide = () => { if (!pase || Date.now() - desde > 120e3) { desde = Date.now(); pase = daPase(sala).catch((e) => { console.warn(e); pase = null; return ''; }); } return pase; };
+  if (!esIphone) pide();   // se pide ya, para que al tocar el botón no haya que esperar
+  $('dondea').onclick = async () => {
+    sfx.go();
+    const n = await Promise.race([pide(), new Promise((r) => setTimeout(r, 5000, ''))]); pase = null;   // cada pase vale una vez
+    if (!n) { $('dondet').textContent = 'No se ha podido abrir el juego. Comprueba la conexión, ábrelo tú y escribe este código, o sigue en el navegador.'; return; }
+    location.href = `intent://sala/${n}#Intent;scheme=partyanimal;package=com.partyanimal.juego;S.browser_fallback_url=${encodeURIComponent(enlace(sala) + '&app=no')};end`;
+    setTimeout(() => { if (!document.hidden && el.classList.contains('on')) falta(); }, 2500);
+  };
+  $('donden').onclick = () => { unlockAudio(); sfx.tap(); el.classList.remove('on'); sigue(); };
+  el.classList.add('on');
+}
+// La app de Android recibe del navegador un pase de 5 números y lo cambia por el código de la sala
+const esPase = (c) => !!window.PAApp && /^\d{5}$/.test(c || '');
+async function dePase(n) {
+  toast('Entrando en la sala…');
+  try { window.paSala(await leePase(n)); } catch (e) { console.warn(e); toast(e && e.code === 'noexiste' ? 'Ese enlace ha caducado. Escanea otra vez el QR' : 'No se ha podido entrar. Comprueba la conexión y escanea otra vez el QR'); }
+}
+// La app de Android avisa por aquí cuando se abre desde un QR y ya estaba en marcha
+window.paSala = (code) => {
+  if (esPase(code)) { dePase(code); return true; }
+  if (!esCod(code) || (S.mode === 'ctrl' && C.joined && C.code === code)) return true;
+  if (S.mode === 'game') { toast('Este aparato tiene una partida abierta. Sal de ella para entrar en otra'); return true; }
+  if (S.mode === 'ctrl' && C.joined) leaveCtrl();
+  if (S.mode === 'setup') $('bBack').click();
+  if (S.mode === 'train') TR.cierra();
+  $('edmodal').classList.remove('on'); $('cta')?.classList.remove('on'); C.tr = false;
+  quickJoin(code);
+  return true;
+};
+
+function start(d) {
+  const hs = d && d.S, hc = d && d.C;
+  if (hs && hs.mode === 'game' && hs.st && hs.st.v === 3) {
+    Object.assign(S, { lob: hs.lob || [], goal: cleanGoal(hs.goal), code: hs.code, st: hs.st });
+    startGameView();
+    openHostRoom();
+    return;
+  }
+  if (hs && hs.mode === 'setup' && hs.code) {
+    Object.assign(S, { lob: hs.lob || [], goal: cleanGoal(hs.goal), code: hs.code, st: null });
+    return renderSetup();
+  }
+  if (hs && hs.mode === 'ctrl' && hc) {
+    if (hc.joined && esCod(hc.code || '')) { enterCtrl(hc.code); if (hc.view) toggleView(); return; }
+    C.code = hc.code || ''; show('ctrl');
+    return renderCtrl();
+  }
+  // Código QR (…?sala=K7M2P): entra directo a esa partida como mando
+  const qs = new URLSearchParams(location.search), sala = esPase(qs.get('sala')) ? qs.get('sala') : limpiaCod(qs.get('sala')), noApp = qs.get('app') === 'no';
+  if (qs.has('sala')) { qs.delete('sala'); qs.delete('app'); history.replaceState(null, '', location.pathname + (String(qs) ? '?' + qs : '') + location.hash); }
+  if (esPase(sala)) { renderHome(); dePase(sala); return; }
+  if (esCod(sala)) {
+    const entra = () => {
+      if (hasProf()) return enterCtrl(sala);
+      store.set('pa.ctrl', { code: sala, t: Date.now() });   // si cancela el perfil, en el inicio le queda el botón de esa sala
+      quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala }, () => enterCtrl(sala));
+    };
+    if (enNavegador()) { renderHome(); preguntaDonde(sala, noApp, entra); return; }
+    if (!hasProf()) renderHome();
+    return entra();
+  }
+  // Recarga normal: se vuelve solo a donde se estaba (la tablet a su partida, el móvil a su sala).
+  const was = live.get(), age = was && typeof was.t === 'number' ? Date.now() - was.t : Infinity;
+  const ctrl = store.get('pa.ctrl');
+  if (was && was.m === 'h' && age < 20 * 60e3 && resumeHost()) return;
+  if (was && was.m === 'c' && age < 3 * 3600e3 && ctrl && esCod(ctrl.code || '')) return enterCtrl(ctrl.code);
+  renderHome();
+}
+setInterval(live.beat, 5000);
+addEventListener('pagehide', live.beat);
+window.claude?.hot?.snapshot?.(() => ({
+  S: { mode: S.st?.tr || S.mode === 'train' ? 'home' : S.mode, lob: S.lob, goal: S.goal, code: S.code, st: S.st },
+  C: { code: C.code, joined: C.joined, view: C.view },
+}));
+// ======================================================================
+// Entrenamiento (entreno.js): probar un minijuego suelto con bots
+// ======================================================================
+montaTele({ sfx });
+const TR = montaEntreno({
+  $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS, MD_NM,
+  yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, pausa: () => setPause(true), corre: runMinigame, sitios: mgSeats,
+  abreSala: (c) => { S.code = c || nuevoCod(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
+  mando: () => { unlockAudio(); if (hasProf()) goJoin(true); else quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado' }, () => goJoin(true)); },
+  limpia: () => { S.st = null; clearInterval(loopId); }, bucle: () => { clearInterval(loopId); loopId = setInterval(mgSeats, 100); },
+});
+$('bTrain').onclick = () => { unlockAudio(); sfx.open(); TR.abre(); };
+if (new URLSearchParams(location.search).has('dbg')) window.__pa = { S, C, onState, renderCtrl, board: () => board, seats: () => mgPl || [], mg: () => MG };   // solo para pruebas
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
