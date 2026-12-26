@@ -95,6 +95,8 @@ export function monta(g) {
       if (solo) l.push([h[0]?.id || 'yo', 'Ser el malo', `Haces de ${malo.replace(/^el /, '')}, tú solo contra 3 bots`], ['bueno', 'Ser de los buenos', `Haces de ${bueno}, con 2 bots contra ${malo}`]);
       else { for (const p of h) l.push([p.id, `${p.nm} es el malo`, `Hace de ${malo.replace(/^el /, '')}`]); if (n < 4) l.push(['bueno', 'El malo es un bot', 'Vais todos juntos contra él']); }
     }
+    // Los que solo son 1 contra 1, con tres o cuatro móviles: se elige quiénes juegan y los demás miran
+    if (!l.length) h.forEach((a, i) => h.slice(i + 1).forEach((b) => l.push([`${a.id}|${b.id}`, `${a.nm} contra ${b.nm}`, 'Los demás miráis'])));
     return l;
   }
   const M = () => L.find((m) => m.id === T.id);
@@ -178,7 +180,7 @@ export function monta(g) {
   }
   function resultado(s, rank) {
     const tm = s.mg.tm, nm = (ids) => ids.map((id) => s.pl.find((p) => p.id === id)?.nm || '?').join(', ').replace(/, ([^,]*)$/, ' y $1'), pos = Array.isArray(rank.pos) ? rank.pos : rank.map((_, i) => i + 1);
-    const h = s.pl.filter((p) => p.ty !== 'bot'), gana = rank.filter((_, i) => pos[i] === 1), i = rank.findIndex((t) => tm[t].includes(h[0].id)), mio = pos[i], emp = gana.length > 1, g1 = emp ? `Empatan ${nm(gana.flatMap((t) => tm[t]))}` : tm[gana[0]].length > 1 ? `Ganan ${nm(tm[gana[0]])}` : `Gana ${nm(tm[gana[0]])}`;
+    const h = s.pl.filter((p) => p.ty !== 'bot'), gana = rank.filter((_, i) => pos[i] === 1), i = Math.max(0, rank.findIndex((t) => tm[t].includes(h[0].id))), mio = pos[i], emp = gana.length > 1, g1 = emp ? `Empatan ${nm(gana.flatMap((t) => tm[t]))}` : tm[gana[0]].length > 1 ? `Ganan ${nm(tm[gana[0]])}` : `Gana ${nm(tm[gana[0]])}`;
     if (h.length > 1) return { si: gana.some((t) => tm[t].some((id) => h.some((p) => p.id === id))), t: g1, s: 'Aquí las monedas no cuentan' };
     if (mio === 1) return { si: true, t: emp ? '¡Empate!' : '¡Has ganado!', s: emp ? g1 : 'Aquí las monedas no cuentan' };
     return { si: false, t: tm.length > 2 ? `Has quedado ${mio}.º de ${tm.length}` : 'Has perdido', s: g1 };

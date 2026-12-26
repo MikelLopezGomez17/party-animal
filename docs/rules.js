@@ -225,11 +225,11 @@ export const MINIGAMES = [
     ph: 'Joystick para ponerte debajo de la marca y GOLPEA para rematar. Tu móvil vibra cuando el coco está a tu alcance.',
   },
   {
-    id: 'globos', nm: 'Guerra de globos de agua', pose: 'h', md: ['2v2', '1v1'],
+    id: 'globos', nm: 'Guerra de globos de agua', pose: 'h', md: ['1v1'],
     br: 'Asoma, lanza y escóndete antes de que te mojen.',
-    vr: { nm: 'Globo gigante', txt: 'Uno de cada tres globos es enorme: moja a los que estén cerca y tira el castillo de un golpe.' },
-    txt: 'Cada equipo se esconde detrás de tres castillos de arena. Mientras apuntas, asomas la cabeza y te pueden dar; al soltar el dedo, lanzas y te tapas. El castillo aguanta tres globazos y luego se rompe durante 7 segundos, así que conviene cambiar de sitio. Con tres globazos estás fuera (cuatro si jugáis uno contra uno). Gana el equipo que deje empapado al otro o el que esté más seco a los 80 segundos.',
-    ph: 'Arrastra el dedo por el plano para apuntar y suelta para lanzar. Con las flechas corres al castillo de al lado.',
+    vr: { nm: 'Globo gigante', txt: 'Uno de cada tres globos es enorme: te moja aunque caiga cerca y tira el castillo de un golpe.' },
+    txt: 'Los dos corréis libremente detrás de tres castillos de arena. Si estás detrás de uno y no apuntas, vas agachado y no te pueden dar; mientras apuntas, o en los huecos, sí. El castillo aguanta tres globazos y luego se rompe durante 7 segundos, así que conviene moverse. Con cuatro globazos estás fuera. Gana quien empape al otro o quien esté más seco a los 80 segundos.',
+    ph: 'Mueve la palanca para ir arriba y abajo. Arrastra el dedo en la imagen para apuntar y suelta para lanzar: puedes hacer las dos cosas a la vez.',
   },
   {
     id: 'foto', nm: '¡Foto!', pose: 'h', md: ['todos', '1v1'],
@@ -248,9 +248,9 @@ export const MINIGAMES = [
   {
     id: 'tesoro', nm: 'El tesoro enterrado', pose: 'h', md: ['todos', '1v1'],
     br: 'Frío, frío… ¡caliente! Cava antes que los demás.',
-    vr: { nm: 'Mapa mentiroso', txt: 'Uno de los tres cofres es una trampa: te aturde y te quita un cofre. Cerca de ella, el radar de tu móvil parpadea.' },
-    txt: 'Hay tres cofres enterrados en la playa y nadie los ve. El radar de tu móvil te dice si estás helado, frío, templado, caliente o si quema. Cuando queme, cava. Ojo, porque los demás ven por dónde vas y dónde cavas. Cada vez que alguien saca un cofre, se entierra otro en un sitio distinto. Gana quien tenga más cofres a los 60 segundos.',
-    ph: 'Joystick para caminar y CAVA para sacar el cofre. El radar es solo tuyo: no se lo enseñes a nadie.',
+    vr: { nm: 'Mapa mentiroso', txt: 'Uno de los tres cofres es una trampa: te aturde y te quita un punto. Cerca de ella, la barra parpadea. Y de vez en cuando sale un cangrejo de la arena: si te pellizca, te quedas 2 segundos aturdido.' },
+    txt: 'Hay tres cofres enterrados en la playa y nadie los ve. La barra que llevas encima (y en tu móvil) dice si estás helado, frío, templado, caliente o si quema. Cuando queme, cava. Mira también la barra de los demás: si a alguien le quema, corre a quitárselo. Cada cofre vale 1 punto y, cuando alguien lo saca, se entierra otro en un sitio distinto. Los hoyos se tapan solos a los 3 segundos. Cada 15 segundos sale además un cofre dorado que vale 3: si lo tienes cerca, la marca de tu barra se vuelve dorada. Gana quien tenga más puntos en 1 minuto.',
+    ph: 'Joystick para caminar y CAVA para sacar el cofre. La barra sale en tu móvil y encima de tu personaje: vigila también la de los demás.',
   },
   {
     id: 'apisona', nm: 'Coco apisonadora', ro: ['el coco', 'corredor'], pose: 'h', md: ['1vN'],
@@ -1066,14 +1066,17 @@ function startMinigameIntro(st) {
   st.after = 'mg';
 }
 
-// Entrenamiento: un minijuego suelto, sin tablero ni monedas. rol: 'todos', 'par' (los que juegan, juntos), 'riv' (uno en cada pareja),
+// Entrenamiento: un minijuego suelto, sin tablero ni monedas. rol: 'todos', 'par' (los que juegan, juntos), 'riv' (uno en cada pareja), 'uno',
 // 'bueno' (el malo es un bot) o el identificador de quien hace de malo.
 export function trainGame(players, o) {
   // 1 contra 1: los dos que juegan, o uno contra un bot
+  const duo = String(o.rol).split('|');   // «id|id»: esos dos, y los demás miran
+  if (duo.length > 1) players = players.filter((p) => p.ty !== 'bot' || duo.includes(p.id));
   if (o.rol === 'uno') players = [...players].sort((a, b) => (a.ty === 'bot') - (b.ty === 'bot')).slice(0, 2);
   const st = newGame(players, GOALS[1], { bd: o.lv }), hum = players.filter((p) => p.ty !== 'bot').map((p) => p.id), bots = players.filter((p) => p.ty === 'bot').map((p) => p.id);
   let mode = 'todos', tm = players.map((p) => [p.id]);
-  if (o.rol === 'par' || o.rol === 'riv') {
+  if (duo.length > 1) tm = duo.map((id) => [id]);
+  else if (o.rol === 'par' || o.rol === 'riv') {
     const l = o.rol === 'par' || hum.length !== 2 ? [...hum, ...bots] : [hum[0], bots[0], hum[1], bots[1]];
     mode = '2v2'; tm = [l.slice(0, 2), l.slice(2, 4)];
   } else if (o.rol !== 'todos' && o.rol !== 'uno') {
