@@ -9,19 +9,25 @@ import { rand, clamp, lerp, ease, vibrate } from './mgkit.js';
 import { css, splats, giro } from './mgequipo.js';
 import { performance, setTimeout } from './reloj.js';
 import { SOL, isla, cielo, nube, cosas, figuras, nivel, partido, letreros } from './mgisla.js';
+import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 
 const OPS = (vr) => (vr === 1 ? [1, 3, 5] : [1, 2, 3]), QUITA = 2, RON = 10, META = 15, PASO = 0.48, SEP = 3.3, ELIGE = 7, BASE = 0.12;   // opciones, lo que baja el coco mortal, rondas, pasos hasta la copa, altura de un paso, separación y segundos para elegir
 
 export async function play(stage, info) {
   css();
   const { mg, pl } = info, S = stage.scene, MORTAL = mg.vr === 1, OP = OPS(mg.vr), lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, N = pl.length, X = (i) => (i - (N - 1) / 2) * SEP, ALTO = BASE + META * PASO, UNO = (f) => Object.fromEntries(OP.map((k, i) => [k, f(k, i)]));
-  S.background = new THREE.Color('#ffd9a8'); S.add(world); const splat = splats(stage), let3 = letreros(stage, world);
+  S.background = new THREE.Color('#5fbdf6'); S.add(world); const splat = splats(stage), let3 = letreros(stage, world);
   // ---------- Playa al amanecer ----------
-  isla(world, clock, N * SEP * 0.5 + 2.6, 3.4, 2.6, {  });
-  cielo(world, ['#5aa7f0', '#a9d8ff', '#ffe3b8', '#ffc58f'], -58, 16, (c, w, h) => { for (const [q, a] of [[150, 0.25], [100, 0.4], [62, 1]]) { c.fillStyle = `rgba(255,250,224,${a})`; c.beginPath(); c.arc(w * 0.72, h * 0.6, q * 0.62, 0, 7); c.fill(); } for (const [x, y, s] of [[180, 70, 24], [430, 110, 16], [560, 50, 20], [900, 60, 18], [60, 150, 14], [980, 140, 14]]) nube(c, x, y, s, '#ffffff', '#ffd9c8'); c.fillStyle = '#7fb6a8'; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 12) c.lineTo(x, h * 0.86 - 26 * Math.max(0, Math.sin(x * 0.011 + 1)) - 9 * Math.sin(x * 0.03)); c.lineTo(w, h); c.fill(); });
-  { const B = bag(SOL), F = bag({ ...SOL, k: 0.95 }), q = cosas(B);
-    for (let i = 0; i < N; i++) { palmTree(B, F, X(i), -0.55, (ALTO + 1.35) / 1.3, 0, i * 1.3, 1.3); for (let k = 3; k < META; k += 3) { const y = BASE + k * PASO; B.add(D.cyl, '#ffffff', [X(i), y, -0.55], [0.36, 0.13, 0.36]).add(D.cyl, info.pl[i].co, [X(i), y, -0.55], [0.37, 0.07, 0.37]); } }
-    const L = N * SEP * 0.5 + 1.4; q.roca(-L, -1.4, 0.9, '#b0a49a'); q.roca(L + 0.2, -1.2, 1.1, '#b0a49a'); q.sombrilla(L - 0.2, 1.4, '#ff5f9e', '#ffffff'); q.toalla(L - 1.2, 2.3, 0.3, '#3fbdf0', '#ffffff'); q.estrella(-L + 0.6, 2, 0.32); q.concha(-1, 2.6); q.concha(2.2, 2.8, 0.2, '#fff1c9'); q.flotador(-L, 0.5, 1.2, 0.62); world.add(B.mesh({ ink: 0.0026 }), F.mesh({ two: true, sway: clock, amp: 0.1 })); }
+  const OTRAS = [[-N * SEP * 0.5 - 5.6, -9.4, 4.4], [N * SEP * 0.5 + 5.6, -9.4, 4.4]]; isla(world, clock, N * SEP * 0.5 + 2.6, 3.4, 2.6, { otras: OTRAS }); cieloCoco(world, 'dia', { y: 16 });
+  // ---------- La playa de los cocoteros: chiringuito, torre del socorrista, público y los peñones al fondo ----------
+  { const d = decorado(LUZ.dia, 6), { B, F } = d; for (const [x, z, r] of OTRAS) d.isla(x, z, r); d.horizonte(-34, 0.92, -0.4);
+    for (let i = 0; i < N; i++) { palmTree(B, F, X(i), -0.55, (ALTO + 1.35) / 1.3, 0, i * 1.3, 1.3, 0, 1.85); d.sombra(X(i), -0.55, 0.9, 0); d.prado(X(i), -0.7, 1.35, 0.95); d.flores(X(i), -1.2, 0.75, 5).hierba(X(i) - 0.7, -0.7, 0.9).hierba(X(i) + 0.75, -0.5, 0.8); for (let k = 3; k < META; k += 3) { const y = BASE + k * PASO; B.add(D.cyl, '#ffffff', [X(i), y, -0.55], [0.4, 0.13, 0.4]).add(D.cyl, info.pl[i].co, [X(i), y, -0.55], [0.415, 0.07, 0.415]); } }
+    const L = N * SEP * 0.5 + 1.4; d.sombrilla(L - 0.2, 1.4).toalla(L - 1.1, 2.4, 0.3).roca(-L - 0.1, -1.5, 0.8).roca(L + 0.4, -1.4, 0.9).flotador(-L, 0.5, 1.2, 0.62).cubo(-L + 0.9, 2.3).castillo(0.4, 2.6, 0.7).pelota(L - 2.6, 2.3, 0.36).estrella(-L + 2.4, 2.7).conchas(-1.6, 2.5, 1.3, 5).conchas(2.4, 2.4, 1, 4).surf(-L + 0.4, -1.9).surf(-L + 1.1, -2.1, '#3fd0c8', '#ffffff', -0.08);
+    const E = L + 4.6; d.chiringuito(-E + 0.6, -7.6, 0.35).palmera(-E - 2.4, -9.6, 5, 1, 0.4, 1.15).palmera(-E + 3, -10.4, 4.2, 0.9, 2.6, 1).mata(-E - 1.8, -6.6, 1, 0, 1).selva(-E, -11, 3.4, 1.2, 6, { palm: 0.2 });
+    d.torre(E - 0.6, -8).palmera(E + 2.2, -9.4, 5.2, 1.1, 2.6, 1.15).palmera(E - 3, -10.6, 4.4, 0.8, 0.5, 1).mata(E + 1.8, -6.8, 1, 0, 2).selva(E, -11, 3.4, 1.2, 6, { palm: 0.2 }); for (let i = 0; i < 5; i++) { d.publico(-E + 3 + (i % 3) * 0.8, -6.4 - Math.floor(i / 3) * 0.8, 0.5).publico(E - 2.2 - (i % 3) * 0.8, -6.2 - Math.floor(i / 3) * 0.8, -0.5); }
+    d.pasarela(-3.6, -5.4, 3.6, -5.4, 1.5, 0.3, 0); for (let i = 0; i < 7; i++) d.publico(-3 + i, -5.4, 0, 1, 0.36); d.banderines([-L - 1.4, 3.4, -4.4], [L + 1.4, 3.4, -4.4], 0.9, 20); for (const s of [-1, 1]) d.mastil(s * (L + 1.4), -4.4, 3.4, -0.4);
+    d.mete(world, clock); }
+  gaviotas(world, clock, 9.4, -26);
   world.add(motes(clock, { n: 20, box: [-9, 9, 0.5, 9, -5, 4], vel: [0.25, 0.12, 0], cols: ['#fff6d0'], alpha: 0.5 }));
   // Coco dorado en cada copa: quien llega, gana
   const oros = pl.map((_, i) => { const g = new THREE.Group(), B = bag(SOL); B.add(D.ball, '#ffc21f', [0, 0, 0], 0.32, null, { low: '#d08a10' }).add(D.dot, '#fff6c8', [-0.12, 0.13, 0.25], 0.07); g.add(B.mesh({ ink: 0.0035 })); g.position.set(X(i), ALTO + 1.15, 0.05); world.add(g); return g; });

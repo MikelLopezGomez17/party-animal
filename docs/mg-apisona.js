@@ -8,6 +8,7 @@ import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate } from './mgkit.js';
 import { css, splats, trot, giro, separa, mandoCorre, estado, pips, aviso } from './mgequipo.js';
 import { SOL, lisa, isla, cielo, pintaArena, cosas, figuras, nivel, suelta, leeMando, partido, camara, letreros, parpadea } from './mgisla.js';
+import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { vista, encuadra, hacia, sigue } from './mgmalo.js';
 import { performance } from './reloj.js';
 
@@ -27,14 +28,18 @@ const VIDAS = { 1: 4, 2: 3, 3: 2 };
 export async function play(stage, info) {
   css();
   const { pl, mg } = info, S = stage.scene, DOS = mg.vr === 1, ESP = info.espejo, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, splat = splats(stage), let3 = letreros(stage, world), warn = aviso(stage), SOLO = mg.tm[0][0], NC = mg.tm[1].length, VID = VIDAS[NC] || 2;
-  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 10.3, 8.5, 3.4); cielo(world, ['#37aef5', '#93deff', '#eafcff'], -58, 9);
+  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 14, 12, 5); cieloCoco(world, 'dia', { y: 13 });
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(20.6, 17).rotateX(-Math.PI / 2), skin(paint(1442, 1190, (c, w, h) => { pintaArena(c, w, h, '#ffe2a0', 12); c.translate(w / 2, h / 2); const s = w / 20.6; c.fillStyle = '#e8b878'; c.beginPath(); c.arc(0, 0, (R + 0.45) * s, 0, 7); c.fill(); for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#f0c88c' : '#f8d79c'; c.beginPath(); c.arc(0, 0, (R - i * 1.62) * s, 0, 7); c.fill(); } c.fillStyle = '#ff7f5a'; for (let i = 0; i < 12; i++) { c.save(); c.rotate((i * Math.PI) / 6); c.beginPath(); c.moveTo(0, -1.45 * s); c.lineTo(0.2 * s, -0.95 * s); c.lineTo(-0.2 * s, -0.95 * s); c.fill(); c.restore(); } }))); m.position.y = 0.005; world.add(m); }
-  { const B = bag(SOL), F = bag({ ...SOL, k: 0.9 }), q = cosas(B);
-    for (const [x, z, h, l, a, s] of [[-9.4, -5.6, 5, 1.3, 2.8, 1.35], [9.4, -5.6, 4.7, 1.3, 0.3, 1.35], [-5.4, -8.3, 4.2, 0.9, 2.1, 1.2], [5.6, -8.3, 4.5, 0.9, 1, 1.2]]) palmTree(B, F, x, z, h, l, a, s, -0.15);
-    // Valla de bambú alrededor de la plaza (más baja por delante, para que no tape)
-    for (let i = 0; i < 70; i++) { const a = (i / 70) * Math.PI * 2, x = Math.cos(a) * (R + 0.55), z = Math.sin(a) * (R + 0.55), h = z > 1.9 ? 0.34 : 0.82; B.add(D.cyl, i % 2 ? '#e3b45c' : '#cf9a44', [x, h / 2, z], [0.2, h + (i % 3) * 0.05, 0.2], null, { low: '#8a5f24' }); if (i % 7 === 0) B.add(D.ball, ['#ff5f6e', '#ffd23f', '#3fbdf0'][(i / 7) % 3], [x, h + 0.16, z], 0.17); }
-    q.estrella(-8.9, 4.4, 0.32); q.concha(8.9, 4.6); world.add(B.mesh({ ink: 0.0026 }), F.mesh({ two: true, sway: clock, amp: 0.13 })); }
-  let ROCAS = [], semi = 0, gRo = null; const rocas = (n) => { semi = n; ROCAS = rocasDe(n, DOS); gRo?.removeFromParent(); const B = bag(SOL); for (const [x, z, q] of ROCAS) { const k = q / 0.68; B.add(D.rock, '#a59a94', [x, 0.32 * k, z], [0.78 * k, 0.86 * k, 0.74 * k], [0.3, x + z, 0.2], { jit: 0.2, low: '#6e625f' }).add(D.ball, '#58c878', [x - 0.1, 0.92 * k, z], [0.42 * k, 0.15, 0.38 * k], null, { low: '#2f8a4c' }).add(D.rock, '#b8ada6', [x + Math.cos(x * 5) * q * 1.05, 0.12, z + Math.sin(x * 5) * q * 1.05], [0.24, 0.24, 0.22], [0.4, z, 0], { low: '#6e625f' }); } gRo = B.mesh({ ink: 0.0026 }); world.add(gRo); }; if (!ESP) rocas(1 + Math.floor(Math.random() * 999999));
+  // ---------- La plaza de los tótems: empalizada, tótems y antorchas, gradas con público y selva cerrándolo todo ----------
+  { const d = decorado(LUZ.dia, 19), { B } = d, E = R + 0.55, corro = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+    for (const [x, z, a, b] of [[-10.6, -7.4, 4.4, 3.2], [10.6, -7.4, 4.4, 3.2], [0, -11.4, 6.4, 2.4], [-12, 1.6, 2.6, 5], [12, 1.6, 2.6, 5], [-9.6, 8.4, 3.2, 2.2], [9.6, 8.4, 3.2, 2.2]]) d.prado(x, z, a, b);
+    for (let i = 0; i < 70; i++) { const a = (i / 70) * Math.PI * 2, [x, z] = corro(a, E), h = z > 1.9 ? 0.34 : 0.82; B.add(D.cyl, PAL.cana[i % 2], [x, h / 2, z], [0.2, h + (i % 3) * 0.05, 0.2], null, { low: '#8a5f24' }); if (i % 7 === 0) B.add(D.ball, ['#ff5f6e', '#ffd23f', '#3fbdf0'][(i / 7) % 3], [x, h + 0.16, z], 0.17); if (i % 3 === 0) d.sombra(x, z, 0.75, 0, 0.26); }
+    for (const [a, c] of [[-2.36, ['#ff7a4d', '#ffd23f', '#2fb8b0']], [-0.78, ['#3f9bff', '#ff8fb4', '#ffd23f']]]) { const [x, z] = corro(a, E + 1.15); d.totem(x, z, -a - Math.PI / 2, 1.05, 0, c); }
+    for (const a of [-2.9, -1.95, -1.19, -0.24, 0.45, 2.7]) { const [x, z] = corro(a, E + 0.7); d.antorcha(x, z, z > 0 ? 1.1 : 1.8); }
+    d.grada(0, -9.2, 0, 6.4, 3); for (const s of [-1, 1]) d.grada(s * 9.6, -1.6, -s * Math.PI / 2, 5.2, 2); d.mastil(-3.6, -8.9, 3.8).mastil(3.6, -8.9, 3.8).banderines([-3.6, 3.7, -8.9], [3.6, 3.7, -8.9], 0.6, 13);
+    for (const s of [-1, 1]) d.palmera(s * 10.4, -8.2, 5.2, 1.3, s > 0 ? 0.3 : 2.8, 1.35).palmera(s * 5.6, -11.4, 4.6, 0.9, s > 0 ? 1 : 2.1, 1.2).palmera(s * 12.6, 3, 4.4, 1, s > 0 ? 0.3 : 2.8, 1.15).arbol(s * 7.6, -9.8, 1.25, 0, s > 0 ? 1 : 0).arbol(s * 12.8, -5.4, 1.25, 0, s > 0 ? 0 : 2).mata(s * 5, -9.6, 0.9, 0, 2).mata(s * 11.6, 2.4, 0.95, 0, 1).mata(s * 9.8, 6.4, 0.9, 0, 3).flores(s * 10.8, 4.6, 0.9, 8).flores(s * 8.6, 7.8, 0.9, 8).roca(s * 11.4, 5.8, 0.9).helecho(s * 9.4, 8.2, 0.9).seta(s * 10.6, 7.4, 0.9).hierba(s * 7.6, 6.6, 1.1).tronco(s * 7.2, 8.6, 0.4 * s, 2);
+    d.estrella(-1.6, 9, 0.32).conchas(1.4, 9, 2, 6); d.mete(world, clock); }
+  let ROCAS = [], semi = 0, gRo = null; const rocas = (n) => { semi = n; ROCAS = rocasDe(n, DOS); gRo?.removeFromParent(); const B = bag(SOL); for (const [x, z, q] of ROCAS) { const k = q / 0.68; cosas(B).roca(x, z, 1.08 * k); } gRo = B.mesh({ ink: 0.0026 }); world.add(gRo); }; if (!ESP) rocas(1 + Math.floor(Math.random() * 999999));
   world.add(motes(clock, { n: 22, box: [-9, 9, 0.5, 5, -6, 6], vel: [0.25, 0.05, 0], cols: ['#ffffff', '#fff1c9', '#ffd6f4'], alpha: 0.75 }));
   // ---------- El coco (entero) y sus dos mitades ----------
   const entero = () => { const B = bag({ ...SOL, seed: 3 }); B.add(new THREE.SphereGeometry(1, 26, 18), '#8f5a34', [0, 0, 0], 1, null, { low: '#5f381e', jit: 0.03 }); for (let i = 0; i < 26; i++) { const a = rand(0, 6.28), b = Math.acos(rand(-1, 1)), x = Math.sin(b) * Math.cos(a), y = Math.cos(b), z = Math.sin(b) * Math.sin(a); B.add(D.cone, i % 2 ? '#c98a4e' : '#b0733e', [x * 1.02, y * 1.02, z * 1.02], [0.045, 0.24, 0.045], [rand(0, 3), rand(0, 3), rand(0, 3)]); } for (const [x, y] of [[-0.28, 0.2], [0.28, 0.2], [0, -0.22]]) B.add(D.ball, '#2e1a0e', [x, y, 0.93], [0.16, 0.18, 0.09]); return B.mesh({ ink: 0.0042 }); };

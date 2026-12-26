@@ -112,16 +112,25 @@ export function lump(seed, det = 1, rough = 0.22) {
   g.computeVertexNormals();
   return g;
 }
-// Hoja de palma: nervio curvo con hojitas a los dos lados. Sale del origen hacia +x y cae
-export function frond(len = 1.9, wid = 0.42, drop = 0.7, n = 9) {
-  const P = [], at = (k) => [len * k * (1 - 0.12 * k), 0.2 * Math.sin(k * 2.2) * len * 0.4 - drop * k * k, 0], tri = (a, b, c) => P.push(...a, ...b, ...c);
-  for (let i = 0; i < n; i++) {
-    const a = at(i / n), b = at((i + 1) / n), w = wid * Math.sin(Math.PI * (0.16 + 0.8 * (i + 0.5) / n));
-    for (const s of [1, -1]) {
-      const m = at(Math.min(1.12, (i + 1.35) / n)), tip = [m[0], m[1] - w * 0.42, s * w];
-      if (s > 0) tri(a, tip, b); else tri(a, b, tip);
-    }
-  }
+// ---------- Colores y luces del juego ----------
+// Los del tablero (island.js), que es el que manda: todos los minijuegos pintan sus plantas, rocas, maderas y arena con estos
+export const PAL = {
+  tronco: ['#b38150', '#9c6a3a'], hoja: ['#3fbf5a', '#35ad50', '#4ccc63'], hojaBaja: '#2a8f4c', coco: '#7a4a24',
+  corteza: '#8a5a32', cortezaBaja: '#6b4226', copa: ['#4fc760', '#3fae55'], copaBaja: '#2c8a4a', rosa: ['#ff9fc6', '#f584b2'], rosaBaja: '#d25f92', lima: ['#9be05c', '#7ccc4e'], limaBaja: '#5aa83c', pino: ['#24804a', '#2d9454', '#36a85e', '#41b968'],
+  mata: ['#4cc35b', '#3eae50'], hierba: '#5ec95a', prado: '#93dd62', prado2: '#7ccc5e', flor: ['#ff6fa3', '#ffd23f', '#ffffff', '#b07cff'],
+  roca: '#9aa0aa', rocaBaja: '#6c7080', musgo: '#5fb84a', arena: '#ffe2a0', madera: ['#c98a4e', '#d99a5c', '#e3a969'], maderaBaja: '#8a5530', cana: ['#d9b45e', '#c99f4a'],
+};
+// Cuatro luces y ninguna más: de día, al atardecer, de noche y a cubierto
+export const LUZ = {
+  dia: { key: [-0.5, 0.75, 0.42], keyCol: '#fff2d2', sky: '#bcd6ff', gnd: '#9a8468', k: 0.78 },
+  tarde: { key: [-0.5, 0.75, 0.42], keyCol: '#ffe0b4', sky: '#ccc0f0', gnd: '#94788a', k: 0.8 },
+  noche: { key: [-0.4, 0.8, 0.45], keyCol: '#b9c8ff', sky: '#6f7fd0', gnd: '#3d3a6a', k: 0.55 },
+  mar: { key: [-0.3, 0.9, 0.4], keyCol: '#d8fbff', sky: '#7cc6ea', gnd: '#2a5f9a', k: 0.75 },
+};
+// Hoja de palma, la misma que en el tablero: ancha, lisa y doblada por el nervio. Sale del origen hacia +x y cae
+export function frond(len = 1.9, wid = 0.42, drop = 0.7, n = 6) {
+  const P = [], N = Math.min(6, Math.max(4, n)), nervio = (u) => [len * u, 0.17 * len * u * (1.25 - u) - drop * u * u, 0], filo = (u, s) => { const a = nervio(u), w = wid * (1 - 0.85 * u) * (0.55 + 0.6 * Math.sin(u * Math.PI)); return [a[0], a[1] - w * 0.35, s * w]; }, tri = (a, b, c) => P.push(...a, ...b, ...c);
+  for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1) / N, a = nervio(u), b = nervio(v); for (const s of [1, -1]) { const e = filo(u, s), f = filo(v, s); if (s > 0) { tri(a, e, b); tri(b, e, f); } else { tri(a, b, e); tri(b, f, e); } } }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.computeVertexNormals();
@@ -189,19 +198,19 @@ function windy(m, clock, amp = 0.16) {
   };
   m.customProgramCacheKey = () => 'viento' + amp;
 }
-// Palmera completa: el tronco va al saco de piezas y las hojas al de lo que se mueve con el viento
-export function palmTree(B, F, x, z, h, lean = 0.5, turn = 0, s = 1, y = 0) {
-  const n = 8, cx = Math.cos(turn), cz = Math.sin(turn), at = (k) => [x + cx * lean * k * k * s, y + h * k * s, z + cz * lean * k * k * s];
+// Palmera, la del tablero: tronco gordo a rayas y ocho hojas anchas. El tronco va al saco de piezas y las hojas al de lo que mueve el viento
+export function palmTree(B, F, x, z, h, lean = 0.5, turn = 0, s = 1, y = 0, hoja = 2.15) {
+  const n = 6, cx = Math.cos(turn), cz = Math.sin(turn), at = (k) => [x + cx * lean * k * k * s, y + h * k * s, z + cz * lean * k * k * s];
   for (let i = 0; i < n; i++) {
-    const a = at(i / n), b = at((i + 1) / n), r = (0.21 - 0.09 * (i / n)) * s, dx = b[0] - a[0], dz = b[2] - a[2], dy = b[1] - a[1];
-    B.add(new THREE.CylinderGeometry(r * 1.16, r * 0.92, Math.hypot(dx, dy, dz) * 1.06, 9, 1), i % 2 ? '#a9764a' : '#8f5f3c', [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], 1, [Math.atan2(dz, dy), 0, -Math.atan2(dx, dy)]);
+    const a = at(i / n), b = at((i + 1) / n), r = (0.255 - 0.09 * (i / n)) * s, dx = b[0] - a[0], dz = b[2] - a[2], dy = b[1] - a[1];
+    B.add(new THREE.CylinderGeometry(r * 1.08, r * 0.96, Math.hypot(dx, dy, dz) * 1.05, 8, 1), PAL.tronco[(i + 1) % 2], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], 1, [Math.atan2(dz, dy), 0, -Math.atan2(dx, dy)]);
   }
   const t = at(1);
-  for (let i = 0; i < 3; i++) B.add(D.ball, '#6b4226', [t[0] + Math.cos(i * 2.1 + turn) * 0.17 * s, t[1] - 0.1 * s, t[2] + Math.sin(i * 2.1 + turn) * 0.17 * s], 0.13 * s);
-  const G1 = frond(1.9, 0.44, 0.95), G2 = frond(1.7, 0.4, 0.35);
-  for (let i = 0; i < 12; i++) {
-    const up = i % 3 === 2, a = (i / 12) * Math.PI * 2 + turn;
-    F.add(up ? G2 : G1, ['#2f9e57', '#3fb765', '#58c878'][i % 3], [t[0], t[1] + (up ? 0.07 : 0) * s, t[2]], s * (0.92 + (i % 4) * 0.06), [0, a, up ? 0.35 : 0.06], { low: '#1f7a4c', sw: (v) => Math.max(0, v.x - 0.2) * 0.8 });
+  for (let i = 0; i < 3; i++) B.add(D.ball, PAL.coco, [t[0] + Math.cos(i * 2.1 + turn) * 0.23 * s, t[1] - 0.17 * s, t[2] + Math.sin(i * 2.1 + turn) * 0.23 * s], 0.165 * s, null, { low: '#4f2f18' });
+  const G1 = frond(hoja, 0.5, hoja * 0.46), G2 = frond(hoja * 0.86, 0.46, hoja * 0.22);
+  for (let i = 0; i < 9; i++) {
+    const up = i === 8 || i % 4 === 3, a = (i / 8) * Math.PI * 2 + turn + (i % 3) * 0.12;
+    F.add(up ? G2 : G1, PAL.hoja[i % 3], [t[0], t[1] + (up ? 0.09 : 0.03) * s, t[2]], s * (0.94 + (i % 3) * 0.06), [0, a, up ? 0.3 : 0.05], { low: PAL.hojaBaja, sw: (v) => Math.max(0, v.x - 0.2) * 0.8 });
   }
   return t;
 }

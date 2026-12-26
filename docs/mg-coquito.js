@@ -8,6 +8,7 @@ import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate, holdBtn } from './mgkit.js';
 import { css, splats, trot, giro, estado, aviso } from './mgequipo.js';
 import { SOL, lisa, isla, cielo, pintaArena, cosas, figuras, nivel, partido, letreros } from './mgisla.js';
+import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { setInterval, clearInterval } from './reloj.js';
 
 const LARGO = 30, Z0 = 15, ZF = Z0 - LARGO, TOPE = 100, VEL = 1, ATRAS = 3;   // metros de recorrido (1 unidad = 1 metro), salida, meta, segundos, metros por segundo y metros que se retrocede
@@ -16,19 +17,26 @@ const AVISO = 0.5, GIRA = 0.36, GRACIA = 0.12, HX = 7.6, HZ = 19;   // «¡QUIET
 export async function play(stage, info) {
   css();
   const { pl, mg } = info, S = stage.scene, DOS = mg.vr === 1, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, N = pl.length, splat = splats(stage), warn = aviso(stage), let3 = letreros(stage, world);
-  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, HX, HZ, 3); cielo(world, ['#3fb2f5', '#9be3ff', '#eafcff'], -58, 10);
+  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, HX + 3.4, HZ + 2, 4); cieloCoco(world, 'dia', { y: 15, z: -72, w: 270, h: 84 });
   const AN = N < 3 ? 2.6 : 2.1, X = Array.from({ length: N }, (_, i) => (i - (N - 1) / 2) * AN), W = N * AN + 0.5;
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2, HZ * 2).rotateX(-Math.PI / 2), skin(paint(1024, 2048, (c, w, h) => { pintaArena(c, w, h, '#ffe2a0', 6); const px = (x) => ((x + HX) / HX / 2) * w, pz = (z) => ((z + HZ) / HZ / 2) * h;
     X.forEach((x, i) => { c.fillStyle = i % 2 ? 'rgba(88,200,120,.5)' : 'rgba(124,220,140,.5)'; c.beginPath(); c.roundRect(px(x - AN / 2 + 0.08), pz(ZF + 0.3), px(AN / 2 - 0.08) - px(-AN / 2 + 0.08), pz(Z0 + 1) - pz(ZF + 0.3), 26); c.fill(); }); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 7; c.setLineDash([26, 22]); for (let i = 0; i <= N; i++) { const x = px((i - N / 2) * AN); c.beginPath(); c.moveTo(x, pz(ZF + 0.4)); c.lineTo(x, pz(Z0 + 1)); c.stroke(); } c.setLineDash([]);
     c.textAlign = 'center'; c.textBaseline = 'middle'; for (let q = 5; q < LARGO; q += 5) { const y = pz(Z0 - q); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(px(-W / 2), y - 4, px(W / 2) - px(-W / 2), 8); c.font = '900 62px "Lilita One",Nunito,sans-serif'; for (const x of X) { c.save(); c.translate(px(x), y + 58); c.scale(1, 1.5); c.fillStyle = 'rgba(255,255,255,.62)'; c.fillText(`${q}`, 0, 0); c.restore(); } }
     for (const [z, a, b] of [[Z0 - 0.75, '#ffffff', '#ff5f6e'], [ZF + 0.55, '#ffffff', '#1d1b3a']]) for (let i = 0; i < 22; i++) for (let k = 0; k < 2; k++) { c.fillStyle = (i + k) % 2 ? a : b; c.fillRect(px(-W / 2) + (i / 22) * (px(W / 2) - px(-W / 2)), pz(z) + k * 13, (px(W / 2) - px(-W / 2)) / 22 + 1, 14); } }))); m.position.y = 0.005; world.add(m); }
-  { const B = bag(SOL), F = bag({ ...SOL, k: 0.9 }), q = cosas(B);
-    for (const [x, z, h, l, a, s] of [[-7, -15.8, 4.8, 1.2, 2.8, 1.25], [7.1, -15.4, 4.4, 1.2, 0.3, 1.25], [-7.5, -8, 3.9, 1, 2.9, 1.05], [7.6, -6.4, 4.2, 1, 0.2, 1.1], [-7.4, 1, 3.8, 1, 2.9, 1], [7.6, 3.2, 4, 1, 0.2, 1.05], [-7.5, 9.6, 3.8, 1, 2.8, 1]]) palmTree(B, F, x, z, h, l, a, s, -0.15);
-    for (const [x, z, s] of [[-6.6, 12.6, 0.9], [6.9, -2, 1], [-6.7, -3.6, 0.7], [6.8, -11, 0.9], [-6.8, -12, 0.8]]) q.roca(x, z, s); q.sombrilla(6.6, 12.4, '#3fbdf0', '#ffffff'); q.toalla(6.2, 14, 0.3, '#ff8fa8', '#ffffff'); q.sombrilla(-6.7, 4.4, '#ff5f6e', '#ffffff'); q.toalla(-6.3, 6, 0.2, '#7fd4ff', '#ffffff'); q.estrella(-5.9, 8.2, 0.3); q.estrella(6.1, -8.4, 0.3); q.concha(5.8, 6.8); q.concha(-6.2, 14.2, 0.22, '#fff1c9'); q.concha(6, 0.6, 0.22, '#fff1c9');
-    // Arbustos con flores que cierran el camino
-    for (const s of [-1, 1]) for (let i = 0; i < 20; i++) { const z = Z0 - 0.2 - i * 1.52, x = s * (W / 2 + 0.55); B.add(D.ball, i % 2 ? '#3fb765' : '#58c878', [x, 0.16, z], [0.48, 0.42, 0.7], null, { low: '#1f7a4c' }); if (i % 2) B.add(D.dot, i % 4 === 1 ? '#ff8fd0' : '#ffd23f', [x - s * 0.2, 0.54, z], 0.13); }
+  // ---------- El paseo de la tortuga: setos con flores, gradas con público, arcos de banderines y selva hasta el fondo ----------
+  { const d = decorado(LUZ.dia, 12), { B } = d, BO = W / 2 + 0.55; d.horizonte(-46, 1.05, -0.4);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 7; i++) d.prado(s * (BO + 2.6), 14 - i * 5, 3, 3.3);
+      for (let i = 0; i < 20; i++) { const z = Z0 - 0.2 - i * 1.52; d.mata(s * BO, z, 0.62, 0, i % 2 ? 1 + i : 0); }
+      const q = s * (BO + 1.75); d.grada(q + s * 0.4, 8.2, -s * Math.PI / 2, 5.4, 2).grada(q + s * 0.4, -3.6, -s * Math.PI / 2, 5.4, 2);
+      d.palmera(s * (BO + 3.4), 4.4, 4.4, 1, s > 0 ? 0.2 : 2.9, 1.1).palmera(s * (BO + 3.2), -8.4, 4.6, 1, s > 0 ? 0.2 : 2.9, 1.15).palmera(s * (BO + 2.4), 13.6, 4.2, 1, s > 0 ? 0.2 : 2.9, 1.05).arbol(s * (BO + 2.3), 1.2, 0.95, 0, s > 0 ? 1 : 0).arbol(s * (BO + 2.6), -11.2, 1, 0, s > 0 ? 0 : 1).arbol(s * (BO + 3.6), 11.6, 1, 0, s > 0 ? 2 : 0);
+      d.roca(s * (BO + 1.4), 4, 0.7).roca(s * (BO + 1.6), -8, 0.75).flores(s * (BO + 1.3), 2.4, 0.7, 7).flores(s * (BO + 1.4), 12, 0.8, 7).flores(s * (BO + 1.3), -9.6, 0.7, 7).helecho(s * (BO + 1.2), -0.2, 0.7).tronco(s * (BO + 1.9), 14.8, 0.4 * s, 1.6).seta(s * (BO + 1.3), 5.2, 0.8);
+      d.selva(s * 6.2, -16.4, 3.4, 2, 11, { palm: 0.34 }); for (const z of [Z0 + 0.9, 0.4]) d.mastil(s * (BO + 0.5), z, 3.9);
+    }
+    d.sombrilla(BO + 1.6, 16.8).toalla(BO + 1, 17.6, 0.3).cubo(-BO - 1.3, 17).banderines([-BO - 0.5, 3.7, 0.4], [BO + 0.5, 3.7, 0.4], 0.6, 16).chiringuito(-BO - 2.4, -14.4, 0.6, 0.85, 'COCO BAR').torre(BO + 2.2, -13.8);
     // Escalón de la tortuga y pedestal del coco dorado
-    B.add(turned([[2.9, 0], [2.8, 0.42], [2.5, 0.5], [0.001, 0.5]], 26), '#c9a06a', [0, 0, ZF - 2.7], [DOS ? 2.1 : 1.35, 1, 0.72], null, { low: '#8a6238' }); world.add(B.mesh({ ink: 0.0026 }), F.mesh({ two: true, sway: clock, amp: 0.13 })); }
+    B.add(turned([[2.9, 0], [2.8, 0.42], [2.5, 0.5], [0.001, 0.5]], 26), PAL.madera[0], [0, 0, ZF - 2.7], [DOS ? 2.1 : 1.35, 1, 0.72], null, { low: PAL.maderaBaja }); d.antorcha(-W / 2 - 0.2, ZF - 1.7, 1.7).antorcha(W / 2 + 0.2, ZF - 1.7, 1.7); d.mete(world, clock); }
+  gaviotas(world, clock, 9, -30);
   world.add(motes(clock, { n: 34, box: [-7, 7, 0.4, 5, -17, 17], vel: [0.2, 0.05, 0], cols: ['#ffffff', '#ffe9a0'], leaf: true, alpha: 0.8 }));
   const cocos = X.map((x) => { const g = new THREE.Group(), B = bag(SOL); B.add(D.cyl, '#e8c48a', [0, 0.35, 0], [0.32, 0.7, 0.32], null, { low: '#a87a48' }).add(D.ball, '#ffd23f', [0, 1.02, 0], 0.42, null, { low: '#e08a1a' }).add(D.dot, '#fff6c8', [-0.14, 1.2, 0.3], 0.09); for (const [a, b] of [[-0.1, 0.02], [0.1, 0.02], [0, -0.13]]) B.add(D.dot, '#8a5530', [a, 1.02 + b, 0.4], 0.055); g.add(B.mesh({ ink: 0.0034 })); g.position.set(x, 0, ZF - 0.35); world.add(g); return g; });
   // ---------- Tortugas ----------

@@ -1,14 +1,14 @@
 // Piezas comunes de los minijuegos de playa (Coco bomba, Sube el cocotero y Pesca en el muelle):
 // arena con orilla y mar, cielo, animales con su sombra y el orden de cada partida (presentación, ensayo, cuenta atrás, juego y podio).
 import * as THREE from './vendor/three.module.min.js';
-import { bag, turned, paint, skin, noInk, rng, D, AGUA } from './mg-mates.js';
+import { bag, turned, paint, skin, noInk, rng, D, AGUA, LUZ, PAL } from './mg-mates.js';
 import { buildAnimal, animateAnimal, flat, mesh, G } from './scene.js';
 import { sfx } from './sfx.js';
 import { wait, rand, clamp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, practice, rankBy, teamAvg, setGhost, ghostOpacity, MGDBG } from './mgkit.js';
 import { cuenta } from './mgequipo.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 
-export const SOL = { key: [-0.5, 0.75, 0.42], keyCol: '#fff2d2', sky: '#bcd6ff', gnd: '#9a8468', k: 0.78 };
+export const SOL = LUZ.dia;
 export const lisa = (c, o = 1) => noInk(new THREE.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1 }));
 export const disco = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2); disco.userData.keep = true;
 
@@ -16,13 +16,14 @@ export const disco = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2); disc
 const borde = (hx, hz, r, d, n = 12) => { const P = []; for (let q = 0; q < 4; q++) for (let i = 0; i <= n; i++) { const a = (q + i / n) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); P.push([(q === 0 || q === 3 ? 1 : -1) * (hx - r) + c * (r + d), (q < 2 ? 1 : -1) * (hz - r) + s * (r + d)]); } return P; };
 export const dentro = (x, z, hx, hz, r) => { const a = Math.max(Math.abs(x) - (hx - r), 0), b = Math.max(Math.abs(z) - (hz - r), 0); return Math.hypot(a, b) - r; };   // < 0: dentro
 
-// ---------- Mar plano alrededor de una isla de medio lado hx, hz y esquinas de radio r (el agua del juego, AGUA); off = lo que la arena tapa ----------
-export function mar(clock, hx, hz, r, off = 1) {
-  const m = noInk(new THREE.ShaderMaterial({
-    uniforms: { uT: clock, uB: { value: new THREE.Vector3(hx, hz, r) } },
+// ---------- Mar plano alrededor de una isla de medio lado hx, hz y esquinas de radio r (el agua del juego, AGUA) ----------
+// off = lo que la arena tapa; otras = más islas alrededor, en redondo: [x, z, radio]
+export function mar(clock, hx, hz, r, off = 1, otras = []) {
+  const n = otras.length, m = noInk(new THREE.ShaderMaterial({
+    uniforms: { uT: clock, uB: { value: new THREE.Vector3(hx, hz, r) }, ...(n ? { uI: { value: otras.map(([x, z, q]) => new THREE.Vector3(x, z, q)) } } : {}) },
     vertexShader: 'varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uT; uniform vec3 uB; varying vec3 vW;
-${AGUA}void main() { float d = length(max(abs(vW.xz) - (uB.xy - uB.z), 0.0)) - uB.z; gl_FragColor = vec4(aguaCoco(vW.xz, d - ${off.toFixed(2)}, uT, 22.0, 1.0 - smoothstep(12.0, 40.0, d)), 1.0); }` }));
+    fragmentShader: `uniform float uT; uniform vec3 uB; ${n ? `uniform vec3 uI[${n}]; ` : ''}varying vec3 vW;
+${AGUA}void main() { float d = length(max(abs(vW.xz) - (uB.xy - uB.z), 0.0)) - uB.z, e = d; ${n ? `for (int i = 0; i < ${n}; i++) e = min(e, length(vW.xz - uI[i].xy) - uI[i].z); ` : ''}gl_FragColor = vec4(aguaCoco(vW.xz, e - ${off.toFixed(2)}, uT, 22.0, 1.0 - smoothstep(12.0, 40.0, d)), 1.0); }` }));
   const x = new THREE.Mesh(new THREE.PlaneGeometry(170, 130).rotateX(-Math.PI / 2), m); x.position.y = -0.42; x.position.z = -18; return x;
 }
 // ---------- Isla: arena plana de medio lado hx, hz con la orilla que baja al agua ----------
@@ -33,7 +34,7 @@ export function isla(world, clock, hx, hz, r, o = {}) {
   for (let i = 0; i < N; i++) { const j = (i + 1) % N; I.push(0, 1 + j, 1 + i); for (let k = 0; k < anillos.length - 1; k++) { const a = 1 + k * N + i, b = 1 + k * N + j, d = a + N, e = b + N; I.push(a, b, d, b, e, d); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
   const m = new THREE.Mesh(g, noInk(new THREE.MeshBasicMaterial({ vertexColors: true }))); m.position.y = -0.02; world.add(m);
-  const a = mar(clock, hx, hz, r); a.position.z = 0; world.add(a);
+  const a = mar(clock, hx, hz, r, 1, o.otras); a.position.z = 0; world.add(a);
   return { arena: m, agua: a };
 }
 // Nubes de dibujo animado
@@ -50,8 +51,10 @@ export function pintaArena(c, w, h, base = '#ffe0a0', seed = 3) {
   for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(206,150,78,.35)' : 'rgba(255,250,225,.7)'; const s = 1 + R() * w / 420; c.fillRect(R() * w, R() * h, s, s); }
 }
 // Cosas sueltas de playa para el saco de piezas
+const ROCA = new THREE.DodecahedronGeometry(1, 0), CASQ = new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+ROCA.userData.keep = CASQ.userData.keep = true;
 export const cosas = (B) => ({
-  roca: (x, z, s = 1, col = '#a59a94', y = 0) => { B.add(D.rock, col, [x, y + 0.25 * s, z], [0.85 * s, 0.7 * s, 0.75 * s], [0.3, x * 3, 0.2], { jit: 0.22, low: '#6e625f' }); B.add(D.rock, col, [x + 0.62 * s, y + 0.12 * s, z + 0.28 * s], 0.42 * s, [1, z, 0], { jit: 0.22, low: '#6e625f' }); },
+  roca: (x, z, s = 1, col = PAL.roca, y = 0) => { B.add(ROCA, col, [x, y + 0.27 * s, z], [0.82 * s, 0.62 * s, 0.76 * s], [0, x * 3, 0], { jit: 0.1, low: PAL.rocaBaja }).add(ROCA, col, [x + 0.66 * s, y + 0.1 * s, z + 0.28 * s], 0.4 * s, [0, z, 0], { jit: 0.1, low: PAL.rocaBaja }).add(CASQ, PAL.musgo, [x - 0.04 * s, y + 0.66 * s, z], [0.56 * s, 0.2 * s, 0.52 * s], [0, x, 0], { low: '#3f8f3a' }); },
   estrella: (x, z, s = 0.3, col = '#ff7f6a', y = 0.05) => { for (let i = 0; i < 5; i++) { const a = i * 1.257 + x; B.add(D.cone, col, [x + Math.cos(a) * s * 0.5, y, z + Math.sin(a) * s * 0.5], [s * 0.3, s * 1.1, s * 0.16], [0, -a, -Math.PI / 2]); } B.add(D.dot, '#ffb199', [x, y + 0.04, z], s * 0.26); },
   concha: (x, z, s = 0.22, col = '#ffd9e6') => { B.add(D.ball, col, [x, 0.06, z], [s, s * 0.45, s * 0.8], [0, x * 5, 0], { low: '#e59ab8' }); },
   coco: (x, y, z, s = 0.3) => { B.add(D.ball, '#8a5a34', [x, y, z], s, null, { low: '#5a3820' }); },

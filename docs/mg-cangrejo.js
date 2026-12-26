@@ -9,6 +9,7 @@ import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, ease, vibrate, holdBtn } from './mgkit.js';
 import { css, splats, estado, pips } from './mgequipo.js';
 import { SOL, lisa, mar, cielo, cosas, figuras, nivel, partido, camara, flotadores, alAgua, nadando, letreros } from './mgisla.js';
+import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { performance } from './reloj.js';
 
 const ROJO = '#ff3d5a', AZUL = '#3f8cff', COL = [ROJO, AZUL], NM = ['ROJA', 'AZUL'], GRACIA = 0.13;   // margen para lo que tarda en llegar la pulsación
@@ -18,13 +19,17 @@ export async function play(stage, info) {
   css();
   const { pl, mg } = info, S = stage.scene, REV = mg.vr === 1, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, N = pl.length, VID = 3, splat = splats(stage), let3 = letreros(stage, world);
   S.background = new THREE.Color('#ffc99a'); S.add(world); for (const l of S.children) if (l.isDirectionalLight) l.color.set('#ffe6c0');
-  { const m = mar(clock, 7.5, 1.4, 1.4); m.position.set(0, -0.2, -6.5); m.geometry.translate(0, 0, 6.5); world.add(m); } cielo(world, ['#5f8fe8', '#a9b8ff', '#ffc4b0', '#ffe2a8'], -58, 10);
-  // ---------- Roca del cangrejo, islas y bandera ----------
-  { const B = bag({ ...SOL, keyCol: '#ffe2b0' }), F = bag({ ...SOL, k: 0.9 }), q = cosas(B);
-    B.add(D.rock, '#a08a92', [0, -0.75, -6.7], [6.8, 1.75, 2.9], [0, 0.3, 0], { jit: 0.2, low: '#5d4d63' }).add(D.rock, '#ad969c', [-4.6, -0.6, -6.2], [2.3, 1.35, 1.9], [0.3, 1, 0], { jit: 0.2, low: '#5d4d63' }).add(D.rock, '#ad969c', [4.9, -0.55, -6.5], [2.2, 1.45, 1.8], [0.2, 2, 0.1], { jit: 0.2, low: '#5d4d63' });
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.28; B.add(D.dot, i % 3 ? '#58c878' : '#8be3a8', [Math.cos(a) * 6.1, -0.02 + (i % 2) * 0.1, -6.7 + Math.sin(a) * 2.7], [0.5, 0.2, 0.35]); }
-    for (const [x, z, h, l, a, s] of [[-7.2, -8.6, 4.4, 1.1, 2.7, 1.2], [7.4, -8.4, 4.8, 1.1, 0.4, 1.2], [-9.4, -10.5, 3.5, 0.8, 2, 1]]) { B.add(D.ball, '#ffe2a0', [x, -0.5, z], [2, 0.7, 1.3], null, { low: '#e0ae66' }); palmTree(B, F, x, z, h, l, a, s, -0.1); }
-    q.estrella(-3.6, -4.3, 0.34, '#ffb347', 0.5); q.estrella(3.9, -4.6, 0.3, '#ff7f6a', 0.5); q.concha(5.6, -4.8); world.add(B.mesh({ ink: 0.0028 }), F.mesh({ two: true, sway: clock, amp: 0.13 })); }
+  const OTRAS = [[-11, -11, 3.6], [11.2, -11, 3.6]]; { const m = mar(clock, 7.5, 1.4, 1.4, 1, OTRAS.map(([x, z, r]) => [x, z + 6.5, r])); m.position.set(0, -0.2, -6.5); m.geometry.translate(0, 0, 6.5); world.add(m); } cieloCoco(world, 'tarde', { y: 15, sol: 0.3, alto: 0.7 });
+  // ---------- La roca del cangrejo al atardecer: corales, antorchas, islotes con público y peñones al fondo ----------
+  { const d = decorado(LUZ.tarde, 8), { B } = d; for (const [x, z, r] of OTRAS) d.isla(x, z, r); d.horizonte(-36, 0.9, -0.2);
+    B.add(D.rock, PAL.roca, [0, -0.75, -6.7], [6.8, 1.75, 2.9], [0, 0.3, 0], { jit: 0.12, low: PAL.rocaBaja }).add(D.rock, '#a8adb8', [-4.6, -0.6, -6.2], [2.3, 1.35, 1.9], [0.3, 1, 0], { jit: 0.12, low: PAL.rocaBaja }).add(D.rock, '#a8adb8', [4.9, -0.55, -6.5], [2.2, 1.45, 1.8], [0.2, 2, 0.1], { jit: 0.12, low: PAL.rocaBaja });
+    for (const [x, z, s, c] of [[-6.4, -4.7, 1, '#ff6f91'], [-3.1, -3.9, 0.7, '#c77bff'], [6.5, -5, 1.1, '#ff9a4a'], [3.2, -4, 0.75, '#ff6f91'], [-7.2, -6.6, 0.9, '#ffd23f'], [7.3, -7, 0.85, '#c77bff']]) d.coral(x, z, s, -0.35, c); for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.28; B.add(D.dot, i % 3 ? PAL.musgo : PAL.mata[0], [Math.cos(a) * 6.1, -0.02 + (i % 2) * 0.1, -6.7 + Math.sin(a) * 2.7], [0.5, 0.2, 0.35]); }
+    d.antorcha(-5.2, -6.4, 1.5, 0.55).antorcha(5.4, -6.7, 1.5, 0.65).estrella(-3.6, -4.3, 0.34, '#ffb347', 0.5).estrella(3.9, -4.6, 0.3, '#ff7f6a', 0.5);
+    d.palmera(-11.6, -11.4, 4.8, 1.1, 2.7, 1.2).palmera(-9.4, -12.8, 4.2, 0.9, 1.4, 1.05).mata(-12.6, -9.6, 1, 0, 1).chiringuito(-11.2, -10.6, 0.5, 0.7, 'COCO BAR').palmera(12, -11.4, 5, 1.1, 0.4, 1.2).palmera(9.8, -13, 4.2, 0.9, 1.8, 1.05).mata(13, -9.8, 1, 0, 2).totem(11.4, -10, -0.5, 0.85);
+    for (let i = 0; i < 5; i++) d.publico(-9.4 + (i % 3) * 0.85, -9 - Math.floor(i / 3) * 0.8, 0.5).publico(9.6 - (i % 3) * 0.85 + 0.6, -8.8 - Math.floor(i / 3) * 0.8, -0.5); d.pasarela(-3.4, -11.6, 3.4, -11.6, 1.6, 0.25, 0); for (let i = 0; i < 7; i++) d.publico(-2.9 + i * 0.96, -11.6, 0, 1.05, 0.32);
+    d.barca(-10.6, -3.4, 0.4, 1, '#ff6a4d', -0.18).barca(10.8, -3, -0.4, 1, '#3f9bff', -0.18).boya(-8.2, 2.6, 0.55, -0.24).boya(8.2, 2.4, 0.55, -0.24);
+    d.mete(world, clock); }
+  gaviotas(world, clock, 7.4, -24);
   // ---------- El cangrejo ----------
   const can = new THREE.Group(), cuerpo = new THREE.Group(), SO = { ...SOL, keyCol: '#fff0d8', k: 0.75 };
   { const B = bag(SO), R = '#ff7a3c'; B.add(D.ball, R, [0, 1.35, 0], [2.05, 1.32, 1.35], null, { low: '#c8431f' }).add(D.ball, '#ffe0bd', [0, 0.95, 0.62], [1.35, 0.72, 0.86], null, { low: '#f0b98a' });

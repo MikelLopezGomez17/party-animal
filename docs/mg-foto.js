@@ -7,6 +7,7 @@ import { sfx, tone, hiss } from './sfx.js';
 import { wait, rand, clamp, lerp, ease, vibrate } from './mgkit.js';
 import { css, splats, trot, giro, separa, mandoCorre, estado } from './mgequipo.js';
 import { SOL, lisa, isla, cielo, pintaArena, cosas, figuras, nivel, leeMando, partido, camara, letreros } from './mgisla.js';
+import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { performance, setTimeout } from './reloj.js';
 
 const HX = 7.2, HZ = 4.2, VEL = 4.7, FOTOS = 8, AW = 1.95, AD = 1.45, POSA = 1.05, DIST = 5;   // arena, velocidad, fotos, medio recuadro, lo que dura la pose y a qué distancia se pone el loro
@@ -18,14 +19,17 @@ const estilo = () => { if (document.getElementById('ftcss')) return; const e = d
 export async function play(stage, info) {
   css(); estilo();
   const { pl, mg } = info, S = stage.scene, LOCA = mg.vr === 1, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, N = pl.length, splat = splats(stage), let3 = letreros(stage, world);
-  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 8.4, 5.4, 3); cielo(world, ['#37aef5', '#93deff', '#eafcff'], -58, 9);
+  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 12.6, 9.2, 4.4); cieloCoco(world, 'dia', { y: 13 });
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(16.8, 10.8).rotateX(-Math.PI / 2), skin(paint(1344, 864, (c, w, h) => { pintaArena(c, w, h, '#ffe2a0', 15); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 9; c.setLineDash([30, 26]); c.beginPath(); c.roundRect(w * 0.06, h * 0.1, w * 0.88, h * 0.8, 120); c.stroke(); }))); m.position.y = 0.005; world.add(m); }
-  { const B = bag(SOL), F = bag({ ...SOL, k: 0.9 }), q = cosas(B);
-    for (const [x, z, h, l, a, s] of [[-7.8, -4.8, 4.7, 1.3, 2.8, 1.25], [7.8, -4.8, 4.4, 1.3, 0.3, 1.25], [-4.4, -5.9, 3.9, 0.9, 2.1, 1.1], [4.8, -5.9, 4.2, 0.9, 1, 1.1]]) palmTree(B, F, x, z, h, l, a, s, -0.15);
-    // Escenario de recuerdo: un arco de flores con el sol detrás, una barca y tablas de surf
-    for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI; B.add(D.ball, i % 2 ? '#3fb765' : '#58c878', [Math.cos(a) * 1.9, 0.2 + Math.sin(a) * 2.7, -5], [0.4, 0.36, 0.32], null, { low: '#1f7a4c' }); B.add(D.dot, ['#ff8fd0', '#ffd23f', '#ffffff', '#ff7f6a'][i % 4], [Math.cos(a) * 1.9, 0.25 + Math.sin(a) * 2.75, -4.66], 0.17); }
-    for (const [x, c, c2] of [[-2.9, '#ff5f6e', '#ffffff'], [2.9, '#3fbdf0', '#ffd23f'], [3.6, '#b57bff', '#ffffff']]) B.add(D.ball, c, [x, 1.05, -4.9], [0.36, 1.25, 0.1], [0.12, 0, x * 0.02], { low: c }).add(D.ball, c2, [x, 1.05, -4.84], [0.1, 1.1, 0.1], [0.12, 0, x * 0.02]);
-    q.sombrilla(-6.4, -3.7, '#ff5f6e', '#ffffff'); q.toalla(6.5, -3.6, 0.3, '#ffd23f', '#ffffff'); q.roca(-8, 2.4, 0.9); q.roca(8.1, 1.9, 1); q.estrella(6.9, 4.5, 0.32); q.concha(-6.8, 4.6); q.coco(-5.5, 0.2, -4.4, 0.28); world.add(B.mesh({ ink: 0.0026 }), F.mesh({ two: true, sway: clock, amp: 0.13 })); }
+  // ---------- El jardín de las fotos: arco de flores, parterres, chiringuito, torre y los peñones detrás ----------
+  { const d = decorado(LUZ.dia, 15), { B } = d; d.horizonte(-34, 0.95, -0.4);
+    for (const [x, z, a, b] of [[-7.4, -7, 3.6, 2.2], [7.4, -7, 3.6, 2.2], [0, -8.2, 5, 1.8], [-11, 0.6, 1.9, 4], [11, 0.6, 1.9, 4]]) d.prado(x, z, a, b);
+    for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI; B.add(D.rock, PAL.mata[i % 2], [Math.cos(a) * 2.1, 0.2 + Math.sin(a) * 2.9, -5.6], [0.44, 0.4, 0.36], [i, i, 0], { low: PAL.copaBaja, jit: 0.07 }); B.add(D.dot, PAL.flor[i % 4], [Math.cos(a) * 2.1, 0.25 + Math.sin(a) * 2.95, -5.22], 0.18); }
+    for (const s of [-1, 1]) { d.palmera(s * 9.4, -5.8, 5, 1.3, s > 0 ? 0.3 : 2.8, 1.25).palmera(s * 4.6, -8.8, 4.4, 0.9, s > 0 ? 1 : 2.1, 1.1).palmera(s * 11.4, 1.4, 4.1, 1, s > 0 ? 0.3 : 2.8, 1.1).arbol(s * 3.2, -7.9, 0.95, 0, 1).arbol(s * 11.4, -4.2, 1.15, 0, s > 0 ? 2 : 0).mata(s * 3, -6, 0.8, 0, 2).mata(s * 5.2, -6.4, 0.9, 0, 3).mata(s * 10.8, -1.6, 0.9, 0, 1).flores(s * 4, -5.4, 0.8, 8).flores(s * 10.4, 3.2, 0.9, 8).flores(s * 8.8, -4.5, 0.7, 7).roca(s * 10.8, 4.6, 0.8).helecho(s * 6, -5.4, 0.8).antorcha(s * 2.9, -4.95, 1.7); }
+    d.surf(-3.9, -5.1).surf(4, -5.1, '#3fbdf0', '#ffd23f').surf(4.7, -5.3, '#b57bff', '#ffffff', -0.06).chiringuito(-7.4, -5.9, 0.4, 0.82, 'COCO BAR').torre(7.6, -6.2, 0, 0.85).sombrilla(-9.8, 2.6).toalla(-9.4, 4, 0.3).sombrilla(9.8, -0.8, '#22b8c4').castillo(6.6, 5.4, 0.8).cubo(-6.8, 5.4).pelota(3, 5.5, 0.36).estrella(-2.6, 5.5).conchas(0, 5.5, 3, 8);
+    d.mastil(-5.4, -4.9, 3.4).mastil(5.4, -4.9, 3.4).banderines([-5.4, 3.3, -4.9], [-2.1, 3, -5.4], 0.4, 7).banderines([2.1, 3, -5.4], [5.4, 3.3, -4.9], 0.4, 7);
+    d.mete(world, clock); }
+  gaviotas(world, clock, 7.6, -24);
   world.add(motes(clock, { n: 24, box: [-8, 8, 0.5, 5, -5, 5], vel: [0.25, 0.05, 0], cols: ['#ffffff', '#ffd6f4', '#fff1c9'], leaf: true, alpha: 0.85 }));
   // ---------- El loro fotógrafo y su recuadro ----------
   const loro = new THREE.Group(), alas = [];

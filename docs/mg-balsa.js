@@ -7,6 +7,7 @@ import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate } from './mgkit.js';
 import { css, splats, trot, giro, separa, mandoCorre, estado, aviso, pips } from './mgequipo.js';
 import { SOL, lisa, mar, cielo, cosas, figuras, nivel, leeMando, partido, camara, flotadores, alAgua, nadando, letreros } from './mgisla.js';
+import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { performance } from './reloj.js';
 
 const ANI = [[0, 2.7, 1], [2.75, 4.35, 8], [4.4, 6.1, 11]];   // anillos de la balsa: radio de dentro, de fuera y trozos
@@ -17,13 +18,14 @@ export async function play(stage, info) {
   css();
   const { pl, mg } = info, S = stage.scene, JABON = mg.vr === 1, lv = nivel(info), world = new THREE.Group(), bal = new THREE.Group(), clock = { value: 0 }, N = pl.length, splat = splats(stage), warn = aviso(stage), let3 = letreros(stage, world);
   S.background = new THREE.Color('#8fdcff'); S.add(world); world.add(bal);
-  { const m = mar(clock, 5.9, 5.9, 5.9, 0); m.position.set(0, -0.75, 0); world.add(m); } cielo(world, ['#3fb2f5', '#9be3ff', '#e6fbff'], -58, 10);
-  // ---------- Islas del fondo ----------
-  { const B = bag(SOL), F = bag({ ...SOL, k: 0.9 }), q = cosas(B);
-    for (const [x, z, s] of [[-12.5, -13, 3.4], [13, -12, 3], [2, -21, 4.6]]) { B.add(D.ball, '#ffe2a0', [x, -1, z], [s, 0.95, s * 0.7], null, { low: '#e0ae66' }); B.add(D.ball, '#58c878', [x + 0.2, -0.45, z - 0.3], [s * 0.6, 0.85, s * 0.42], null, { low: '#2f9e57' }); palmTree(B, F, x - s * 0.35, z, 3.8, 1, 2.6, 1.1, -0.3); palmTree(B, F, x + s * 0.3, z + 0.3, 3, 0.9, 0.4, 1, -0.3); q.roca(x + s * 0.7, z + 0.9, 0.9, '#b59a90', -0.6); }
-    // Barquita con la bandera pirata, para que se vea dónde están
-    B.add(D.ball, '#a8643a', [-8.5, -0.5, -16], [2.2, 0.8, 0.9], null, { low: '#5a3320' }).add(D.pole, '#7a4a2c', [-8.5, 1.6, -16], [0.09, 4, 0.09]); F.add(new THREE.PlaneGeometry(2, 1.7, 6, 3), '#fff3dc', [-7.4, 2.4, -16], 1, null, { sw: (v) => (v.x + 1) * 0.5 });
-    world.add(B.mesh({ ink: 0.0026 }), F.mesh({ two: true, sway: clock, amp: 0.12 })); }
+  const OTRAS = [[-13, -10.6, 3.6], [13.4, -11, 3.6], [1.5, -18.4, 5.6], [-14.2, 5.2, 1.8], [14.2, 4.6, 1.8]]; { const m = mar(clock, 5.9, 5.9, 5.9, 0, OTRAS.map(([x, z, r]) => [x, z, r + 1.1])); m.position.set(0, -0.75, 0); world.add(m); }
+  // ---------- La laguna: islotes con selva alrededor, el muelle del público, barcas y boyas ----------
+  { const d = decorado(LUZ.dia, 9); for (const [x, z, r] of OTRAS) d.isla(x, z, r);
+    d.selva(-13, -10.5, 2.6, 1.9, 8, { palm: 0.42 }).chiringuito(-12.4, -8.6, 0.75, 0.72, 'COCO BAR').selva(13.4, -11, 3, 2, 10, { palm: 0.4 }).totem(11.6, -8.8, -0.6, 0.8).selva(1.5, -18, 5.5, 1.8, 13, { palm: 0.4 }).penon(-1, -20.5, 9, 6, 5, 0, 7);
+    d.pasarela(-5.6, -12.4, 5.6, -12.4, 2, -0.2, 0); for (let i = 0; i < 16; i++) d.publico(-4.9 + (i % 8) * 1.4, -12 - Math.floor(i / 8) * 0.85, 0, 1, -0.12); for (const s of [-1, 1]) d.mastil(s * 5.7, -11.3, 3, -0.6); d.banderines([-5.7, 2.5, -11.3], [5.7, 2.5, -11.3], 0.7, 16);
+    d.palmera(-14.4, 4.6, 3.8, 1, 0.3, 1).roca(-13.6, 5.8, 0.9).mata(-15, 6, 0.8).palmera(14.6, 3.8, 4, 1, 2.8, 1).roca(13.4, 4.8, 1).hierba(14.2, 5.4, 1.2);
+    d.barca(-10.8, -0.6, 0.9, 1.05, '#ff6a4d', -0.7).barca(11.2, -1.2, -0.6, 1.05, '#ffd23f', -0.7).barca(9.6, 7.4, 0.4, 0.95, '#3f9bff', -0.7); for (const [x, z] of [[-8.4, 4.8], [-9.4, 8.6], [8.6, 3.2], [-7, -10.2], [7.4, -10]]) d.boya(x, z, 0.6, -0.8);
+    d.mete(world, clock); }
   if (JABON) world.add(motes(clock, { n: 46, box: [-6, 6, 0.4, 5, -6, 6], vel: [0.1, 0.5, 0], size: [0.05, 0.16], cols: ['#ffffff', '#c8f4ff', '#ffd6f4'], alpha: 0.75 }));
   // ---------- La balsa por trozos ----------
   const gajo = (r0, r1, a0, a1) => { const s = new THREE.Shape(), g = 0.02; if (r0 === 0) s.absarc(0, 0, r1, 0, Math.PI * 2); else { s.absarc(0, 0, r1, a0 + g, a1 - g, false); s.absarc(0, 0, r0, a1 - g * 1.5, a0 + g * 1.5, true); } return new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 1, curveSegments: 14 }).rotateX(Math.PI / 2).translate(0, -0.06, 0); };

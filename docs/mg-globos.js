@@ -10,6 +10,7 @@ import { rand, clamp, lerp, vibrate, relXY, esc } from './mgkit.js';
 import { css, splats, trot, giro, estado, pips, plano } from './mgequipo.js';
 import { vista, encuadra, hacia, sigue, manos } from './mgmalo.js';
 import { SOL, lisa, isla, cielo, pintaArena, cosas, figuras, nivel, partido, camara, letreros, parpadea } from './mgisla.js';
+import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { performance, setInterval, clearInterval, setTimeout } from './reloj.js';
 
 const PX = 5.3, MX = 3.95, Z = [-2.7, 0, 2.7], VUELO = 0.66, CARGA = 1.05, VM = 3, REHACE = 7, TOPE = 80, SALE = 0.2, VID = 4;   // sitio de cada uno, del castillo, castillos, s de vuelo, s de recarga, golpes que aguanta, lo que tarda en rehacerse, tiempo, lo que hay que estar asomado y vidas
@@ -18,15 +19,21 @@ const LIM = 3.5, VEL = 3.9, APU = 0.62, TAPA = 0.92, MOJA = 0.95;   // hasta dó
 export async function play(stage, info) {
   css();
   const { pl, mg } = info, S = stage.scene, GIG = mg.vr === 1, ESP = info.espejo, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, splat = splats(stage), let3 = letreros(stage, world);
-  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 9.6, 5.4, 3); cielo(world, ['#37aef5', '#93deff', '#eafcff'], -58, 9);
+  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 13.6, 9, 4.4); cieloCoco(world, 'dia', { y: 13 });
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(19.2, 10.8).rotateX(-Math.PI / 2), skin(paint(1536, 864, (c, w, h) => { pintaArena(c, w, h, '#ffe2a0', 12); const px = (x) => ((x + 9.6) / 19.2) * w, pz = (z) => ((z + 5.4) / 10.8) * h; for (const i of [0, 1]) { const g = c.createLinearGradient(px(i ? 9 : -9), 0, px(i ? 2.6 : -2.6), 0); g.addColorStop(0, info.teams[i].col); g.addColorStop(1, 'rgba(255,255,255,0)'); c.globalAlpha = 0.34; c.fillStyle = g; c.beginPath(); c.roundRect(px(i ? 2.6 : -8.6), pz(-4.4), px(6) - px(0), pz(4.4) - pz(-4.4), 60); c.fill(); c.globalAlpha = 1; }
     // Riachuelo del medio
     c.fillStyle = '#7fe0f0'; c.beginPath(); c.moveTo(px(-0.7), 0); for (let k = 0; k <= 10; k++) c.lineTo(px(-0.75 + Math.sin(k * 1.3) * 0.25), (k / 10) * h); for (let k = 10; k >= 0; k--) c.lineTo(px(0.75 + Math.sin(k * 1.3 + 0.6) * 0.25), (k / 10) * h); c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 7; c.stroke(); }))); m.position.y = 0.005; world.add(m); }
-  { const B = bag(SOL), F = bag({ ...SOL, k: 0.9 }), q = cosas(B);
-    for (const [x, z, h, l, a, s] of [[-8.6, -4.4, 4.5, 1.2, 2.8, 1.2], [8.6, -4.4, 4.3, 1.2, 0.3, 1.2], [-3, -5.4, 3.8, 0.8, 2, 1.05], [3.4, -5.6, 4.1, 0.8, 1.1, 1.05]]) palmTree(B, F, x, z, h, l, a, s, -0.15); q.sombrilla(0, -4.8, '#ffd23f', '#ffffff'); q.roca(-9, 1.8, 0.9); q.roca(9.1, 1.6, 1); q.estrella(-1.6, 4.4, 0.3); q.estrella(1.8, 4.7, 0.3, '#ffb347'); q.concha(2.4, -4.1); q.concha(-2.6, 4.7); q.toalla(-7.8, 4.7, 0.2, '#3fbdf0', '#ffffff'); q.toalla(7.8, 4.7, -0.2, '#ff8fa8', '#ffffff');
-    // Barreños de globos
-    for (const s of [-1, 1]) for (const z of [-1.35, 1.35]) { B.add(turned([[0.5, 0], [0.66, 0.6], [0.7, 0.6], [0.7, 0.66], [0.001, 0.52]], 18), s < 0 ? '#5aa6ff' : '#ff7fae', [s * 6.7, 0, z], 1, null, { low: s < 0 ? '#2f62b8' : '#b83a6e' }); for (let i = 0; i < 6; i++) B.add(D.ball, ['#ff5f6e', '#ffd23f', '#3fbdf0', '#2fcf76', '#b57bff', '#ff9a2a'][i], [s * 6.7 + Math.cos(i * 1.05) * 0.34, 0.68 + (i % 2) * 0.1, z + Math.sin(i * 1.05) * 0.34], [0.2, 0.24, 0.2]); }
-    world.add(B.mesh({ ink: 0.0026 }), F.mesh({ two: true, sway: clock, amp: 0.13 })); }
+  // ---------- El arroyo: baja en cascada del peñón, pasa bajo el puente y parte la playa en dos campamentos ----------
+  { const d = decorado(LUZ.dia, 14), { B, Q } = d;
+    d.penon(0, -10.6, 9.5, 5.4, 4.6, 0, 7).penon(-15, -13, 9, 8, 6, 0.1, 3).penon(15.5, -13.4, 10, 9, 6, 0.1, 13);
+    for (const [x, w, c] of [[0, 1.35, '#7fe0f0'], [-0.42, 0.24, '#ffffff'], [0.36, 0.3, '#ffffff'], [0.05, 0.16, '#d8fbff']]) Q.add(D.box, c, [x, 2, -8.18 + (w < 1 ? 0.05 : 0)], [w, 4.4, 0.06], [0.06, 0, 0], { glow: 0.97 }); for (const [x, s] of [[-0.75, 0.42], [-0.25, 0.55], [0.35, 0.5], [0.85, 0.4]]) Q.add(D.dot, '#ffffff', [x, 0.1, -7.75], [s, s * 0.5, s * 0.6], null, { glow: 1 });
+    for (const [x, z, a, b] of [[-3.2, -7.4, 2.6, 1.6], [3.2, -7.4, 2.6, 1.6], [-10.5, -6.6, 3.4, 2.2], [10.5, -6.6, 3.4, 2.2], [-12.4, 2, 1.8, 3.4], [12.4, 2, 1.8, 3.4]]) d.prado(x, z, a, b);
+    d.pasarela(-1.9, -5.5, 1.9, -5.5, 1.1, 0.42); for (const s of [-1, 1]) { const c = info.teams[s < 0 ? 0 : 1].col; d.roca(s * 1.4, -7.2, 0.75).roca(s * 1.35, -4.3, 0.5).helecho(s * 2.2, -6.6, 0.8).mata(s * 3.2, -8, 1, 0, 1).flores(s * 2.8, -6.4, 0.9, 7).hierba(s * 1.3, 3.6, 0.8).roca(s * 1.4, 5, 0.45).flores(s * 4.2, -5.6, 0.7, 6); d.bandera(s * 8.4, -4.9, 3.4, c, 0, 1.3).mastil(s * 4.9, -5.9, 3.1); d.banderines([s * 4.9, 2.9, -5.9], [s * 8.4, 2.9, -4.9], 0.5, 8);
+      d.palmera(s * 9.4, -5.8, 4.8, 1.2, s > 0 ? 0.3 : 2.8, 1.2).palmera(s * 5.4, -8.2, 4.4, 0.8, s > 0 ? 1.1 : 2, 1.1).palmera(s * 12.6, 0.4, 4.2, 1, s > 0 ? 0.3 : 2.8, 1.1).arbol(s * 7.4, -8.4, 1.15, 0, s > 0 ? 1 : 0).arbol(s * 11.8, -7.4, 1.2, 0, s > 0 ? 0 : 2).mata(s * 6.6, -6.6, 0.8, 0, 2).mata(s * 12, -3.4, 1, 0, 3).mata(s * 12.4, 3, 0.8).roca(s * 11.4, -1.6, 0.9);
+      d.sombrilla(s * 10.4, 3.4, c).toalla(s * 9.6, 4.9, 0.25 * s, s < 0 ? '#3fa9ff' : '#ff7fae').surf(s * 10.8, -4.4, c, '#ffffff', 0.08 * s).estrella(s * 2.6, 4.9, 0.3).conchas(s * 4.6, 5, 1.6, 6); for (let i = 0; i < 5; i++) d.publico(s * (5.6 + i * 0.95), -6.9 + (i % 2) * 0.35, -s * 0.15);
+      for (const z of [-1.35, 1.35]) { d.sombra(s * 6.7, z, 0.9); B.add(turned([[0.5, 0], [0.66, 0.6], [0.7, 0.6], [0.7, 0.66], [0.001, 0.52]], 18), s < 0 ? '#5aa6ff' : '#ff7fae', [s * 6.7, 0, z], 1, null, { low: s < 0 ? '#2f62b8' : '#b83a6e' }); for (let i = 0; i < 6; i++) B.add(D.ball, ['#ff5f6e', '#ffd23f', '#3fbdf0', '#2fcf76', '#b57bff', '#ff9a2a'][i], [s * 6.7 + Math.cos(i * 1.05) * 0.34, 0.68 + (i % 2) * 0.1, z + Math.sin(i * 1.05) * 0.34], [0.2, 0.24, 0.2]); } }
+    for (const [z, l] of [[7.3, 3.9], [-6.65, 2.6]]) Q.add(D.box, '#ffffff', [z > 0 ? 0.1 : 0, 0.004, z], [z > 0 ? 1.86 : 1.7, 0.01, l], null, { glow: 1 }).add(D.box, '#7fe0f0', [z > 0 ? 0.1 : 0, 0.012, z], [z > 0 ? 1.74 : 1.56, 0.01, l + 0.1], null, { glow: 1 });
+    d.cubo(3, 5).castillo(-3.4, 5, 0.75); d.mete(world, clock); }
   world.add(motes(clock, { n: 20, box: [-9, 9, 0.5, 5, -5, 5], vel: [0.2, 0.05, 0], cols: ['#ffffff', '#c8f4ff'], alpha: 0.7 }));
   // ---------- Castillos: tres estados según los golpes ----------
   const castillo = (s, z, i) => { const g = new THREE.Group(), pie = [0, 1, 2].map((k) => { const B = bag({ ...SOL, seed: i * 3 + k + 1 }), A = ['#f6cf82', '#efc475', '#e6b868'][k], L = '#b98a48'; B.add(D.box, A, [0, 0.42 - k * 0.08, 0], [0.62, 0.86 - k * 0.16, 1.75 - k * 0.15], null, { low: L, jit: 0.04 });

@@ -7,6 +7,7 @@ import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate } from './mgkit.js';
 import { css, splats, trot, giro, fuera, separa, mandoCorre, estado } from './mgequipo.js';
 import { SOL, lisa, isla, cielo, pintaArena, cosas, figuras, nivel, leeMando, parpadea, partido, camara } from './mgisla.js';
+import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 
 const R = 7, VEL = 4.25, CON = 1.13, TOCA = 1.45, PASMO = 1, LIBRE = 1.6, DASH = 0.3, DESC = 2.6, TOPE = 170;   // radio de la arena, velocidad, ventaja de quien lleva el coco, distancia para pasarlo (sin llegar a tocarse), s sin moverse de quien lo recibe, s sin que se lo puedan devolver a quien lo pasa, sprint y descanso
@@ -22,15 +23,22 @@ export async function play(stage, info) {
   S.background = new THREE.Color('#ffb98a'); S.add(world); const splat = splats(stage);
   for (const l of S.children) if (l.isDirectionalLight) l.color.set('#ffe0b0');
   // ---------- Islote al atardecer ----------
-  isla(world, clock, R, R, R, {  }); cielo(world, ['#6a5fd8', '#d98be0', '#ffa48f', '#ffd79a'], -58, 10);
+  const OTRAS = [[-12.6, -9.6, 3.6], [12.8, -9.8, 3.8], [1, -16, 5.4], [13.6, 5, 1.7], [-13.8, 5.6, 1.5]]; isla(world, clock, R, R, R, { otras: OTRAS });
   const suelo = new THREE.Mesh(new THREE.CircleGeometry(R, 56).rotateX(-Math.PI / 2), skin(paint(1024, 1024, (c, w) => {
     pintaArena(c, w, w, '#ffd994', 8); c.translate(w / 2, w / 2); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 12; c.setLineDash([46, 30]); c.beginPath(); c.arc(0, 0, w * 0.455, 0, 7); c.stroke(); c.setLineDash([]);
     c.strokeStyle = 'rgba(206,132,66,.55)'; c.lineWidth = 20; c.lineJoin = c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2, q = i % 2 ? 84 : 158; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } c.stroke(); c.beginPath(); c.arc(0, 0, 46, 0, 7); c.stroke();
   }))); suelo.position.y = 0.005; world.add(suelo);
-  { const B = bag({ ...SOL, keyCol: '#ffdca8', sky: '#d8b8e8' }), F = bag({ ...SOL, k: 0.9 }), q = cosas(B); for (const [x, z, s] of ROCAS) q.roca(x, z, s, '#b59a90');
-    for (const [x, z, h, l, a, s] of [[-7.6, -5.4, 4.2, 1.2, 2.6, 1.15], [-5.2, -7.6, 5, 0.9, 1.8, 1.1], [7.4, -5.9, 4.6, 1.1, 0.5, 1.15], [4.4, -8.2, 3.8, 0.7, 1.2, 1]]) palmTree(B, F, x, z, h, l, a, s, -0.2);
-    q.roca(-8, 3.2, 0.9, '#a58a88', -0.4); q.roca(8.2, 2, 1.2, '#a58a88', -0.5); q.roca(1.2, -8.6, 1.1, '#a58a88', -0.4); q.sombrilla(-7.2, 1, '#ff5f6e', '#ffffff', -0.2); q.toalla(-6.6, 3.6, 0.5, '#3fbdf0', '#ffffff'); q.estrella(5.9, 4.4, 0.36); q.estrella(-4.6, 5.6, 0.3, '#ffb347'); q.concha(6.6, 0.6); q.concha(-2.2, 6.6); q.concha(3.4, 6.1, 0.2, '#fff1c9');
-    for (const [x, z] of [[-6.3, -4.6], [-5.8, -5.2], [6.2, -5], [0.4, -7.7]]) q.coco(x, 0.2, z, 0.28); world.add(B.mesh({ ink: 0.0026 }), F.mesh({ two: true, sway: clock, amp: 0.13 })); }
+  // ---------- La cala de la hoguera: antorchas en corro, tótem, la isla de la fiesta con su pasarela y selva alrededor ----------
+  { const d = decorado(LUZ.tarde, 4); for (const [x, z, r] of OTRAS) d.isla(x, z, r);
+    for (const [x, z, s] of ROCAS) d.roca(x, z, s);
+    for (const a of [2.75, 3.3, 3.85, 4.35, 5.07, 5.57, 6.12, 6.67]) d.antorcha(Math.cos(a) * 7.35, Math.sin(a) * 7.35, 1.6, -0.12);
+    d.totem(0, -7.75, 0, 0.92, -0.2).palmera(-6.1, -6, 4.4, 1.2, 2.6, 1.15, -0.4).palmera(6.3, -5.9, 4.7, 1.1, 0.5, 1.15, -0.4); for (const [x, z] of [[-1.6, -7.5], [1.7, -7.4]]) d.mata(x, z, 0.8, -0.1, 2); d.hierba(-5.6, -5.4, 1.2).hierba(5.7, -5.3, 1.2).coco(-5.4, 0.2, -4.9).coco(5.3, 0.2, -5).coco(5.8, 0.18, -4.6, 0.24);
+    d.sombrilla(-7.2, 2.6, '#ff4d6d', '#fff6e6', -0.15).toalla(-6.3, 3.9, 0.5).cubo(6.2, 3.6, '#2f9bff', -0.05).castillo(5.2, 5.1, 0.9, -0.02).estrella(-4.6, 5.7, 0.3, '#ffb347').estrella(2.6, 6.7, 0.3).conchas(-1.4, 6.7, 2.4, 8).conchas(6.7, 1.2, 0.6, 4);
+    // La isla de la fiesta: hoguera, chiringuito y público; una pasarela la une con la arena
+    d.pasarela(-7.4, -4.4, -10.4, -7.6, 1.5, 0.12).hoguera(-11.6, -9.2, 0.8).chiringuito(-14, -11, 0.75, 0.9, 'COCO BAR').palmera(-10.6, -12.6, 4.6, 0.9, 2, 1.1).mata(-15.4, -7.4, 0.9, 0, 1); for (let i = 0; i < 6; i++) d.publico(-11.6 + Math.cos(i * 0.62 - 0.6) * 1.9, -9.2 - Math.sin(i * 0.62 - 0.6) * 1.7, 0.6); d.banderines([-9.4, 3.2, -11.4], [-6.9, 2.5, -6.6], 0.5, 7);
+    d.selva(12.8, -9.8, 3.5, 2.6, 13, { palm: 0.36 }).selva(1, -15.6, 5, 2.2, 13, { palm: 0.4 }).penon(1.5, -18.5, 9, 5.5, 5, 0, 7).totem(11.4, -7.6, -0.5, 0.75);
+    d.palmera(13.6, 4.4, 3.8, 1, 2.6, 1).roca(12.6, 5.4, 0.9).mata(14.2, 5.6, 0.8).palmera(-14, 5, 3.6, 0.9, 0.4, 1).roca(-13.2, 6, 0.8).barca(-11.8, 0.6, 0.5, 1, '#ff6a4d').barca(10.9, 0.4, -0.7, 0.95, '#3f9bff').boya(-10.4, 7.6).boya(10.2, 8.2);
+    d.mete(world, clock); }
   world.add(motes(clock, { n: 26, box: [-10, 10, 0.4, 6, -9, 8], vel: [0.2, 0.15, 0], cols: ['#fff0b8', '#ffd0a0'], alpha: 0.6 }));
   // ---------- Los cocos ----------
   // Cuenta atrás bien grande encima de cada coco: en rojo los tres últimos segundos
