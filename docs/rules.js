@@ -179,7 +179,7 @@ export const MINIGAMES = [
     id: 'bomba', nm: 'Coco bomba', pose: 'h', md: ['todos', '1v1'],
     br: 'Pasa el coco encendido antes de que explote.',
     vr: { nm: 'Dos cocos', txt: 'Hay dos cocos encendidos a la vez, hasta que solo queden dos jugadores.' },
-    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo acercarse; a quien se le pega se queda 1 segundo sin moverse, para que el otro pueda escapar. La mecha dura 10 segundos y la cuenta atrás se ve encima del coco. A quien se lo pasan le quedan siempre al menos unos segundos, menos cada vez que cambia de manos. A quien le explota, pierde una vida. Tenéis 2 (3 si jugáis dos). Sin vidas, al agua. Gana quien quede en pie.',
+    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo acercarse; a quien se le pega se queda 1 segundo sin moverse, para que el otro pueda escapar. La mecha dura 10 segundos y la cuenta atrás se ve encima del coco. A quien se lo pasan le quedan siempre al menos unos segundos, menos cada vez que cambia de manos. A quien le explota, pierde una vida. Tenéis 3. Sin vidas, al agua. Gana quien quede en pie.',
     ph: 'Joystick para moverte y CORRE para dar un acelerón. Tu móvil vibra, se pone rojo y te dice los segundos que quedan cuando llevas el coco.',
   },
   {
@@ -207,8 +207,8 @@ export const MINIGAMES = [
     id: 'cangrejo', nm: 'El cangrejo manda', pose: 'any', md: ['todos', '1v1'],
     br: 'Pulsa el color de la pinza que levante.',
     vr: { nm: 'Al revés', txt: 'Hay que pulsar el color contrario al que levanta el cangrejo.' },
-    txt: 'Un cangrejo capitán levanta la pinza roja o la azul, y tenéis que pulsar ese color antes de que la baje. Cada vez va más rápido y hace amagos: empieza a subir una y luego levanta la otra. Si levanta las dos, no hay que tocar nada. Cada fallo quita una vida. Tenéis 2 (3 si jugáis dos). Sin vidas, al agua. Gana quien quede en pie.',
-    ph: 'Dos botones, rojo y azul. Solo vale la primera pulsación de cada orden, así que no te precipites.',
+    txt: 'Un cangrejo capitán levanta la pinza roja o la azul, y tenéis que pulsar ese color. Hay 2 segundos como mucho, y en cuanto contestáis todos saca la siguiente. Cada vez va más rápido y hace amagos: una pinza sube a medias y tiembla, y luego sale la buena del tirón. Si levanta las dos, no hay que tocar nada. Cada fallo quita una vida. Tenéis 3. Sin vidas, al agua. Gana quien quede en pie.',
+    ph: 'Dos botones, rojo y azul. Solo vale la primera pulsación de cada orden: si la pinza tiembla, espera.',
   },
   {
     id: 'coquito', nm: 'Coquito inglés', pose: 'any', md: ['todos', '1v1'],
