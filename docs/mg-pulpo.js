@@ -1,7 +1,7 @@
 // El pulpo del muelle (uno contra tres): los náufragos aguantan en una balsa y el que va solo maneja los tentáculos de un pulpo
 // gigante. En el móvil tiene la balsa vista desde arriba: elige un ataque, apoya el dedo, arrastra para apuntar (se ve dónde caerá)
 // y suelta para lanzar. Cada ataque gasta energía, que se recupera, y avisa en la balsa antes de llegar.
-//   · Golpe: aturde y rompe las tablas (al segundo golpe queda un agujero). Hay seis agujeros como mucho: con el séptimo vuelve el primero.
+//   · Golpe: aturde y rompe las tablas (al segundo golpe queda un agujero). Hay cuatro agujeros como mucho: con el quinto vuelve el primero.
 //   · Barrido: se desliza el dedo y un tentáculo cruza la balsa en esa dirección; solo vale saltar.
 //   · Tinta: mancha grande que resbala mucho; tres a la vez como mucho.
 //   · Ola: se elige hacia qué lado empuja; arrastra a todo el que no corra hacia el contrario.
@@ -14,8 +14,8 @@ import { esc, wait, rand, clamp, lerp, ease, confetti, stepFx, scoreHud, podium,
 import { css, splats, trot, giro, cuenta, aviso, separa, mandoCorre, estado, fichas } from './mgequipo.js';
 import { performance, setTimeout, setInterval, clearInterval } from './reloj.js';
 
-const TIME = 45, NX = 5, NZ = 5, TS = 1.8, BX = (NX * TS) / 2, BZ = (NZ * TS) / 2, OZ = -BZ - 4.3;   // la balsa: 5 × 5 trozos
-const RUN = 4.5, GRAV = 21, JUMP = 7.4, REGEN = 22, CD = 0.35, AG = 6, MANCHAS = 3, IR = 1.85, ITV = 13;   // agujeros y manchas como mucho, radio y duración de la tinta
+const TIME = 45, NX = 4, NZ = 4, TS = 2.25, BX = (NX * TS) / 2, BZ = (NZ * TS) / 2, OZ = -BZ - 4.3;   // la balsa: 4 × 4 trozos
+const RUN = 4.5, GRAV = 21, JUMP = 7.4, REGEN = 22, CD = 0.35, AG = 4, MANCHAS = 3, IR = 1.85, ITV = 13;   // agujeros y manchas como mucho, radio y duración de la tinta
 const EMPUJE = 4.35, OLA = 2.1, BV = 6.6;                                                                    // ola: velocidad con la que arrastra y segundos; velocidad del barrido
 const ATK = [{ nm: 'Golpe', e: 17, at: 0, T: 1.15 }, { nm: 'Barrido', e: 30, at: 6, T: 1.4 }, { nm: 'Tinta', e: 18, at: 11, T: 1.05 }, { nm: 'Ola', e: 44, at: 17, T: 1.5 }];
 const INK = 'stroke="#1d1b3a" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"';
@@ -216,7 +216,7 @@ export async function play(stage, info) {
   const end = (a) => { a.done = true; a.gone = true; suelta(a); if (a.id >= 0) ten.hide(a.id); if (a.m) { a.m.removeFromParent(); a.m = null; } };
   const shake = { v: 0 };
   const entera = (t) => { t.hp = 2; t.sink = undefined; t.sube = 0; t.m.geometry = GEO[t.ve]; t.m.visible = true; t.m.rotation.x = 0; };
-  // Seis agujeros como mucho: al abrirse otro, vuelve a flote el más antiguo
+  // Cuatro agujeros como mucho: al abrirse otro, vuelve a flote el más antiguo
   function crack(x, z) {
     const t = tileAt(x, z); if (!t || t.hp <= 0) return; t.hp--; t.sh = 0.4; t.sube = undefined; splat(t.x, 0.2, t.z, '#e0a35a', t.hp ? 9 : 18); if (t.hp) t.m.geometry = GEO[2]; else { t.sink = 0; sfx.crash(); onda(t.x, t.z, '#e6fbff', 2, 0.7); for (let i = 0; i < 3; i++) flot.push({ x: t.x + rand(-0.5, 0.5), z: t.z + rand(-0.5, 0.5), a: rand(0, 3), w: rand(-1, 1), t: 0, o: rand(0, 6) }); while (flot.length > 18) flot.shift(); huecos.push(t); if (huecos.length > AG) { const v = huecos.shift(); entera(v); splat(v.x, 0, v.z, '#c8f4ff', 14); onda(v.x, v.z, '#9affc0', 1.8, 0.7); sfx.pop(); } } sendLive(true);
   }

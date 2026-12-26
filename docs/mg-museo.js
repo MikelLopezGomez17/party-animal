@@ -137,7 +137,7 @@ export async function play(stage, info) {
   boss.position.set(0, 3.33, -HZ - 1.1); world.add(boss); const bTag = nameTag(bossP.nm, '#ffd23f', 0.62); bTag.position.set(0, 2.55, 0); boss.add(bTag);
   const X = { al: 5, st: 0, t: 0, seq: null, want: 0, tk: TMAX, tr: [], tw: 3, bot: () => bossP.bot };   // al: segundos hasta poder dar las luces; st: 0 nada, 1 aviso, 2 encendidas
   // ---------- Joyas ----------
-  const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = TRES ? 9 : 7, NG = TRES ? 6 : 5, PENA = TRES ? 2.8 : 2;
+  const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = TRES ? 10 : 8, NG = TRES ? 6 : 5, PENA = TRES ? 3 : 2.2, MUERTE = 5;   // segundos fuera: si te pilla la luz y si caes en una trampa
   const halo = glows([[0, 0, 0, 1.7, 1.7, '#ffffff', 0.5]]).geometry, haloM = GEMS.map((c) => noInk(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, map: glowMap() })));
   function glowMap() { return (glowMap.t ||= paint(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })); }
   const raysG = glows([[0, 0, 0, 2.6, 2.6, '#ffd23f', 0.9]]).geometry;
@@ -197,7 +197,7 @@ export async function play(stage, info) {
   };
   info.onSeat = (pid) => { const r = byPid.get(pid); if (r) r.ix = r.iz = r.h = 0; else X.seq = null; };
   function caught(r, txt) {
-    r.caught++; r.out = PENA; r.st = false; r.mar = 0; sfx.trap(); splat(r.x, 1, r.z, '#ffe9a8', 10); stage.big(txt || `¡Pillado ${r.p.nm}!`, 'pop'); setTimeout(() => { if (stage.alive && phase === 'go') stage.big(''); }, 900);
+    r.caught++; r.pen = r.out = txt ? MUERTE : PENA; r.st = false; r.mar = 0; sfx.trap(); splat(r.x, 1, r.z, '#ffe9a8', 10); stage.big(txt || `¡Pillado ${r.p.nm}!`, 'pop'); setTimeout(() => { if (stage.alive && phase === 'go') stage.big(''); }, 900);
     if (r.carry >= 0) { r.carry = -1; refill(); } sendLive(true);
   }
   // ---------- Bots ----------
@@ -211,15 +211,15 @@ export async function play(stage, info) {
     if (RB.on) { const ux = r.x - RB.x, uz = r.z - RB.z, u = Math.hypot(ux, uz) || 1; if (u < 2.6) { dx += (ux / u) * (2.6 - u); dz += (uz / u) * (2.6 - u); } }
     const m = Math.hypot(dx, dz) || 1; r.ix = dx / m; r.iz = dz / m; const now = performance.now();
     // Estatua, como una persona: tarda en darse cuenta, no siempre acierta y se cansa de esperar
-    if (X.st === 1 && r.dec?.k !== X.n) r.dec = { k: X.n, at: now + rand(180, 560) + [170, 70, 0][L], ok: Math.random() < [0.45, 0.68, 0.85][L] };
+    if (X.st === 1 && r.dec?.k !== X.n) r.dec = { k: X.n, at: now + rand(180, 560) + [170, 70, 0][L], ok: Math.random() < [0.32, 0.5, 0.72][L] };
     r.h = X.st && !safe(r) && r.dec?.ok && now > r.dec.at ? 1 : 0;
   }
   function botGuard(t, dt) {
     const L = lvOf(bossP), al = rig.filter((r) => r.out <= 0 && !safe(r));
-    if (X.al <= 0 && !X.st) { X.want -= dt; if (al.filter((r) => !r.st).length >= Math.min(2, rig.length) && X.want <= 0) { lights1(); X.want = rand(0.4, [4.5, 2.6, 1.2][L]); } }
+    if (X.al <= 0 && !X.st) { X.want -= dt; if (al.filter((r) => !r.st).length >= Math.min(2, rig.length) && X.want <= 0) { lights1(); X.want = rand(0.4, [4.5, 1.8, 1][L]); } }
     // Trampas: por delante de un ladrón (mejor si lleva joya), junto a una vitrina del fondo o en un paso estrecho
     X.tw -= dt; if (X.tk >= 1 && X.tw <= 0) {
-      X.tw = rand(1.4, 3.8) * [2.1, 1.35, 0.9][L]; const q = Math.random(), c = cases.filter((e) => e.on && e.zo === 0), v = al.filter((r) => !r.st && Math.hypot(r.vx, r.vz) > 1), e = [1.5, 0.95, 0.55][L];
+      X.tw = rand(1, 2.6) * [2.1, 1.15, 0.8][L]; const q = Math.random(), c = cases.filter((e) => e.on && e.zo === 0), v = al.filter((r) => !r.st && Math.hypot(r.vx, r.vz) > 1), e = [1.5, 0.95, 0.55][L];
       if (v.length && q < [0.3, 0.45, 0.6][L]) { const r = v.reduce((m, o) => (o.carry >= 0 && m.carry < 0 ? o : m), v[Math.floor(Math.random() * v.length)]), k = rand(0.8, 1.3); trampa(r.x + r.vx * k + rand(-e, e), r.z + r.vz * k + rand(-e, e)); }
       else if (c.length && q < 0.75) { const o = c[Math.floor(Math.random() * c.length)], a = rand(0.3, 2.8); trampa(o.x + Math.cos(a) * 0.95, o.z + Math.sin(a) * 0.95); }
       else { const o = PUERTAS[Math.floor(Math.random() * PUERTAS.length)]; trampa(o[0] + rand(-0.6, 0.6), o[1] + rand(-0.4, 0.4)); }
@@ -265,10 +265,10 @@ export async function play(stage, info) {
     boss.rotation.y = Math.sin(t * 0.8) * 0.5; animateAnimal(boss, t, 0, phase === 'end' && got < NEED ? 2 : 0, 0); if (phase !== 'end') { const k = X.st === 1 ? 1 : 0; boss.userData.arms[1].rotation.x = -0.5 - 2.1 * k; boss.userData.arms[1].rotation.z = 0.15; }
     for (const c of cases) { c.pop = Math.min(1, (c.pop || 0) + dt * 4); c.g.visible = c.on; if (c.on) { c.g.children[0].rotation.y = t * 1.6 + c.c; c.g.position.y = 1.4 + Math.sin(t * 2.4 + c.c) * 0.06; c.g.scale.setScalar(c.pop); c.g.children[1].quaternion.copy(stage.camera.quaternion); } }
     for (const r of rig) {
-      const u = r.a.userData, sp = Math.hypot(r.vx, r.vz), k = r.out > 0 ? clamp(1 - (PENA - r.out) * 3, 0, 1) : 1; r.a.visible = k > 0.02; r.a.scale.setScalar(0.84 * Math.max(0.01, k)); r.a.position.set(r.x, r.st ? 0.18 : 0, r.z); if (r.out > 0) r.a.rotation.y += dt * 18; else if (sp > 0.4 && !r.st && !r.mar) r.a.rotation.y = giro(r.a.rotation.y, Math.atan2(r.vx, r.vz), dt * 12); else if (phase === 'end') r.a.rotation.y = giro(r.a.rotation.y, 0, dt * 6);
+      const u = r.a.userData, sp = Math.hypot(r.vx, r.vz), k = r.out > 0 ? clamp(1 - (r.pen - r.out) * 3, 0, 1) : 1; r.a.visible = k > 0.02; r.a.scale.setScalar(0.84 * Math.max(0.01, k)); r.a.position.set(r.x, r.st ? 0.18 : 0, r.z); if (r.out > 0) r.a.rotation.y += dt * 18; else if (sp > 0.4 && !r.st && !r.mar) r.a.rotation.y = giro(r.a.rotation.y, Math.atan2(r.vx, r.vz), dt * 12); else if (phase === 'end') r.a.rotation.y = giro(r.a.rotation.y, 0, dt * 6);
       if (r.st !== r.stk) { r.stk = r.st; r.base.visible = r.st; for (const [o, m] of r.mats) o.material = r.st ? stone : m; }
       if (r.st) { u.rig.scale.set(1, 1, 1); u.rig.position.y = 0; u.head.rotation.set(-0.1, 0, 0.08); u.arms[0].rotation.set(0, 0, -2.5); u.arms[1].rotation.set(-0.4, 0, 0.9); } else { animateAnimal(r.a, t, 0, phase === 'end' && got >= NEED ? 2 : 0, 0); if (phase !== 'end') { trot(r, u, dt, sp); u.rig.rotation.x = sp > 1 ? 0.16 : 0; } else u.arms[0].rotation.x = u.arms[1].rotation.x = 0; }
-      r.st3.visible = r.mar > 0; r.st3.rotation.y = t * 8; if (r.mar > 0) { r.a.rotation.z = Math.sin(t * 14) * 0.12; u.arms[0].rotation.x = u.arms[1].rotation.x = -2.4; } else r.a.rotation.z = 0; if (r.out <= 0) r.cep = 0; r.cepo.visible = !!r.cep && r.out > PENA - 1.5; if (r.cepo.visible) { r.cepo.position.set(r.x, 0, r.z); r.cepo.scale.setScalar(Math.min(1.05, (PENA - r.out) * 9 + 0.2)); }
+      r.st3.visible = r.mar > 0; r.st3.rotation.y = t * 8; if (r.mar > 0) { r.a.rotation.z = Math.sin(t * 14) * 0.12; u.arms[0].rotation.x = u.arms[1].rotation.x = -2.4; } else r.a.rotation.z = 0; if (r.out <= 0) r.cep = 0; r.cepo.visible = !!r.cep && r.out > r.pen - 1.5; if (r.cepo.visible) { r.cepo.position.set(r.x, 0, r.z); r.cepo.scale.setScalar(Math.min(1.05, (r.pen - r.out) * 9 + 0.2)); }
       r.est.visible = go && r.out <= 0 && (r.st || r.en < STAT - 0.05); if (r.est.visible) { r.est.position.set(r.x, 2.62, r.z); r.est.quaternion.copy(stage.camera.quaternion); r.ef.scale.x = Math.max(0.001, r.en / STAT); r.ef.material.color.set(r.en < 1.2 ? '#ff5f6e' : r.st ? '#ffffff' : '#c9bcff'); }
       r.gem.visible = r.carry >= 0; if (r.carry >= 0) r.gem.scale.setScalar(r.carry === ORO ? 1.35 : 1); r.gem.rotation.y = t * 3; r.bar.visible = r.ex > 0.02 && r.out <= 0; if (r.bar.visible) { r.bar.position.set(r.x, 0.05, r.z); const q = Math.ceil(r.ex * 24); if (q !== r.fk) { r.fk = q; r.fg.geometry.dispose(); r.fg.geometry = new THREE.RingGeometry(0.64, 0.84, 24, 1, Math.PI / 2, (q / 24) * Math.PI * 2).rotateX(-Math.PI / 2).translate(0, 0.01, 0); } }
     }
