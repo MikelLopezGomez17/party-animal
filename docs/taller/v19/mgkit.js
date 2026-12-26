@@ -63,7 +63,7 @@ export function injectCss() {
 .mgx .big{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);font:400 clamp(44px,9vw,128px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;text-shadow:0 7px 0 #1d1b3a;text-align:center;pointer-events:none;white-space:nowrap;line-height:1}
 .mgx .big.pop{animation:mgpop .45s cubic-bezier(.2,1.6,.4,1)}
 .mgx .big.go{color:#ffd23f;font-size:clamp(70px,16vw,220px)}
-.mgx .sub{position:absolute;left:50%;top:calc(27% + clamp(44px,7vw,96px));transform:translateX(-50%);font:400 clamp(22px,3.6vw,44px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;text-shadow:0 4px 0 #1d1b3a;text-align:center;pointer-events:none;white-space:nowrap}
+.mgx .sub{position:absolute;left:50%;top:calc(27% + clamp(44px,7vw,96px));transform:translateX(-50%);font:400 clamp(22px,3.6vw,44px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;text-shadow:0 4px 0 #1d1b3a;text-align:center;pointer-events:none;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box}
 @keyframes mgpop{0%{transform:translate(-50%,-50%) scale(.2)}100%{transform:translate(-50%,-50%) scale(1)}}
 .mgx .pads{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px;justify-content:center;pointer-events:none;transition:opacity .3s}
 .mgx .pads:not(:empty){background:#2b2560;border-top:3px solid #1d1b3a}
