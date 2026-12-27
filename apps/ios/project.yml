@@ -1,0 +1,81 @@
+# La app de iPhone y iPad de CoCo Party. El proyecto de Xcode sale de aquí (xcodegen); los valores, de apps/ajustes.properties (prepara.sh)
+name: CoCoParty
+options:
+  deploymentTarget: { iOS: "16.4" }
+  developmentLanguage: es
+  createIntermediateGroups: true
+configFiles: { Debug: Ajustes.xcconfig, Release: Ajustes.xcconfig }
+packages:
+  GoogleMobileAds: { url: https://github.com/googleads/swift-package-manager-google-mobile-ads, exactVersion: 13.13.0 }
+  UserMessagingPlatform: { url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform, exactVersion: 3.1.0 }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: $(COCO_VERSION)
+    CURRENT_PROJECT_VERSION: $(COCO_NUMERO)
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: $(COCO_EQUIPO)
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  CoCoParty:
+    type: application
+    platform: iOS
+    sources:
+      - path: Fuentes
+      - path: Recursos
+      - { path: juego, type: folder, buildPhase: resources }
+    dependencies:
+      - package: GoogleMobileAds
+      - { package: UserMessagingPlatform, product: GoogleUserMessagingPlatform }
+      - sdk: StoreKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cocoparty.juego
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        OTHER_LDFLAGS: $(inherited) -ObjC
+    entitlements:
+      path: CoCoParty.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+        com.apple.developer.associated-domains: ["applinks:$(COCO_DOMINIO)"]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: CoCo Party
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [es, en, it, fr, pt-BR]
+        CFBundleURLTypes: [{ CFBundleURLName: com.cocoparty.juego, CFBundleURLSchemes: [cocoparty] }]
+        LSApplicationCategoryType: public.app-category.games
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Para escanear el código QR de la sala.
+        NSMotionUsageDescription: Para los minijuegos que se controlan moviendo el móvil.
+        UILaunchScreen: { UIColorName: Fondo }
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false, UISceneConfigurations: { UIWindowSceneSessionRoleApplication: [{ UISceneConfigurationName: Principal, UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).Escena }] } }
+        GADApplicationIdentifier: $(COCO_ADMOB_APP)
+        SKAdNetworkItems: [{ SKAdNetworkIdentifier: cstr6suwn9.skadnetwork }]
+        CocoAnuncio: $(COCO_ADMOB_ANUNCIO)
+        CocoProducto: $(COCO_PRODUCTO)
+        CocoNumero: $(COCO_NUMERO)
+  Pruebas:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Pruebas, { path: Tienda.storekit, buildPhase: resources }]
+    dependencies: [{ target: CoCoParty }, { sdk: StoreKitTest.framework }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.cocoparty.juego.pruebas
+schemes:
+  CoCoParty:
+    build: { targets: { CoCoParty: all, Pruebas: [test] } }
+    run: { storeKitConfiguration: Tienda.storekit }
+    test:
+      targets: [Pruebas]
+      environmentVariables: { COCO_PRUEBA: "1" }
+    archive: { config: Release }

@@ -1,0 +1,12 @@
+{
+  "identifier" : "C0C0A001",
+  "nonRenewingSubscriptions" : [ ],
+  "products" : [ {
+    "displayPrice" : "2.99", "familyShareable" : false, "internalID" : "6700000001",
+    "localizations" : [ { "description" : "Sin anuncios y todos los minijuegos", "displayName" : "Pack completo", "locale" : "es_ES" } ],
+    "productID" : "juego_completo", "referenceName" : "Pack completo", "type" : "NonConsumable"
+  } ],
+  "settings" : { "_locale" : "es_ES", "_storefront" : "ESP" },
+  "subscriptionGroups" : [ ],
+  "version" : { "major" : 3, "minor" : 0 }
+}

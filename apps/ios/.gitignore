@@ -1,0 +1,6 @@
+juego/
+Ajustes.xcconfig
+Info.plist
+CoCoParty.entitlements
+*.xcodeproj/
+build/
