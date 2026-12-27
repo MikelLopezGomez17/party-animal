@@ -1,6 +1,58 @@
 {
  "reels": [
   {
+   "id": "equilibrio",
+   "nm": "A fin de mes",
+   "sub": "Equilibrio",
+   "es": {
+    "v": 1,
+    "texto": "Día 28. Me quedan tres céntimos y un pato 💸 #cocoparty #findemes #dinero #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "3 cents left and it's only the 28th 💸 #cocoparty #broke #payday #funny #gaming"
+   }
+  },
+  {
+   "id": "comba",
+   "nm": "Propósito de Año Nuevo",
+   "sub": "La comba",
+   "es": {
+    "v": 1,
+    "texto": "Paco se apunta hoy. Otra vez 🏋️ #cocoparty #gimnasio #añonuevo #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Paco signs up today. Again 🏋️ #cocoparty #gym #newyear #funny #gaming"
+   }
+  },
+  {
+   "id": "globos",
+   "nm": "La ducha de Kevin",
+   "sub": "Los globos",
+   "es": {
+    "v": 1,
+    "texto": "Tres semanas sin ducharse. El desagüe pide la baja 🚿🦝 #cocoparty #ducha #mapache #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Three weeks without a shower. The drain quit 🚿🦝 #cocoparty #shower #raccoon #funny #gaming"
+   }
+  },
+  {
+   "id": "saco",
+   "nm": "Es lunes",
+   "sub": "El saco",
+   "es": {
+    "v": 1,
+    "texto": "Hoy pego yo 🥊☕ #cocoparty #lunes #cafe #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Today I hit back 🥊☕ #cocoparty #monday #coffee #funny #gaming"
+   }
+  },
+  {
    "id": "bomba",
    "nm": "Trabajo en grupo",
    "sub": "La bomba",
