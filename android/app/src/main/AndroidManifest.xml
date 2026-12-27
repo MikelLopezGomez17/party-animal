@@ -15,6 +15,7 @@
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="false"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
@@ -27,19 +28,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- «Abrir en el juego», en la web a la que lleva el QR: partyanimal://sala/12345 -->
+            <!-- «Abrir en el juego», en la web a la que lleva el QR: cocoparty://sala/C2D3F. Y la vuelta de Google: cocoparty://google?… -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="partyanimal" android:host="sala" />
+                <data android:scheme="${esquema}" android:host="sala" />
+                <data android:scheme="${esquema}" android:host="google" />
             </intent-filter>
             <!-- La dirección del propio QR. Solo la portada: la descarga de la app tiene que seguir yendo al navegador -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="mikellopezgomez17.github.io" android:path="/party-animal/" />
+                <data android:scheme="https" android:host="${web}" android:path="${ruta}" />
             </intent-filter>
         </activity>
     </application>

@@ -3,7 +3,7 @@
 //
 // Al abrir el juego se mira version.json en internet. Si hay una versión nueva sale el aviso; al aceptar se descargan
 // solo los archivos que cambian, se comprueba la huella de cada uno y solo entonces se cambia de versión y se recarga.
-import { CASA } from './sitio.js';
+import { CASA, PLAY, APPLE } from './sitio.js';
 const APP = window.PAApp || null, WEB = !window.claude && !APP && 'serviceWorker' in navigator && 'caches' in window && isSecureContext;
 const $ = (id) => document.getElementById(id);
 const raiz = APP ? CASA : new URL('./', location.href).href;
@@ -155,15 +155,16 @@ let invita = null;   // en Android y PC, el navegador ofrece instalar
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invita = e; botonApp(); });
 function botonApp() {
   const b = $('bApp'); if (!b) return;
-  b.hidden = instalada() || !(esIOS || esAndroid || invita);
+  const T = esAndroid ? PLAY : esIOS ? APPLE : null;
+  b.hidden = instalada() || !(esIOS || (esAndroid && (PLAY.en || invita)) || invita);
   if (b.hidden) return;
-  b.innerHTML = esIOS ? 'Poner en mi iPhone<span class="sub">Como una app, con su icono</span>' : esAndroid ? 'Descargar la app<span class="sub">Para móviles y tablets Android</span>' : 'Instalar en este ordenador';
+  if (T?.en) { b.innerHTML = 'Descargar la app<span class="sub">Gratis, en la tienda de tu móvil</span>'; b.onclick = () => { location.href = T.url; }; return; }
+  b.innerHTML = esIOS ? 'Poner en mi iPhone<span class="sub">Como una app, con su icono</span>'  : 'Instalar en este aparato<span class="sub">Como una app, con su icono</span>';
   b.onclick = async () => {
     if (esIOS) {
       const d = caja(`<img src="./img/icon-180.png" alt=""><h2>Poner en mi iPhone</h2><ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (un cuadrado con una flecha hacia arriba).</li><li>Baja y toca <b>Añadir a pantalla de inicio</b>.</li><li>Toca <b>Añadir</b> y abre el juego desde su icono.</li></ol><button class="btn green" id="pactno">Entendido</button>`);
       $('pactno').onclick = () => d.remove();
-    } else if (esAndroid) location.href = CASA + 'CoCoParty.apk';
-    else if (invita) { invita.prompt(); await invita.userChoice.catch(() => {}); invita = null; botonApp(); }
+    } else if (invita) { invita.prompt(); await invita.userChoice.catch(() => {}); invita = null; botonApp(); }
   };
 }
 

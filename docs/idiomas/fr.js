@@ -3184,5 +3184,15 @@ CCi.pon('fr', {
 "Vale en dos aparatos con tu cuenta": "Valable sur deux appareils avec ton compte",
 "Se paga una vez. No es una suscripción": "Un seul paiement. Ce n’est pas un abonnement",
 "La tienda acaba de cambiar y esto ya no está. Volverá más adelante.": "La boutique vient de changer et cet article n’y est plus. Il reviendra plus tard.",
-"Abre los que tienen candado y quita los anuncios": "Débloque ceux qui ont un cadenas et retire les pubs"
+"Abre los que tienen candado y quita los anuncios": "Débloque ceux qui ont un cadenas et retire les pubs",
+"Gratis, en la tienda de tu móvil": "Gratuit, dans la boutique de ton téléphone",
+"Instalar en este aparato": "Installer sur cet appareil",
+"Permiso de los anuncios": "Choix pour les publicités",
+"¡Ya casi está!": "C’est presque fini !",
+"Vuelve a CoCo Party para terminar de entrar.": "Retourne dans CoCo Party pour finir de te connecter.",
+"Volver a CoCo Party": "Retour à CoCo Party",
+"Entrar con Google · CoCo Party": "Se connecter avec Google · CoCo Party",
+"Entrando con Google…": "Connexion avec Google…",
+"Un momento.": "Un instant.",
+"Sí, entrar en la app": "Oui, entrer dans l’app"
 });

@@ -5,22 +5,43 @@ def firma = new Properties()
 def rutaFirma = System.getenv('PA_FIRMA')
 if (rutaFirma && new File(rutaFirma).exists()) new File(rutaFirma).withInputStream { firma.load(it) }
 
+// Los números de los anuncios (AdMob) y el dominio: apps/ajustes.properties. No son secretos: van dentro de la app.
+def ajustes = new Properties()
+rootProject.file('../apps/ajustes.properties').withInputStream { ajustes.load(it) }
+
 android {
     namespace 'com.partyanimal.juego'
-    compileSdk 35
-    defaultConfig {
-        applicationId 'com.partyanimal.juego'
-        minSdk 26
-        targetSdk 35
-        // versionCode es el número de «app» de docs/version.json: solo sube si cambia la app en sí, no el juego
-        versionCode 6
-        versionName '2.9.1'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+    // Dos apps con el mismo código: «casera», la que se descarga de la web, y «tienda», la de Google Play
+    flavorDimensions = ['sale']
+    productFlavors {
+        casera {
+            applicationId 'com.partyanimal.juego'
+            targetSdk 35
+            // versionCode es el número de «app» de docs/version.json: solo sube si cambia la app en sí, no el juego
+            versionCode 6
+            versionName '2.9.1'
+            buildConfigField 'String', 'ESQUEMA', '"partyanimal"'
+            manifestPlaceholders = [esquema: 'partyanimal', web: 'mikellopezgomez17.github.io', ruta: '/party-animal/']
+        }
+        tienda {
+            applicationId 'com.cocoparty.juego'
+            targetSdk 36
+            versionCode ajustes.androidNumero as int
+            versionName ajustes.version
+            buildConfigField 'String', 'ESQUEMA', '"cocoparty"'
+            buildConfigField 'String', 'ANUNCIO', "\"${ajustes.admobAndroidAnuncio}\""
+            buildConfigField 'String', 'PRODUCTO', "\"${ajustes.producto}\""
+            manifestPlaceholders = [esquema: 'cocoparty', web: ajustes.dominio, ruta: '/', admob: ajustes.admobAndroidApp]
+        }
     }
     buildFeatures { buildConfig true }
     signingConfigs {
         if (firma.almacen) mia { storeFile new File(new File(rutaFirma).parentFile, firma.almacen); storePassword firma.clave; keyAlias firma.alias; keyPassword firma.claveAlias }
     }
-    buildTypes { release { minifyEnabled false; if (firma.almacen) signingConfig signingConfigs.mia } }
+    buildTypes { release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (firma.almacen) signingConfig signingConfigs.mia } }
+    bundle { language { enableSplit = false } }   // el idioma se elige dentro del juego
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     testOptions { unitTests { includeAndroidResources = true } }
 }
@@ -34,6 +55,10 @@ android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('juego'))
 tasks.configureEach { if (name != 'copiaJuego' && (name.contains('Assets') || name.contains('Lint') || name.contains('lint') || name.contains('UnitTest'))) dependsOn juego }
 
 dependencies {
+    tiendaImplementation 'com.android.billingclient:billing:9.2.1'
+    tiendaImplementation 'com.google.android.gms:play-services-ads:25.6.0'
+    tiendaImplementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    tiendaImplementation 'androidx.browser:browser:1.10.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.14.1'
 }

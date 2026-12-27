@@ -2,7 +2,7 @@
 // Quién lo tiene lo sabe el servidor (servidor/lib/pack.js); aquí se pregunta y se recuerda, para poder jugar sin conexión unos días.
 // Con que lo tenga la pantalla que aloja, juegan todos: si quien lo tiene entra con su móvil, se lo presta a la pantalla de la sala.
 //
-// Lo que hace la app (Android e iPhone) va con window.PAApp: tienda('precio' | 'compra' | 'recupera' | 'mira') y anuncio(). Contesta con
+// Lo que hacen las apps de las tiendas va con window.PATienda: tienda('precio' | 'compra' | 'recupera' | 'mira'), prepara() y anuncio(). Contestan con
 // el aviso «paapp»: { q: 'precio', precio, antes } · { q: 'recibo', tienda, recibo, nuevo } · { q: 'compra', est: 'cancelada' | 'pendiente' | 'nada' | 'mal' }
 import { MINIGAMES } from './rules.js';
 import { sesion, alCambiar, servidor, hayCuentas } from './cuenta.js';
@@ -10,7 +10,7 @@ import { sesion, alCambiar, servidor, hayCuentas } from './cuenta.js';
 // Los que se pueden jugar sin el pack
 const GRATIS = new Set('ya mates lava comba saco equilibrio canoas karts parkour flechas baile chef remo museo pulpo sierra tarta'.split(' '));
 const VENTA_WEB = false;   // true cuando ya se pueda comprar en las tiendas: desde entonces la web también tiene candados
-const APP = window.PAApp || null, vende = typeof APP?.tienda === 'function';
+const APP = window.PATienda || null, vende = !!APP;
 const TODOS = MINIGAMES.filter((m) => !m.wip), FUERA = TODOS.filter((m) => !GRATIS.has(m.id)).map((m) => m.id);
 const hay = () => hayCuentas() && (vende || VENTA_WEB || globalThis.PA_PACK === 1);
 
@@ -54,7 +54,11 @@ export async function presta(a) {
 /** Al cerrar la sesión, este aparato deja su sitio. */
 export const sale = () => { if (hay() && conCuenta()) pide('sale', { ap }).catch(() => {}); };
 /** Entre una partida y otra, y solo en la pantalla que aloja. */
-export const anuncio = () => { if (!tiene() && typeof APP?.anuncio === 'function') APP.anuncio(); };
+export const anuncio = () => { if (vende && !tiene()) APP.anuncio(); };
+/** Al abrir una sala sin el pack: que la app pregunte por el permiso de los anuncios (donde la ley lo pide) y prepare uno. */
+export const prepara = () => { if (vende) pregunta().then((si) => { if (!si) APP.prepara(); }); };
+/** Donde la ley lo pide, se puede cambiar lo que se contestó sobre los anuncios. */
+export const permiso = { hay: () => vende && !tiene() && APP.cambiaPermiso(), abre: () => APP.permiso() };
 
 // ---------- Comprar ----------
 let g = null, ov = null, precio = null, dice = '', pagando = false, pend = null, reT = 0;

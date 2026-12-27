@@ -14,7 +14,7 @@ import { drawIcon } from './island.js';
 import { roomNs, ownNet, hasNet, esCod, nuevoCod, limpiaCod, daPase, leePase } from './net.js';
 import { abre as abreLegal } from './legal.js';
 import { hayCuentas, sesion, alCambiar } from './cuenta.js';
-import { SITE } from './sitio.js';
+import { SITE, PLAY, abreApp } from './sitio.js';
 import * as PACK from './pack.js';
 import { monta as montaPerfil, COCO } from './perfil.js';
 import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
@@ -577,6 +577,7 @@ async function openHostRoom() {
   } finally { if (hostBusy === my) hostBusy = 0; }
   if (stale()) { r.leave().catch(() => {}); return; }
   hostRoom = r; hostTries = hostOcup = 0; presLast = {};
+  if (S.mode !== 'train') PACK.prepara();
   const lost = (e) => { if (hostRoom !== r) return; hostRoom = null; online = new Set(); retryHost(e); renderHud(); };
   r.onConnection((c) => setHostStatus(c ? 'ok' : '', c ? (withQr() ? 'Sala abierta' : 'Sala abierta: los móviles ya pueden unirse') : 'Reconectando…'), lost);
   r.onPeers((ch) => onHostPeers(ch.peers), lost);
@@ -1538,7 +1539,7 @@ if (CCi) {
 }
 sizeSync();
 $('ogfx').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; store.set('pa.gfx', b.dataset.q); for (let i = 1; i <= 4; i++) store.del('pa.ktq' + i); for (const g of MINIGAMES) store.del('pa.mgq.' + g.id); board?.setQuality?.(b.dataset.q, true); sfx.tap(); optSync(); };
-function openOpts() { sfx.open(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de hasta 30 MB o WAV de hasta 80 MB'); MU.pg = 0; musSync(); $('opts').classList.add('on'); $('optbody').scrollTop = 0; }
+function openOpts() { sfx.open(); $('bPriv').hidden = !PACK.permiso.hay(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de hasta 30 MB o WAV de hasta 80 MB'); MU.pg = 0; musSync(); $('opts').classList.add('on'); $('optbody').scrollTop = 0; }
 // ---------- Música del juego: original o personalizada (canciones guardadas en este aparato) ----------
 const MU = { work: null, ask: '', askT: 0, l: [], pg: 0 }, MU_PG = 5;   // pg: página de la lista (5 canciones en cada una)
 const fmtMin = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -1597,6 +1598,7 @@ $('optX').onclick = () => { sfx.close(); $('opts').classList.remove('on'); };
 $('opts').onclick = (e) => { if (e.target === $('opts')) $('opts').classList.remove('on'); };
 $('bHelp').onclick = () => { $('opts').classList.remove('on'); openHelp(); };
 $('bHelpHome').onclick = () => openHelp();
+$('bPriv').onclick = () => { sfx.tap(); PACK.permiso.abre(); };
 $('opts').addEventListener('click', (e) => { const b = e.target.closest('[data-legal]'); if (b) abreLegal(b.dataset.legal, sfx); });
 
 // ---------- Ayuda: casillas, objetos y reglas ----------
@@ -2776,6 +2778,7 @@ addEventListener('pointerdown', () => { unlockAudio(); if (S.mode === 'game' || 
 
 // Al apuntar al QR, el móvil abre siempre el navegador. Si es un móvil o una tablet, se da a elegir: el juego instalado o seguir aquí.
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const VIEJA = /github\.io$/.test(location.hostname);   // la web de antes, con la app que se descargaba de ella
 const enNavegador = () => ownNet() && !window.PAApp && (esIphone || /Android/.test(navigator.userAgent))
   && navigator.standalone !== true && !['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
 function preguntaDonde(sala, noApp, sigue) {
@@ -2783,19 +2786,20 @@ function preguntaDonde(sala, noApp, sigue) {
   store.set('pa.ctrl', { code: sala, t: Date.now() });   // si cierra esto o se actualiza el juego, en «Jugar» le queda el botón de esa sala
   $('dondec').textContent = sala;
   // Si el juego no está instalado, el navegador vuelve aquí con «app=no»
-  const falta = () => { $('dondet').textContent = 'No se ha abierto el juego: en este aparato no está instalado o es una versión antigua. Descárgalo e instálalo encima, o sigue en el navegador.'; $('dondeb').hidden = false; };
+  const falta = () => { $('dondet').textContent = 'No se ha abierto el juego: en este aparato no está instalado o es una versión antigua. Descárgalo e instálalo encima, o sigue en el navegador.'; $('dondeb').hidden = !VIEJA && !PLAY.en; if (!VIEJA) $('dondeb').href = PLAY.url; };
   $('dondea').hidden = esIphone; $('dondeb').hidden = true;
   $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar», «Unirme a una partida» y «Escanear QR», o escribe este código. También puedes seguir aquí.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
   if (noApp && !esIphone) falta();
   let pase = null, desde = 0;
   const pide = () => { if (!pase || Date.now() - desde > 120e3) { desde = Date.now(); pase = daPase(sala).catch((e) => { console.warn(e); pase = null; return ''; }); } return pase; };
-  if (!esIphone) pide();   // se pide ya, para que al tocar el botón no haya que esperar
+  if (!esIphone && VIEJA) pide();   // se pide ya, para que al tocar el botón no haya que esperar
   $('dondea').onclick = async () => {
     sfx.go();
+    setTimeout(() => { if (!document.hidden && el.classList.contains('on')) falta(); }, 6500);
+    if (!VIEJA) { location.href = abreApp(sala, enlace(sala) + '&app=no'); return; }
     const n = await Promise.race([pide(), new Promise((r) => setTimeout(r, 5000, ''))]); pase = null;   // cada pase vale una vez
     if (!n) { $('dondet').textContent = 'No se ha podido abrir el juego. Comprueba la conexión, ábrelo tú y escribe este código, o sigue en el navegador.'; return; }
     location.href = `intent://sala/${n}#Intent;scheme=partyanimal;package=com.partyanimal.juego;S.browser_fallback_url=${encodeURIComponent(enlace(sala) + '&app=no')};end`;
-    setTimeout(() => { if (!document.hidden && el.classList.contains('on')) falta(); }, 2500);
   };
   $('donden').onclick = () => { unlockAudio(); sfx.tap(); el.classList.remove('on'); sigue(); };
   el.classList.add('on');

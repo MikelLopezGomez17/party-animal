@@ -235,11 +235,19 @@ export function monta(g) {
     if (!Q.googlePend() && Q.entroFuera()) return location.reload();   // ha terminado en la otra ventana
     if (!Q.googlePend()) { pinta('entrar'); return avisa(Q.TEXTOS.cancelado); }
     let v = '';
-    if (!document.hidden) try { v = await Q.googleMira(); } catch { /* sin conexión: se vuelve a mirar */ }
+    if (!document.hidden && !window.PATienda) try { v = await Q.googleMira(); } catch { /* sin conexión: se vuelve a mirar */ }
     if (vista !== 'espera') return;
     if (!v) { esperaT = setTimeout(espera, 1500); return; }
     try { listo(await Q.googleFin(v)); } catch (e) { if (!e.c) console.error(e); g.sfx.error(); pinta('entrar'); avisa(Q.texto(e)); }
   }
+  // Las apps de las tiendas reciben aquí la respuesta de Google (si no es la de lo que se pidió, googleFin no la acepta)
+  async function llegaGoogle(q) {
+    const p = Q.googlePend(); if (!p) return;
+    if (vista !== 'espera') { if (p.sala) inv = { ok: () => g.entra(p.sala) }; pinta('espera'); ov.classList.add('on'); }
+    clearTimeout(esperaT);
+    try { listo(await Q.googleFin(Q.CUENTAS.vuelta + '?' + q)); } catch (e) { if (!e.c) console.error(e); g.sfx.error(); pinta('entrar'); avisa(Q.texto(e)); }
+  }
+  if (window.PATienda) window.paGoogle = (q) => { llegaGoogle(String(q)); return true; };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'espera') espera(); });
   addEventListener('pageshow', (e) => { if (e.persisted && ocupado) { ocupado = false; if (vista) pinta(vista); } });   // vuelve atrás desde Google sin entrar
   const vinculada = () => { ocupado = false; quiereVin = false; pinta('dentro'); ov.classList.add('on'); avisa('¡Listo! Ya puedes entrar en esta cuenta con Google.', true); g.sfx.good(); };
@@ -345,6 +353,8 @@ export function monta(g) {
     const s = Q.sesion();
     if (s?.falta) Q.repasa(g.perfil()).then((p) => { if (Q.sesion()?.falta) return listo(null); if (p) g.adopta(p); fin(`¡Hola, ${Q.sesion().usuario}!`); }, () => listo(null));
     else if (s) Q.repasa(g.perfil()).catch(() => null).then((p) => { if (p) g.adopta(p); fin(`¡Hola, ${s.usuario}!`); });
+  } else if (window.PATienda && /[?&]state=/.test(location.search)) {   // Android había cerrado la app mientras tanto
+    const q = location.search.slice(1); history.replaceState(null, '', location.pathname); llegaGoogle(q);
   } else {
     repasa();
     if (pend && FUERA) { if (pend.sala) inv = { ok: () => g.entra(pend.sala) }; pinta('espera'); ov.classList.add('on'); }   // la app se cerró mientras se entraba en el navegador

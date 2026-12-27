@@ -46,11 +46,14 @@ public class MainActivity extends Activity {
     private static final int PIDE_ARCHIVOS = 7, PIDE_CAMARA = 8;
     private PermissionRequest camara;   // el escáner del QR, mientras se contesta si puede usar la cámara
     private String sala = "";   // la del QR con el que se ha abierto la app
+    private String google = "";   // la dirección con la que ha vuelto Google
     private ValueCallback<Uri[]> espera;   // la página que está esperando los archivos elegidos
+    private Extras extras;   // lo que solo tiene la app de la tienda: compras y anuncios
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         almacen = new Almacen(this);
+        extras = new Extras(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         caja = new FrameLayout(this);
         caja.setBackgroundColor(Color.parseColor("#1D1B3A"));
@@ -65,20 +68,30 @@ public class MainActivity extends Activity {
             return in;
         });
         // (al volver desde la lista de apps recientes, Android repite el último aviso: ese ya no cuenta)
-        if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) sala = codigo(getIntent().getData());
+        if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) { sala = codigo(getIntent().getData()); google = deGoogle(getIntent().getData()); }
         abre();
         completa();
     }
 
-    /** El código de la sala o el pase de 5 números que da el navegador: partyanimal://sala/12345 (las apps hasta la 6 solo admiten números). Cualquier otra cosa no vale. */
+    /** El código de la sala o el pase de 5 números que da el navegador: partyanimal://sala/12345 (la app casera hasta la 6 solo admite números). Cualquier otra cosa no vale. */
     static String codigo(Uri u) {
         if (u == null || !u.isHierarchical()) return "";
-        String c = "partyanimal".equals(u.getScheme()) ? u.getLastPathSegment() : u.getQueryParameter("sala");
+        boolean mio = BuildConfig.ESQUEMA.equals(u.getScheme());
+        if (mio && !"sala".equals(u.getHost())) return "";
+        String c = mio ? u.getLastPathSegment() : u.getQueryParameter("sala");
         return c != null && c.matches("[0-9A-Z]{5}") ? c : "";
+    }
+
+    /** Lo que trae Google al volver, tal cual (state, code…), o "". Solo sirve si lo ha pedido este mismo juego: lo mira cuenta.js. */
+    static String deGoogle(Uri u) {
+        String q = u != null && u.isHierarchical() && BuildConfig.ESQUEMA.equals(u.getScheme()) && "google".equals(u.getHost()) ? u.getEncodedQuery() : null;
+        return q != null && q.length() < 4000 && q.matches("[A-Za-z0-9%&=._~+/:,-]+") ? q : "";
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        String g = deGoogle(i.getData());
+        if (!g.isEmpty() && web != null) { web.evaluateJavascript("!!(window.paGoogle&&paGoogle('" + g + "'))", r -> { if (!"true".equals(r) && web != null) web.loadUrl(INICIO + "?" + g); }); return; }
         String c = codigo(i.getData());
         if (c.isEmpty() || web == null) return;
         // Si el juego aún no ha arrancado y no contesta, se abre ya en esa sala
@@ -103,16 +116,18 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setTextZoom(100);
         web.addJavascriptInterface(new Puente(), "PAApp");
+        extras.pon(web);
         web.setWebViewClient(new Cliente());
         web.setWebChromeClient(new Ventanas());
         caja.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        web.loadUrl(sala.isEmpty() ? INICIO : INICIO + "?sala=" + sala);
-        sala = "";
+        web.loadUrl(!google.isEmpty() ? INICIO + "?" + google : sala.isEmpty() ? INICIO : INICIO + "?sala=" + sala);
+        sala = google = "";
     }
 
     private void cierra() {
         entrega(null);
         camara = null;
+        extras.pon(null);
         if (web == null) return;
         caja.removeView(web);
         web.destroy();
@@ -139,7 +154,7 @@ public class MainActivity extends Activity {
         long t = SystemClock.elapsedRealtime();
         if (t - atras < 2500) { super.onBackPressed(); return; }
         atras = t;
-        Toast.makeText(this, "Pulsa otra vez para salir del juego", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.salir, Toast.LENGTH_SHORT).show();
     }
 
     static String tipo(String p) {
@@ -175,7 +190,7 @@ public class MainActivity extends Activity {
             Uri u = r.getUrl();
             if (SITIO.equals(u.getHost())) return false;
             // Los enlaces de fuera se abren en el navegador, nunca dentro del juego
-            if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { /* sin navegador */ }
+            if ("https".equals(u.getScheme()) && !extras.abre(u)) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { /* sin navegador */ }
             return true;
         }
 
@@ -200,7 +215,7 @@ public class MainActivity extends Activity {
             espera = cb;
             Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
-            try { startActivityForResult(Intent.createChooser(i, "Elige tus canciones"), PIDE_ARCHIVOS); } catch (ActivityNotFoundException e) { entrega(null); }
+            try { startActivityForResult(Intent.createChooser(i, getString(R.string.canciones)), PIDE_ARCHIVOS); } catch (ActivityNotFoundException e) { entrega(null); }
             return true;
         }
     }

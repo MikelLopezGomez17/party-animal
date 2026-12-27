@@ -33,7 +33,7 @@ public class AlmacenTest {
 
     @Test public void traeElJuegoDentro() throws Exception {
         assertEquals(0, a.actual());
-        assertTrue(lee(a.abre("index.html")).contains("Party Animal"));
+        assertTrue(lee(a.abre("index.html")).contains("CoCo"));
         assertTrue(lee(a.abre("vendor/three.module.min.js")).length() > 600000);
         assertNull(a.abre("no-existe.js"));
     }

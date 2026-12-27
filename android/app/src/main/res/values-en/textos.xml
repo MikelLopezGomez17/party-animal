@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="salir">Press again to exit the game</string>
+    <string name="canciones">Choose your songs</string>
+</resources>

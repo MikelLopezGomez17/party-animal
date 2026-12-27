@@ -13,7 +13,8 @@ export const CUENTAS = {
   q: '',
   // Entrar con Google: se enciende cuando está activado en Firebase y esta dirección está dada de alta en Google
   google: true,
-  vuelta: CASA + 'google.html',
+  // Desde las apps de las tiendas, Google vuelve a otra página que devuelve a la app directamente
+  vuelta: CASA + (window.PATienda ? 'google-app.html' : 'google.html'),
   gHost: 'accounts.google.com',
 };
 const cfg = () => ({ ...CUENTAS, ...(globalThis.PA_CUENTAS || {}) });
@@ -166,7 +167,8 @@ export const pideConfirmar = async () => llama('sendOobCode', { requestType: 'VE
 // Google solo deja entrar desde un navegador de verdad, nunca desde dentro de una app. Por eso:
 //   1. se le pide a Firebase la dirección de Google (googlePide), que trae una contraseña de un solo uso y un resguardo que no sale de aquí;
 //   2. se abre: en la web, en esta misma pestaña; en la app de Android, en el navegador del móvil;
-//   3. Google vuelve a google.html. Si es el mismo navegador, termina ahí. Si se pidió desde la app, google.html le deja el recado cifrado
+//   3. (apps de las tiendas) Google vuelve a google-app.html, que abre la app con la respuesta: cuentaui.js, paGoogle().
+//   3. (lo demás) Google vuelve a google.html. Si es el mismo navegador, termina ahí. Si se pidió desde la app, google.html le deja el recado cifrado
 //      en la base de datos y la app lo recoge. Sin el resguardo ese recado no sirve a nadie más.
 const KG = 'pa.goog', DURA = 10 * 60e3;
 /** Lo que se está esperando de Google, si se pidió hace menos de 10 minutos. */
