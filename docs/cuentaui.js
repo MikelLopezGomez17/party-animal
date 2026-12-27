@@ -6,6 +6,7 @@ import { abre as legal } from './legal.js';
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+  a: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.75 2.25-4.07 2.35-4.13-1.28-1.87-3.27-2.13-3.98-2.16-1.69-.17-3.3 1-4.16 1-.86 0-2.18-.97-3.59-.95-1.85.03-3.55 1.07-4.5 2.73-1.92 3.33-.49 8.26 1.38 10.96.91 1.32 2 2.8 3.43 2.75 1.37-.06 1.89-.89 3.55-.89s2.13.89 3.58.86c1.48-.03 2.42-1.35 3.32-2.68 1.05-1.53 1.48-3.02 1.5-3.1-.03-.01-2.88-1.1-2.91-4.39M14.32 4.45c.76-.92 1.27-2.2 1.13-3.47-1.09.04-2.41.73-3.2 1.65-.7.81-1.32 2.11-1.15 3.36 1.22.09 2.46-.62 3.22-1.54"/></svg>',
   g: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
   yo: SVG('<circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-5.5 8-5.5s6.8 1.5 8 5.5"/>'),
   ver: SVG('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -47,7 +48,7 @@ const CSS = `
 .cdent{justify-items:center;text-align:center}.cdent img{width:132px;height:132px;border-radius:26px;border:3px solid var(--ink);object-fit:cover}
 .cdent b.us{font:400 32px/1.1 "Lilita One",sans-serif;overflow-wrap:anywhere}.cdent .btn{width:100%}
 
-.cgo{display:flex;gap:10px}.cgo i{width:22px;height:22px;flex:none}.cgo svg{display:block;width:100%;height:100%}
+.cap{background:#000!important;color:#fff!important}.cgo{display:flex;gap:10px}.cgo i{width:22px;height:22px;flex:none}.cgo svg{display:block;width:100%;height:100%}
 .cgv{width:100%;display:grid;gap:6px}.cgv small{font:700 14px/1.3 Nunito,sans-serif;color:#56577a}.cgsi{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 12px;border-radius:12px;background:#d3f8e1;border:3px solid #12703a;color:#0d4f29;font:800 15px/1.25 Nunito,sans-serif;overflow-wrap:anywhere}.cgsi svg{width:20px;height:20px;flex:none}
 .cdiv{display:flex;align-items:center;gap:10px;font:800 14px Nunito,sans-serif;color:#56577a}.cdiv::before,.cdiv::after{content:"";flex:1;border-top:2px dashed #d5d6ea}
 .clegal{font:700 14px/1.4 Nunito,sans-serif;color:#56577a;text-align:center}.clegal button{border:0;background:none;padding:4px 0;font:900 14px Nunito,sans-serif;color:#1c5fd0;text-decoration:underline;text-underline-offset:3px}.cmal{color:#b01238}.cbor{text-align:left;margin:0;padding:10px 12px 10px 30px;border-radius:12px;background:#fff1f4;font:800 15px/1.45 Nunito,sans-serif;width:100%}
@@ -86,7 +87,8 @@ export function monta(g) {
     },
   };
   F.nombre = () => campo('nombre', 'Tu nombre', `type="text" name="nombre" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="${Q.NOM_MAX}" value="${g.esc(inv?.nm || '')}" placeholder="Hasta ${Q.NOM_MAX} letras"`);
-  const conGoogle = (tras) => (Q.hayGoogle() ? `<button class="btn cgo" type="button" data-google><i>${IC.g}</i><span>Continuar con Google</span></button>${tras}` : '');
+  const conApple = () => (Q.hayApple() ? `<button class="btn cgo cap" type="button" data-apple><i>${IC.a}</i><span>Continuar con Apple</span></button>` : '');
+  const conGoogle = (tras) => (Q.hayGoogle() ? `<button class="btn cgo" type="button" data-google><i>${IC.g}</i><span>Continuar con Google</span></button>${conApple()}${tras}` : '');
   const val = (id) => $('ct-' + id)?.value ?? '';
   const fecha = () => [val('dia'), val('mes'), val('ano')];
   const LEGAL = `<p class="clegal">Hay que tener ${Q.LIM.edad} años o más. Al crear la cuenta aceptas las <button type="button" data-legal="cond">condiciones</button> y la <button type="button" data-legal="priv">privacidad</button>.</p>`;
@@ -194,8 +196,8 @@ export function monta(g) {
     let m = null;
     try { m = await Q.metodos(); } catch (e) { if (e.c === 'sesion' || e.c === 'cerrada') { if (vista === 'dentro') { pinta('entrar'); avisa(Q.texto(e)); } return; } }
     const c = $('cgv'); if (!c || vista !== 'dentro') return;
-    c.innerHTML = m?.google ? `<div class="cgsi">${IC.g}<span>${m.clave ? 'Vinculada con Google' : 'Entras con Google'} · ${g.esc(m.google)}</span></div>`
-      : `<button class="btn cgo" type="button" data-vincula><i>${IC.g}</i><span>Vincular con Google</span></button><small>Podrás entrar en esta misma cuenta con Google, sin escribir tu correo ni tu contraseña.</small>`;
+    c.innerHTML = (m?.apple ? `<div class="cgsi">${IC.a}<span>Entras con Apple</span></div>` : '') + (m?.google ? `<div class="cgsi">${IC.g}<span>${m.clave ? 'Vinculada con Google' : 'Entras con Google'} · ${g.esc(m.google)}</span></div>`
+      : `<button class="btn cgo" type="button" data-vincula><i>${IC.g}</i><span>Vincular con Google</span></button><small>Podrás entrar en esta misma cuenta con Google, sin escribir tu correo ni tu contraseña.</small>`);
   }
   // Para borrar hay que confirmar que es su dueño: con la contraseña o entrando otra vez con Google
   async function comoBorra() {
@@ -203,12 +205,33 @@ export function monta(g) {
     try { const m = await Q.metodos(); cl = m.clave; if (!cl) ya = await Q.reciente(); } catch (e) { if (vista !== 'borra') return; if (e.c === 'sesion' || e.c === 'cerrada') { pinta('entrar'); return avisa(Q.texto(e)); } avisa(Q.texto(e)); $('cbq').innerHTML = '<button class="btn" type="button" data-v="borra">Probar otra vez</button>'; return; }
     const c = $('cbq'); if (!c || vista !== 'borra') return;
     const si = '<button class="btn pink" type="button" id="ctok" data-borra>Borrar mi cuenta para siempre</button>';
-    c.innerHTML = cl ? `<div style="text-align:left">${F.clave(false)}</div>${si}` : ya ? si : `<p>Para saber que eres tú, entra otra vez con Google. Después podrás borrarla.</p><button class="btn cgo" type="button" data-gborra><i>${IC.g}</i><span>Entrar con Google</span></button>`;
+    const ap = !cl && (await Q.metodos().catch(() => null))?.apple;
+    if (ap && Q.hayApple()) c.innerHTML = `<p>Para saber que eres tú, confírmalo con Apple.</p><button class="btn cgo cap" type="button" data-aborra><i>${IC.a}</i><span>Confirmar con Apple y borrar</span></button>`;
+    else if (ap && !ya) c.innerHTML = '<p>Esta cuenta entra con Apple. Bórrala desde tu iPhone o tu iPad, o cierra la sesión, toca «He olvidado la contraseña» para ponerle una y vuelve aquí.</p>';
+    else c.innerHTML = cl ? `<div style="text-align:left">${F.clave(false)}</div>${si}` : ya ? si : `<p>Para saber que eres tú, entra otra vez con Google. Después podrás borrarla.</p><button class="btn cgo" type="button" data-gborra><i>${IC.g}</i><span>Entrar con Google</span></button>`;
+  }
+  // ---------- Apple (lo pregunta el propio iPhone, sin salir del juego) ----------
+  let apR = null;
+  addEventListener('paapp', (ev) => { const d = ev.detail || {}; if (d.q === 'apple' && apR) { apR(d); apR = null; } });
+  const pideApple = () => new Promise((ok) => { apR?.({}); apR = ok; window.PATienda.apple(); });
+  async function apple(borrar = false) {
+    if (ocupado) return;
+    ocupado = true; g.sfx.tap(); avisa('');
+    const uid = Q.sesion()?.uid, b = box.querySelector(borrar ? '[data-aborra]' : '[data-apple]'); if (b) b.disabled = true;
+    const nada = (t) => { ocupado = false; if (b) b.disabled = false; if (t) { g.sfx.error(); avisa(t); } };
+    const d = await pideApple();
+    if (!d.token) return nada(d.est === 'cancelada' ? '' : Q.TEXTOS.apple);
+    try {
+      const f = await Q.appleFin(d);
+      if (!borrar) { ocupado = false; return listo(f); }
+      if (Q.sesion()?.uid !== uid) { ocupado = false; pinta('dentro'); return avisa('Ese Apple es de otra cuenta. Has entrado en ella y no se ha borrado nada.'); }
+      await Q.appleOlvida(d.code); ocupado = false; borra();
+    } catch (e) { if (!e.c) console.error(e); if (!Q.sesion()) pinta('entrar'); nada(Q.texto(e)); }
   }
   async function borra() {
     const con = !!$('ct-clave'), cl = val('clave');
     if (con && !cl) { di('clave', 'Escribe tu contraseña'); g.sfx.error(); return $('ct-clave').focus(); }
-    ocupado = true; avisa(''); const b = $('ctok'); b.disabled = true; b.textContent = 'Borrando…'; document.activeElement?.blur?.();
+    ocupado = true; avisa(''); const b = $('ctok') || box.querySelector('[data-aborra]'); b.disabled = true; b.textContent = 'Borrando…'; document.activeElement?.blur?.();
     try { await Q.borraCuenta(con ? cl : ''); ocupado = false; quita(); g.sfx.leave(); g.toast('Tu cuenta se ha borrado'); } catch (e) {
       ocupado = false; if (!e.c) console.error(e); g.sfx.error();
       if (!Q.sesion()) { pinta('entrar'); return avisa(Q.texto(e)); }
@@ -260,7 +283,7 @@ export function monta(g) {
 
   ov.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || ocupado) return;
-    if (b.dataset.legal) legal(b.dataset.legal, g.sfx); else if (b.dataset.conf) confirma(b, b.dataset.conf); else if ('borra' in b.dataset) borra(); else if ('gborra' in b.dataset) { Q.borraPide(); google(); } else if ('google' in b.dataset) google(); else if ('vincula' in b.dataset) google(true); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
+    if (b.dataset.legal) legal(b.dataset.legal, g.sfx); else if (b.dataset.conf) confirma(b, b.dataset.conf); else if ('borra' in b.dataset) borra(); else if ('gborra' in b.dataset) { Q.borraPide(); google(); } else if ('apple' in b.dataset) apple(); else if ('aborra' in b.dataset) apple(true); else if ('google' in b.dataset) google(); else if ('vincula' in b.dataset) google(true); else if ('otra' in b.dataset) { const p = Q.googlePend(); g.sfx.tap(); if (p) location.href = p.url; else pinta('entrar'); } else if ('cancela' in b.dataset) { g.sfx.close(); Q.googleDeja(); pinta(inv ? 'invitado' : 'entrar'); } else if (b.dataset.v) { g.sfx.tap(); pinta(b.dataset.v); } else if (b.dataset.ojo) {
       const i = $('ct-' + b.dataset.ojo), ver = i.type === 'password', a = i.selectionStart;
       i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? IC.no : IC.ver; b.setAttribute('aria-pressed', ver); b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); g.sfx.tap();
       if (document.activeElement === i) try { i.setSelectionRange(a, a); } catch { /* */ }

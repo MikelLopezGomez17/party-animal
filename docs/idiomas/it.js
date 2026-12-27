@@ -3197,5 +3197,12 @@ CCi.pon('it', {
 "Sí, entrar en la app": "Sì, entra nell’app",
 "CoCo Party se ha mudado": "CoCo Party si è trasferito",
 "Abre la dirección nueva en Safari y ponla otra vez en la pantalla de inicio. Este icono ya lo puedes quitar.": "Apri il nuovo indirizzo in Safari e aggiungilo di nuovo alla schermata Home. Questa icona ora la puoi togliere.",
-"Abrir la web nueva": "Apri il nuovo sito"
+"Abrir la web nueva": "Apri il nuovo sito",
+"No se ha podido entrar con Apple. Prueba otra vez.": "Non è stato possibile accedere con Apple. Riprova.",
+"Continuar con Apple": "Continua con Apple",
+"Entras con Apple": "Accedi con Apple",
+"Para saber que eres tú, confírmalo con Apple.": "Per essere sicuri che sei tu, conferma con Apple.",
+"Confirmar con Apple y borrar": "Conferma con Apple ed elimina",
+"Esta cuenta entra con Apple. Bórrala desde tu iPhone o tu iPad, o cierra la sesión, toca «He olvidado la contraseña» para ponerle una y vuelve aquí.": "Questo account accede con Apple. Eliminalo dal tuo iPhone o iPad, oppure esci, usa l’opzione per la password dimenticata per impostarne una e torna qui.",
+"Ese Apple es de otra cuenta. Has entrado en ella y no se ha borrado nada.": "Quell’Apple ID appartiene a un altro account. Ora sei in quell’account e non è stato eliminato nulla."
 });

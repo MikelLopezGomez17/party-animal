@@ -3197,5 +3197,12 @@ CCi.pon('pt', {
 "Sí, entrar en la app": "Sim, entrar no app",
 "CoCo Party se ha mudado": "CoCo Party mudou de endereço",
 "Abre la dirección nueva en Safari y ponla otra vez en la pantalla de inicio. Este icono ya lo puedes quitar.": "Abra o endereço novo no Safari e adicione de novo à Tela de Início. Este ícone já pode ser removido.",
-"Abrir la web nueva": "Abrir o novo site"
+"Abrir la web nueva": "Abrir o novo site",
+"No se ha podido entrar con Apple. Prueba otra vez.": "Não foi possível entrar com a Apple. Tente de novo.",
+"Continuar con Apple": "Continuar com a Apple",
+"Entras con Apple": "Você entra com a Apple",
+"Para saber que eres tú, confírmalo con Apple.": "Para saber que é você, confirme com a Apple.",
+"Confirmar con Apple y borrar": "Confirmar com a Apple e excluir",
+"Esta cuenta entra con Apple. Bórrala desde tu iPhone o tu iPad, o cierra la sesión, toca «He olvidado la contraseña» para ponerle una y vuelve aquí.": "Esta conta entra com a Apple. Exclua pelo seu iPhone ou iPad, ou saia da conta, use a opção de senha esquecida para criar uma e volte aqui.",
+"Ese Apple es de otra cuenta. Has entrado en ella y no se ha borrado nada.": "Essa conta Apple é de outra conta do jogo. Você entrou nela e nada foi excluído."
 });

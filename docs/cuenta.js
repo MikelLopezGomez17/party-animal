@@ -23,6 +23,8 @@ export const vuelve = () => cfg().vuelta;
 /** ¿Se puede tener cuenta aquí? Solo fuera de Claude y con la clave puesta. */
 export const hayCuentas = () => ownNet() && !!cfg().key;
 export const hayGoogle = () => hayCuentas() && !!cfg().google;
+/** «Continuar con Apple» lo hace el propio iPhone, sin salir del juego (en los demás aparatos no está). */
+export const hayApple = () => hayCuentas() && typeof window.PATienda?.apple === 'function';
 
 import { limpia, limpiaCorreo, limpiaClave } from './validar.js';
 export * from './validar.js';
@@ -57,6 +59,7 @@ export const TEXTOS = {
   clave: 'Esa contraseña no es bastante segura. Revisa la lista.',
   muchos: 'Demasiados intentos seguidos. Espera unos minutos y prueba otra vez.',
   cerrada: 'Esta cuenta está desactivada.',
+  apple: 'No se ha podido entrar con Apple. Prueba otra vez.',
   sesion: 'Tu sesión ha caducado. Entra otra vez.',
   usuario: 'Ese usuario ya está cogido.',
   nombre: 'Ese nombre no se puede usar',
@@ -75,8 +78,8 @@ async function pideJson(url, o = {}) {
   try { r = await fetch(url, { ...o, signal: ac.signal, cache: 'no-store', referrerPolicy: 'strict-origin-when-cross-origin' }); const x = await r.text(); try { j = x ? JSON.parse(x) : null; } catch { /* no era JSON */ } } catch { throw new Fallo('red'); } finally { clearTimeout(t); }
   return { ok: r.ok, st: r.status, j };
 }
-async function llama(op, cuerpo) {
-  const c = cfg(), r = await pideJson(`${c.auth}accounts:${op}?key=${encodeURIComponent(c.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(op === 'sendOobCode' ? { 'X-Firebase-Locale': window.CCi?.lang || 'es' } : {}) }, body: JSON.stringify(cuerpo) });
+async function llama(op, cuerpo, v2) {
+  const c = cfg(), r = await pideJson(`${v2 ? c.auth.replace('/v1/', '/v2/') : c.auth}accounts:${op}?key=${encodeURIComponent(c.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(op === 'sendOobCode' ? { 'X-Firebase-Locale': window.CCi?.lang || 'es' } : {}) }, body: JSON.stringify(cuerpo) });
   if (r.ok) return r.j;
   const m = String(r.j?.error?.message || ''), k = m.split(/[ :]/)[0];
   if (!CODS[k]) console.warn('Cuentas:', r.st, m);
@@ -219,10 +222,27 @@ export async function googleFin(vuelta) {
   try { f = await ficha(); } catch (e) { salir(); throw e; }
   return f ? dentro(f) : null;
 }
-/** Con qué se puede entrar en esta cuenta: { google: correo de Google o '', clave: si tiene contraseña }. */
+/** Entrar con Apple. d: { token, nonce } del iPhone; `nonce` es de un solo uso y Apple lo firma dentro del token. Devuelve su ficha, o null si falta el nombre. */
+export async function appleFin(d) {
+  let r;
+  try { r = await llama('signInWithIdp', { requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true, postBody: new URLSearchParams({ id_token: d.token, nonce: d.nonce, providerId: 'apple.com' }).toString() }); } catch (e) { throw e.c === 'config' ? new Fallo('apple', e.message) : e; }
+  const mal = r.errorMessage ? CODS[String(r.errorMessage).split(/[ :]/)[0]] || 'apple' : '';
+  if (mal && mal !== 'existe') throw new Fallo(mal, r.errorMessage);
+  if (r.needConfirmation || !r.idToken || !r.refreshToken) throw new Fallo('otra');
+  const era = ses?.uid === r.localId && !ses.falta ? ses.usuario : '';   // vuelve a entrar en la suya (para borrarla)
+  abre(r); pon({ uid: r.localId, rt: r.refreshToken, correo: r.email, ...(era ? { usuario: era } : { falta: 1 }) });
+  let f = null;
+  try { f = await ficha(); } catch (e) { if (!era) salir(); throw e; }
+  return f ? dentro(f) : null;
+}
+/** Al borrar la cuenta, Apple pide que el juego deje también de tener permiso allí. */
+export async function appleOlvida(code) {
+  if (code) try { await llama('revokeToken', { providerId: 'apple.com', tokenType: 'CODE', token: code, idToken: await pase() }, true); } catch (e) { console.warn('Apple:', e.message); }
+}
+/** Con qué se puede entrar en esta cuenta: { google: correo de Google o '', apple, clave: si tiene contraseña }. */
 export async function metodos() {
   const r = await llama('lookup', { idToken: await pase() }), l = r?.users?.[0]?.providerUserInfo || [], go = l.find((x) => x.providerId === 'google.com');
-  return { google: go ? go.email || ses?.correo || 'Google' : '', clave: l.some((x) => x.providerId === 'password') };
+  return { apple: l.some((x) => x.providerId === 'apple.com'), google: go ? go.email || ses?.correo || 'Google' : '', clave: l.some((x) => x.providerId === 'password') };
 }
 /** Ha entrado con Google y le ha salido una cuenta nueva, pero ya tenía otra: se quita la nueva, que está vacía, para poder vincular ese Google a la suya. */
 export async function dejaVacia() {
