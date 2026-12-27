@@ -12,7 +12,11 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - name: Bajar el repositorio
+        env: { T: '${{ github.token }}' }
+        run: |   # (actions/checkout no entiende las huellas SHA-256 de este repositorio)
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY.git" .
+          git remote remove origin
       - name: Preparar
         run: |
           xcodebuild -version
