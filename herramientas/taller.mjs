@@ -26,7 +26,7 @@ function trozo(n) {
 // (y lo que esas partes usen a su vez, en el mismo orden que en main.js)
 const sitio = (n) => src.findIndex((l) => l.startsWith(`const ${n} =`) || l.startsWith(`function ${n}(`)), DADOS = ['esc', 'hayCuentas', 'COCO'];
 const arriba = src.flatMap((l) => /^(?:const|function) (\w+)/.exec(l)?.[1] || []).filter((n) => !DADOS.includes(n));
-const quiero = new Map(['LISTS', 'DE_TIENDA', 'COLOR_NM', 'COIN', 'POSE_TXT', 'MD_NM', 'MD_TX', 'CARD_ICON', 'cardIcon', 'EMO_IC', 'ICONS', 'EMOTES', 'helpPart'].map((n) => [n, trozo(n)]));
+const quiero = new Map(['LISTS', 'DE_TIENDA', 'COLOR_NM', 'COIN', 'POSE_TXT', 'MD_TX', 'CARD_ICON', 'cardIcon', 'EMO_IC', 'ICONS', 'EMOTES', 'helpPart'].map((n) => [n, trozo(n)]));
 for (let mas = true; mas;) { mas = false; for (const n of arriba) if (!quiero.has(n) && [...quiero.values()].some((t) => new RegExp(`(?<![\\w.'"-])${n}(?![\\w'":-])`).test(t))) { quiero.set(n, trozo(n)); mas = true; } }
 const partes = [...quiero].sort((a, b) => sitio(a[0]) - sitio(b[0])).map((x) => x[1]).join('');
 const reglas = Object.keys(await import(join(JUEGO, 'rules.js'))).filter((n) => new RegExp(`\\b${n}\\b`).test(partes));
@@ -39,6 +39,7 @@ export const VER = ${JSON.stringify(ver)};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 ${partes}
+const MD_NM = Object.fromEntries(['todos', '1v1', '2v2', '1vN'].map((m) => [m, MD_TX([m])]));
 export const ZONAS = ${JSON.stringify(zonas)};
 export { LISTS, DE_TIENDA, COLOR_NM, COIN, COCO, POSE_TXT, MD_NM, MD_TX, cardIcon, ICONS, EMOTES, helpPart };
 `;

@@ -3236,5 +3236,6 @@ CCi.pon('en', {
 "Consigue más en la tienda": "Get more in the shop",
 "Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes {0} de {1}; {2} solo salen de los logros.": "Tap something to try it on before you buy. What you buy is yours forever and you can put it on in your Profile, in “Change my animal”. You have {0} of {1}; {2} only come from achievements.",
 "Volver al Perfil": "Back to Profile",
-"¡Y además tienes un logro nuevo! Míralo en tu Perfil.": "And you’ve got a new achievement too! See it in your Profile."
+"¡Y además tienes un logro nuevo! Míralo en tu Perfil.": "And you’ve got a new achievement too! See it in your Profile.",
+"Los Cocotazos": "Cocotazos"
 });

@@ -20,8 +20,8 @@ android {
             applicationId 'com.partyanimal.juego'
             targetSdk 35
             // versionCode es el número de «app» de docs/version.json: solo sube si cambia la app en sí, no el juego
-            versionCode 6
-            versionName '2.9.1'
+            versionCode 7
+            versionName '3.0'
             buildConfigField 'String', 'ESQUEMA', '"partyanimal"'
             manifestPlaceholders = [esquema: 'partyanimal', web: 'mikellopezgomez17.github.io', ruta: '/party-animal/']
         }

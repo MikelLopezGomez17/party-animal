@@ -3236,5 +3236,6 @@ CCi.pon('it', {
 "Consigue más en la tienda": "Ottieni altre cose nel negozio",
 "Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes {0} de {1}; {2} solo salen de los logros.": "Tocca una cosa per provarla prima di comprare. Quello che compri è per sempre e lo indossi nel tuo Profilo, in «Cambia il mio animale». Hai {0} cose su {1}; {2} si ottengono solo con gli obiettivi.",
 "Volver al Perfil": "Torna al Profilo",
-"¡Y además tienes un logro nuevo! Míralo en tu Perfil.": "E in più hai un nuovo obiettivo raggiunto! Guardalo nel tuo Profilo."
+"¡Y además tienes un logro nuevo! Míralo en tu Perfil.": "E in più hai un nuovo obiettivo raggiunto! Guardalo nel tuo Profilo.",
+"Los Cocotazos": "I Cocotazos"
 });

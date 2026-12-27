@@ -6,7 +6,8 @@
 //     cartera/<id> = { v, m: Cocotazos, t, prog: misiones, inv }   (ver cartera.js)
 //   Todo eso lo escribe solo nuestro servidor (servidor/); el juego lo lee y se lo pide. A mano solo se puede cambiar el perfil.
 import { NET, ownNet, makeBox, pasaporte } from './net.js';
-import { SITE, API } from './sitio.js';
+import { SITE, API, SERVIDOR } from './sitio.js';
+import { directo } from './directo.js';
 
 export const CUENTAS = {
   key: NET.key, auth: NET.auth, token: NET.token, db: NET.db,   // están en net.js
@@ -115,6 +116,7 @@ async function base(metodo, ruta, cuerpo, conPase = true) {
 
 /** Le pide algo a nuestro servidor. `anon`: con la identidad de este aparato en vez de con la cuenta. Si dice que no, el fallo lleva por qué (c). */
 export async function servidor(que, cuerpo = {}, anon = false) {
+  if (!SERVIDOR) return directo(que, cuerpo, { uid: ses.uid, correo: ses.correo, base, ficha, libre, Fallo, borraPase: async () => { pon({ ...ses, falta: 1 }); await llama('delete', { idToken: await pase() }); } });
   for (let i = 0; ; i++) {
     const t = anon ? (await suAnon()).idt : await pase();
     const r = await pideJson(API + que, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(cuerpo) });

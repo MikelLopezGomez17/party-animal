@@ -56,6 +56,7 @@ export async function trae() {
     traido = true; falla = false;
     const v = Number(r?.v) || 0;
     if (v !== b.v) { b = deLaCuenta(r, v); rehaz(); guarda(); avisa(); }
+    if (b.p.de && !ops.length) ops.push({ o: 'nada', d: hoy() });   // quedaba algo por ingresar
     if (ops.length) sincroniza();
   } catch (e) { if (u === uid && e.c === 'denegado') { falla = true; avisa(); } }
 }

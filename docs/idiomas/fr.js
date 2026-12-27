@@ -3236,5 +3236,6 @@ CCi.pon('fr', {
 "Consigue más en la tienda": "Tu en trouveras d’autres dans la boutique",
 "Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes {0} de {1}; {2} solo salen de los logros.": "Touche un article pour l’essayer avant de l’acheter. Ce que tu achètes est à toi pour toujours et se met dans ton Profil, dans « Changer mon animal ». Tu en as {0} sur {1} ; {2} ne s’obtiennent qu’avec les succès.",
 "Volver al Perfil": "Retour au Profil",
-"¡Y además tienes un logro nuevo! Míralo en tu Perfil.": "Et en plus, tu as un nouveau succès ! Va le voir dans ton Profil."
+"¡Y además tienes un logro nuevo! Míralo en tu Perfil.": "Et en plus, tu as un nouveau succès ! Va le voir dans ton Profil.",
+"Los Cocotazos": "Les Cocotazos"
 });
