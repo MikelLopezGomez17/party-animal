@@ -16,7 +16,7 @@ function css() {
   const st = document.createElement('style');
   st.id = 'mtcss';
   st.textContent = `
-#cmg .mtst{font:400 clamp(20px,7cqmin,32px) "Lilita One",sans-serif;min-height:1.25em;flex:none;text-align:center}
+#cmg .mtst{font:400 clamp(18px,7cqmin - 2px,30px) "Lilita One",sans-serif;min-height:1.25em;flex:none;text-align:center}
 #cmg .mtst.hot{color:#ffd23f}
 #cmg .mtst.good{color:#5df08f}
 #cmg .mtst.bad{color:#ff8a6a}
@@ -28,7 +28,7 @@ function css() {
 #cmg .mtbar .k{left:0;width:100%;opacity:0;will-change:transform}
 #cmg .mtbar.on .k{opacity:1}
 #cmg .mtbar .k::before{content:"";position:absolute;left:-7px;top:0;bottom:0;width:14px;border-radius:7px;background:#fff;box-shadow:0 0 0 3px #151231}
-#cmg .mtbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(17px,5.4cqmin,26px) "Lilita One",sans-serif;color:#fff;text-shadow:0 2px 0 #151231,0 0 6px #151231}
+#cmg .mtbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(15px,5.4cqmin - 2px,24px) "Lilita One",sans-serif;color:#fff;text-shadow:0 2px 0 #151231,0 0 6px #151231}
 #cmg .mtbar.on span{display:none}
 #cmg .mtbar.ok{border-color:#35d873}
 #cmg .mtbar.casi{border-color:#ffb02e}
@@ -36,10 +36,10 @@ function css() {
 #cmg .mtrow{flex:1;min-height:0;width:100%;display:flex;gap:3cqw;align-items:stretch}
 #cmg .mtrow .dpz{flex:1.5;min-width:0}
 #cmg .mtbs{flex:none;align-self:center;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.4cqw,20px)}
-#cmg .mtps{align-self:flex-end;width:min(21cqw,38cqh,140px);font-size:clamp(17px,6.2cqmin,29px);background:radial-gradient(circle at 35% 30%,#c4ffd6,#2fcf76 58%,#0f7a42)}#cmg .mtps b{font-weight:400}
-#cmg .mtj{align-self:center;width:min(36cqw,56cqh,210px);line-height:1;align-content:center;font-size:clamp(22px,8.4cqmin,38px);background:radial-gradient(circle at 35% 30%,#b9d6ff,#3f8cff 58%,#1d4fb0)}
+#cmg .mtps{align-self:flex-end;width:min(21cqw,38cqh,140px);font-size:clamp(15px,6.2cqmin - 2px,27px);background:radial-gradient(circle at 35% 30%,#c4ffd6,#2fcf76 58%,#0f7a42)}#cmg .mtps b{font-weight:400}
+#cmg .mtj{align-self:center;width:min(36cqw,56cqh,210px);line-height:1;align-content:center;font-size:clamp(20px,8.4cqmin - 2px,36px);background:radial-gradient(circle at 35% 30%,#b9d6ff,#3f8cff 58%,#1d4fb0)}
 #cmg .mtj b{font-weight:400}
-#cmg .mtj small{display:block;font:800 clamp(13px,3.8cqmin,18px) Nunito,sans-serif;margin-top:.25em;-webkit-text-stroke:0;color:#fff;text-shadow:0 1px 3px #0009}
+#cmg .mtj small{display:block;font:800 clamp(11px,3.8cqmin - 2px,16px) Nunito,sans-serif;margin-top:.25em;-webkit-text-stroke:0;color:#fff;text-shadow:0 1px 3px #0009}
 #cmg .mtj small:empty{display:none}
 #cmg .mtj.ball{background:radial-gradient(circle at 35% 30%,#ffd9a0,#ff8a2a 58%,#b84a0c)}
 #cmg .mtj.dunk{background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc21a 55%,#d07a00);animation:mtp .42s ease-in-out infinite alternate}

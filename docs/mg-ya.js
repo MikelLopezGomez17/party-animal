@@ -40,8 +40,8 @@ function yaCss() {
 @keyframes yadk{0%{opacity:.9}14%{opacity:.15}30%{opacity:1}46%{opacity:.35}58%{opacity:1}74%{opacity:.7}100%{opacity:1}}
 .mgx .yaeye{position:absolute;left:0;top:0;display:flex;gap:7px;opacity:0;will-change:transform}
 .mgx .yadk.on .yaeye{opacity:1}
-.mgx .yaob{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.4vh;padding:1.6vh 4vw 2vh;border-radius:22px;border:3px solid #35508f;background:#0a1236;box-shadow:0 0 60px 8px rgba(80,140,255,.28),inset 0 0 40px rgba(80,140,255,.2);color:#9fd4ff;font:400 clamp(16px,3.4vh,34px)/1.1 "Lilita One",sans-serif;white-space:nowrap}
-.mgx .yaob b{font-weight:400;font-size:clamp(46px,13vh,130px);line-height:1;color:#ffd23f;text-shadow:0 0 24px rgba(255,210,63,.45)}
+.mgx .yaob{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.4vh;padding:1.6vh 4vw 2vh;border-radius:22px;border:3px solid #35508f;background:#0a1236;box-shadow:0 0 60px 8px rgba(80,140,255,.28),inset 0 0 40px rgba(80,140,255,.2);color:#9fd4ff;font:400 clamp(14px,3.4vh - 2px,32px)/1.1 "Lilita One",sans-serif;white-space:nowrap}
+.mgx .yaob b{font-weight:400;font-size:clamp(44px,13vh - 2px,128px);line-height:1;color:#ffd23f;text-shadow:0 0 24px rgba(255,210,63,.45)}
 .mgx .yaeye i{width:clamp(9px,1.15vw,17px);aspect-ratio:.82;border-radius:50%;background:#fff radial-gradient(circle at 58% 55%,#14122c 0 42%,transparent 46%);animation:yaeye 2.6s infinite}
 @keyframes yaeye{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
 #cmg .yadk{position:absolute;inset:0;pointer-events:none;background:#04040f;opacity:0}

@@ -19,7 +19,7 @@ const CSS = `.pal{grid-column:1/-1;container-type:size;min-height:min(300px,100%
 .palv{height:30px;margin:0 15px;background:linear-gradient(90deg,var(--gr),var(--vi))}
 .pal i{position:absolute;width:38px;height:38px;margin:-19px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px var(--ink),0 4px 9px #0006;background:var(--el);pointer-events:none;transition:width .12s,height .12s,margin .12s}
 .pal .va i{width:56px;height:56px;margin:-28px}.pal .palv i{width:30px;height:30px;margin:-15px;top:50%}.pal .palv.va i{width:40px;height:40px;margin:-20px}
-.pal small{display:flex;justify-content:space-between;margin:-7px 3px 0;font:800 13px Nunito,sans-serif;color:#56577a}
+.pal small{display:flex;justify-content:space-between;margin:-7px 3px 0;font:800 11px Nunito,sans-serif;color:#56577a}
 .palr{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}.palr button{height:38px;width:100%;border:3px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 var(--ink);padding:0}.palr button.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
 @container (max-height:240px){.pal small{display:none}.palg,.palv{border-radius:13px}.palv{height:24px}.palr button{height:30px}}
 @container (max-height:150px){.palr{display:none}}`;

@@ -30,12 +30,12 @@ function css() {
   s.id = 'sccss';
   s.textContent = `
 .mgx .sclab{position:absolute;left:0;top:0;display:grid;justify-items:center;pointer-events:none;will-change:transform;transform-origin:50% 100%}
-.mgx .sclab b{font:400 clamp(30px,5.2vw,66px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:6px #1d1b3a;paint-order:stroke fill;text-shadow:0 4px 0 #1d1b3a}
-.mgx .sclab span{font:400 clamp(13px,1.7vw,20px)/1.25 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;background:var(--c);border:3px solid #1d1b3a;border-radius:10px;padding:0 9px;margin-top:3px;white-space:nowrap}
+.mgx .sclab b{font:400 clamp(28px,5.2vw - 2px,64px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:6px #1d1b3a;paint-order:stroke fill;text-shadow:0 4px 0 #1d1b3a}
+.mgx .sclab span{font:400 clamp(11px,1.7vw - 2px,18px)/1.25 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;background:var(--c);border:3px solid #1d1b3a;border-radius:10px;padding:0 9px;margin-top:3px;white-space:nowrap}
 .mgx .sclab.hot b{color:#ffd23f}
-.mgx .sctot{position:absolute;left:0;top:0;display:grid;justify-items:center;padding:1px 14px 5px;border:4px solid #1d1b3a;border-radius:18px;background:var(--c);box-shadow:0 5px 0 #1d1b3a;pointer-events:none;color:#fff;font:400 clamp(26px,4.4vw,58px)/1 "Lilita One",sans-serif;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill}.mgx .sctot b{font-weight:400}.mgx .sctot small{font-size:.42em;-webkit-text-stroke-width:3px}
-.mgx .sclab.win b{color:#ffd23f;font-size:clamp(40px,7vw,88px)}
-.mgx .scgold{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(#ff7a6a,#f0202f 55%,#a50d1c);color:#fff;border:4px solid #1d1b3a;border-radius:18px;box-shadow:0 5px 0 #1d1b3a,0 0 46px 12px rgba(255,40,40,.6);padding:4px 24px 8px;font:400 clamp(24px,4.4vw,56px)/1.1 "Lilita One",sans-serif;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;pointer-events:none;animation:scgold .3s ease-out,sctem .12s linear infinite}
+.mgx .sctot{position:absolute;left:0;top:0;display:grid;justify-items:center;padding:1px 14px 5px;border:4px solid #1d1b3a;border-radius:18px;background:var(--c);box-shadow:0 5px 0 #1d1b3a;pointer-events:none;color:#fff;font:400 clamp(24px,4.4vw - 2px,56px)/1 "Lilita One",sans-serif;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill}.mgx .sctot b{font-weight:400}.mgx .sctot small{font-size:.42em;-webkit-text-stroke-width:3px}
+.mgx .sclab.win b{color:#ffd23f;font-size:clamp(38px,7vw - 2px,86px)}
+.mgx .scgold{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(#ff7a6a,#f0202f 55%,#a50d1c);color:#fff;border:4px solid #1d1b3a;border-radius:18px;box-shadow:0 5px 0 #1d1b3a,0 0 46px 12px rgba(255,40,40,.6);padding:4px 24px 8px;font:400 clamp(22px,4.4vw - 2px,54px)/1.1 "Lilita One",sans-serif;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;pointer-events:none;animation:scgold .3s ease-out,sctem .12s linear infinite}
 @keyframes sctem{0%{rotate:-1.2deg}50%{rotate:1.2deg}100%{rotate:-1.2deg}}
 @keyframes scgold{0%{scale:.3}60%{scale:1.12}100%{scale:1}}
 .mgx .scgold[hidden]{display:none}
@@ -44,7 +44,7 @@ function css() {
 .mgx .sclab.au b{color:#ffe14a;-webkit-text-stroke-color:#7a4300}
 #cmg .scw.au{border-radius:26px;box-shadow:0 0 0 1.4cqmin #ffc21f,0 0 9cqmin 3cqmin rgba(255,200,30,.7);background:rgba(255,200,30,.18)}
 #cmg .scw.au .scb{background:radial-gradient(circle at 50% 30%,#fff3b0,#ffc21f 55%,#d98300);border-color:#fff7cf}
-#cmg .scx2{font:400 clamp(20px,7.6cqmin,38px)/1.1 "Lilita One",sans-serif;color:#fff;background:#8a4b00;border:3px solid #ffd23f;border-radius:14px;padding:1px 14px 3px;visibility:hidden;white-space:nowrap}
+#cmg .scx2{font:400 clamp(18px,7.6cqmin - 2px,36px)/1.1 "Lilita One",sans-serif;color:#fff;background:#8a4b00;border:3px solid #ffd23f;border-radius:14px;padding:1px 14px 3px;visibility:hidden;white-space:nowrap}
 #cmg .scw.au .scx2,#cmg .scw.av .scx2,#cmg .scw.cu .scx2,#cmg .scw.ko .scx2{visibility:visible}
 #cmg .scw.av{border-radius:26px;background:rgba(255,30,40,.45);box-shadow:0 0 0 1.6cqmin #ff2a3a;animation:scav .22s linear infinite alternate}@keyframes scav{to{background:rgba(255,30,40,.8)}}
 #cmg .scw.av .scx2{background:#c4101f;border-color:#fff}#cmg .scw.av .scb{border-color:#ffe14a}
@@ -53,11 +53,11 @@ function css() {
 #cmg .scw:not(.gv) .scx2{display:none}
 #cmg .scw{display:grid;grid-template:"m m" auto "l r" 1fr / 1fr 1fr;gap:2cqh 3cqw;flex:1;min-height:0;width:100%}
 #cmg .scm{grid-area:m;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqh;min-width:0}
-#cmg .scn{font:400 clamp(54px,24cqmin,128px)/1 "Lilita One",sans-serif;color:#ffd23f;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill}
-#cmg .scu{font:800 clamp(12px,3.4cqmin,16px) Nunito,sans-serif;opacity:.85;margin-top:-.4cqh}
-#cmg .scpos{font:800 clamp(12px,3.4cqmin,15px) Nunito,sans-serif;background:rgba(255,255,255,.15);border-radius:10px;padding:2px 10px;min-height:1.5em}
+#cmg .scn{font:400 clamp(52px,24cqmin - 2px,126px)/1 "Lilita One",sans-serif;color:#ffd23f;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill}
+#cmg .scu{font:800 clamp(11px,3.4cqmin - 2px,14px) Nunito,sans-serif;opacity:.85;margin-top:-.4cqh}
+#cmg .scpos{font:800 clamp(11px,3.4cqmin - 2px,13px) Nunito,sans-serif;background:rgba(255,255,255,.15);border-radius:10px;padding:2px 10px;min-height:1.5em}
 #cmg .scpos:empty{visibility:hidden}
-#cmg .scb{min-width:0;min-height:0;border-radius:28px;border:5px solid #fff;box-shadow:0 10px 0 #0e0c24;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqh;touch-action:none;transition:transform .04s,box-shadow .04s,filter .2s;color:#fff;font:400 clamp(22px,8cqmin,40px) "Lilita One",sans-serif;-webkit-text-stroke:2px #1d1b3a;paint-order:stroke fill;padding:0}
+#cmg .scb{min-width:0;min-height:0;border-radius:28px;border:5px solid #fff;box-shadow:0 10px 0 #0e0c24;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqh;touch-action:none;transition:transform .04s,box-shadow .04s,filter .2s;color:#fff;font:400 clamp(20px,8cqmin - 2px,38px) "Lilita One",sans-serif;-webkit-text-stroke:2px #1d1b3a;paint-order:stroke fill;padding:0}
 #cmg .scb.l{grid-area:l;background:radial-gradient(circle at 35% 30%,#ff9a9a,#e8202f 58%,#a5101c)}
 #cmg .scb.r{grid-area:r;background:radial-gradient(circle at 65% 30%,#9cc4ff,#2f7dff 58%,#1b4fb8)}
 #cmg .scb.dn{transform:translateY(8px);box-shadow:0 2px 0 #0e0c24}

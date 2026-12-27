@@ -21,7 +21,7 @@ function css() {
 .mgx .pod.pd{left:0;right:0;top:0;transform:none;display:flex;justify-content:center;align-items:center;padding:0 4vw;box-sizing:border-box}
 .mgx .pod.pd h2{white-space:normal;text-align:center;text-wrap:balance;line-height:1.02;max-width:100%;opacity:0;transform:scale(.4)}
 .mgx .pod.pd h2.on{opacity:1;transform:none;transition:transform .5s cubic-bezier(.3,1.7,.5,1),opacity .15s}
-.mgx .pod.pd h2.ask{opacity:.95;transform:none;font-size:clamp(24px,3.6vw,44px);animation:pdask .5s ease-in-out infinite alternate}
+.mgx .pod.pd h2.ask{opacity:.95;transform:none;font-size:clamp(22px,3.6vw - 2px,42px);animation:pdask .5s ease-in-out infinite alternate}
 @keyframes pdask{to{transform:scale(1.05)}}
 .mgx .pdlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .mgx .pdc{position:absolute;left:0;top:0;width:var(--w);height:var(--h);font-size:min(calc(var(--w) / 10),calc(var(--h) / 6.1));will-change:transform;visibility:hidden}

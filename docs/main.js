@@ -236,10 +236,10 @@ function saveProf(p) { keepProf(p); CTA?.perfil(p); }
 let CTA = null;
 // El Perfil de las cuentas: tu animal, los Cocotazos y las misiones
 const PF = montaPerfil({ esc, sfx, retrato: (p, w) => portrait(p, w), previa: (cv) => new Preview(cv), ponte: (p) => saveProf(cleanProfile(p)), perfil: () => myProf, usuario: () => sesion()?.usuario || '', edita: (v) => openEditor(myProf, 'Mi animal', (p) => { saveProf(p); v(); }, v) });
-const ctaP = !hayCuentas() ? Promise.resolve() : import('./cuentaui.js').then((m) => { CTA = m.monta({ esc, sfx, toast, retrato: (p) => portrait(p), perfil: () => myProf, adopta: (p) => keepProf(cleanProfile(p)),
+const ctaP = !hayCuentas() ? Promise.resolve() : import('./cuentaui.js').then((m) => { CTA = m.monta({ esc, sfx, toast, ventana: (q) => ventana(q), retrato: (p) => portrait(p), perfil: () => myProf, adopta: (p) => keepProf(cleanProfile(p)),
   // El primer animal de una cuenta nueva: el que ya tuviera en este móvil o, si no, el que le ha tocado de invitado
   nuevo: (us) => { const v = viejoProf(); return cleanProfile(v ? { ...v, nm: store.get('pa.inv')?.nm || v.nm } : { ...myProf, nm: us }); },
-  entra: (sala) => { if (S.mode === 'home' && esCod(sala)) enterCtrl(sala); } }); }).catch((e) => console.warn(e));
+  entra: (sala) => { if (S.mode === 'home' && esCod(sala)) enterCtrl(sala); } }); renderHomeProf(); }).catch((e) => console.warn(e));
 // Al entrar o salir de la cuenta cambia el animal. Al salir no se queda aquí el de esa cuenta.
 alCambiar(() => {
   if (esInvitado() === eraInv) return;
@@ -268,13 +268,16 @@ function sorteaInvitado(code) {
   store.set('pa.inv', { ...myProf, sala: code });
 }
 function renderHomeProf() {
+  const bm = $('bMis'); if (bm) bm.dataset.n = PF.hoy();
   if (esInvitado()) { $('proftx').innerHTML = `Perfil<span class="sub">${hasProf() ? `Invitado · ${esc(myProf.nm)}` : 'Pon tu nombre'}</span>`; return; }
   $('proftx').innerHTML = hasProf()
     ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${PF.linea() || `${esc(myProf.nm)} · ${esc(nombreAn(myProf.an))}`}</span>`
     : 'Perfil<span class="sub">Pon tu nombre y elige tu animal</span>';
 }
+/** Abre las misiones o la tienda. Si no hay cuenta, devuelve false. */
+const ventana = (q) => { unlockAudio(); const si = PF.abre(q); if (si) sfx.open(); return si; };
 $('bProf').onclick = () => { unlockAudio(); if (hasProf() && PF.abre()) { sfx.open(); return; } sfx.tap(); quienSoy({ t: 'Perfil de invitado' }); };
-document.addEventListener('click', (e) => { if (e.target.closest?.('[data-mis]')) { unlockAudio(); if (PF.abre(true)) sfx.open(); } });
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-mis]')) ventana('mis'); });
 alMover(() => { renderHomeProf(); if (S.mode === 'ctrl') renderCtrl(); });
 // Volver a entrar de un toque: la sala abierta que haya ahora mismo o, si no se ve ninguna, la última en la que estuvo este móvil
 function lastRoom() {
@@ -1648,8 +1651,8 @@ function helpPart(t) {
       </ul>
       ${hayCuentas() ? `<h3>Misiones de tu cuenta</h3>
       <ul class="rules">
-        <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en Perfil y dan Cocotazos ${COCO}, que se guardan en tu cuenta.</li>
-        <li>En la tienda de tu Perfil los cambias por animales, ropa, auras y marcos: hay ocho cosas a la vez y cada lunes cambian. Los bailes y las piezas de tu podio están siempre. Es solo para lucir: no da ventaja en la partida.</li>
+        <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en el botón de arriba del inicio y dan Cocotazos ${COCO}, que se guardan en tu cuenta.</li>
+        <li>En la tienda, justo al lado, los cambias por animales, ropa, auras y marcos: hay ocho cosas a la vez y cada lunes cambian. Los bailes y las piezas de tu podio están siempre. Es solo para lucir: no da ventaja en la partida.</li>
         <li>Los logros son retos largos. Cada uno te da un título para poner bajo tu nombre y algunos, además, algo que no se vende.</li>
         <li>Cuentan en las partidas, también con bots. En el entrenamiento, no.</li>
       </ul>` : ''}
@@ -1779,7 +1782,7 @@ function edRender() {
   $('edbox').querySelectorAll('[data-eg]').forEach((b) => b.classList.toggle('on', b.dataset.eg === g));
   $('edbox').querySelectorAll('[data-g]').forEach((b) => { b.hidden = b.dataset.g !== g; });
   $('edgrid').classList.toggle('txt', k === 'ti'); $('edgrid').classList.toggle('liso', liso);
-  $('edgrid').innerHTML = list.map((o) => `<button class="edit${lleva1 === o.id ? ' on' : ''}" data-v="${o.id}" aria-pressed="${lleva1 === o.id}">${k === 'ti' ? '' : `<span class="edim"></span>`}<b>${esc(o.nm)}</b></button>`).join('') + (cartera() && !liso ? `<p class="edmas">${k === 'ti' ? 'Cada logro de tu Perfil da un título' : `Consigue más en la tienda${LIBRES[k] ? ' y con los logros' : ''} de tu Perfil`}</p>` : '');
+  $('edgrid').innerHTML = list.map((o) => `<button class="edit${lleva1 === o.id ? ' on' : ''}" data-v="${o.id}" aria-pressed="${lleva1 === o.id}">${k === 'ti' ? '' : `<span class="edim"></span>`}<b>${esc(o.nm)}</b></button>`).join('') + (cartera() && !liso ? `<p class="edmas">${k === 'ti' ? 'Cada logro de tu Perfil da un título' : `Consigue más en la tienda${LIBRES[k] ? ' y con los logros de tu Perfil' : ''}`}</p>` : '');
   if (liso) edPaleta(k);
   const my = ED.n = (ED.n || 0) + 1, cells = [...$('edgrid').querySelectorAll('.edim')];
   let i = 0;
@@ -2005,14 +2008,14 @@ function renderCtrl() {
     if (!jb.dataset.built) {
       jb.dataset.built = 1;
       jb.innerHTML = `<h2 id="cjt"></h2>
-        <p class="muted" id="cjtr" style="margin:0;font-size:14px">En el otro dispositivo entra en Jugar → Entrenamiento y toca «Utilizar este dispositivo como juego». Te dará un código${withQr() ? ' y un QR' : ''}.</p>
+        <p class="muted" id="cjtr" style="margin:0;font-size:12px">En el otro dispositivo entra en Jugar → Entrenamiento y toca «Utilizar este dispositivo como juego». Te dará un código${withQr() ? ' y un QR' : ''}.</p>
         <div id="copen"></div>
-        <label class="muted" for="ccode" id="cjl" style="font-size:13px"></label>
+        <label class="muted" for="ccode" id="cjl" style="font-size:11px"></label>
         <input type="text" id="ccode" class="codein" maxlength="5" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false">
         <div class="prow asme" id="cprof"></div>
         <button class="btn pink" id="cgo" data-sitio="sala">Entrar</button>
         ${withQr() ? `<button class="btn yellow" id="cscan"><span class="ic">${ICONS.qr}</span><span>Escanear QR</span></button>` : ''}
-        <div class="muted" id="cerr" style="font-size:14px"></div>`;
+        <div class="muted" id="cerr" style="font-size:12px"></div>`;
       // (las mayúsculas las pone el estilo: cambiar el texto mientras se escribe duplica letras en algunos teclados de Android)
       $('ccode').oninput = () => { const v = $('ccode').value, l = v.replace(/[^0-9a-z]/gi, ''); if (l !== v) $('ccode').value = l; };
       $('cgo').onclick = () => {
@@ -2029,7 +2032,7 @@ function renderCtrl() {
     $('cjt').textContent = C.tr ? 'Conectar este mando' : 'Unirme a una partida'; $('cjtr').hidden = !C.tr;
     $('cjl').textContent = C.tr ? 'Escribe el código que sale en el otro dispositivo' : withQr() ? 'Escribe el código que sale en la pantalla grande' : 'O escribe el código que sale en la tablet';
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
-    const oh = DIR.list.length ? `<div class="muted" style="font-size:13px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:13px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
+    const oh = DIR.list.length ? `<div class="muted" style="font-size:11px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:11px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
     if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
     const pic = !esInvitado() && portrait(myProf), ph = esInvitado() ? `<span class="dot azar">?</span><span class="who"><small>Entras como invitado</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Cambiar</button>` : `${pic ? `<img class="pic${marco(myProf).c}" src="${pic}" alt="${esc(nombreAn(myProf.an))}" style="${esc(marco(myProf).s)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
     if ($('cprof').dataset.h !== ph) { $('cprof').dataset.h = ph; $('cprof').innerHTML = ph; }
@@ -2184,14 +2187,14 @@ function renderTab(s, mine) {
     const slots = Array.from({ length: MAX_CARDS }, (_, i) => (cd[i]
       ? `<div class="icard own">${cardIcon(cd[i], 'big')}<b>${esc(CARDS[cd[i]].nm)}</b><span>${esc(CARDS[cd[i]].txt)}</span></div>`
       : '<div class="icard empty"><i class="cic big">+</i><b>Hueco libre</b><span>Compra en una tienda del camino</span></div>')).join('');
-    html = `<h2>Objetos</h2><div class="muted" style="font-size:13px">Tienes ${cd.length} de ${MAX_CARDS}. Se usan en tu turno, antes de tirar los dados (en Inicio).</div>
+    html = `<h2>Objetos</h2><div class="muted" style="font-size:11px">Tienes ${cd.length} de ${MAX_CARDS}. Se usan en tu turno, antes de tirar los dados (en Inicio).</div>
       <div class="inv">${slots}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${chest !== null ? `<span class="tag" style="font-size:14px">Cofre del tesoro: ${chest} ${COIN}</span>` : ''}${pot !== null ? `<span class="tag" style="font-size:14px">Botín: ${pot} ${COIN}</span>` : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${chest !== null ? `<span class="tag" style="font-size:12px">Cofre del tesoro: ${chest} ${COIN}</span>` : ''}${pot !== null ? `<span class="tag" style="font-size:12px">Botín: ${pot} ${COIN}</span>` : ''}</div>
       <h3>Todos los objetos de la tienda</h3><div class="inv cat">` + Object.entries(CARDS).map(([k, c]) => `<div class="icard">${cardIcon(k)}<b>${esc(c.nm)}</b><em class="cpr">${priceOf(s, k) < c.price ? `<s>${c.price}</s> ` : ''}${priceOf(s, k)} ${COIN}</em><span>${esc(c.txt)}</span></div>`).join('') + '</div>';
   } else if (C.tab === 'rk') {
     const rk = [...s.pl].sort((a, b) => Number(b.mo) - Number(a.mo));
     const g = s.goal || {};
-    html = `<h2>Clasificación</h2><div class="muted" style="font-size:14px">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
+    html = `<h2>Clasificación</h2><div class="muted" style="font-size:12px">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
       const pos = 1 + rk.filter((q) => Number(q.mo) > Number(p.mo)).length, nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p);
       return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img class="${marco(p).c}" src="${pic}" alt="" style="${esc(marco(p).s)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${esc(p.nm)}<br><small>${nc} ${nc === 1 ? 'objeto' : 'objetos'}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
     }).join('')}</div>${PF.boton()}`;
@@ -2201,7 +2204,7 @@ function renderTab(s, mine) {
       : sub === 'chat' ? `<div class="phr">${PHRASES.map((t, i) => `<button data-ph="${i}">${esc(t)}</button>`).join('')}</div>`
         : `<div class="emo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>`;
     html = `<h2>Reacciones</h2><div class="sub2"><button data-sub="anim" class="${sub === 'anim' ? 'on' : ''}">Animaciones</button><button data-sub="emo" class="${sub === 'emo' ? 'on' : ''}">Emojis</button><button data-sub="chat" class="${sub === 'chat' ? 'on' : ''}">Chat rápido</button></div>
-      ${body}<div class="muted" style="font-size:13px">Tu animal lo hace en la tablet para que lo vean todos.</div>`;
+      ${body}<div class="muted" style="font-size:11px">Tu animal lo hace en la tablet para que lo vean todos.</div>`;
   } else {
     html = `<div class="helpin"><h2>Ayuda</h2>${helpHtml()}</div>`;
   }

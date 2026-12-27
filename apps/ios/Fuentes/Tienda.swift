@@ -6,11 +6,12 @@ import StoreKit
     private let id = Bundle.main.object(forInfoDictionaryKey: "CocoProducto") as? String ?? ""
     private var pack: Product?
     private var oye: Task<Void, Never>?
+    private var comprando = false, celebradas = Set<UInt64>()   // Apple puede avisar de la misma compra por dos sitios: se celebra una vez
 
     init(_ di: @escaping (String, [String: Any]) -> Void) {
         self.di = di
         // Compras que terminan más tarde (por ejemplo, las que aprueba un familiar)
-        oye = Task { [weak self] in for await r in Transaction.updates { await self?.entrega(r, nuevo: false) } }
+        oye = Task { [weak self] in for await r in Transaction.updates { guard let yo = self else { return }; await yo.entrega(r, nuevo: yo.comprando) } }
     }
     deinit { oye?.cancel() }
 
@@ -36,6 +37,7 @@ import StoreKit
     private func compra() async {
         if pack == nil { await precio() }
         guard let p = pack else { return }
+        comprando = true; defer { comprando = false }
         do {
             switch try await p.purchase() {
             case .success(let r): if await !entrega(r, nuevo: true) { di("compra", ["est": "mal"]) }
@@ -53,7 +55,7 @@ import StoreKit
 
     @discardableResult private func entrega(_ r: VerificationResult<Transaction>, nuevo: Bool) async -> Bool {
         guard case .verified(let t) = r, t.productID == id, t.revocationDate == nil else { return false }
-        di("recibo", ["tienda": "apple", "recibo": r.jwsRepresentation, "nuevo": nuevo])
+        di("recibo", ["tienda": "apple", "recibo": r.jwsRepresentation, "nuevo": nuevo && celebradas.insert(t.id).inserted])
         await t.finish()
         return true
     }

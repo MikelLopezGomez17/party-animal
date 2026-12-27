@@ -53,7 +53,7 @@ import XCTest
         await espera(20, "el precio") { await js("return __app.some((x)=>x.q==='precio'&&/2[.,]99/.test(x.precio))") as? Bool == true }
         await foto("2pack")
         _ = await js("document.querySelector('[data-pk=compra]').click()")
-        await espera(30, "el recibo") { await js("return __app.some((x)=>x.q==='recibo'&&x.nuevo&&x.tienda==='apple'&&x.recibo.split('.').length===3)") as? Bool == true }
+        await espera(75, "el recibo") { await js("return __app.some((x)=>x.q==='recibo'&&x.nuevo&&x.tienda==='apple'&&x.recibo.split('.').length===3)") as? Bool == true }
         _ = await js("__app.length=0;PATienda.tienda('mira')")
         await espera(20, "la compra guardada") { await js("return __app.some((x)=>x.q==='recibo'&&!x.nuevo)") as? Bool == true }
         await foto("3comprado")

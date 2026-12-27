@@ -8,27 +8,32 @@ const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const IC = {
   a: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.75 2.25-4.07 2.35-4.13-1.28-1.87-3.27-2.13-3.98-2.16-1.69-.17-3.3 1-4.16 1-.86 0-2.18-.97-3.59-.95-1.85.03-3.55 1.07-4.5 2.73-1.92 3.33-.49 8.26 1.38 10.96.91 1.32 2 2.8 3.43 2.75 1.37-.06 1.89-.89 3.55-.89s2.13.89 3.58.86c1.48-.03 2.42-1.35 3.32-2.68 1.05-1.53 1.48-3.02 1.5-3.1-.03-.01-2.88-1.1-2.91-4.39M14.32 4.45c.76-.92 1.27-2.2 1.13-3.47-1.09.04-2.41.73-3.2 1.65-.7.81-1.32 2.11-1.15 3.36 1.22.09 2.46-.62 3.22-1.54"/></svg>',
   g: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
+  tie: SVG('<path d="M4.200 3.500h15.600L21.500 9h-19z"/><path d="M2.500 9a2.375 2.375 0 0 0 4.750 0 2.375 2.375 0 0 0 4.750 0 2.375 2.375 0 0 0 4.750 0 2.375 2.375 0 0 0 4.750 0"/><path d="M4.500 13v7.500h15V13M9.500 20.500v-5h5v5"/>'),
+  mis: SVG('<rect x="4.500" y="4.500" width="15" height="17" rx="2.500"/><path d="M9 2.800h6v3.400H9z"/><path d="M7.800 11.300l1.300 1.300 2.200-2.400M7.800 16.500l1.300 1.300 2.200-2.400M14 11.600h2.300M14 16.800h2.300"/>'),
   yo: SVG('<circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-5.5 8-5.5s6.8 1.5 8 5.5"/>'),
   ver: SVG('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   no: SVG('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>'),
 };
 const CSS = `
-#bCta{position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));gap:7px;max-width:min(230px,56vw)}
+#hTop{position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:9px;max-width:calc(100% - 24px)}
+#bCta{gap:7px;min-width:0;max-width:min(230px,56vw)}
+#hTop .hic{position:relative;flex:none;width:46px;padding:0}#hTop .hic svg{display:block;width:25px;height:25px}
+#bMis[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-7px;top:-8px;padding:2px 5px;border:2px solid var(--ink);border-radius:20px;background:var(--pink);color:#fff;font:900 11px/1.1 Nunito,sans-serif}#bMis[data-n="3/3"]::after{background:var(--green)}
 #bCta i{display:block;width:22px;height:22px;flex:none}#bCta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bCta svg,.cfv svg{display:block;width:100%;height:100%}
 #bCta.si{background:var(--yellow)}
 @media (max-width:620px) and (orientation:portrait){#home{padding-top:72px}}
-@media (max-height:560px) and (min-aspect-ratio:1/1){#bCta{right:auto;left:max(12px,env(safe-area-inset-left))}}
+@media (max-height:560px) and (min-aspect-ratio:1/1){#hTop{right:auto;left:max(12px,env(safe-area-inset-left))}}
 .ctab{width:min(480px,100%);max-height:100%;overflow:auto;text-align:left;scroll-padding:70px 0 20px}
 .ctab form,.ctab .cdent{display:grid;gap:13px}
-.ctab .hhead{position:sticky;top:-24px;z-index:2;background:var(--paper);margin:-12px 0 -6px;padding:12px 0 6px}
-@media (max-width:620px){.ctab .hhead{top:-18px}}@media (max-height:560px){.ctab .hhead{top:-12px}.cdent img{width:84px!important;height:84px!important}}
+.ctab .hhead{position:sticky;top:calc(var(--op)*-1);z-index:2;background:var(--paper);margin:-12px 0 -6px;padding:12px 0 6px}
+@media (max-height:560px){.cdent img{width:84px!important;height:84px!important}}
 .ctab p{margin:0}
 .ctab .seg .chip.on{background:var(--yellow);color:var(--ink)}
 .cf{display:grid;gap:4px;border:0;margin:0;padding:0}
-.cf label,.cf legend{font:900 14px Nunito,sans-serif;padding:0}
+.cf label,.cf legend{font:900 12px Nunito,sans-serif;padding:0}
 .cf legend{margin-bottom:4px}
 .cfi{position:relative;display:flex;gap:8px}
-.cf input,.cf select{width:100%;min-height:50px;font:800 18px Nunito,sans-serif;padding:8px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text;margin:0}
+.cf input,.cf select{width:100%;min-height:46px;font:800 16px Nunito,sans-serif;padding:8px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text;margin:0}
 .cf input::placeholder{color:#8a8ba6;font-weight:700}
 .cf select{appearance:none;-webkit-appearance:none;padding-right:26px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%231d1b3a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 9px center/12px no-repeat;text-overflow:ellipsis}
 .cf select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -36,25 +41,25 @@ const CSS = `
 .cf input.cla{padding-right:56px}
 .cfv{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:10px;border:0;background:none}
 .cf.mal input,.cf.mal select{border-color:#c4153f;background-color:#fff1f4}
-.cfe{font:800 14px/1.25 Nunito,sans-serif;color:#b01238}.cfe:empty{display:none}
+.cfe{font:800 12px/1.25 Nunito,sans-serif;color:#b01238}.cfe:empty{display:none}
 .cfe.ok{color:#12703a}.cfe.nt{color:#56577a}
-.cfe button,.clk{border:0;background:none;padding:6px 2px;font:900 15px Nunito,sans-serif;color:#1c5fd0;text-decoration:underline;text-underline-offset:3px;min-height:36px;text-align:inherit}
-.clk{justify-self:center;min-height:44px}
-.clis{list-style:none;margin:2px 0 0;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;background:#eef0fb;border-radius:12px;font:800 13.5px/1.25 Nunito,sans-serif;color:#56577a}
+.cfe button,.clk{border:0;background:none;padding:6px 2px;font:900 13px Nunito,sans-serif;color:#1c5fd0;text-decoration:underline;text-underline-offset:3px;min-height:36px;text-align:inherit}
+.clk{justify-self:center;min-height:40px}
+.clis{list-style:none;margin:2px 0 0;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;background:#eef0fb;border-radius:12px;font:800 11.5px/1.25 Nunito,sans-serif;color:#56577a}
 .clis li{display:flex;gap:6px;align-items:flex-start}.clis li::before{content:"";flex:none;width:14px;height:14px;margin-top:1px;border-radius:50%;border:2px solid #8a8ba6;background:#fff}
 .clis li.si{color:#12703a}.clis li.si::before{border-color:#12703a;background:#2fcf76}
 .clis li.no{color:#b01238}.clis li.no::before{border-color:#b01238;background:#ffb3c4}
-.cavi{padding:10px 12px;border-radius:12px;font:800 15px/1.3 Nunito,sans-serif;background:#ffd9e1;border:3px solid #c4153f;color:#7d0a26}.cavi:empty{display:none}.cavi.ok{background:#d3f8e1;border-color:#12703a;color:#0d4f29}
+.cavi{padding:10px 12px;border-radius:12px;font:800 13px/1.3 Nunito,sans-serif;background:#ffd9e1;border:3px solid #c4153f;color:#7d0a26}.cavi:empty{display:none}.cavi.ok{background:#d3f8e1;border-color:#12703a;color:#0d4f29}
 .cdent{justify-items:center;text-align:center}.cdent img{width:132px;height:132px;border-radius:26px;border:3px solid var(--ink);object-fit:cover}
-.cdent b.us{font:400 32px/1.1 "Lilita One",sans-serif;overflow-wrap:anywhere}.cdent .btn{width:100%}
+.cdent b.us{font:400 30px/1.1 "Lilita One",sans-serif;overflow-wrap:anywhere}.cdent .btn{width:100%}
 
 .cap{background:#000!important;color:#fff!important}.cgo{display:flex;gap:10px}.cgo i{width:22px;height:22px;flex:none}.cgo svg{display:block;width:100%;height:100%}
-.cgv{width:100%;display:grid;gap:6px}.cgv small{font:700 14px/1.3 Nunito,sans-serif;color:#56577a}.cgsi{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 12px;border-radius:12px;background:#d3f8e1;border:3px solid #12703a;color:#0d4f29;font:800 15px/1.25 Nunito,sans-serif;overflow-wrap:anywhere}.cgsi svg{width:20px;height:20px;flex:none}
-.cdiv{display:flex;align-items:center;gap:10px;font:800 14px Nunito,sans-serif;color:#56577a}.cdiv::before,.cdiv::after{content:"";flex:1;border-top:2px dashed #d5d6ea}
-.clegal{font:700 14px/1.4 Nunito,sans-serif;color:#56577a;text-align:center}.clegal button{border:0;background:none;padding:4px 0;font:900 14px Nunito,sans-serif;color:#1c5fd0;text-decoration:underline;text-underline-offset:3px}.cmal{color:#b01238}.cbor{text-align:left;margin:0;padding:10px 12px 10px 30px;border-radius:12px;background:#fff1f4;font:800 15px/1.45 Nunito,sans-serif;width:100%}
+.cgv{width:100%;display:grid;gap:6px}.cgv small{font:700 12px/1.3 Nunito,sans-serif;color:#56577a}.cgsi{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 12px;border-radius:12px;background:#d3f8e1;border:3px solid #12703a;color:#0d4f29;font:800 13px/1.25 Nunito,sans-serif;overflow-wrap:anywhere}.cgsi svg{width:20px;height:20px;flex:none}
+.cdiv{display:flex;align-items:center;gap:10px;font:800 12px Nunito,sans-serif;color:#56577a}.cdiv::before,.cdiv::after{content:"";flex:1;border-top:2px dashed #d5d6ea}
+.clegal{font:700 12px/1.4 Nunito,sans-serif;color:#56577a;text-align:center}.clegal button{border:0;background:none;padding:4px 0;font:900 12px Nunito,sans-serif;color:#1c5fd0;text-decoration:underline;text-underline-offset:3px}.cmal{color:#b01238}.cbor{text-align:left;margin:0;padding:10px 12px 10px 30px;border-radius:12px;background:#fff1f4;font:800 13px/1.45 Nunito,sans-serif;width:100%}
 .cdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cdos .btn{padding-inline:8px}
-.cnum{font:400 64px/1 "Lilita One",sans-serif;background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:10px 26px}
-@media (max-width:360px){.clis{grid-template-columns:1fr}.cfi.f3{gap:5px}.cf select{padding:8px 18px 8px 8px;background-position:right 6px center;background-size:10px;font-size:17px}}
+.cnum{font:400 62px/1 "Lilita One",sans-serif;background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:10px 26px}
+@media (max-width:360px){.clis{grid-template-columns:1fr}.cfi.f3{gap:5px}.cf select{padding:8px 18px 8px 8px;background-position:right 6px center;background-size:10px;font-size:16px}}
 `;
 
 /** Prepara el botón del inicio y la ventana. `g` es lo que presta el juego: { esc, sfx, toast, retrato, perfil(), nuevo(usuario), adopta(p), entra(sala) }. */
@@ -62,7 +67,10 @@ export function monta(g) {
   if (!Q.hayCuentas()) return null;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const bt = document.createElement('button'); bt.className = 'btn small'; bt.id = 'bCta'; bt.type = 'button';
-  document.getElementById('home').append(bt);
+  // Arriba a la derecha del inicio: misiones, tienda y cuenta
+  const top = document.createElement('div'); top.id = 'hTop';
+  top.innerHTML = `<button class="btn small hic" id="bMis" type="button" aria-label="Misiones">${IC.mis}</button><button class="btn small hic" id="bTie" type="button" aria-label="Tienda">${IC.tie}</button>`;
+  top.append(bt); document.getElementById('home').append(top);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'cta'; ov.dataset.sitio = 'cuenta';
   ov.innerHTML = '<div class="wrap panel optbox ctab" role="dialog" aria-modal="true" aria-labelledby="ctat"><div class="hhead"><h2 id="ctat"></h2><button class="btn small" id="ctaX" type="button">Cerrar</button></div><div class="seg" id="ctas"><button class="chip" type="button" data-v="entrar">Entrar</button><button class="chip" type="button" data-v="crear">Crear cuenta</button></div><div id="ctaB"></div></div>';
   document.body.append(ov);
@@ -279,6 +287,10 @@ export function monta(g) {
   const quita = () => { ov.classList.remove('on'); box.innerHTML = ''; vista = ''; clearTimeout(esperaT); };
   function cierra() { g.sfx.close(); if (vista === 'espera') Q.googleDeja(); quita(); const f = inv?.no; inv = null; f?.(); }
   bt.onclick = () => { inv = null; abre(); };
+  // Sin cuenta no hay ni misiones ni tienda: se abre la ventana de la cuenta y se explica por qué
+  const pide = (q, texto) => () => { if (g.ventana(q)) return; inv = null; abre(); avisa(texto, true); };
+  $('bMis').onclick = pide('mis', 'Con una cuenta tienes misiones cada día y cada semana, y ganas Cocotazos al hacerlas.');
+  $('bTie').onclick = pide('tie', 'Con una cuenta ganas Cocotazos y los cambias en la tienda por ropa, animales, auras y bailes.');
   $('ctaX').onclick = () => { if (!ocupado) cierra(); };
 
   ov.addEventListener('click', (e) => {

@@ -9,25 +9,25 @@ import { guiaCartas } from './guiamg.js';
 const CSS = `
 #train{flex-direction:column;align-items:center;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px 24px;background:linear-gradient(#7fd0ff,#dff6ff 70%)}
 .trbox{width:min(1040px,100%);display:grid;gap:14px;padding:16px}
-.trh{display:flex;align-items:center;gap:12px}.trh h2{margin:0;flex:1;font-size:clamp(22px,5vw,30px)}
+.trh{display:flex;align-items:center;gap:12px}.trh h2{margin:0;flex:1;font-size:clamp(20px,5vw - 2px,28px)}
 .trbox{margin:auto 0}.trbox.peq{width:min(540px,100%)}.trbox [hidden]{display:none!important}
-.trr .chip.on{background:var(--yellow);color:var(--ink)}.trbox h3,.trr h3{margin:0;font:400 17px "Lilita One",sans-serif}
+.trr .chip.on{background:var(--yellow);color:var(--ink)}.trbox h3,.trr h3{margin:0;font:400 15px "Lilita One",sans-serif}
 .trmo{display:grid;gap:14px}.trmo .btn{min-height:78px;padding:10px 16px;line-height:1.15;text-wrap:balance}.trmo .btn .sub{margin-top:4px;line-height:1.25}
 .trsa{display:grid;justify-items:center;gap:12px;text-align:center}.trsa .qrbox{width:min(270px,64vw,46vh)}.trsa>div{display:grid;justify-items:center;gap:10px;min-width:0}
-.trsa p{margin:0;font:700 15px/1.4 Nunito,sans-serif}.trsa p b{font-weight:900}.trsa #trcod{font:400 48px/1 "Lilita One",sans-serif;letter-spacing:.12em;margin-right:-.12em}
+.trsa p{margin:0;font:700 13px/1.4 Nunito,sans-serif}.trsa p b{font-weight:900}.trsa #trcod{font:400 46px/1 "Lilita One",sans-serif;letter-spacing:.12em;margin-right:-.12em}
 .trti{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:3px solid var(--ink);border-radius:16px;background:#fff}.trti>div{flex:1;min-width:0;display:grid;gap:1px}
-.trti b{font:400 18px/1.15 "Lilita One",sans-serif;overflow:hidden;text-overflow:ellipsis}.trti small{font:800 13px/1.3 Nunito,sans-serif;color:#4a4870}
+.trti b{font:400 16px/1.15 "Lilita One",sans-serif;overflow:hidden;text-overflow:ellipsis}.trti small{font:800 11px/1.3 Nunito,sans-serif;color:#4a4870}
 .trl{display:grid;gap:14px}
 #train .mgc i{display:none}
 #trd .trdb{width:min(620px,100%);display:grid;gap:12px;align-content:start}
 .trt{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:12px;align-items:center}.trt img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border:3px solid var(--ink);border-radius:14px;display:block}
-.trt p{margin:0;font:700 clamp(15px,1.8vmin,19px)/1.35 Nunito,sans-serif}
-.trbox .gmc p{font-size:clamp(12px,1.7vmin,18px)}
-.trr{display:grid;gap:8px}.trr .mode{grid-template-columns:1fr}.trr .mode b{font-size:17px}.trr .modes.uno{grid-template-columns:1fr}
+.trt p{margin:0;font:700 clamp(13px,1.8vmin - 2px,17px)/1.35 Nunito,sans-serif}
+.trbox .gmc p{font-size:clamp(11px,1.7vmin - 2px,16px)}
+.trr{display:grid;gap:8px}.trr .mode{grid-template-columns:1fr}.trr .mode b{font-size:15px}.trr .modes.uno{grid-template-columns:1fr}
 .trres{display:grid;justify-items:center;gap:2px;padding:10px 12px;border:3px solid var(--ink);border-radius:16px;background:#e4e6f2;text-align:center}.trres.si{background:var(--yellow)}.trres[hidden]{display:none}
-.trres b{font:400 26px/1.1 "Lilita One",sans-serif}.trres small{font:800 14px Nunito,sans-serif}
+.trres b{font:400 24px/1.1 "Lilita One",sans-serif}.trres small{font:800 12px Nunito,sans-serif}
 .trdos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trdos .btn{padding-inline:8px}
-#trsal{position:fixed;z-index:45;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));display:none;min-height:34px;padding:2px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;font:400 15px "Lilita One",sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+#trsal{position:fixed;z-index:45;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));display:none;min-height:34px;padding:2px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;font:400 13px "Lilita One",sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
 body.entre #trsal{display:block}#trsal i{display:inline-block;width:11px;height:12px;margin-right:6px;vertical-align:-1px;border:solid var(--ink);border-width:0 4px}
 body.entre #ginfo,body.entre #gcorner,body.entre #rside,body.entre #msg,body.entre #cinefx{display:none!important}
 /* Un solo aparato: el juego y el mando se reparten la pantalla */
@@ -35,8 +35,8 @@ body.aqui{--mdo:44%}
 body.aqui .mgx:not(.esp){bottom:var(--mdo)}
 body.aqui #cmg{top:calc(100% - var(--mdo));border-top:4px solid #1d1b3a}
 body.aqui #cmg .cmgt{padding:3px 8px 3px 102px!important;min-height:42px}body.aqui #cmrot,body.aqui #cmg .pingv{display:none}
-body.aqui .mgx .help{white-space:normal;width:max-content;max-width:94%;text-align:center;font-size:12px;line-height:1.2;bottom:6px}
-body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font-size:14px;border-width:2px;box-shadow:0 2px 0 var(--ink)}
+body.aqui .mgx .help{white-space:normal;width:max-content;max-width:94%;text-align:center;font-size:11px;line-height:1.2;bottom:6px}
+body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font-size:12px;border-width:2px;box-shadow:0 2px 0 var(--ink)}
 @media (orientation:landscape){
   body.aqui{--mdo:clamp(250px,38vw,460px)}
   body.aqui .mgx:not(.esp){bottom:0;right:var(--mdo)}
@@ -47,11 +47,11 @@ body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font
 /* Solo el juego en un móvil de pie: «Pausa» va abajo para no tapar el marcador */
 @media (max-width:760px) and (orientation:portrait){
   body.entre:not(.aqui) #trsal{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
-  body.entre:not(.aqui) .mgx .help{white-space:normal;width:max-content;max-width:94%;text-align:center;font-size:13px;line-height:1.2;bottom:56px}
+  body.entre:not(.aqui) .mgx .help{white-space:normal;width:max-content;max-width:94%;text-align:center;font-size:11px;line-height:1.2;bottom:56px}
 }
-body.aqui .mgx .cnsg .cnbd{font-size:clamp(11px,1.6vw,20px)}
-@media (max-width:370px){.trr .seg{gap:6px}.trr .seg .chip{padding-inline:3px;font-size:13px}}
-@media (max-width:560px){.trt{grid-template-columns:112px 1fr}.trt p{font-size:13px}}
+body.aqui .mgx .cnsg .cnbd{font-size:clamp(11px,1.6vw - 2px,18px)}
+@media (max-width:370px){.trr .seg{gap:6px}.trr .seg .chip{padding-inline:3px;font-size:11px}}
+@media (max-width:560px){.trt{grid-template-columns:112px 1fr}.trt p{font-size:11px}}
 @media (max-height:520px) and (orientation:landscape){
   .trbox.peq{width:min(720px,100%);padding:12px 16px;gap:10px}.trmo{gap:9px}.trmo .btn{min-height:58px;padding:6px 14px}
   .trsa.conqr{grid-template-columns:auto 1fr;align-items:center;gap:18px}.trsa .qrbox{width:min(230px,58vh)}

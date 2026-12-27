@@ -127,11 +127,11 @@ function css() {
 @keyframes cbinv{from{opacity:.4}to{opacity:.95}}
 #cmg .cbring.hurt{animation:cbhurt .45s ease-out}
 @keyframes cbhurt{0%{background:#fff;transform:scale(.86) rotate(-7deg)}25%{transform:scale(1.06) rotate(6deg)}50%{transform:scale(.97) rotate(-4deg)}100%{transform:none}}
-#cmg .cbring b{font:400 clamp(30px,11cqmin,46px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:2px #1d1b3a;paint-order:stroke fill;pointer-events:none}
+#cmg .cbring b{font:400 clamp(28px,11cqmin - 2px,44px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:2px #1d1b3a;paint-order:stroke fill;pointer-events:none}
 #cmg .cbring i{position:absolute;inset:-6px;border-radius:50%;border:6px solid #ffd23f;pointer-events:none;opacity:0}
-#cmg .cbtwo{font:400 clamp(20px,7.4cqmin,36px)/1.1 "Lilita One",sans-serif;color:#fff;padding:.5cqh 4cqmin .8cqh;border:3px solid #fff;border-radius:14px;background:linear-gradient(100deg,#e8202f 0 49%,#2b8cff 51%);-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill}
+#cmg .cbtwo{font:400 clamp(18px,7.4cqmin - 2px,34px)/1.1 "Lilita One",sans-serif;color:#fff;padding:.5cqh 4cqmin .8cqh;border:3px solid #fff;border-radius:14px;background:linear-gradient(100deg,#e8202f 0 49%,#2b8cff 51%);-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill}
 #cmg .cbwrap.two .cbring{background:linear-gradient(100deg,#ff4b5c 0 49%,#2b8cff 51%)}
-#cmg .cbhp{font:400 clamp(22px,7cqmin,30px) "Lilita One",sans-serif;letter-spacing:4px;color:#ff5d7a;flex:none}
+#cmg .cbhp{font:400 clamp(20px,7cqmin - 2px,28px) "Lilita One",sans-serif;letter-spacing:4px;color:#ff5d7a;flex:none}
 #cmg .cbhp s{color:rgba(255,255,255,.25);text-decoration:none}
 @container cmg (min-aspect-ratio:1/1){
   #cmg .cbwrap{flex-direction:row;gap:6cqw}

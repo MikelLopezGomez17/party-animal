@@ -217,14 +217,14 @@ const CSS = `
 @keyframes gmin{0%{opacity:0;transform:translateY(24px) scale(.9)}100%{opacity:1;transform:none}}
 .gmc svg{display:block;width:100%;height:auto;background:#fff6df;border-bottom:3px solid #1d1b3a}
 .gmc svg text{font-family:"Lilita One",sans-serif;letter-spacing:.2px}
-.gmc p{flex:1;display:flex;align-items:center;justify-content:center;margin:0;padding:.5em .55em .6em;font:800 clamp(14px,2.4vmin,40px)/1.22 Nunito,sans-serif}
-.gmc em{display:block;font:400 clamp(12px,2vmin,34px)/1 "Lilita One",sans-serif;font-style:normal;background:#2f9bff;color:#fff;border-bottom:3px solid #1d1b3a;padding:.34em .6em .4em}
+.gmc p{flex:1;display:flex;align-items:center;justify-content:center;margin:0;padding:.5em .55em .6em;font:800 clamp(12px,2.4vmin - 2px,38px)/1.22 Nunito,sans-serif}
+.gmc em{display:block;font:400 clamp(11px,2vmin - 2px,32px)/1 "Lilita One",sans-serif;font-style:normal;background:#2f9bff;color:#fff;border-bottom:3px solid #1d1b3a;padding:.34em .6em .4em}
 .gmc em.m{background:#ff4d6d}
 .gmb{display:flex;align-items:center;gap:12px;width:100%}
 .gmb i{flex:1;height:12px;border:3px solid #1d1b3a;border-radius:8px;background:#fff;overflow:hidden}
 .gmb u{display:block;height:100%;background:#ffd23f;transform-origin:0 50%;animation:gmb linear both}
 @keyframes gmb{0%{transform:scaleX(1)}100%{transform:scaleX(0)}}
-.gmb button{flex:none;font:400 clamp(15px,2.3vmin,38px)/1 "Lilita One",sans-serif;border:3px solid #1d1b3a;border-radius:13px;background:#fff;color:#1d1b3a;padding:.42em 1em .5em;box-shadow:0 3px 0 #1d1b3a;cursor:pointer;min-width:6.500em}
+.gmb button{flex:none;font:400 clamp(13px,2.3vmin - 2px,36px)/1 "Lilita One",sans-serif;border:3px solid #1d1b3a;border-radius:13px;background:#fff;color:#1d1b3a;padding:.42em 1em .5em;box-shadow:0 3px 0 #1d1b3a;cursor:pointer;min-width:6.500em}
 .gmb button.ok{background:#2fcf76;color:#fff}
 .pausado .gmb u{animation-play-state:paused}`;
 export function guiaCss() { if (document.getElementById('gmcss')) return; const s = document.createElement('style'); s.id = 'gmcss'; s.textContent = CSS; document.head.appendChild(s); }

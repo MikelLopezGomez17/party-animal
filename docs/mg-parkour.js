@@ -21,9 +21,9 @@ function css() {
   const st = document.createElement('style');
   st.id = 'pkcss';
   st.textContent = `
-#cmg .pkst{font:400 clamp(20px,7cqmin,32px) "Lilita One",sans-serif;min-height:1.25em;flex:none}
+#cmg .pkst{font:400 clamp(18px,7cqmin - 2px,30px) "Lilita One",sans-serif;min-height:1.25em;flex:none}
 .mgx .pkh{font-size:.78em;color:#e8264f;letter-spacing:1px}
-#cmg .pktop{flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:4cqmin}#cmg .pkvi{font:400 clamp(24px,8cqmin,38px)/1 "Lilita One",sans-serif;color:#ff4b6e;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;letter-spacing:2px}#cmg .pkvi s{text-decoration:none;color:rgba(255,255,255,.28)}
+#cmg .pktop{flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:4cqmin}#cmg .pkvi{font:400 clamp(22px,8cqmin - 2px,36px)/1 "Lilita One",sans-serif;color:#ff4b6e;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;letter-spacing:2px}#cmg .pkvi s{text-decoration:none;color:rgba(255,255,255,.28)}
 #cmg .pkst.hot{color:#ffd23f}
 #cmg .pkst.dead{color:#ff7a5a}
 #cmg .pkrow{flex:1;min-height:0;width:100%;display:flex;gap:3cqw;align-items:stretch}

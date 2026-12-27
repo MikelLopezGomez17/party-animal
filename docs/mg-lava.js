@@ -515,7 +515,7 @@ function css() {
   const st = document.createElement('style');
   st.id = 'lvcss';
   st.textContent = `
-#cmg .lvst{font:400 clamp(20px,7cqmin,32px) "Lilita One",sans-serif;min-height:1.25em;flex:none}
+#cmg .lvst{font:400 clamp(18px,7cqmin - 2px,30px) "Lilita One",sans-serif;min-height:1.25em;flex:none}
 #cmg .lvst.hot{color:#ffd23f}
 #cmg .lvst.dead{color:#ff7a5a}
 #cmg .lvrow{flex:1;min-height:0;width:100%;display:flex;gap:3cqw;align-items:stretch}

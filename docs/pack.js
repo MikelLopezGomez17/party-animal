@@ -104,10 +104,10 @@ addEventListener('paapp', (ev) => {
   }
 });
 
-const css = `#pack{z-index:58}#pack .pkb{gap:14px;text-align:center}#pack h2{font-size:32px}#pack p{margin:0}
+const css = `#pack{z-index:58}#pack .pkb{gap:14px;text-align:center}#pack h2{font-size:30px}#pack p{margin:0}
 #pack ul{margin:0;padding:0;list-style:none;display:grid;gap:9px;text-align:left;font-weight:800}#pack li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center}#pack li svg{width:26px;height:26px;display:block}
 #pack .pkm{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#pack .pkm img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border:2px solid var(--ink);border-radius:9px;display:block}
-#pack .pkp{font-size:15px}#pack .pkp b{font:400 21px/1.2 "Lilita One",sans-serif}#pack .pkd{font-weight:800}
+#pack .pkp{font-size:13px}#pack .pkp b{font:400 19px/1.2 "Lilita One",sans-serif}#pack .pkd{font-weight:800}
 .mgc.cer img{filter:none;opacity:1}.mgc.cer{background:#fff!important;box-shadow:0 4px 0 var(--ink)!important}.mgc.cer b,.mgc.cer small{opacity:1!important}
 .mgc.cer i{background:var(--yellow,#ffd23f) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1b3a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2.500'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/24px no-repeat!important}
 @media(max-width:480px){#pack .pkm{grid-template-columns:repeat(4,1fr)}}`;

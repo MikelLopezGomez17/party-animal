@@ -33,7 +33,7 @@ const RECAMBIO = [
   ['reto', 1, 'Gana un Reto'], ['seis', 4, 'Saca 4 seises con los dados'], ['paz', 1, 'Cae en una casilla tranquila'], ['cactus', 1, 'Pínchate con un cactus'], ['intacto', 10, 'Juega 10 turnos'],
 ];
 const SEMANA = [
-  [['parti', 3, 'Termina 3 partidas'], ['anda', 400, 'Recorre 400 casillas'], ['mini', 30, 'Juega 30 minijuegos'], ['tiendas', 18, 'Pasa por 18 tiendas'], ['dist', 10, 'Juega a 10 minijuegos distintos']],
+  [['parti', 3, 'Termina 3 partidas'], ['anda', 400, 'Recorre 400 casillas'], ['mini', 30, 'Juega 30 minijuegos'], ['tiendas', 18, 'Pasa por 18 tiendas'], ['dist', 6, 'Juega a 6 minijuegos distintos']],
   [['gana', 12, 'Gana 12 minijuegos'], ['monmg', 120, 'Gana 120 Monedas Doradas en minijuegos'], ['secreta', 5, 'Cumple 5 misiones secretas'], ['compra', 7, 'Compra 7 objetos en las tiendas'], ['atajo', 8, 'Métete por 8 atajos']],
   [['victo', 2, 'Gana 2 partidas'], ['reto', 12, 'Gana 12 Retos'], ['amigo', 3, 'Termina 3 partidas con otra persona'], ['gequipo', 5, 'Gana 5 minijuegos en equipo (con 3 o 4 jugadores; valen los bots)'], ['honor', 4, 'Llévate 4 premios al final de las partidas']],
 ];

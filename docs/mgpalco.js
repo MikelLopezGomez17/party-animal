@@ -22,7 +22,7 @@ function css() {
 @keyframes cmani{from{transform:translateY(40%);opacity:0}}
 #cmg .cmani p{justify-self:center}
 #cmg .cmani>div{display:grid;gap:8px;grid-template-columns:repeat(4,1fr);width:100%;max-width:560px;justify-self:center}
-#cmg .cmani button{border:3px solid #1d1b3a;border-radius:14px;background:#fff;color:#1d1b3a;box-shadow:0 3px 0 #1d1b3a;padding:6px 2px;min-width:0;min-height:46px;display:grid;justify-items:center;align-content:center;gap:1px;font:800 13px/1.15 Nunito,sans-serif;touch-action:pan-y}
+#cmg .cmani button{border:3px solid #1d1b3a;border-radius:14px;background:#fff;color:#1d1b3a;box-shadow:0 3px 0 #1d1b3a;padding:6px 2px;min-width:0;min-height:46px;display:grid;justify-items:center;align-content:center;gap:1px;font:800 11px/1.15 Nunito,sans-serif;touch-action:pan-y}
 #cmg .cmani button:active{transform:translateY(2px);box-shadow:0 1px 0 #1d1b3a}
 #cmg .cmani button svg{width:26px;height:26px}
 #cmg .cmani .em button{font:28px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;background:#f3f4fb}
