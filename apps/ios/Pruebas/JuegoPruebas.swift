@@ -45,7 +45,7 @@ import XCTest
         let t = try SKTestSession(configurationFileNamed: "Tienda")
         t.resetToDefaultState(); t.clearTransactions(); t.disableDialogs = true
         await arranca()
-        _ = await js("document.querySelector('#bOpts').click();document.querySelector('#bPack').click()")
+        _ = await js("document.querySelector('#bHomeSet').click();document.querySelector('#bPack').click()")
         await espera(20, "el precio") { await js("return __app.some((x)=>x.q==='precio'&&/2[.,]99/.test(x.precio))") as? Bool == true }
         await foto("2pack")
         _ = await js("document.querySelector('[data-pk=compra]').click()")
