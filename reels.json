@@ -1,6 +1,84 @@
 {
  "reels": [
   {
+   "id": "lava",
+   "nm": "El último taxi",
+   "sub": "El suelo es lava",
+   "es": {
+    "v": 2,
+    "texto": "La última y nos vamos. Eran las dos 🚕🌋 #cocoparty #fiesta #discoteca #humor #gaming"
+   },
+   "en": {
+    "v": 2,
+    "texto": "\"Last one and we go.\" That was at 2 a.m. 🚕🌋 #cocoparty #nightout #party #funny #gaming"
+   }
+  },
+  {
+   "id": "apisona",
+   "nm": "Corre hacia el lado",
+   "sub": "La apisonadora",
+   "es": {
+    "v": 1,
+    "texto": "¡HACIA EL LADO! 🥥💨 #cocoparty #peliculas #cine #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "RUN SIDEWAYS! 🥥💨 #cocoparty #movies #movietok #funny #gaming"
+   }
+  },
+  {
+   "id": "canoas",
+   "nm": "Recalculando",
+   "sub": "Las canoas",
+   "es": {
+    "v": 1,
+    "texto": "Ha llegado a su destino. No era el suyo 🛶📍 #cocoparty #gps #viaje #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "You have arrived. Wrong place, though 🛶📍 #cocoparty #gps #roadtrip #funny #gaming"
+   }
+  },
+  {
+   "id": "museo",
+   "nm": "El primer día de Paco",
+   "sub": "Robo en el museo",
+   "es": {
+    "v": 2,
+    "texto": "Trece avisos después, Paco les sujeta la puerta 💎 #cocoparty #museo #capibara #humor #gaming"
+   },
+   "en": {
+    "v": 2,
+    "texto": "Thirteen warnings later, Paco holds the door 💎 #cocoparty #heist #capybara #funny #gaming"
+   }
+  },
+  {
+   "id": "karts",
+   "nm": "Última llamada",
+   "sub": "El gran premio",
+   "es": {
+    "v": 2,
+    "texto": "Cuatro chaquetas puestas y sin facturar ✈️🏎️ #cocoparty #aeropuerto #viajar #humor #gaming"
+   },
+   "en": {
+    "v": 2,
+    "texto": "Four jackets on, zero bags checked ✈️🏎️ #cocoparty #airport #travel #funny #gaming"
+   }
+  },
+  {
+   "id": "parkour",
+   "nm": "Has apagado la luz",
+   "sub": "Parkour extremo",
+   "es": {
+    "v": 2,
+    "texto": "Apagas la luz y ya no eres valiente 💡😱 #cocoparty #miedo #parkour #humor #gaming"
+   },
+   "en": {
+    "v": 2,
+    "texto": "You turn off the light and suddenly you're an athlete 💡😱 #cocoparty #scaredofthedark #parkour #funny #gaming"
+   }
+  },
+  {
    "id": "foto",
    "nm": "El influencer",
    "sub": "La foto",
@@ -261,32 +339,6 @@
    }
   },
   {
-   "id": "museo",
-   "nm": "La casa de pato",
-   "sub": "Robo en el museo",
-   "es": {
-    "v": 1,
-    "texto": "Le faltó un paso. De pato. 🦆💎 #cocoparty #lacasadepapel #museo #humor #gaming"
-   },
-   "en": {
-    "v": 1,
-    "texto": "One step short. One duck step. 🦆💎 #cocoparty #moneyheist #museum #funny #gaming"
-   }
-  },
-  {
-   "id": "parkour",
-   "nm": "Se alquila ático",
-   "sub": "Parkour extremo, buscando piso",
-   "es": {
-    "v": 1,
-    "texto": "Ático sin ascensor, pero con suelo radiante 🌋🏠 #cocoparty #buscarpiso #parkour #humor #gaming"
-   },
-   "en": {
-    "v": 1,
-    "texto": "No elevator, but the floors are heated 🌋🏠 #cocoparty #apartmenthunting #parkour #funny #gaming"
-   }
-  },
-  {
    "id": "conecta",
    "nm": "La consola que ya tienes",
    "sub": "Cómo conectarse: códigos, QR y tele",
@@ -349,32 +401,6 @@
    "en": {
     "v": 1,
     "texto": "Even Paco can't believe it 🏀 #cocoparty #basketball #nba #funny #gaming"
-   }
-  },
-  {
-   "id": "karts",
-   "nm": "Gran Premio Animal",
-   "sub": "Estrategia Ferrari",
-   "es": {
-    "v": 1,
-    "texto": "Estrategia Ferrari, pero con plátanos 🍌🏎️ #cocoparty #formula1 #karts #humor #gaming"
-   },
-   "en": {
-    "v": 1,
-    "texto": "Ferrari strategy, but with bananas 🍌🏎️ #cocoparty #f1 #karting #funny #gaming"
-   }
-  },
-  {
-   "id": "lava",
-   "nm": "Baile volcánico",
-   "sub": "Entraron cuatro, salió un pato",
-   "es": {
-    "v": 1,
-    "texto": "Entraron cuatro. Salió un pato. 🦆🌋 #cocoparty #elsueloeslava #juegosconamigos #humor #gaming"
-   },
-   "en": {
-    "v": 1,
-    "texto": "Four went in. One duck came out. 🦆🌋 #cocoparty #floorislava #partygame #funny #gaming"
    }
   }
  ]
