@@ -240,10 +240,10 @@ export const MINIGAMES = [
   },
   {
     id: 'camuflados', nm: 'Camuflados', ro: ['el buscador', 'capibara'], pose: 'h', md: ['1vN'],
-    br: 'Escóndete entre veinte capibaras iguales.',
+    br: 'Haz lo mismo que la manada o te descubrirán.',
     vr: { nm: 'De noche', txt: 'Se apaga la luz y solo se ve lo que alumbra la linterna de quien busca.' },
-    txt: 'Los que se esconden son capibaras en medio de veinte capibaras iguales, y tienen que comer fruta de las cestas sin que se note: basta con quedarse quieto un momento al lado, pero no vale repetir la misma cesta dos veces seguidas. Quien busca mueve una lupa y tiene unas pocas redes. Gana quien busca si los pilla a todos o si en 55 segundos no han comido bastante. Ganan los escondidos si se comen toda la fruta o si se acaban las redes.',
-    ph: 'Si te escondes, tu móvil te enseña cuál eres y mueves el joystick. Si buscas, arrastra la lupa por el plano y pulsa ATRAPA.',
+    txt: 'Los que se esconden son capibaras en medio de una manada de capibaras iguales. Cada pocos segundos toda la manada hace lo mismo: salta, da una vuelta, se tumba o se va corriendo a una de las dos charcas. Hay que imitarla enseguida: a quien se equivoca o llega tarde le sale un «¿?» encima, aunque a veces también se despista un capibara cualquiera. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos. Gana quien busca si los pilla a todos antes de que se acabe el tiempo; si queda alguno, ganan los escondidos.',
+    ph: 'Si te escondes, tu móvil te enseña cuál eres: muévete con el joystick y pulsa SALTA, GIRA o TÚMBATE cuando lo haga la manada. Si buscas, arrastra la lupa por el prado y pulsa ATRAPA.',
   },
   {
     id: 'tesoro', nm: 'El tesoro enterrado', pose: 'h', md: ['todos', '1v1'],
