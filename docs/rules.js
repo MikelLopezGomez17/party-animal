@@ -221,15 +221,15 @@ export const MINIGAMES = [
     id: 'voley', nm: 'Vóley coco', pose: 'h', md: ['2v2', '1v1'],
     br: 'Vóley playa: recibe, coloca y remata.',
     vr: { nm: 'Coco caliente', txt: 'El coco está ardiendo: si tarda más de 6 segundos en pasar la red, explota y el punto es para el otro equipo.' },
-    txt: 'Partido de vóley playa con un coco. En la arena se marca dónde va a caer: si te pones debajo, lo recibes solo. Si pulsas GOLPEA cuando lo tienes encima, rematas hacia donde apunte el joystick, y cuanto más alto le das, más fuerte sale. Cada equipo tiene tres toques, y por parejas nadie puede tocarlo dos veces seguidas. Gana quien llegue antes a 5 puntos.',
-    ph: 'Joystick para ponerte debajo de la marca y GOLPEA para rematar. Tu móvil vibra cuando el coco está a tu alcance.',
+    txt: 'Partido de vóley playa con un coco y un solo botón. Cuando el coco está cerca sale un círculo que va de rojo a verde: si pulsas en verde, sale fuerte y justo hacia donde apunta el joystick; en naranja sale más flojo y puede fallar, y en rojo casi nunca pasa la red. Si no llegas, palanca y botón: te tiras a por él. Si pulsas sin mover la palanca, saltas, y pegado a la red bloqueas el remate. Si estás debajo y no pulsas, lo recibes y vuelve a subir. Cada equipo tiene tres toques, y por parejas nadie puede tocarlo dos veces seguidas. Gana quien llegue antes a 5 puntos.',
+    ph: 'Joystick para moverte y apuntar, y un botón que cambia solo: SALTA, TÍRATE o ¡DALE! Se pone del color del círculo, y tu móvil vibra cuando está en verde.',
   },
   {
     id: 'globos', nm: 'Guerra de globos de agua', pose: 'h', md: ['1v1'],
     br: 'Asoma, lanza y escóndete antes de que te mojen.',
     vr: { nm: 'Globo gigante', txt: 'Uno de cada tres globos es enorme: te moja aunque caiga cerca y tira el castillo de un golpe.' },
     txt: 'Los dos corréis libremente detrás de tres castillos de arena. Si estás detrás de uno y no apuntas, vas agachado y no te pueden dar; mientras apuntas, o en los huecos, sí. El castillo aguanta tres globazos y luego se rompe durante 7 segundos, así que conviene moverse. Con cuatro globazos estás fuera. Gana quien empape al otro o quien esté más seco a los 80 segundos.',
-    ph: 'Mueve la palanca para ir arriba y abajo. Arrastra el dedo en la imagen para apuntar y suelta para lanzar: puedes hacer las dos cosas a la vez.',
+    ph: 'Mueve la palanca para ir arriba y abajo. Arrastra el dedo en la imagen para apuntar y suelta para lanzar: puedes hacer las dos cosas a la vez. En la pantalla grande también se ve dónde va a caer cada globo, el tuyo y el del rival.',
   },
   {
     id: 'foto', nm: '¡Foto!', pose: 'h', md: ['todos', '1v1'],
