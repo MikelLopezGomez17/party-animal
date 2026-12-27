@@ -23,5 +23,7 @@ Al terminar dice un número: va en `nubeNumero`, en `apps/ajustes.properties`. D
 Con los emuladores de Firebase en marcha (`firebase emulators:start --project demo-pa`):
 
 ```bash
-node servidor/pruebas/todo.mjs
+APPLE_PRUEBA=/ruta/raiz.der node servidor/pruebas/todo.mjs
 ```
+
+`APPLE_PRUEBA` es un certificado de mentira que hace de Apple en las pruebas (con su llave al lado, `raiz.key`). Tiene que ser el mismo con el que se arrancan los emuladores.
