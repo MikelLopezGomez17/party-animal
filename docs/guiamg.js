@@ -38,6 +38,7 @@ const lava = (y) => agua(y, 8, 152, N), polvo = (x, y) => en(x, y, es(ci(-8, 0, 
 const reloj = (r = 15, k) => ci(0, 0, r, W, INK) + re(-3, -r - 6, 6, 5, K, 1) + gi(li(`M0 0V${-r + 5}`, K, 3.500), '0;360', k), tele = re(-34, -24, 68, 44, K, 7) + re(-29, -19, 58, 34, W, 4) + li('M-12 26h24', K, 4);
 const joya = p('M-9-3l4-6H5l4 6L0 9z', B, INK) + li('M-9-3H9', K, 2), cofre = (c = Y) => re(-13, -6, 26, 16, c, 3, INK) + p('M-13-4q0-10 13-10t13 10z', c, INK) + re(-3, -5, 6, 7, K, 1);
 const pez = (c = K, s = 1) => en(0, 0, p('M12 0Q4-9-6-2l-8-6v16l8-6Q4 9 12 0z', c) + ci(6, -1.500, 1.600, c === K ? W : K), s), medusa = p('M-10 0a10 10 0 0 1 20 0z', '#c77bff', INK) + li('M-6 3q-3 4 0 8M0 3q-3 4 0 9M6 3q-3 4 0 8', K, 2.500);
+const setos = p('M-44-30H44M-44-30V30H30M-18-30V10M12 30V-8H30', 'none', 'stroke="#1f6b3c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"') + p('M-44-30H44M-44-30V30H30M-18-30V10M12 30V-8H30', 'none', 'stroke="#54bd5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"'), arco = re(-25, -26, 7, 46, '#c98a4e', 3, INK) + re(18, -26, 7, 46, '#c98a4e', 3, INK) + re(-29, -33, 58, 11, R, 4, INK) + en(0, -42, coco(9, '#e0a010'));
 const vaso = p('M-13-34h26l7 34h-40z', R, INK) + p('M-15.500-20h31l2.200 10h-35.400z', '#fff1d2', INK) + re(-22, -5, 44, 8, Y, 3, INK);
 const capi = (c = '#a5683f') => p('M-17 8v-10q1-9 13-9h5q3-6 10-5 8 1 7 9t-6 8v7h-5v-5h-14v5z', c, INK) + ci(8, -8, 1.6, K);
 const castillo = p('M-14 14V-8h6v5h5v-5h6v5h5v-5h6v22z', '#f1c27b', INK), gota = p('M0-9q7 8 7 12a7 7 0 0 1-14 0q0-4 7-12z', B, `stroke="${K}" stroke-width="2.500"`);
@@ -198,6 +199,12 @@ export const GUIA = {
     [D3(2.4, () => mv(vaso, '30 74;80 88;130 74;80 60;30 74') + mv(vaso, '130 74;80 60;30 74;80 88;130 74') + en(80, 30, li('M-34 6Q0-16 34 6M26-6l8 12-14 2', K, 5))), 'Los baraja: cada 2 rondas, más deprisa'],
     [D3(2.6, () => [34, 126].map((x) => en(x, 88, vaso)).join('') + mv(coco(11, '#e0a010'), '34 60;34 60;56 34;80 24;104 34;126 60;126 60', '0;.3;.4;.5;.6;.7;1')), 'Desde la quinta ronda, el coco salta de vaso'],
     [D3(2.8, () => [34, 80, 126].map((x, i) => en(x, 52, vaso + (i === 1 ? '' : ''))).join('') + ve(en(126, 22, si(1.1)), '0;0;1;1;0', '0;.4;.46;.92;1') + mv(en(0, 0, dedo, 0.95), '96 78;96 78;128 56;128 56;96 78', '0;.2;.38;.9;1')), 'Toca tu vaso: si empatáis, gana quien elija antes'],
+  ],
+  laberinto: [
+    [D3(3.2, () => en(80, 50, setos) + mv(en(0, 0, bicho(R), 0.62), '50 62;50 38;80 38;80 62;110 62;110 38;110 38', '0;.16;.36;.52;.72;.88;1')), 'Mueve la palanca y busca la salida'],
+    [D3(2.6, () => [[43, 28, R, '-9 4;-9 -5;5 -5;5 -5'], [117, 28, B, '-9 4;5 4;5 -5;5 -5'], [43, 73, Y, '-9 4;-9 -5;-9 -5;5 -5'], [117, 73, G, '-9 4;-2 4;5 4;5 4']].map(([x, y, c, m]) => en(x, y, re(-34, -20, 68, 40, '#f1d9a2', 6, `stroke="${c}" stroke-width="5"`) + en(0, 0, setos, 0.44) + mv(ci(0, 0, 5, c, INK), m))).join('')), 'Cada uno tiene su trozo de pantalla y el mismo laberinto'],
+    [D3(3, () => en(80, 52, setos) + ['56 66', '62 66', '68 66', '74 66', '80 66', '86 66', '92 66'].map((p, i) => ve(en(+p.split(' ')[0], 66 + (i % 2 ? 3 : -3), ci(0, 0, 3.2, R)), `0;0;1;1`, `0;${(0.1 + i * 0.1).toFixed(2)};${(0.14 + i * 0.1).toFixed(2)};1`)).join('') + mv(en(0, 0, bicho(R), 0.62), '50 58;104 58;104 58', '0;.85;1')), 'Tus huellas te dicen por dónde has pasado'],
+    [D3(2.6, () => en(112, 60, arco) + mv(en(0, 0, bicho(R), 0.9), '30 66;104 66;104 66', '0;.6;1') + en(40, 24, reloj(13)) + ve(en(112, 22, si(1)), '0;0;1;1', '0;.6;.66;1')), 'Tienes 90 segundos: gana quien antes salga'],
   ],
   camuflados: [
     [D3(3.2, () => [[30, 74], [72, 80]].map(([x, y]) => en(x, y, mv(capi(), '0 0;0 0;0 -20;0 0;0 0', '0;.2;.3;.4;1'))).join('') + en(118, 76, capi() + ve(en(0, -34, tx('¿?', 0, 8, 26, R)), '0;0;1;1;0', '0;.42;.46;.94;1')) + mv(li('M11 11l13 13', K, 8) + ci(0, 0, 17, 'rgba(255,255,255,.35)', `stroke="${K}" stroke-width="5"`), '46 40;46 40;118 74;118 74;46 40', '0;.48;.66;.94;1')), 'Busca a quien no hace lo mismo que la manada', 0],

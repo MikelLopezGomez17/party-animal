@@ -246,6 +246,13 @@ export const MINIGAMES = [
     ph: 'Mira la pantalla grande mientras baraja. Cuando pare, toca en tu móvil el vaso de la izquierda, el del centro o el de la derecha: solo puedes elegir una vez.',
   },
   {
+    id: 'laberinto', nm: 'El laberinto', pose: 'any', md: ['todos', '1v1'],
+    br: 'Encuentra la salida antes que nadie.',
+    vr: { nm: 'Madrigueras', txt: 'En los callejones hay madrigueras: entras por una y sales por la otra del mismo color.' },
+    txt: 'La pantalla se parte y cada uno tiene su propio laberinto, con el mismo dibujo para todos. Hay 90 segundos para encontrar la salida, que está en un borde y se reconoce por el arco del coco dorado. Se gana por orden de llegada. Quien no la encuentra pierde y, si son varios, se reparten los premios que quedan. A los 60 segundos sale una flecha que señala la salida.',
+    ph: 'Mueve la palanca y mira tu trozo de la pantalla grande. Tus huellas se quedan marcadas y en el móvil se va dibujando el mapa de lo que ya has recorrido.',
+  },
+  {
     id: 'camuflados', nm: 'Camuflados', ro: ['el buscador', 'capibara'], pose: 'h', md: ['1vN'],
     br: 'Haz lo mismo que la manada o te descubrirán.',
     vr: { nm: 'De noche', txt: 'Se apaga la luz y solo se ve lo que alumbra la linterna de quien busca.' },

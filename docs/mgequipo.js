@@ -72,8 +72,8 @@ export function separa(rig, rad = 0.42) { for (let i = 0; i < rig.length; i++) f
 // Pantalla partida: una vista por equipo (boats: objetos con cam). Devuelve cómo dejarlo todo como estaba
 export function partida(stage, S, vs, before) {
   const layout = () => {
-    const port = stage.h > stage.w, w = port ? stage.w : stage.w / 2, h = port ? stage.h / 2 : stage.h;
-    vs.forEach((b, i) => { b.rect = [port ? 0 : i * w, port ? i * h : 0, w, h]; Object.assign(b.el.style, { left: `${b.rect[0]}px`, top: `${b.rect[1]}px`, width: `${w}px`, height: `${h}px` }); b.cam.aspect = w / h; b.cam.fov = clamp(46 / Math.sqrt(w / h), 44, 66); b.cam.updateProjectionMatrix(); });
+    const n = vs.length, co = n > 3 ? 2 : stage.h > stage.w ? 1 : n, w = stage.w / co, h = stage.h / Math.ceil(n / co);   // dos o tres, en columnas (con la pantalla de pie, en filas); cuatro, en cuadro
+    vs.forEach((b, i) => { b.rect = [(i % co) * w, Math.floor(i / co) * h, w, h]; Object.assign(b.el.style, { left: `${b.rect[0]}px`, top: `${b.rect[1]}px`, width: `${w}px`, height: `${h}px` }); b.cam.aspect = w / h; b.cam.fov = clamp(46 / Math.sqrt(w / h), 44, 66); b.cam.updateProjectionMatrix(); });
   };
   stage.onResize = layout; if (stage.w) layout();
   // Si no llega a 30 imágenes por segundo, primero se quitan los contornos y luego se baja la resolución

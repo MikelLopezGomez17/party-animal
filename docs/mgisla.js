@@ -111,7 +111,7 @@ export async function partido(stage, info, J) {
   const f = J.final(rank, vals); stage.big(f.big, f.big.length > 9 ? 'pop' : 'pop go'); stage.sub(f.sub || ''); hud(); sfx.good();
   for (const r of J.rig) if (r.ti === rank[0] || (rank.pos && rank.pos[rank.indexOf(r.ti)] === 1)) { const q = new THREE.Vector3(); r.a.getWorldPosition(q); q.y += 1.6; confetti(stage, q, 30, 0.8); r.gana = true; }
   await wait(2700); if (!stage.alive) return null;
-  stage.big(''); stage.sub(''); J.world.visible = false; stage.onResize = null; stage.frame = (dt) => stepFx(stage, dt); await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)]))); return rank;
+  stage.big(''); stage.sub(''); J.world.visible = false; J.quita?.(); stage.onResize = null; stage.frame = (dt) => stepFx(stage, dt); await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)]))); return rank;
 }
 // Los eliminados: vuelan en arco hasta el agua (r.x0, r.z0 → r.dx, r.dz; r.agua va de 0 a 1) y se quedan flotando con su flotador
 export function flotadores(rig) { rig.forEach((r) => { const f = new THREE.Group(), B = bag(SOL); cosas(B).flotador(0, 0, 0, 0.66, r.p.co); f.add(B.mesh({ ink: 0.003 })); f.position.y = 0.62; f.visible = false; r.a.add(f); r.flo = f; }); }

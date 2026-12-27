@@ -37,7 +37,7 @@ function css() {
 // ---------- Pantalla que aloja ----------
 // alCambiar: avisa a los móviles de quién está en el palco
 export function palco(stage, info, alCambiar) {
-  const P = { ids: [], dentro: [], visto: new Map(), sube: 0, fin: false, lado: info.palco === 'd' ? -1 : 1 };   // lado: 1 esquina de abajo a la izquierda, -1 a la derecha. info.palco = 'a': arriba a la izquierda, bajo el marcador
+  const P = { ids: [], dentro: [], visto: new Map(), sube: 0, fin: false, lado: info.palco === 'd' ? -1 : 1 };   // lado: 1 esquina de abajo a la izquierda, -1 a la derecha. info.palco = 'a': arriba a la izquierda, bajo el marcador; una función: dentro del trozo de pantalla [x, y, ancho, alto] que devuelva
   let S = null, cam, base, el = null, t = 0;
   function monta() {
     css();
@@ -107,11 +107,11 @@ export function palco(stage, info, alCambiar) {
   };
   P.dibuja = () => {
     const n = P.dentro.length; if (!n || !stage.w) return;
-    const W = stage.w, H = stage.h, sw = clamp(Math.min(H * 0.15, W * 0.12), 56, 150), w = Math.round(sw * n + sw * 0.16), h = Math.round((sw * ALTO) / SEP), arr = info.palco === 'a', s = 1 - ease(P.sube), x = arr ? 8 - Math.round(s * (w + 8)) : P.lado > 0 ? 8 : W - w - 8, y = arr ? H - h - Math.max(64, stage.hud.offsetHeight + 34) : -Math.round(s * h);
-    const k = `${w},${h},${x},${y},${W},${H}`; if (k !== P.k) { P.k = k; Object.assign(el.style, { left: `${x}px`, top: `${(stage.topNow || 0) + H - h - y}px`, width: `${w}px`, height: `${h}px`, fontSize: `${clamp(sw * 0.15, 11, 19)}px` }); }
+    const W = stage.w, H = stage.h, sw = clamp(Math.min(H * 0.15, W * 0.12), 56, 150), w = Math.round(sw * n + sw * 0.16), h = Math.round((sw * ALTO) / SEP), arr = info.palco === 'a', cj = typeof info.palco === 'function' ? info.palco() : null, s = 1 - ease(P.sube), x = cj ? Math.round(cj[0] + (cj[2] - w) / 2) : arr ? 8 - Math.round(s * (w + 8)) : P.lado > 0 ? 8 : W - w - 8, y = cj ? Math.round(H - cj[1] - cj[3] + 6 - s * h) : arr ? H - h - Math.max(64, stage.hud.offsetHeight + 34) : -Math.round(s * h);
+    const k = `${w},${h},${x},${y},${W},${H}`; if (k !== P.k) { P.k = k; Object.assign(el.style, { left: `${x}px`, top: `${(stage.topNow || 0) + H - h - y}px`, width: `${w}px`, height: `${h}px`, fontSize: `${clamp(sw * 0.15, 11, 19)}px` }); } if (cj) el.style.opacity = P.sube < 1 ? 0 : 1;
     const asp = w / h, d = ALTO / 2 / Math.tan((cam.fov * Math.PI) / 360) + 0.8; cam.aspect = asp; cam.position.set(0, ALTO / 2 - 0.42, d); cam.lookAt(0, ALTO / 2 - 0.42, 0); cam.updateProjectionMatrix();
     const r = stage.renderer, ef = stage.effect, ac = r.autoClear, eac = ef.autoClear; r.autoClear = ef.autoClear = false;
-    r.setScissorTest(true); r.setViewport(x, y, w, h); r.setScissor(Math.max(0, x), Math.max(0, y), Math.max(1, w + Math.min(0, x)), Math.max(1, h + Math.min(0, y))); r.clearDepth();
+    r.setScissorTest(true); r.setViewport(x, y, w, h); const y0 = cj ? Math.max(0, H - cj[1] - cj[3]) : 0; r.setScissor(Math.max(0, x), Math.max(y0, y), Math.max(1, w + Math.min(0, x)), Math.max(1, h + Math.min(0, y - y0))); r.clearDepth();
     if (stage.q.lvl >= 3) r.render(S, cam); else ef.render(S, cam);
     r.autoClear = ac; ef.autoClear = eac; if (!stage.draw) { r.setScissorTest(false); r.setViewport(0, 0, W, H); }
   };
