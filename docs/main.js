@@ -2778,7 +2778,7 @@ addEventListener('pointerdown', () => { unlockAudio(); if (S.mode === 'game' || 
 
 // Al apuntar al QR, el móvil abre siempre el navegador. Si es un móvil o una tablet, se da a elegir: el juego instalado o seguir aquí.
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const VIEJA = /github\.io$/.test(location.hostname);   // la web de antes, con la app que se descargaba de ella
+const VIEJA = !PLAY.en;   // mientras no esté en Google Play, vale la app que se descarga de la web
 const enNavegador = () => ownNet() && !window.PAApp && (esIphone || /Android/.test(navigator.userAgent))
   && navigator.standalone !== true && !['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
 function preguntaDonde(sala, noApp, sigue) {
@@ -2786,7 +2786,7 @@ function preguntaDonde(sala, noApp, sigue) {
   store.set('pa.ctrl', { code: sala, t: Date.now() });   // si cierra esto o se actualiza el juego, en «Jugar» le queda el botón de esa sala
   $('dondec').textContent = sala;
   // Si el juego no está instalado, el navegador vuelve aquí con «app=no»
-  const falta = () => { $('dondet').textContent = 'No se ha abierto el juego: en este aparato no está instalado o es una versión antigua. Descárgalo e instálalo encima, o sigue en el navegador.'; $('dondeb').hidden = !VIEJA && !PLAY.en; if (!VIEJA) $('dondeb').href = PLAY.url; };
+  const falta = () => { $('dondet').textContent = 'No se ha abierto el juego: en este aparato no está instalado o es una versión antigua. Descárgalo e instálalo encima, o sigue en el navegador.'; $('dondeb').hidden = false; if (!VIEJA) $('dondeb').href = PLAY.url; };
   $('dondea').hidden = esIphone; $('dondeb').hidden = true;
   $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar», «Unirme a una partida» y «Escanear QR», o escribe este código. También puedes seguir aquí.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
   if (noApp && !esIphone) falta();

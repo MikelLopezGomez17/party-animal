@@ -5,7 +5,7 @@ import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { GoogleAuth } from 'google-auth-library';
-import { REGION, ORIGENES, PAQUETE } from './lib/ajustes.js';
+import { EMU, REGION, ORIGENES, PAQUETE } from './lib/ajustes.js';
 import { auth, No } from './lib/base.js';
 import { carteraPon, compra } from './lib/cartera.js';
 import { alta, borra } from './lib/cuentas.js';
@@ -13,7 +13,8 @@ import { pack, pase, sale, presta, anula } from './lib/pack.js';
 import { avisoApple, idGoogle } from './lib/tiendas.js';
 import { limpia, frena } from './lib/limpieza.js';
 
-setGlobalOptions({ region: REGION, memory: '256MiB', timeoutSeconds: 30, maxInstances: 10 });
+// En Google corre con su propio usuario, que solo puede lo justo (herramientas/monta.sh)
+setGlobalOptions({ region: REGION, ...(EMU ? null : { serviceAccount: 'coco-servidor@' }), memory: '256MiB', timeoutSeconds: 30, maxInstances: 10 });
 
 // [quién lo hace, veces por minuto y persona]
 const HACE = { cartera: [carteraPon, 30], compra: [compra, 20], alta: [alta, 10], borra: [borra, 5], pack: [pack, 12], pase: [pase, 30], sale: [sale, 10], presta: [presta, 12] };

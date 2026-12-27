@@ -3194,5 +3194,8 @@ CCi.pon('it', {
 "Entrar con Google · CoCo Party": "Accedi con Google · CoCo Party",
 "Entrando con Google…": "Accesso con Google…",
 "Un momento.": "Un momento.",
-"Sí, entrar en la app": "Sì, entra nell’app"
+"Sí, entrar en la app": "Sì, entra nell’app",
+"CoCo Party se ha mudado": "CoCo Party si è trasferito",
+"Abre la dirección nueva en Safari y ponla otra vez en la pantalla de inicio. Este icono ya lo puedes quitar.": "Apri il nuovo indirizzo in Safari e aggiungilo di nuovo alla schermata Home. Questa icona ora la puoi togliere.",
+"Abrir la web nueva": "Apri il nuovo sito"
 });
