@@ -1,12 +1,13 @@
 {
- "v": 20,
- "dir": "v20",
- "juego": "2.13",
- "fecha": "2026-12-26",
+ "v": 21,
+ "dir": "v21",
+ "juego": "3.0",
+ "fecha": "2026-12-27",
  "app": 1,
  "notas": [
-  "Sale la 2.13: lo que hay aquí ya está en el juego",
-  "El juego entero en español, inglés, italiano, francés y portugués"
+  "La 3.0: letra y botones más pequeños en el móvil",
+  "Tienda y misiones con su propio botón en el inicio, y la tienda a pantalla casi completa",
+  "Siendo 3 no salen los minijuegos por parejas; siendo 2, siempre 1 contra 1"
  ],
  "cambian": []
 }
