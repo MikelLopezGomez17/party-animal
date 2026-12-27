@@ -1,6 +1,7 @@
 // Guerra de globos de agua (1 contra 1): cada uno se mueve libremente, de arriba abajo, detrás de tres castillos de arena. Quien está detrás de
 // uno entero y no apunta va agachado y a salvo; mientras se apunta (se puede andar a la vez) o en los huecos, te pueden dar. Con cuatro globazos
-// estás fuera. Los castillos se rompen y se rehacen. En el móvil se apunta sobre el juego en 3D (mgmalo.js), del lado del rival.
+// estás fuera. Los castillos se rompen y se rehacen. En el móvil se apunta sobre el juego en 3D (mgmalo.js), del lado del rival y visto recto;
+// mientras se apunta, la trayectoria y el sitio donde va a caer se ven también en la pantalla grande, los de los dos.
 // Versión sorpresa «Globo gigante» (mg.vr = 1): uno de cada tres globos es enorme, moja aunque estés cerca y tira el castillo.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, palmTree, turned, motes, paint, skin, D } from './mg-mates.js';
@@ -8,7 +9,7 @@ import { animateAnimal, mesh, toon } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate, relXY, esc } from './mgkit.js';
 import { css, splats, trot, giro, estado, pips, plano } from './mgequipo.js';
-import { vista, encuadra, hacia, sigue, manos } from './mgmalo.js';
+import { vista, encuadra, hacia, sigue } from './mgmalo.js';
 import { SOL, lisa, isla, cielo, pintaArena, cosas, figuras, nivel, partido, camara, letreros, parpadea } from './mgisla.js';
 import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { performance, setInterval, clearInterval, setTimeout } from './reloj.js';
@@ -45,8 +46,11 @@ export async function play(stage, info) {
   rig.forEach((r) => { r.s = r.ti ? 1 : -1; const m = mesh(D.ball, toon(r.p.co), [0, 0, 0], [0.26, 0.31, 0.26]); m.visible = false; world.add(m); r.glo = m; });
   camara(stage, 1.72, 8.4, 12.4, [0, 0.75, -0.35], 1, 1.9);
   const chG = new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2), mira = new THREE.RingGeometry(0.6, 0.8, 30).rotateX(-Math.PI / 2); chG.userData.keep = mira.userData.keep = true;
+  // Dónde va a caer lo que se está apuntando: un aro en el suelo y el arco de puntos, del color de cada uno
+  const prev = ESP ? [] : rig.map((r) => { const g = new THREE.Group(), aro = new THREE.Mesh(mira, lisa(r.p.co, 0.95)), pt = new THREE.Mesh(chG, lisa(r.p.co, 0.34)), bl = new THREE.Mesh(mira, lisa('#ffffff', 0.9)); pt.scale.setScalar(0.62); bl.scale.setScalar(1.17); bl.position.y = -0.008; for (const m of [aro, pt, bl]) { m.material.transparent = true; m.material.depthWrite = false; } const ar = new THREE.Group(); ar.add(bl, aro, pt); g.add(ar); const pun = Array.from({ length: 11 }, () => { const q = mesh(D.ball, lisa(r.p.co), [0, 0, 0], 0.13); g.add(q); return q; }); g.visible = false; world.add(g); return { r, g, ar, pun, z: 0 }; });
+  const previ = (dt, t) => { for (const p of prev) { const { r } = p, si = r.alive && r.moj <= 0 && (r.ap || r.tir !== null) && J.E.ph !== 'end' && J.E.ph !== 'intro'; if (si && !p.g.visible) p.z = r.az; p.g.visible = !!si; if (!si) continue; p.z = lerp(p.z, r.tir !== null ? r.tir : r.az, 1 - Math.exp(-dt * 20)); const gg = GIG && (r.nl + 1) % 3 === 0, x1 = -r.s * PX, z1 = p.z * LIM; p.ar.position.set(x1, 0.06, z1); p.ar.scale.setScalar((gg ? 2.3 : 1.25) * (1 + Math.sin(t * 9) * 0.05)); p.pun.forEach((q, i) => { const k = (i + ((t * 1.5) % 1)) / p.pun.length; q.position.set(lerp(r.x, x1, k), 1.5 - k + Math.sin(k * Math.PI) * (gg ? 3.4 : 2.5), lerp(r.z, z1, k)); q.scale.setScalar(0.09 + 0.06 * k); }); } };
   const J = {
-    id: 'globos', world, rig, T: TOPE, clock, ms: 80, titulo: GIG ? '¡Globo gigante!' : 'Guerra de globos', sub: 'Mójalos y que no te mojen', ayuda: 'Mueve la palanca para ir de un lado a otro · Arrastra en la imagen para apuntar y suelta para lanzar · Detrás de un castillo no te dan', ya: '¡A mojarse!',
+    id: 'globos', world, rig, T: TOPE, clock, ms: 80, titulo: GIG ? '¡Globo gigante!' : 'Guerra de globos', sub: 'Mójalos y que no te mojen', ayuda: 'Palanca para moverte · Arrastra en la imagen para apuntar y suelta: aquí se ve dónde va a caer · Detrás de un castillo no te dan', ya: '¡A mojarse!',
     prepara() { bol.forEach((b) => { stage.free(b.g); stage.free(b.m); }); bol = []; charcos.forEach((c) => stage.free(c.m)); charcos = []; finT = 0; mur.flat().forEach((m) => { m.hp = VM; m.t = 0; m.golpe = 0; }); rig.forEach((r) => { Object.assign(r, { x: r.s * PX, z: 0, vz: 0, iv: 0, mz: 0, nm: rand(0.4, 1.2), vid: VID, alive: true, ap: 0, az: 0, sal: 0, car: 0, baj: 0, sn: null, inv: 0, moj: 0, da: 0, nl: 0, nt: rand(0.6, 1.6), pl: null, tir: null, vio: null, tap: true }); r.a.rotation.set(0, -r.s * 1.35, 0); parpadea(r, false); }); },
     marca: () => info.teams.map((t) => t.ids.map((id) => pips(byPid.get(id).vid, VID)).join(' ')), lider: () => [],
     acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => byPid.get(id).vid, desempate: (id) => -byPid.get(id).da,
@@ -61,7 +65,7 @@ export async function play(stage, info) {
     m.position.set(-r.s * PX, 0.05, z); m.scale.setScalar(gig ? 2.3 : 1.15); world.add(g, m); const T = VUELO * (gig ? 1.35 : 1); bol.push({ n, g, m, r, ti: r.ti, x0: r.x, z0, x1: -r.s * PX, z, t: t * T, T, gig }); r.lan = 0.3;
   }
   function lanza(r) {
-    const gig = GIG && (++r.nl) % 3 === 0; globo(r, r.z, clamp(r.tir * LIM + (r.p.bot ? r.err || 0 : 0), -LIM, LIM), gig, ++nb);
+    const gig = GIG && (++r.nl) % 3 === 0; globo(r, r.z, clamp(r.tir * LIM, -LIM, LIM), gig, ++nb);
     r.tir = null; r.ap = 0; r.car = CARGA; r.baj = 0.16; sfx.kthrow(); hiss(0.2, 0.12); J.envia?.(true);
   }
   function salpica(b) { splat(b.x1, 0.7, b.z, '#bff0ff', b.gig ? 40 : 18, b.gig ? 1.7 : 1.1); splat(b.x1, 0.7, b.z, '#ffffff', b.gig ? 20 : 9); sfx.splash(); const c = new THREE.Mesh(chG, lisa('#4fb8e8', 0.55)); c.position.set(b.x1, 0.02 + charcos.length * 0.0006, b.z); c.userData.s = b.gig ? 2.2 : 0.95; world.add(c); charcos.push({ m: c, t: 0 }); }
@@ -83,8 +87,8 @@ export async function play(stage, info) {
     if (r.nm <= 0) { const l = [0, 1, 2].filter((i) => mur[r.ti][i].hp > 0), aq = tras(r); r.nm = rand(0.9, 2.4); if (l.length && (aq < 0 || Math.random() < 0.4)) { const i = aq < 0 ? l.sort((a, b) => Math.abs(Z[a] - r.z) - Math.abs(Z[b] - r.z))[0] : l[Math.floor(Math.random() * l.length)]; r.mz = Z[i] + rand(-0.45, 0.45); } else r.mz = clamp(r.z + rand(-1.6, 1.6), -LIM, LIM); }
     const q = r.mz - r.z; r.iv = Math.abs(q) < 0.08 ? 0 : clamp(q * 2.2, -1, 1);
     if (!o) return; const va = clamp((o.z + o.vz * VUELO * [0, 0.35, 0.75][L]) / LIM, -1, 1);
-    if (r.pl) { r.pl.t -= dt; if (r.pl.t > 0.08) r.az = lerp(r.az, va, Math.min(1, dt * 9)); if (r.pl.t <= 0 && r.car <= 0 && r.sal > SALE) { r.err = rand(-1, 1) * [1.35, 0.85, 0.4][L]; r.tir = r.az; r.pl = null; r.nt = rand([0.9, 0.5, 0.2][L], [2.1, 1.4, 0.85][L]); } return; }
-    if (r.nt > 0 || r.car > 0 || r.moj > 0) return; r.ap = 1; r.az = clamp(va + rand(-0.4, 0.4), -1, 1); r.pl = { t: rand([0.6, 0.45, 0.32][L], [1.3, 0.95, 0.65][L]) };
+    if (r.pl) { r.pl.t -= dt; if (r.pl.t > 0.08) r.az = lerp(r.az, clamp(va + r.err / LIM, -1, 1), Math.min(1, dt * 9)); if (r.pl.t <= 0 && r.car <= 0 && r.sal > SALE) { r.tir = r.az; r.pl = null; r.nt = rand([0.9, 0.5, 0.2][L], [2.1, 1.4, 0.85][L]); } return; }
+    if (r.nt > 0 || r.car > 0 || r.moj > 0) return; r.ap = 1; r.err = rand(-1, 1) * [1.35, 0.85, 0.4][L]; r.az = clamp(va + rand(-0.4, 0.4), -1, 1); r.pl = { t: rand([0.6, 0.45, 0.32][L], [1.3, 0.95, 0.65][L]) };
   }
   // ---------- Reglas ----------
   function sim(dt, t) {
@@ -94,32 +98,32 @@ export async function play(stage, info) {
       const fuera = r.moj <= 0 && (r.ap || r.tir !== null || r.baj > 0); r.sal = fuera ? r.sal + dt : 0; if (r.tir !== null && r.car <= 0 && r.sal > SALE) lanza(r); if (r.tir !== null && r.moj > 0) r.tir = null; }
     for (const b of [...bol]) { b.t += dt; if (b.t >= b.T) { quita(b); revienta(b); } }
   }
-  // ---------- En el móvil: el lado del rival en 3D, visto igual que en la tablet (arriba es arriba) y con tus manos delante ----------
+  // ---------- En el móvil: el lado del rival en 3D, visto recto y como en la pantalla grande (arriba es arriba) ----------
   if (ESP) {
-    const yo = byPid.get(ESP.yo) || rig[0], ot = rig.find((r) => r !== yo) || rig[0], man = manos(stage, yo.a, { k: 0.36, baja: 0.72, sep: 0.72 }), lle = mesh(D.ball, toon(yo.p.co), [0, 0, 0], [0.085, 0.1, 0.085]); lle.position.set(0.04, -0.12, 0.14); man.cosa.add(lle); yo.a.visible = yo.sh.visible = false; let ult = 0, asp0 = 1, on = false, az = 0;
-    const mk = new THREE.Group(), aro = new THREE.Mesh(mira, lisa('#ff3d5a', 0.95)), pt = new THREE.Mesh(chG, lisa('#ff3d5a', 0.35)); aro.material.depthTest = pt.material.depthTest = false; aro.renderOrder = pt.renderOrder = 6; pt.scale.setScalar(0.6); mk.add(aro, pt); mk.position.set(ot.s * PX, 0.07, 0); mk.visible = false; world.add(mk); const arco = Array.from({ length: 9 }, () => { const q = mesh(D.ball, lisa('#ffffff'), [0, 0, 0], 0.09); q.visible = false; world.add(q); return q; });
+    const yo = byPid.get(ESP.yo) || rig[0], ot = rig.find((r) => r !== yo) || rig[0]; yo.a.visible = yo.sh.visible = false; let ult = 0, asp0 = 1, on = false, az = 0;
+    const mk = new THREE.Group(), aro = new THREE.Mesh(mira, lisa(yo.p.co, 0.95)), pt = new THREE.Mesh(chG, lisa(yo.p.co, 0.38)); aro.material.depthTest = pt.material.depthTest = false; aro.renderOrder = pt.renderOrder = 6; pt.scale.setScalar(0.6); mk.add(aro, pt); mk.position.set(ot.s * PX, 0.07, 0); mk.visible = false; world.add(mk); const arco = Array.from({ length: 9 }, () => { const q = mesh(D.ball, lisa(yo.p.co), [0, 0, 0], 0.11); q.visible = false; world.add(q); return q; });
     const Q = 0.095, pre = J.prepara; J.prepara = () => { pre(); rig.forEach((r) => { r.e1 = null; r.lm = 0; }); };
     J.recibe = (l) => {
       (l.gl || []).forEach(([id, z, up, vid, moj, car, gi]) => { const r = byPid.get(id); if (!r) return; r.vid = vid; r.car = car ? 0.3 : 0; r.sal = up ? 1 : 0; r.nl = gi ? 2 : 0; if (moj && !r.lm && r.alive) moja(r); r.lm = moj; if (r.alive) hacia(r, r.s * PX, (z / 100) * LIM, 0, Q); });
       (l.mu || []).forEach((c, i) => c.forEach((hp, j) => { const m = mur[i][j]; if (hp < m.hp) daCastillo(m, hp); else if (hp > m.hp) { m.hp = hp; m.nac = 0.5; } }));
-      for (const [n, ti, z0, z, gig, k] of l.bl || []) if (n > ult) { ult = n; const r = rig.find((q) => q.ti === ti); if (r) { globo(r, (z0 / 100) * LIM, (z / 100) * LIM, !!gig, n, k / 100); if (r === yo) man.tira(); } }
+      for (const [n, ti, z0, z, gig, k] of l.bl || []) if (n > ult) { ult = n; const r = rig.find((q) => q.ti === ti); if (r) globo(r, (z0 / 100) * LIM, (z / 100) * LIM, !!gig, n, k / 100); }
     };
     J.sigue = (dt) => {
       for (const m of mur.flat()) { m.golpe = Math.max(0, m.golpe - dt); m.nac = Math.max(0, (m.nac || 0) - dt); }
       for (const r of rig) { for (const k of ['moj', 'inv', 'lan']) r[k] = Math.max(0, (r[k] || 0) - dt); if (r.alive) { sigue(r, dt); r.tap = tras(r) >= 0; } } for (const b of [...bol]) { b.t += dt; if (b.t >= b.T) { quita(b); salpica(b); } }
     };
     const p3 = new THREE.Vector3(), pinta0 = pinta2; J.pinta = (dt, t) => {
-      pinta0(dt, t); yo.a.visible = yo.sh.visible = yo.glo.visible = false; man.g.visible = J.E.ph !== 'end' && yo.alive; yo.u.arms.forEach((b) => { b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); }); man.paso(dt); lle.visible = !yo.car; lle.scale.set(0.07, 0.083, 0.07).multiplyScalar(yo.nl === 2 ? 1.7 : 1);
+      pinta0(dt, t); yo.a.visible = yo.sh.visible = yo.glo.visible = false;
       const ve = on && yo.alive && !yo.moj; mk.visible = ve; if (ve) { mk.position.z = az * LIM; const k = GIG && yo.nl === 2 ? 2.3 : 1.15; aro.scale.setScalar(k * (1 + Math.sin(t * 9) * 0.05)); aro.rotation.y = t * 2; pt.scale.setScalar(k * 0.55); } arco.forEach((q, i) => { q.visible = ve; const f = (i + 1 + ((t * 1.6) % 1)) / 10; q.position.set(lerp(yo.x, ot.s * PX, f), lerp(1.5, 0.3, f) + Math.sin(f * Math.PI) * 2.5, lerp(yo.z, az * LIM, f)); });
     };
     ESP.apunta = (si, z) => { on = si; az = z; };
     // Del dedo (0 a 1 en la imagen) al sitio de la línea del rival que le queda más cerca
     ESP.dedo = (u, v) => { let mj = 0, md = 9; const as = asp0; for (let i = -50; i <= 50; i++) { p3.set(ot.s * PX, 0.05, (i / 50) * LIM).project(stage.camera); const d = Math.hypot(((p3.x + 1) / 2 - u) * as, (1 - p3.y) / 2 - v); if (d < md) { md = d; mj = i / 50; } } return mj; };
-    stage.onResize = (a) => { asp0 = a; const x0 = ot.s * 2.9, x1 = ot.s * 6.5; encuadra(stage.camera, a, { cab: 50, giro: 180 - yo.s * -22, fov: 40, pts: [[x0, 0, -3.7], [x1, 0, -3.7], [x0, 0, 3.8], [x1, 0, 3.8], [x1, 2.3, -3.2], [x0, 1.6, -2.7]], m: [0.05, 0.04, 0.05, 0.17] }); }; stage.onResize((stage.w || 3) / (stage.h || 4));
+    stage.onResize = (a) => { asp0 = a; const x0 = ot.s * PX - 1.9, x1 = ot.s * PX + 1.9; encuadra(stage.camera, a, { cab: 58, giro: 180, fov: 30, pts: [[x0, 0, -3.9], [x1, 0, -3.9], [x0, 0, 4], [x1, 0, 4], [x0, 1.9, -3.4], [x1, 1.9, -3.4]], m: [0.02, 0.03, 0.02, 0.03] }); }; stage.onResize((stage.w || 3) / (stage.h || 4));
   }
   // ---------- Dibujo ----------
   function pinta2(dt, t) {
-    let3.pinta(dt); for (const m of mur.flat()) { const k = m.hp > 0 ? VM - m.hp : -1; m.pie.forEach((x, i) => { x.visible = i === k; }); m.rui.visible = k < 0; m.g.position.x = m.s * MX + (m.golpe > 0 ? m.s * Math.sin(t * 50) * 0.07 : 0); m.g.scale.y = m.nac > 0 ? 1 - m.nac * 1.6 : 1; }
+    let3.pinta(dt); previ(dt, t); for (const m of mur.flat()) { const k = m.hp > 0 ? VM - m.hp : -1; m.pie.forEach((x, i) => { x.visible = i === k; }); m.rui.visible = k < 0; m.g.position.x = m.s * MX + (m.golpe > 0 ? m.s * Math.sin(t * 50) * 0.07 : 0); m.g.scale.y = m.nac > 0 ? 1 - m.nac * 1.6 : 1; }
     for (const b of bol) { const k = b.t / b.T; b.g.position.set(lerp(b.x0, b.x1, k), 1.5 + (0.5 - 1.5) * k + Math.sin(k * Math.PI) * (b.gig ? 3.4 : 2.5), lerp(b.z0, b.z, k)); b.g.rotation.z -= dt * 7; b.g.scale.set(1 + 0.1 * Math.sin(t * 24), 1 - 0.1 * Math.sin(t * 24), 1); b.m.rotation.y = t * 3; b.m.material.opacity = 0.4 + 0.6 * k; if (Math.random() < dt * 26) splat(b.g.position.x, b.g.position.y, b.g.position.z, '#bff0ff', 1, 0.5); }
     charcos = charcos.filter((c) => { c.t += dt; c.m.scale.setScalar(c.m.userData.s * Math.min(1, c.t * 7) * (1 - Math.max(0, c.t - 3) * 0.3)); c.m.material.opacity = 0.55 * (1 - Math.max(0, c.t - 2.5) / 2); if (c.t > 4.4) { c.m.removeFromParent(); c.m.material.dispose(); return false; } return true; });
     for (const r of rig) {
@@ -139,7 +143,7 @@ const estilo = () => { if (document.getElementById('glcss')) return; const e = d
 #cmg .glp{position:relative;flex:0 0 clamp(92px,27cqw,160px);height:100%;max-height:460px;border:4px solid rgba(255,255,255,.8);border-radius:999px;background:linear-gradient(#5fd98a,#2fae66 50%,#5fd98a);box-shadow:0 7px 0 #0e0c24,inset 0 0 0 5px rgba(29,27,58,.18);overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent}
 #cmg .glp.act{border-color:#ffd23f}#cmg .glp svg{position:absolute;left:50%;width:38px;height:38px;margin-left:-19px;opacity:.9;pointer-events:none}#cmg .glp .a{top:10px}#cmg .glp .b{bottom:10px}#cmg .glp .via{position:absolute;left:50%;top:56px;bottom:56px;width:14px;margin-left:-7px;border-radius:9px;background:rgba(29,27,58,.32);pointer-events:none}
 #cmg .glp .nub{position:absolute;left:9%;right:9%;top:50%;height:clamp(54px,19cqmin,104px);margin-top:calc(clamp(54px,19cqmin,104px) / -2);border-radius:999px;border:4px solid #1d1b3a;background:radial-gradient(circle at 40% 28%,#fff,#dfe5ff 46%,#a9b6ee);box-shadow:0 6px 0 rgba(0,0,0,.4);pointer-events:none;transition:transform .13s cubic-bezier(.3,1.5,.6,1)}#cmg .glp.act .nub{background:radial-gradient(circle at 40% 28%,#fff7d0,#ffd23f 52%,#e8a600);transition:none}#cmg .glp .nub::after{content:"";position:absolute;left:26%;right:26%;top:50%;height:4px;margin-top:-10px;border-radius:3px;background:rgba(29,27,58,.45);box-shadow:0 8px 0 rgba(29,27,58,.45),0 16px 0 rgba(29,27,58,.45)}
-#cmg .glm{flex:0 1 min(60cqw,76cqh);height:min(100%,74cqw);background:linear-gradient(#8fe0ff,#3f9be0);display:grid;grid-template-rows:1fr 1fr 1fr}#cmg .glm.v3{background:#9fe3ff}#cmg .glm.v3>:not(.mgx){display:none}#cmg .glm s{position:relative;display:grid;place-items:center;border-bottom:3px dashed rgba(255,255,255,.45);text-decoration:none}#cmg .glm s:last-of-type{border:0}#cmg .glm s svg{height:min(76%,80px);width:auto;pointer-events:none}#cmg .glm s[data-h="0"] svg{opacity:.18}#cmg .glm s[data-h="1"] .c2,#cmg .glm s[data-h="1"] .c3,#cmg .glm s[data-h="2"] .c3,#cmg .glm s[data-h="0"] .c1,#cmg .glm s[data-h="0"] .c2,#cmg .glm s[data-h="0"] .c3{visibility:hidden}#cmg .glm u{left:74%}#cmg .glm u.up{box-shadow:0 0 0 5px #ffd23f}#cmg .glx{position:absolute;left:0;right:0;height:0;border-top:6px solid #ff3d5a;pointer-events:none}#cmg .glx::after{content:"";position:absolute;left:50%;top:-3px;width:46px;height:46px;border:6px solid #ff3d5a;border-radius:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.35)}`; document.head.appendChild(e); };
+#cmg .glm{flex:0 1 min(54cqw,66cqh);height:min(100%,74cqw);background:linear-gradient(#8fe0ff,#3f9be0);display:grid;grid-template-rows:1fr 1fr 1fr}#cmg .glm.v3{background:#9fe3ff}#cmg .glm.v3>:not(.mgx){display:none}#cmg .glm s{position:relative;display:grid;place-items:center;border-bottom:3px dashed rgba(255,255,255,.45);text-decoration:none}#cmg .glm s:last-of-type{border:0}#cmg .glm s svg{height:min(76%,80px);width:auto;pointer-events:none}#cmg .glm s[data-h="0"] svg{opacity:.18}#cmg .glm s[data-h="1"] .c2,#cmg .glm s[data-h="1"] .c3,#cmg .glm s[data-h="2"] .c3,#cmg .glm s[data-h="0"] .c1,#cmg .glm s[data-h="0"] .c2,#cmg .glm s[data-h="0"] .c3{visibility:hidden}#cmg .glm u{left:74%}#cmg .glm u.up{box-shadow:0 0 0 5px #ffd23f}#cmg .glx{position:absolute;left:0;right:0;height:0;border-top:6px solid #ff3d5a;pointer-events:none}#cmg .glx::after{content:"";position:absolute;left:50%;top:-3px;width:46px;height:46px;border:6px solid #ff3d5a;border-radius:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.35)}`; document.head.appendChild(e); };
 const CAS = '<svg viewBox="0 0 96 64" aria-hidden="true"><g stroke="#1d1b3a" stroke-width="3" stroke-linejoin="round" fill="#f6cf82"><path d="M14 62V34h68v28z"/><path class="c1" d="M6 62V22h6v5h6v-5h6v40z"/><path class="c2" d="M39 62V10h6v5h6v-5h6v52z"/><path class="c3" d="M72 62V22h6v5h6v-5h6v40z"/></g></svg>', FL = (d) => `<svg class="${d < 0 ? 'a' : 'b'}" viewBox="0 0 48 48" aria-hidden="true"><path d="${d < 0 ? 'M24 9 42 35H6z' : 'M24 39 6 13h36z'}" fill="#fff" stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"/></svg>`;
 // Palanca: un joystick que solo va de arriba abajo. Cuanto más se separa el dedo del centro, más deprisa se anda (a tope, a TA píxeles);
 // si el dedo se aleja más, el centro lo va siguiendo, y así para dar la vuelta basta con bajar un poco. onMove(v) con v de −1 a 1.
