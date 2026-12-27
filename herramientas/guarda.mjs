@@ -19,6 +19,8 @@ cambia('index.html', '<script type="module" src="./app.js"></script>', '<script 
 writeFileSync(join(D, 'copia.js'), `const p = document.getElementById('pver'); p.hidden = false; p.textContent = '${PR ? `Versión ${nombre} en pruebas` : `Copia de la versión ${nombre}`}'; p.style.cssText = 'margin:0;font-size:13px;font-weight:800;opacity:.75';\n`);
 cambia('index.html', /<link rel="manifest"[^>]*>/.exec(readFileSync(join(D, 'index.html'), 'utf8'))[0], '<meta name="robots" content="noindex">');
 writeFileSync(join(D, 'cuenta.js'), readFileSync(join(D, 'cuenta.js'), 'utf8').replace(/^  google: true,/m, '  google: false,'));   // Google solo sabe volver al juego actual; con correo sí se entra
+// Al abrir el QR de una copia no se ofrece la app instalada: lleva la versión actual y se mezclarían las dos
+writeFileSync(join(D, 'main.js'), readFileSync(join(D, 'main.js'), 'utf8').replace(/^const enNavegador = \(\) => ownNet\(\)/m, 'const enNavegador = () => false && ownNet()'));
 if (PR) { console.log('Copia de prueba en docs/taller/prueba/'); process.exit(0); }
 const num = (n) => n.split('.').reduce((s, x) => s * 1000 + Number(x), 0) * (n.split('.').length === 2 ? 1000 : 1);
 const L = readdirSync(A).filter((n) => /^\d+\.\d+(\.\d+)?$/.test(n) && statSync(join(A, n)).isDirectory()).sort((a, b) => num(b) - num(a));

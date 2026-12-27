@@ -1,13 +1,18 @@
 {
- "v": 21,
- "dir": "v21",
- "juego": "3.0",
+ "v": 22,
+ "dir": "v22",
+ "juego": "3.1, en pruebas",
  "fecha": "2026-12-27",
  "app": 1,
  "notas": [
-  "La 3.0: letra y botones más pequeños en el móvil",
-  "Tienda y misiones con su propio botón en el inicio, y la tienda a pantalla casi completa",
-  "Siendo 3 no salen los minijuegos por parejas; siendo 2, siempre 1 contra 1"
+  "Para jugar a la 3.1 con los móviles sin tocar el juego de siempre: mikellopezgomez17.github.io/party-animal/taller/prueba/ (ábrela en la tablet y escanea su QR con la cámara de cada móvil)",
+  "Nuevos: Mecha corta (bombas en una cuadrícula, en lugar de ¡Foto!), Los trileros y El laberinto. Ya son 31",
+  "Vóley coco: un solo botón para saltar, tirarte o rematar, dirección con el joystick y círculo de rojo a verde",
+  "Camuflados: redes sin límite cada 2 segundos, los móviles ven lo mismo que la tele y la manada hace gestos que hay que imitar",
+  "Guerra de globos: el sitio donde cae cada globo se ve también en la tele, y la cámara apunta recta",
+  "Coquito inglés: los amagos ya no se distinguen de los giros de verdad, y nunca sabes cuándo toca",
+  "El cangrejo manda: 3 segundos para contestar. Coco bomba: 3 segundos de espera para pasar el coco",
+  "Zoom en la cámara que lee el QR"
  ],
  "cambian": []
 }

@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.cocoparty.juego",
+   "sha256_cert_fingerprints": [
+    "3B:C3:7E:82:46:2F:62:08:6C:E5:0A:B4:03:8B:CF:04:AD:49:F1:45:B8:B7:63:EE:80:73:EC:65:BA:7C:8E:B1"
+   ]
+  }
+ }
+]
