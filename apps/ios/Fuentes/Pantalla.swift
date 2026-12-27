@@ -84,7 +84,7 @@ final class Pantalla: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
     (function(){
     var pide=function(){return JSON.parse(prompt('cocoparty',JSON.stringify([].slice.call(arguments)))||'null')},manda=function(){webkit.messageHandlers.coco.postMessage([].slice.call(arguments))};
     window.PAApp={version:function(){return 100},empieza:function(v){pide('empieza',v)},copia:function(v,p){return pide('copia',v,p)},pon:function(v,p,b){return pide('pon',v,p,b)},activa:function(v){return pide('activa',v)},listo:function(){manda('listo')},recarga:function(){manda('recarga')}};
-    window.PATienda={tienda:function(q){manda('tienda',q)},prepara:function(){manda('prepara')},anuncio:function(){manda('anuncio')},cambiaPermiso:function(){return pide('cambiaPermiso')},permiso:function(){manda('permiso')},apple:function(){manda('apple')}};
+    window.PATienda={tienda:function(q){manda('tienda',q)},prepara:function(){manda('prepara')},anuncio:function(){manda('anuncio')},hayAnuncio:function(){return pide('hayAnuncio')},cambiaPermiso:function(){return pide('cambiaPermiso')},permiso:function(){manda('permiso')},apple:function(){manda('apple')}};
     navigator.vibrate=function(p){manda('vibra',[].concat(p).map(Number));return true};
     })();
     """
@@ -101,6 +101,7 @@ final class Pantalla: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         case "pon": si = a.count > 3 ? (a[3] as? String).flatMap { Data(base64Encoded: $0) }.map { almacen.pon(v, r, $0) } ?? false : false
         case "activa": si = almacen.activa(v)
         case "cambiaPermiso": si = anuncios.cambiaPermiso
+        case "hayAnuncio": si = anuncios.hay
         default: break
         }
         ok(si ? "true" : "false")

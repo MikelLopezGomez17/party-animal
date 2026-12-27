@@ -1,7 +1,7 @@
 // CoCo Party: pantallas, partida en la tablet (anfitriona) y mando del móvil.
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
-import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE } from './rules.js';
+import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE, modoNm, modoCabe, cabe } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
@@ -510,12 +510,14 @@ $('botm').onclick = () => {
   S.lob.splice(i, 1); sfx.leave(); renderSetup(); goptSync();
 };
 // Minijuegos: una ficha por cada uno, con su imagen y de qué va. Las fichas se crean una vez y luego solo cambian de estado.
-const MD_NM = { todos: 'Todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': '1 contra 3' };
 const MD_TX = (md) => md.map((m, i) => { const x = { todos: 'Todos contra todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': 'Uno contra todos' }[m]; return i ? x.toLowerCase() : x; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
 function mgsSync() {
-  const l = MINIGAMES.filter((g) => !g.wip), cer = PACK.cerrados(), on = l.length - new Set([...S.op.off, ...cer]).size, box = $('goptmg');
-  if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><span class="mgmd">${g.md.map((m) => `<em class="m${m}">${MD_NM[m]}</em>`).join('')}</span><i></i></button>`).join('');
-  box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.classList.toggle('cer', cer.includes(b.dataset.mgid)); b.setAttribute('aria-pressed', y); });
+  const l = MINIGAMES.filter((g) => !g.wip), cer = PACK.cerrados(), on = l.length - new Set([...S.op.off, ...cer]).size, box = $('goptmg'), n = S.lob.length;   // n: cuántos sois ya
+  if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><span class="mgmd">${g.md.map((m) => `<em class="m${m}" data-m="${m}"></em>`).join('')}</span><i></i></button>`).join('');
+  // Los modos cambian con cuántos sois: con tres, 1 contra 2 y nada de parejas; con dos, siempre 1 contra 1
+  box.querySelectorAll('[data-m]').forEach((e) => { e.textContent = modoNm(e.dataset.m, n); e.classList.toggle('no', n > 1 && !modoCabe(e.dataset.m, n)); });
+  $('mgsN').hidden = n < 2 || n > 3; $('mgsN').textContent = n === 2 ? 'Sois 2: siempre es 1 contra 1, sin ruleta.' : 'Sois 3: la ruleta elige entre todos contra todos y 1 contra 2.';
+  box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.classList.toggle('cer', cer.includes(b.dataset.mgid)); b.classList.toggle('nop', n > 1 && !cabe(l.find((g) => g.id === b.dataset.mgid), n)); b.setAttribute('aria-pressed', y); });
   $('goptn').textContent = `${on} de ${l.length} activados`;
   $('mgsAll').disabled = !S.op.off.length; $('mgsP').hidden = !cer.length;
 }
@@ -528,7 +530,8 @@ $('mgs').onclick = (e) => {
   if (!g) return;
   if (g.classList.contains('cer')) { sfx.open(); PACK.abre(); return; }
   const id = g.dataset.mgid, off = S.op.off.includes(id) ? S.op.off.filter((x) => x !== id) : [...S.op.off, id];
-  if (MINIGAMES.filter((x) => !x.wip).length - new Set([...off, ...PACK.cerrados()]).size < 3) { sfx.error(); toast('Tienen que quedar al menos 3 minijuegos'); return; }
+  const fuera = new Set([...off, ...PACK.cerrados()]), n = S.lob.length > 1 ? S.lob.length : 4;
+  if (off.length > S.op.off.length && MINIGAMES.filter((x) => !x.wip && !fuera.has(x.id) && cabe(x, n)).length < 3) { sfx.error(); toast('Tienen que quedar al menos 3 minijuegos'); return; }
   sfx.toggle(off.length < S.op.off.length); setOp({ off }); mgsSync();
 };
 $('bBack').onclick = () => { sfx.close(); leaveHostRoom(); S.code = ''; renderHome(true); };
@@ -538,7 +541,7 @@ $('bStart').onclick = () => {
   sfx.start();
   wipe(() => {
     delete $('bStart').dataset.go;
-    S.st = newGame(S.lob.map((p) => ({ ...p })), S.goal, PACK.conPack(S.op));
+    S.st = newGame(S.lob.map((p) => ({ ...p })), S.goal, PACK.conPack(S.op, S.lob.length));
     lastA.clear();
     startGameView();
   });
@@ -845,7 +848,7 @@ const seen = { msg: 0, dice: 0, toast: 0, roul: 0, pr: 0, mg: 0, rk: 0, pos: -1,
 function startGameView() {
   show('game');
   const st = S.st;
-  viewAt = Date.now();
+  viewAt = Date.now(); PACK.empieza();
   Object.assign(seen, { tn: 0, md: st.md?.n || 0, msg: 0, dice: st.dice?.n || 0, toast: st.toast?.n || 0, roul: st.ph === 'roul' ? 0 : st.roul?.n || 0, pr: 0, mg: 0, rk: 0, aw: '', pos: -1, cur: '' });
   const b = ensureBoard();
   if (b) { b.st = null; b.prev = null; b.onJump = () => sfx.boing(); b.onFx = (n) => (n === 'coin1' ? sfx.coin(1) : sfx[FX_SND[n] || n]?.()); }
@@ -857,6 +860,7 @@ function startGameView() {
 function hostLoop() {
   const st = S.st;
   if (!st || S.mode !== 'game' || S.pause) return;
+  if (st.ph === 'round' && Date.now() >= st.until && PACK.toca()) return pausaAnuncio();
   let ch = tick(st);
   if (st.ph === 'ask' && st.pr) {
     const p = byId(st, st.pr.p);
@@ -877,7 +881,8 @@ function hostLoop() {
 const PAU_MS = 3000;
 let pauT = 0;
 function dicePausa(p) { S.pau = { z: stamp(), ...p }; hostEmit({ pau: S.pau }); pushPresence(); }
-function setPause(on) {
+// an: es la pausa de un anuncio, que se quita sola al cerrarlo
+function setPause(on, an = 0) {
   const st = S.st;
   if (!st || S.mode !== 'game' || st.ph === 'over' || (st.ph === 'mg' && !MG)) return;
   if (!on) return reanuda();
@@ -887,9 +892,17 @@ function setPause(on) {
   if (m) { RJ.para(a - (nowReal() - performance.now())); pausaAudio(true); } else setMusic(null);
   sfx.close();
   $('pausa').classList.remove('cta'); $('pausa').classList.add('on'); document.body.classList.add('pausado');
-  $('pausm').hidden = false; $('pausn').hidden = true;
+  $('pausm').hidden = false; $('pausn').hidden = true; $('pausa').classList.toggle('anun', !!an);
+  $('paut').textContent = an ? 'Pausa para un anuncio' : 'Partida en pausa'; $('paux').textContent = an ? 'Seguimos enseguida, donde lo habíais dejado. Con el pack completo no hay anuncios.' : 'Todo se queda quieto. Al reanudar hay 3 segundos para prepararse.';
   $('pauSal').textContent = st.tr ? 'Salir del entrenamiento' : 'Salir de la partida';
-  dicePausa({ a, r: 0, m, o: Math.round(RJ.desfase()) });
+  dicePausa({ a, r: 0, m, o: Math.round(RJ.desfase()), ...(an ? { an: 1 } : {}) });
+}
+// Un anuncio dentro de la partida (pack.js dice cuándo toca): al acabar una ronda, con todo quieto y avisando antes
+function pausaAnuncio() {
+  setPause(true, 1);
+  const suya = S.pause, sigue = () => S.pause === suya && S.pau.an && !S.pau.r;
+  setTimeout(() => { if (sigue()) PACK.pausa(() => { if (sigue()) setPause(false); }); }, 2500);
+  setTimeout(() => { if (sigue()) $('pausa').classList.remove('anun'); }, 12e3);   // si la app no avisara de que se ha cerrado, sale «Reanudar»
 }
 // Reanudar: 3, 2, 1 y sigue
 function reanuda() {
@@ -1459,7 +1472,7 @@ function spinWheel(ro) {
   }
   sfx.spin();
   const v = labels[i];
-  const txt = ro.k === 'mode' ? (v === 'Todos' ? '¡Todos contra todos!' : v === '2 vs 2' ? '¡2 contra 2! Equipos al azar' : '¡Uno contra todos!') : `¡Se apuestan ${esc(v)} ${COIN}!`;
+  const txt = ro.k === 'mode' ? (v === 'Todos' ? '¡Todos contra todos!' : v === '2 vs 2' ? '¡2 contra 2! Equipos al azar' : v === '1 vs 2' ? '¡1 contra 2!' : '¡1 contra 3!') : `¡Se apuestan ${esc(v)} ${COIN}!`;
   out.classList.remove('res');
   roulT = setTimeout(() => { out.innerHTML = txt; out.classList.add('res'); sfx.good(); sfx.coin(3); }, 2700);
 }
@@ -1649,7 +1662,7 @@ function helpPart(t) {
       </ul>
       <h3>Fiestas y retos</h3>
       <ul class="rules">
-        <li>Cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos. Con 4 jugadores, una ruleta decide si es todos contra todos${has1() ? ', 2 contra 2 o uno contra todos (va solo quien lleve más monedas)' : ' o 2 contra 2'}. Por parejas solo salen los minijuegos que se juegan bien en equipo.</li>
+        <li>Cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos. Una ruleta decide cómo se juega: con 4 jugadores, todos contra todos, 2 contra 2 o 1 contra 3; con 3, todos contra todos o 1 contra 2. Va solo quien lleve más monedas. Con 2 jugadores no hay ruleta: siempre es 1 contra 1.</li>
         <li>Premios: ${FFA_PRIZES[4].join(' / ')} con 4 jugadores, ${FFA_PRIZES[3].join(' / ')} con 3 y ${FFA_PRIZES[2].join(' / ')} con 2. En 2 contra 2, ${TEAM_PRIZE} a cada ganador. ${has1() ? `En uno contra todos, ${SOLO_PRIZE} si gana el que va solo o ${TRIO_PRIZE} a cada uno del equipo.` : ''} Si varios empatan, se reparten los premios de sus puestos.</li>
         <li>En los Retos eliges rival para un 1 contra 1 y la ruleta decide cuántas monedas os jugáis.</li>
         <li>Al final hay tres premios: Rey del saco, Pisotón y Manos largas (si falta alguno, Trotamundos o Gafe). Jugando por rondas dan ${AWARD_COINS} ${COIN} cada uno.</li>
@@ -1690,7 +1703,7 @@ $('bAgain').onclick = () => {
   sfx.go(); PACK.anuncio();
   const old = S.st;
   const pl = old.pl.map((p) => ({ id: p.id, nm: p.nm, ...lleva(p), ty: p.ty, cid: p.cid }));
-  S.st = newGame(pl, old.goal, PACK.conPack({ ...(old.op || S.op), off: S.op.off }));
+  S.st = newGame(pl, old.goal, PACK.conPack({ ...(old.op || S.op), off: S.op.off }, pl.length));
   $('overs').classList.remove('on');
   startGameView();
 };
@@ -2041,7 +2054,7 @@ function renderCtrl() {
   $('cpau').style.visibility = C.live ? '' : 'hidden';   // sin la tablet, lo que importa es el aviso de la conexión
   conn.hidden = !(C.bad || lostHost || pz || C.slow) || !!C.err;
   conn.className = 'status panel' + (pz && !C.bad && !lostHost ? ' pz' : C.slow && !C.bad && !lostHost ? ' slow' : '');
-  conn.querySelector('span').textContent = C.bad ? 'Sin conexión. Reconectando…' : lostHost ? 'Esperando a la tablet… Volverás a entrar automáticamente.' : pz ? 'Partida en pausa. Se reanuda desde la tablet.' : 'La conexión va mala. Toca aquí para ver cómo mejorarla.';
+  conn.querySelector('span').textContent = C.bad ? 'Sin conexión. Reconectando…' : lostHost ? 'Esperando a la tablet… Volverás a entrar automáticamente.' : pz ? (h.pau?.an ? 'Pausa para un anuncio. Seguimos enseguida.' : 'Partida en pausa. Se reanuda desde la tablet.') : 'La conexión va mala. Toca aquí para ver cómo mejorarla.';
   // De quién es el turno
   // Entrenamiento con más móviles que sitios: quien no juega este minijuego solo ve que le toca mirar
   const mira = !!(h && h.tr && s && mine && s.mg && Array.isArray(s.mg.tm) && !s.mg.tm.some((t) => t.includes(mine.id)));
@@ -2873,7 +2886,7 @@ window.claude?.hot?.snapshot?.(() => ({
 montaTele({ sfx });
 const TR = montaEntreno({
   pack: PACK,
-  $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS, MD_NM,
+  $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS,
   yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, pausa: () => setPause(true), corre: runMinigame, sitios: mgSeats,
   abreSala: (c) => { S.code = c || nuevoCod(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
   mando: () => { unlockAudio(); if (hasProf()) goJoin(true); else quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado' }, () => goJoin(true)); },

@@ -2,13 +2,14 @@
 // Quién lo tiene lo sabe el servidor (servidor/lib/pack.js); aquí se pregunta y se recuerda, para poder jugar sin conexión unos días.
 // Con que lo tenga la pantalla que aloja, juegan todos: si quien lo tiene entra con su móvil, se lo presta a la pantalla de la sala.
 //
-// Lo que hacen las apps de las tiendas va con window.PATienda: tienda('precio' | 'compra' | 'recupera' | 'mira'), prepara() y anuncio(). Contestan con
+// Lo que hacen las apps de las tiendas va con window.PATienda: tienda('precio' | 'compra' | 'recupera' | 'mira'), prepara() y anuncio().
+// hayAnuncio() dice si hay uno listo, y anuncio() avisa al acabar: { q: 'anuncio', est: 'cerrado' | 'nada' }. Las compras contestan con
 // el aviso «paapp»: { q: 'precio', precio, antes } · { q: 'recibo', tienda, recibo, nuevo } · { q: 'compra', est: 'cancelada' | 'pendiente' | 'nada' | 'mal' }
-import { MINIGAMES } from './rules.js';
+import { MINIGAMES, cabe } from './rules.js';
 import { sesion, alCambiar, servidor, hayCuentas } from './cuenta.js';
 
-// Los que se pueden jugar sin el pack
-const GRATIS = new Set('ya mates lava comba saco equilibrio canoas karts parkour flechas baile chef remo museo pulpo sierra tarta'.split(' '));
+// Los que se pueden jugar sin el pack: tres de cada modo (todos contra todos · 1 contra 1 · 2 contra 2 · uno contra todos)
+const GRATIS = new Set('ya comba lava · mates globos saco · remo sierra tarta · chef museo pulpo'.split(' '));
 const VENTA_WEB = false;   // true cuando ya se pueda comprar en las tiendas: desde entonces la web también tiene candados
 const APP = window.PATienda || null, vende = !!APP;
 const TODOS = MINIGAMES.filter((m) => !m.wip), FUERA = TODOS.filter((m) => !GRATIS.has(m.id)).map((m) => m.id);
@@ -25,7 +26,7 @@ export const alMover = (f) => { oyen.add(f); return () => oyen.delete(f); };
 /** Los minijuegos con candado ahora mismo. */
 export const cerrados = () => (tiene() ? [] : FUERA);
 /** Los ajustes con los que se empieza una partida: lo que se haya quitado y lo que tenga candado. */
-export function conPack(op) { const c = cerrados(), off = [...new Set([...op.off, ...c])]; return { ...op, off: TODOS.length - off.length < 3 ? [...c] : off }; }
+export function conPack(op, n = 4) { const c = cerrados(), off = [...new Set([...op.off, ...c])]; return { ...op, off: TODOS.filter((m) => !off.includes(m.id) && cabe(m, n)).length < 3 ? [...c] : off }; }
 function guarda(v) { const antes = tiene(); est = v; pon(K, v); if (tiene() !== antes) for (const f of oyen) f(tiene()); pinta(); }
 
 let ap = lee('pa.ap'); if (typeof ap !== 'string' || !/^[a-z0-9]{8,24}$/.test(ap)) { ap = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => (x % 36).toString(36)).join(''); pon('pa.ap', ap); }
@@ -53,8 +54,18 @@ export async function presta(a) {
 }
 /** Al cerrar la sesión, este aparato deja su sitio. */
 export const sale = () => { if (hay() && conCuenta()) pide('sale', { ap }).catch(() => {}); };
-/** Entre una partida y otra, y solo en la pantalla que aloja. */
-export const anuncio = () => { if (vende && !tiene()) APP.anuncio(); };
+// Los anuncios salen solo en la pantalla que aloja y nunca a mitad de nada: entre una partida y otra y, en las largas, al acabar una ronda
+// cuando ha pasado un cuarto de hora (en una de 50 minutos, tres). Entre dos seguidos pasan al menos ocho minutos.
+const CADA = 15 * 60e3, ENTRE = 8 * 60e3;
+let desde = 0, ultimo = 0, vuelve = null;
+const puede = () => vende && !tiene() && !!APP.hayAnuncio();
+/** Empieza una partida: el cuarto de hora se cuenta desde aquí. */
+export const empieza = () => { desde = Date.now(); };
+/** ¿Toca uno dentro de la partida? */
+export const toca = () => vende && Date.now() - Math.max(desde, ultimo) >= CADA && puede();
+export const anuncio = () => { if (Date.now() - ultimo >= ENTRE && puede()) { ultimo = Date.now(); APP.anuncio(); } };
+/** El de dentro de la partida, que está en pausa: fin() cuando se cierra. */
+export function pausa(fin) { vuelve = fin; ultimo = Date.now(); APP.anuncio(); }
 /** Al abrir una sala sin el pack: que la app pregunte por el permiso de los anuncios (donde la ley lo pide) y prepare uno. */
 export const prepara = () => { if (vende) pregunta().then((si) => { if (!si) APP.prepara(); }); };
 /** Donde la ley lo pide, se puede cambiar lo que se contestó sobre los anuncios. */
@@ -83,7 +94,8 @@ async function llega(d) {
 }
 addEventListener('paapp', (ev) => {
   const d = ev.detail || {};
-  if (d.q === 'precio') { precio = d.precio ? { ya: String(d.precio), antes: d.antes ? String(d.antes) : '' } : null; pinta(); }
+  if (d.q === 'anuncio') { if (d.est === 'cerrado') ultimo = Date.now(); const f = vuelve; vuelve = null; f?.(); }
+  else if (d.q === 'precio') { precio = d.precio ? { ya: String(d.precio), antes: d.antes ? String(d.antes) : '' } : null; pinta(); }
   else if (d.q === 'recibo' && d.recibo) llega(d);
   else if (d.q === 'compra') {
     const m = mano(); pagando = false;

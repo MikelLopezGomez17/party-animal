@@ -17,6 +17,7 @@ import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryPurchasesParams;
+import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
@@ -45,9 +46,11 @@ class Extras {
     private WebView web;
     private ProductDetails pack;
     private ProductDetails.OneTimePurchaseOfferDetails oferta;
-    private InterstitialAd anuncio;
+    private volatile InterstitialAd anuncio;
+    private static final long CADUCA = 55 * 60_000;   // un anuncio guardado vale una hora
+    private volatile long cargado;
     private boolean pedido, cargando;   // pedido: ya se ha preguntado por el permiso de los anuncios
-    private long ultimo;
+    private volatile long ultimo;
 
     Extras(Activity a) {
         this.a = a;
@@ -89,6 +92,8 @@ class Extras {
             }, q));
         }
         @JavascriptInterface public void prepara() { a.runOnUiThread(Extras.this::permiso); }
+        /** ¿Hay uno listo para salir? Si no, se pide otro para la próxima vez. */
+        @JavascriptInterface public boolean hayAnuncio() { boolean si = fresco() && toca(); if (!si) a.runOnUiThread(() -> { if (pedido) carga(); }); return si; }
         @JavascriptInterface public void anuncio() { a.runOnUiThread(Extras.this::ensena); }
         /** ¿Hay que ofrecer cambiar lo que se contestó sobre los anuncios? */
         @JavascriptInterface public boolean cambiaPermiso() { return UserMessagingPlatform.getConsentInformation(a).getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED; }
@@ -179,22 +184,26 @@ class Extras {
         new Thread(() -> MobileAds.initialize(a, s -> a.runOnUiThread(this::carga))).start();
     }
 
+    private boolean fresco() { return anuncio != null && SystemClock.elapsedRealtime() - cargado < CADUCA; }
+    private boolean toca() { return ultimo == 0 || SystemClock.elapsedRealtime() - ultimo >= DESCANSO; }
     private void carga() {
-        if (anuncio != null || cargando || a.isDestroyed() || !UserMessagingPlatform.getConsentInformation(a).canRequestAds()) return;
+        if (fresco() || cargando || a.isDestroyed() || !UserMessagingPlatform.getConsentInformation(a).canRequestAds()) return;
         cargando = true;
         InterstitialAd.load(a, BuildConfig.ANUNCIO, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
-            @Override public void onAdLoaded(InterstitialAd x) { cargando = false; anuncio = x; }
+            @Override public void onAdLoaded(InterstitialAd x) { cargando = false; cargado = SystemClock.elapsedRealtime(); anuncio = x; }
             @Override public void onAdFailedToLoad(LoadAdError e) { cargando = false; }
         });
     }
 
     private void ensena() {
         InterstitialAd x = anuncio;
-        if (x == null) { if (pedido) carga(); return; }
-        if (ultimo != 0 && SystemClock.elapsedRealtime() - ultimo < DESCANSO) return;
+        if (x == null || !fresco() || !toca()) { di("anuncio", "est", "nada"); if (pedido) carga(); return; }
         anuncio = null;
         ultimo = SystemClock.elapsedRealtime();
-        x.setFullScreenContentCallback(new FullScreenContentCallback() { @Override public void onAdDismissedFullScreenContent() { di("anuncio", "est", "cerrado"); carga(); } });
+        x.setFullScreenContentCallback(new FullScreenContentCallback() {
+            @Override public void onAdDismissedFullScreenContent() { di("anuncio", "est", "cerrado"); carga(); }
+            @Override public void onAdFailedToShowFullScreenContent(AdError e) { di("anuncio", "est", "nada"); carga(); }
+        });
         x.show(a);
     }
 }

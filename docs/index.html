@@ -89,7 +89,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mgc{position:relative;display:grid;grid-template-rows:auto auto auto 1fr;gap:3px;text-align:left;padding:0 0 10px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);overflow:hidden;color:var(--ink);transition:transform .12s}
 .mgc img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border-bottom:3px solid var(--ink);background:#cfe9ff;margin-bottom:4px}
 .mgc b{font:400 20px/1.1 "Lilita One",sans-serif;padding:0 12px}.mgc small{font:800 13px/1.3 Nunito,sans-serif;color:#4a4870;padding:0 12px}
-.mgmd{display:flex;flex-wrap:wrap;gap:5px;padding:5px 12px 0;align-self:end}.mgmd em{font:900 11px/1 Nunito,sans-serif;padding:4px 8px;border:2px solid var(--ink);border-radius:20px;background:#fff3b8}.mgmd .m2v2{background:#cfe3ff}.mgmd .m1v1{background:#d5f5c8}.mgmd .m1vN{background:#ffd0de}.mgc:not(.on) .mgmd{opacity:.5}
+.mgmd{display:flex;flex-wrap:wrap;gap:5px;padding:5px 12px 0;align-self:end}.mgmd em{font:900 11px/1 Nunito,sans-serif;padding:4px 8px;border:2px solid var(--ink);border-radius:20px;background:#fff3b8}.mgmd .m2v2{background:#cfe3ff}.mgmd .m1v1{background:#d5f5c8}.mgmd .m1vN{background:#ffd0de}.mgc:not(.on) .mgmd{opacity:.5}.mgmd .no{opacity:.35;text-decoration:line-through}.mgc.nop:not(.cer) img,.mgc.nop:not(.cer) b,.mgc.nop:not(.cer) small{opacity:.4}.mgsn{margin:0;font:800 15px/1.3 Nunito,sans-serif}.anun .btn{display:none}
 .mgc i{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:11px;border:3px solid var(--ink);background:#fff}
 .mgc.on i{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.500l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
 .mgc:not(.on){background:#e4e6f2;box-shadow:none}.mgc:not(.on) img{filter:grayscale(1) opacity(.5)}.mgc:not(.on) b,.mgc:not(.on) small{opacity:.55}
@@ -934,7 +934,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <div class="over" id="quit"><div class="wrap panel" style="padding:22px;display:grid;gap:12px;text-align:center"><h2>¿Salir al menú?</h2><p class="muted" style="margin:0">La partida queda guardada en este dispositivo.</p><div style="display:flex;gap:10px;justify-content:center"><button class="btn pink" id="bQuitYes">Salir</button><button class="btn" id="bQuitNo">Seguir jugando</button></div></div></div>
 
 <button id="mpau" type="button" aria-label="Pausa" hidden><i></i></button>
-<div class="over" id="pausa"><div class="wrap panel pbox" id="pausm"><span class="ic" data-ic="pausa"></span><h2>Partida en pausa</h2><p class="muted">Todo se queda quieto. Al reanudar hay 3 segundos para prepararse.</p><button class="btn pink" id="bResume">Reanudar</button><button class="btn" id="pauOp">Opciones</button><button class="btn" id="pauSal">Salir de la partida</button></div><b class="pnum" id="pausn" hidden></b></div>
+<div class="over" id="pausa"><div class="wrap panel pbox" id="pausm"><span class="ic" data-ic="pausa"></span><h2 id="paut">Partida en pausa</h2><p class="muted" id="paux">Todo se queda quieto. Al reanudar hay 3 segundos para prepararse.</p><button class="btn pink" id="bResume">Reanudar</button><button class="btn" id="pauOp">Opciones</button><button class="btn" id="pauSal">Salir de la partida</button></div><b class="pnum" id="pausn" hidden></b></div>
 <div class="over" id="cpau"><div class="wrap panel pbox" id="cpaut"><span class="ic" data-ic="pausa"></span><h2>Partida en pausa</h2><p class="muted">Se reanuda desde la pantalla del juego.</p></div><b class="pnum" id="cpaun" hidden></b></div>
 <div class="over" id="csal"><div class="wrap panel pbox"><h2>¿Salir de la partida?</h2><p class="muted" id="csalt"></p><button class="btn pink" id="csalno">Seguir jugando</button><button class="btn" id="csalsi">Salir</button></div></div>
 <div class="over" id="gopt"><div class="wrap panel optbox gopt">
@@ -953,6 +953,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <div class="over" id="mgs"><div class="wrap panel optbox mgsbox">
   <div class="hhead stk"><h2>Minijuegos</h2><span class="mgn" id="goptn"></span><button class="btn small" id="mgsAll">Activar todos</button><button class="btn small" id="mgsX">Hecho</button></div>
   <p class="muted" style="margin:0">Toca un minijuego para quitarlo o ponerlo. Tienen que quedar al menos 3.</p>
+  <p class="mgsn" id="mgsN" hidden></p>
   <button class="btn yellow" id="mgsP" hidden>Pack completo<span class="sub">Abre los que tienen candado y quita los anuncios</span></button>
   <div class="mgcards" id="goptmg"></div>
 </div></div>

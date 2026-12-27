@@ -3223,5 +3223,16 @@ CCi.pon('pt', {
 "Con tu cuenta vale en dos aparatos a la vez. Si lo tiene alguien de la sala, jugáis todos.": "Com a sua conta, vale em dois aparelhos ao mesmo tempo. Se alguém da sala tiver, todo mundo joga.",
 "Las devoluciones se piden en la tienda donde lo compraste, Google Play o App Store. Si se devuelve, el pack deja de funcionar.": "Os reembolsos são pedidos na loja onde você comprou, Google Play ou App Store. Se for reembolsado, o pacote para de funcionar.",
 "Si eres menor, pide permiso a tu padre, tu madre o quien te cuide antes de comprar.": "Se você é menor de idade, peça permissão a quem cuida de você antes de comprar.",
-"Los Cocotazos se ganan jugando. No se compran ni se cambian por dinero.": "Os Cocotazos são ganhos jogando. Não são comprados nem trocados por dinheiro."
+"Los Cocotazos se ganan jugando. No se compran ni se cambian por dinero.": "Os Cocotazos são ganhos jogando. Não são comprados nem trocados por dinheiro.",
+"Los tres": "Vocês três",
+"Hace de {0}, 1 contra 2": "Papel: {0}, 1 contra 2",
+"Sois 2: siempre es 1 contra 1, sin ruleta.": "Vocês são 2: é sempre 1 contra 1, sem roleta.",
+"Sois 3: la ruleta elige entre todos contra todos y 1 contra 2.": "Vocês são 3: a roleta escolhe entre todos contra todos e 1 contra 2.",
+"Pausa para un anuncio": "Pausa para um anúncio",
+"Seguimos enseguida, donde lo habíais dejado. Con el pack completo no hay anuncios.": "Já voltamos, de onde vocês pararam. Com o pacote completo não há anúncios.",
+"¡1 contra 2!": "1 contra 2!",
+"¡1 contra 3!": "1 contra 3!",
+"Cada {0} rondas hay Fiesta: un minijuego para todos. Una ruleta decide cómo se juega: con 4 jugadores, todos contra todos, 2 contra 2 o 1 contra 3; con 3, todos contra todos o 1 contra 2. Va solo quien lleve más monedas. Con 2 jugadores no hay ruleta: siempre es 1 contra 1.": "A cada {0} rodadas tem Festa: um minijogo para todos. Uma roleta decide como se joga: com 4 jogadores, todos contra todos, 2 contra 2 ou 1 contra 3; com 3, todos contra todos ou 1 contra 2. Vai sozinho quem tiver mais moedas. Com 2 jogadores não há roleta: é sempre 1 contra 1.",
+"Pausa para un anuncio. Seguimos enseguida.": "Pausa para um anúncio. Já voltamos.",
+"1 contra 2": "1 contra 2"
 });

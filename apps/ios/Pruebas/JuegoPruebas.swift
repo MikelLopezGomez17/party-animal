@@ -60,11 +60,47 @@ import XCTest
         _ = await js("document.querySelector('[data-pk=x]').click();document.querySelector('#optX').click()")
     }
 
-    func test4UnMinijuegoEn3D() async {
+    // ---------- Jugar de verdad ----------
+    // Lo que se hace dentro del juego. Se puede ensayar antes en cualquier navegador: son los mismos toques que daría una persona.
+    /// Las salas no hacen falta con bots: así la prueba no deja nada en la base de datos del juego.
+    private let sinRed = """
+    window.WebSocket=function(){throw new Error('sin red')};window.fetch=()=>Promise.reject(new Error('sin red'));window.espera=(f,t=20000)=>new Promise((r)=>{const d=Date.now()+t,x=()=>{const v=f();if(v||Date.now()>d)r(!!v);else setTimeout(x,150)};x()});window.un=(q)=>document.querySelector(q);window.pausita=(t)=>new Promise((r)=>setTimeout(r,t));return true
+    """
+    private let tablero = """
+    un('#bPlay').click();await pausita(500);un('#bHost').click();await pausita(1200);for(let i=0;i<3;i++){un('#botp').click();await pausita(150)}un('#bStart').click();return await espera(()=>un('#game.on'))
+    """
+    private let sal = """
+    un('#bMenu').click();await pausita(300);un('#bQuitYes').click();return await espera(()=>un('#home.on'))
+    """
+    private let juega = """
+    if(!un('#train.on')){un('#bPlay').click();await pausita(500);un('#bTrain').click();await pausita(500);un('[data-us=aqui]').click();await pausita(500)}
+    un('[data-tr='+id+']').click();await pausita(400);un('#trgo').click();return await espera(()=>document.body.classList.contains('entre')&&un('#game.on'))
+    """
+    private let deja = """
+    un('#trsal').click();await pausita(400);un('#pauSal').click();const bien=await espera(()=>un('#train.on'));await pausita(900);document.querySelectorAll('.over.on [data-x]').forEach((e)=>e.click());await pausita(300);return bien
+    """
+    /// Cuántas veces por segundo se dibuja y si el 3D sigue vivo.
+    private let mide = """
+    const t0=performance.now();let n=0;await new Promise((r)=>{const f=()=>{n++;performance.now()-t0<2500?requestAnimationFrame(f):r()};requestAnimationFrame(f)});
+    const c=[...document.querySelectorAll('canvas')].filter((x)=>x.clientWidth>200&&x.clientHeight>200);return {porSegundo:Math.round(n*1000/(performance.now()-t0)),lienzos:c.length,ancho:innerWidth,alto:innerHeight}
+    """
+    private func js(_ t: String, _ a: [String: Any]) async -> Any? { try? await p.web.callAsyncJavaScript(t, arguments: a, in: nil, contentWorld: .page) }
+
+    func test4JugarDeVerdad() async {
         await arranca()
-        _ = await js("document.querySelector('#bPlay').click()")
-        await foto("4jugar")
-        _ = await js("document.querySelector('#bTrain').click()")
-        await foto("5entrenar")
+        _ = await js(sinRed)
+        let t = await js(tablero) as? Bool; XCTAssertEqual(t, true, "el tablero")
+        try? await Task.sleep(nanoseconds: 14_000_000_000)
+        print("DATOS tablero", await js(mide) ?? "nada")
+        await foto("4tablero")
+        let s = await js(sal) as? Bool; XCTAssertEqual(s, true, "salir del tablero")
+        for id in ["lava", "museo", "remo", "comba", "chef"] {
+            let e = await js(juega, ["id": id]) as? Bool; XCTAssertEqual(e, true, id)
+            try? await Task.sleep(nanoseconds: 11_000_000_000)
+            let d = await js(mide) as? [String: Any]; print("DATOS", id, d ?? "nada")
+            XCTAssertNotNil(d, id); XCTAssertEqual((d?["lienzos"] as? Int ?? 0) > 0, true, id)
+            await foto("5-" + id)
+            let f = await js(deja) as? Bool; XCTAssertEqual(f, true, "salir de " + id)
+        }
     }
 }

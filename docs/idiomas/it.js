@@ -3223,5 +3223,16 @@ CCi.pon('it', {
 "Con tu cuenta vale en dos aparatos a la vez. Si lo tiene alguien de la sala, jugáis todos.": "Con il tuo account vale su due dispositivi alla volta. Se ce l’ha qualcuno nella stanza, giocate tutti.",
 "Las devoluciones se piden en la tienda donde lo compraste, Google Play o App Store. Si se devuelve, el pack deja de funcionar.": "I rimborsi si chiedono nello store dove l’hai comprato, Google Play o App Store. Se viene rimborsato, il pacchetto smette di funzionare.",
 "Si eres menor, pide permiso a tu padre, tu madre o quien te cuide antes de comprar.": "Se sei minorenne, chiedi il permesso a un genitore o a chi si occupa di te prima di comprare.",
-"Los Cocotazos se ganan jugando. No se compran ni se cambian por dinero.": "I Cocotazos si guadagnano giocando. Non si comprano né si scambiano con denaro."
+"Los Cocotazos se ganan jugando. No se compran ni se cambian por dinero.": "I Cocotazos si guadagnano giocando. Non si comprano né si scambiano con denaro.",
+"Los tres": "Tutti e tre",
+"Hace de {0}, 1 contra 2": "Ruolo: {0}, 1 contro 2",
+"Sois 2: siempre es 1 contra 1, sin ruleta.": "Siete in 2: è sempre 1 contro 1, senza ruota.",
+"Sois 3: la ruleta elige entre todos contra todos y 1 contra 2.": "Siete in 3: la ruota sceglie tra tutti contro tutti e 1 contro 2.",
+"Pausa para un anuncio": "Pausa pubblicitaria",
+"Seguimos enseguida, donde lo habíais dejado. Con el pack completo no hay anuncios.": "Si riprende subito da dove eravate rimasti. Con il pacchetto completo non c’è pubblicità.",
+"¡1 contra 2!": "1 contro 2!",
+"¡1 contra 3!": "1 contro 3!",
+"Cada {0} rondas hay Fiesta: un minijuego para todos. Una ruleta decide cómo se juega: con 4 jugadores, todos contra todos, 2 contra 2 o 1 contra 3; con 3, todos contra todos o 1 contra 2. Va solo quien lleve más monedas. Con 2 jugadores no hay ruleta: siempre es 1 contra 1.": "Ogni {0} round c’è una Festa: un minigioco per tutti. Una ruota decide come si gioca: con 4 giocatori, tutti contro tutti, 2 contro 2 o 1 contro 3; con 3, tutti contro tutti o 1 contro 2. Gioca da solo chi ha più monete. Con 2 giocatori non c’è ruota: è sempre 1 contro 1.",
+"Pausa para un anuncio. Seguimos enseguida.": "Pausa pubblicitaria. Si riprende subito.",
+"1 contra 2": "1 contro 2"
 });

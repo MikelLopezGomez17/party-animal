@@ -3223,5 +3223,16 @@ CCi.pon('en', {
 "Con tu cuenta vale en dos aparatos a la vez. Si lo tiene alguien de la sala, jugáis todos.": "With your account it works on two devices at once. If someone in the room has it, everyone plays.",
 "Las devoluciones se piden en la tienda donde lo compraste, Google Play o App Store. Si se devuelve, el pack deja de funcionar.": "Refunds are requested in the store where you bought it, Google Play or the App Store. If it’s refunded, the pack stops working.",
 "Si eres menor, pide permiso a tu padre, tu madre o quien te cuide antes de comprar.": "If you’re a minor, ask a parent or guardian before buying.",
-"Los Cocotazos se ganan jugando. No se compran ni se cambian por dinero.": "Cocotazos are earned by playing. They can’t be bought or exchanged for money."
+"Los Cocotazos se ganan jugando. No se compran ni se cambian por dinero.": "Cocotazos are earned by playing. They can’t be bought or exchanged for money.",
+"Los tres": "All three of you",
+"Hace de {0}, 1 contra 2": "Plays the {0}, 1 vs 2",
+"Sois 2: siempre es 1 contra 1, sin ruleta.": "There are 2 of you: it’s always 1 vs 1, with no wheel.",
+"Sois 3: la ruleta elige entre todos contra todos y 1 contra 2.": "There are 3 of you: the wheel picks between free-for-all and 1 vs 2.",
+"Pausa para un anuncio": "Ad break",
+"Seguimos enseguida, donde lo habíais dejado. Con el pack completo no hay anuncios.": "We’ll be right back where you left off. With the Full Pack there are no ads.",
+"¡1 contra 2!": "1 vs 2!",
+"¡1 contra 3!": "1 vs 3!",
+"Cada {0} rondas hay Fiesta: un minijuego para todos. Una ruleta decide cómo se juega: con 4 jugadores, todos contra todos, 2 contra 2 o 1 contra 3; con 3, todos contra todos o 1 contra 2. Va solo quien lleve más monedas. Con 2 jugadores no hay ruleta: siempre es 1 contra 1.": "Every {0} rounds there’s a Party: a minigame for everyone. A wheel decides how it’s played: with 4 players, free-for-all, 2 vs 2 or 1 vs 3; with 3, free-for-all or 1 vs 2. Whoever has the most coins plays alone. With 2 players there’s no wheel: it’s always 1 vs 1.",
+"Pausa para un anuncio. Seguimos enseguida.": "Ad break. We’ll be right back.",
+"1 contra 2": "1 vs 2"
 });

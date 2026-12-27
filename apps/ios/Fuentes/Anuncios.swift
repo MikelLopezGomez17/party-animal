@@ -2,7 +2,7 @@ import GoogleMobileAds
 import UIKit
 import UserMessagingPlatform
 
-/// Un anuncio a pantalla completa entre una partida y otra, solo en la pantalla que aloja y sin el pack. No se usa el identificador
+/// Un anuncio a pantalla completa entre una partida y otra (y en las largas, entre ronda y ronda: lo decide el juego), solo en la pantalla que aloja y sin el pack. No se usa el identificador
 /// de publicidad del iPhone, así que no hace falta pedir permiso para rastrear.
 @MainActor final class Anuncios: NSObject, FullScreenContentDelegate {
     private static let descanso: TimeInterval = 4 * 60   // entre un anuncio y otro, como poco
@@ -10,7 +10,12 @@ import UserMessagingPlatform
     private let di: (String, [String: Any]) -> Void
     private let id = Bundle.main.object(forInfoDictionaryKey: "CocoAnuncio") as? String ?? ""
     private var anuncio: InterstitialAd?
-    private var pedido = false, cargando = false, ultimo: Date?
+    private var pedido = false, cargando = false, ultimo: Date?, cargado = Date.distantPast
+    private static let caduca: TimeInterval = 55 * 60   // un anuncio guardado vale una hora
+    private var fresco: Bool { anuncio != nil && Date().timeIntervalSince(cargado) < Self.caduca }
+    private var toca: Bool { ultimo.map { Date().timeIntervalSince($0) >= Self.descanso } ?? true }
+    /// ¿Hay uno listo para salir? Si no, se pide otro para la próxima vez.
+    var hay: Bool { if fresco && toca { return true }; if pedido { carga() }; return false }
 
     init(_ vc: UIViewController, _ di: @escaping (String, [String: Any]) -> Void) { self.vc = vc; self.di = di }
 
@@ -33,20 +38,21 @@ import UserMessagingPlatform
         MobileAds.shared.start { [weak self] _ in DispatchQueue.main.async { self?.carga() } }
     }
     private func carga() {
-        guard anuncio == nil, !cargando, ConsentInformation.shared.canRequestAds else { return }
+        guard !fresco, !cargando, ConsentInformation.shared.canRequestAds else { return }
         cargando = true
         InterstitialAd.load(with: id, request: Request()) { [weak self] a, _ in
             self?.cargando = false
             a?.fullScreenContentDelegate = self
             self?.anuncio = a
+            self?.cargado = Date()
         }
     }
     func ensena() {
-        guard let a = anuncio else { if pedido { carga() }; return }
-        if let u = ultimo, Date().timeIntervalSince(u) < Self.descanso { return }
+        guard hay, let a = anuncio else { return di("anuncio", ["est": "nada"]) }
         anuncio = nil
         ultimo = Date()
         a.present(from: vc)
     }
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) { di("anuncio", ["est": "nada"]); carga() }
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) { di("anuncio", ["est": "cerrado"]); carga() }
 }

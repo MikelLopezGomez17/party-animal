@@ -2,7 +2,7 @@
 // la dificultad de los bots y la versión. Lo primero es decir para qué se usa este dispositivo: juego y mando juntos, solo
 // mando, o solo juego con el mando en otro. En este último caso sale un QR y un código, y en cuanto hay un mando dentro se
 // pasa a elegir minijuego.
-import { MINIGAMES, trainGame } from './rules.js';
+import { MINIGAMES, trainGame, modoNm } from './rules.js';
 import { ctrlMinigame, ponAqui } from './minigames.js';
 import { guiaCartas } from './guiamg.js';
 
@@ -79,14 +79,14 @@ export function monta(g) {
   const box = ov.firstElementChild, L = MINIGAMES.filter((m) => !m.wip);
   const sv = store.get('pa.tr') || {}, T = { paso: 'modo', mv: 0, cod: '', ab: false, lv: [0, 1, 2].includes(sv.lv) ? sv.lv : 1, vr: 0, id: '', rol: '', res: null, pub: null, yo: '', q: 0, n: 0, ya: false };
   const guarda = () => store.set('pa.tr', { lv: T.lv });
-  $('trl').innerHTML = L.map((m) => `<button class="mgc on" data-tr="${m.id}"><img src="./img/mini/${m.id}.png" alt="" width="320" height="200" loading="lazy"><b>${esc(m.nm)}</b><small>${esc(m.br)}</small><span class="mgmd">${m.md.map((x) => `<em class="m${x}">${g.MD_NM[x]}</em>`).join('')}</span></button>`).join('');
+  $('trl').innerHTML = L.map((m) => `<button class="mgc on" data-tr="${m.id}"><img src="./img/mini/${m.id}.png" alt="" width="320" height="200" loading="lazy"><b>${esc(m.nm)}</b><small>${esc(m.br)}</small><span class="mgmd">${m.md.map((x) => `<em class="m${x}">${modoNm(x)}</em>`).join('')}</span></button>`).join('');
 
   // Quién juega: tú en este aparato, o los móviles que estén conectados
   const quien = () => (T.mv ? S.lob.filter((p) => p.ty === 'remote' && g.online(p.cid)) : [{ ...g.yo(), id: 'yo', ty: 'aqui' }]);
   // Los papeles que se pueden elegir en cada minijuego
   function papeles(m, h) {
     const l = [], n = h.length, solo = n < 2, mas = (k) => (k ? ` y ${k === 1 ? 'un bot' : `${k} bots`}` : '');
-    if (m.md.includes('todos')) l.push(['todos', 'Todos contra todos', solo ? 'Tú contra 3 bots' : n < 4 ? `Vosotros${mas(4 - n)}` : 'Los cuatro']);
+    if (m.md.includes('todos')) l.push(['todos', 'Todos contra todos', solo ? 'Tú contra 3 bots' : n === 3 ? 'Los tres' : n < 4 ? `Vosotros${mas(4 - n)}` : 'Los cuatro']);
     if (m.md.includes('1v1') && n < 3) l.push(['uno', '1 contra 1', solo ? 'Tú contra un bot' : 'Vosotros dos']);
     if (m.md.includes('2v2')) {
       if (n > 2) l.push(['par', 'Por parejas', n === 3 ? 'Vosotros y un bot' : 'Dos contra dos']);
@@ -95,7 +95,7 @@ export function monta(g) {
     if (m.md.includes('1vN')) {
       const [malo, bueno] = m.ro || ['el malo', 'de los buenos'];
       if (solo) l.push([h[0]?.id || 'yo', 'Ser el malo', `Haces de ${malo.replace(/^el /, '')}, tú solo contra 3 bots`], ['bueno', 'Ser de los buenos', `Haces de ${bueno}, con 2 bots contra ${malo}`]);
-      else { for (const p of h) l.push([p.id, `${p.nm} es el malo`, `Hace de ${malo.replace(/^el /, '')}`]); if (n < 4) l.push(['bueno', 'El malo es un bot', 'Vais todos juntos contra él']); }
+      else { for (const p of h) l.push([p.id, `${p.nm} es el malo`, n === 3 ? `Hace de ${malo.replace(/^el /, '')}, 1 contra 2` : `Hace de ${malo.replace(/^el /, '')}`]); if (n < 4) l.push(['bueno', 'El malo es un bot', 'Vais todos juntos contra él']); }
     }
     // Los que solo son 1 contra 1, con tres o cuatro móviles: se elige quiénes juegan y los demás miran
     if (!l.length) h.forEach((a, i) => h.slice(i + 1).forEach((b) => l.push([`${a.id}|${b.id}`, `${a.nm} contra ${b.nm}`, 'Los demás miráis'])));
@@ -115,6 +115,7 @@ export function monta(g) {
       $('trquien').textContent = `${q.length > 1 ? 'Mandos' : 'Mando'}: ${q.map((x) => x.nm).join(', ')}`;
       $('trcomo').textContent = q.length < 4 ? `Puede entrar otro con el código ${S.code}` : 'Sala llena'; $('trmas').hidden = !g.conQr() || q.length > 3;
     }
+    $('trl').querySelectorAll('.m1vN').forEach((e) => { e.textContent = modoNm('1vN', q.length); });
     if (T.ab && p === 'lista') ficha();
     capa();
   }
@@ -155,7 +156,9 @@ export function monta(g) {
     const h = quien(); if (!h.length || T.ya) return;
     T.ya = true; sfx.start(); g.keepAwake();
     const pl = h.slice(0, 4).map((p) => ({ ...p })), nb = g.nombres.filter((n) => !pl.some((p) => p.nm === n));
-    while (pl.length < 4) pl.push({ ...g.bot(nb.shift(), pl.map((p) => p.co)), id: 'b' + pl.length, ty: 'bot' });
+    // Siendo tres se juega entre los tres (todos contra todos o 1 contra 2), sin bot: los bots entran solo si hacen falta
+    const sitios = pl.length === 3 && !['par', 'riv', 'bueno'].includes(T.rol) ? 3 : 4;
+    while (pl.length < sitios) pl.push({ ...g.bot(nb.shift(), pl.map((p) => p.co)), id: 'b' + pl.length, ty: 'bot' });
     const s = trainGame(pl, { id: T.id, rol: T.rol, vr: T.vr, lv: T.lv, n: (T.n = Math.max(T.n + 1, Math.floor(Date.now() / 1000) % 1e7)) });
     g.wipe(() => {
       S.st = s; S.re = null; T.yo = T.mv ? '' : 'yo'; T.ya = false;

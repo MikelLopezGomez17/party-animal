@@ -263,6 +263,12 @@ export const MINIGAMES = [
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };
 export const TEAM_PRIZE = 8, SOLO_PRIZE = 10, TRIO_PRIZE = 4;
+// Cómo se llama cada modo según cuántos juegan: siendo tres, el de «uno contra todos» es un 1 contra 2
+export const modoNm = (m, n = 4) => (m === 'todos' ? 'Todos' : m === '2v2' ? '2 contra 2' : m === '1vN' ? (n === 3 ? '1 contra 2' : '1 contra 3') : '1 contra 1');
+/** ¿Se puede jugar en ese modo siendo n? El 1 contra 1, con tres o cuatro, solo sale en los Retos. */
+export const modoCabe = (m, n) => (m === '1v1' ? true : m === '2v2' ? n > 3 : n > 2);
+/** ¿Puede tocar este minijuego en la Fiesta siendo n? */
+export const cabe = (g, n) => g.md.some((m) => (m === '1v1' ? n < 3 : modoCabe(m, n)));
 export const MODE_NM = { todos: 'Todos contra todos', '2v2': '2 contra 2', '1vN': 'Uno contra todos', reto: 'Reto' };
 // Lo que hay en cada atajo, para avisar al elegir camino.
 const RISK = { muelle: 'hay tiburones', lago: 'hay arenas movedizas', valle: 'hay desprendimientos' };
@@ -1012,7 +1018,8 @@ function nextGame(st, mode) {
   if (forced) return forced;
   const all = MINIGAMES.filter((m) => !m.wip && !st.op.off.includes(m.id)).map((m) => m.id);
   let can = gamesFor(st, mode).map((m) => m.id);
-  if (!can.length) can = all;
+  // Si se han quitado todos los que valen para este modo (un Reto sin ninguno de 1 contra 1, por ejemplo), sale uno de los de siempre
+  if (!can.length) can = ['ya', 'comba', 'lava', 'saco'];
   let bag = Array.isArray(st.bag) ? st.bag.filter((x) => all.includes(x)) : [];
   // Bolsa nueva si está vacía o si solo le quedan juegos de equipos que ahora no se pueden jugar (p. ej., con dos jugadores)
   if (!bag.length || (mode === 'todos' && !bag.some((x) => can.includes(x)))) {

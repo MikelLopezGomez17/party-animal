@@ -3223,5 +3223,16 @@ CCi.pon('fr', {
 "Con tu cuenta vale en dos aparatos a la vez. Si lo tiene alguien de la sala, jugáis todos.": "Avec ton compte, il marche sur deux appareils à la fois. Si quelqu’un du salon l’a, tout le monde joue.",
 "Las devoluciones se piden en la tienda donde lo compraste, Google Play o App Store. Si se devuelve, el pack deja de funcionar.": "Les remboursements se demandent dans la boutique où tu l’as acheté, Google Play ou App Store. S’il est remboursé, le pack cesse de fonctionner.",
 "Si eres menor, pide permiso a tu padre, tu madre o quien te cuide antes de comprar.": "Si tu es mineur, demande l’accord d’un parent ou de la personne qui s’occupe de toi avant d’acheter.",
-"Los Cocotazos se ganan jugando. No se compran ni se cambian por dinero.": "Les Cocotazos se gagnent en jouant. Ils ne s’achètent pas et ne s’échangent pas contre de l’argent."
+"Los Cocotazos se ganan jugando. No se compran ni se cambian por dinero.": "Les Cocotazos se gagnent en jouant. Ils ne s’achètent pas et ne s’échangent pas contre de l’argent.",
+"Los tres": "Tous les trois",
+"Hace de {0}, 1 contra 2": "Rôle : {0}, 1 contre 2",
+"Sois 2: siempre es 1 contra 1, sin ruleta.": "Vous êtes 2 : c’est toujours 1 contre 1, sans roulette.",
+"Sois 3: la ruleta elige entre todos contra todos y 1 contra 2.": "Vous êtes 3 : la roulette choisit entre tous contre tous et 1 contre 2.",
+"Pausa para un anuncio": "Pause pub",
+"Seguimos enseguida, donde lo habíais dejado. Con el pack completo no hay anuncios.": "On reprend tout de suite, là où vous en étiez. Avec le pack complet, il n’y a pas de pub.",
+"¡1 contra 2!": "1 contre 2 !",
+"¡1 contra 3!": "1 contre 3 !",
+"Cada {0} rondas hay Fiesta: un minijuego para todos. Una ruleta decide cómo se juega: con 4 jugadores, todos contra todos, 2 contra 2 o 1 contra 3; con 3, todos contra todos o 1 contra 2. Va solo quien lleve más monedas. Con 2 jugadores no hay ruleta: siempre es 1 contra 1.": "Toutes les {0} manches, c’est la Fête : un mini-jeu pour tous. Une roulette décide comment on joue : à 4 joueurs, tous contre tous, 2 contre 2 ou 1 contre 3 ; à 3, tous contre tous ou 1 contre 2. Qui a le plus de pièces joue seul. À 2 joueurs, pas de roulette : c’est toujours 1 contre 1.",
+"Pausa para un anuncio. Seguimos enseguida.": "Pause pub. On reprend tout de suite.",
+"1 contra 2": "1 contre 2"
 });
