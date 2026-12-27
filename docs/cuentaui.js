@@ -245,7 +245,7 @@ export function monta(g) {
     const p = Q.googlePend(); if (!p) return;
     if (vista !== 'espera') { if (p.sala) inv = { ok: () => g.entra(p.sala) }; pinta('espera'); ov.classList.add('on'); }
     clearTimeout(esperaT);
-    try { listo(await Q.googleFin(Q.CUENTAS.vuelta + '?' + q)); } catch (e) { if (!e.c) console.error(e); g.sfx.error(); pinta('entrar'); avisa(Q.texto(e)); }
+    try { listo(await Q.googleFin(Q.vuelve() + '?' + q)); } catch (e) { if (!e.c) console.error(e); g.sfx.error(); pinta('entrar'); avisa(Q.texto(e)); }
   }
   if (window.PATienda) window.paGoogle = (q) => { llegaGoogle(String(q)); return true; };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'espera') espera(); });

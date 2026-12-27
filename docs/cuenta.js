@@ -18,6 +18,8 @@ export const CUENTAS = {
   gHost: 'accounts.google.com',
 };
 const cfg = () => ({ ...CUENTAS, ...(globalThis.PA_CUENTAS || {}) });
+/** La página a la que vuelve Google. */
+export const vuelve = () => cfg().vuelta;
 /** ¿Se puede tener cuenta aquí? Solo fuera de Claude y con la clave puesta. */
 export const hayCuentas = () => ownNet() && !!cfg().key;
 export const hayGoogle = () => hayCuentas() && !!cfg().google;
