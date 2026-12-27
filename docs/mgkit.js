@@ -336,11 +336,17 @@ export class Stage {
     b.style.top = '';
     if (txt && this.hud.childElementCount) {
       const H = this.el.clientHeight || 1, low = this.hud.offsetTop + this.hud.offsetHeight + 10 + b.offsetHeight / 2;
-      if (low > H * 0.27 && low < H * 0.5) b.style.top = low + 'px';
+      if (low > H * 0.27 && low < H * 0.62) b.style.top = low + 'px';
     }
     if (cls) { void b.offsetWidth; b.className = 'big ' + cls; }
+    this.subBajo();
   }
-  sub(txt) { this.subEl.textContent = txt || ''; }
+  sub(txt) { this.subEl.textContent = txt || ''; this.subBajo(); }
+  // Si el cartel ha tenido que bajar (marcador de dos filas en pantallas bajas), la frase baja con él y no se pisan
+  subBajo() {
+    const b = this.bigEl, s = this.subEl; s.style.top = '';
+    if (b.textContent && s.textContent) { const y = b.offsetTop + b.offsetHeight / 2 + 6; if (y > s.offsetTop) s.style.top = y + 'px'; }
+  }
   help(txt) { this.helpEl.textContent = txt || ''; this.helpEl.hidden = !txt; }
   // Suelta de la memoria gráfica una pieza que se quita de la escena a mitad de partida.
   free(o) {
