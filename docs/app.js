@@ -3,7 +3,7 @@
 //
 // Al abrir el juego se mira version.json en internet. Si hay una versión nueva sale el aviso; al aceptar se descargan
 // solo los archivos que cambian, se comprueba la huella de cada uno y solo entonces se cambia de versión y se recarga.
-const CASA = 'https://mikellopezgomez17.github.io/party-animal/';
+import { CASA } from './sitio.js';
 const APP = window.PAApp || null, WEB = !window.claude && !APP && 'serviceWorker' in navigator && 'caches' in window && isSecureContext;
 const $ = (id) => document.getElementById(id);
 const raiz = APP ? CASA : new URL('./', location.href).href;

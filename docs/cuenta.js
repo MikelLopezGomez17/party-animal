@@ -3,16 +3,17 @@
 // - En la base de datos cada cuenta tiene una ficha, siempre con la misma forma:
 //     usuarios/<id> = { correo, usuario, nacimiento: 'AAAA-MM-DD', alta: <ms>, perfil: { nm, an, co, h, e, n } }
 //     nombres/<usuario en minúsculas> = <id>      (para que no haya dos usuarios iguales)
-//     cartera/<id> = { v, m: Cocotazos, t, s: lo ingresado esta semana, u: la última compra, prog: misiones, inv }   (la lleva cartera.js)
-//   Las dos se escriben a la vez: o quedan bien las dos o no queda ninguna. Lo vigilan herramientas/reglas-firebase.json.
+//     cartera/<id> = { v, m: Cocotazos, t, prog: misiones, inv }   (ver cartera.js)
+//   Todo eso lo escribe solo nuestro servidor (servidor/); el juego lo lee y se lo pide. A mano solo se puede cambiar el perfil.
 import { NET, ownNet, makeBox, pasaporte } from './net.js';
+import { CASA, API } from './sitio.js';
 
 export const CUENTAS = {
   key: NET.key, auth: NET.auth, token: NET.token, db: NET.db,   // están en net.js
   q: '',
   // Entrar con Google: se enciende cuando está activado en Firebase y esta dirección está dada de alta en Google
   google: true,
-  vuelta: 'https://mikellopezgomez17.github.io/party-animal/google.html',
+  vuelta: CASA + 'google.html',
   gHost: 'accounts.google.com',
 };
 const cfg = () => ({ ...CUENTAS, ...(globalThis.PA_CUENTAS || {}) });
@@ -55,6 +56,8 @@ export const TEXTOS = {
   cerrada: 'Esta cuenta está desactivada.',
   sesion: 'Tu sesión ha caducado. Entra otra vez.',
   usuario: 'Ese usuario ya está cogido.',
+  nombre: 'Ese nombre no se puede usar',
+  edad: 'Revisa tu fecha de nacimiento.',
   otra: 'Ese correo ya tiene una cuenta con contraseña. Entra con ella y, en «Mi cuenta», toca «Vincular con Google».',
   cogida: 'Esa cuenta de Google ya está en otra cuenta de CoCo Party. Elige otra.',
   google: 'No se ha podido entrar con Google. Prueba otra vez.',
@@ -104,6 +107,19 @@ async function base(metodo, ruta, cuerpo, conPase = true) {
   throw new Fallo(r.st >= 500 ? 'red' : 'denegado', String(r.j?.error || r.st));
 }
 
+/** Le pide algo a nuestro servidor. `anon`: con la identidad de este aparato en vez de con la cuenta. Si dice que no, el fallo lleva por qué (c). */
+export async function servidor(que, cuerpo = {}, anon = false) {
+  for (let i = 0; ; i++) {
+    const t = anon ? (await suAnon()).idt : await pase();
+    const r = await pideJson(API + que, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(cuerpo) });
+    if (r.ok && r.j) return r.j;
+    const c = r.j?.e;
+    if (c === 'sesion' && !anon && !i) { idt = ''; continue; }   // el pase acaba de caducar: con otro
+    if (!c || c === 'fallo' || c === 'tienda') throw new Fallo(r.st === 404 ? 'config' : 'red', 'servidor ' + r.st);
+    throw new Fallo(c, que + ': ' + c);
+  }
+}
+
 /** ¿Está libre ese usuario? true / false, o null si no se ha podido mirar. */
 export async function libre(usuario) {
   try { const v = await base('GET', 'nombres/' + limpia(usuario).toLowerCase(), undefined, false); return v === null || v === ses?.uid; } catch { return null; }
@@ -121,22 +137,7 @@ export async function crear({ correo, clave, ...datos }) {
   pideConfirmar().catch((e) => console.warn('Cuentas: no ha salido el correo para confirmar.', e.message));   // se puede volver a pedir en «Mi cuenta»
   return f;
 }
-export async function completa({ usuario, nacimiento, perfil }) {
-  usuario = limpia(usuario);
-  const k = usuario.toLowerCase();
-  try {
-    await base('PATCH', '', { ['nombres/' + k]: ses.uid, ['usuarios/' + ses.uid]: { correo: ses.correo, usuario, nacimiento, alta: { '.sv': 'timestamp' }, perfil } });
-  } catch (e) {
-    if (e.c !== 'denegado') throw e;
-    // Puede que se guardara en un intento anterior y no llegara la respuesta
-    const ya = await ficha();
-    if (ya) return dentro(ya);
-    if (await libre(usuario) === false) throw new Fallo('usuario');
-    console.warn('Cuentas: la base de datos no deja guardar la ficha. ¿Están puestas las reglas nuevas?', e.message);
-    throw new Fallo('config');
-  }
-  return dentro({ usuario, nacimiento, perfil });
-}
+export const completa = async ({ usuario, nacimiento, perfil }) => dentro(await servidor('alta', { usuario: limpia(usuario), nacimiento, perfil }));
 /** Entra en una cuenta. Devuelve su ficha, o null si aún le falta por completar. */
 export async function entrar(correo, clave) {
   correo = limpiaCorreo(correo);
@@ -151,7 +152,7 @@ export async function olvido(correo) {
 }
 
 // ---------- Confirmar el correo ----------
-// Hace falta para comprar en la tienda (lo vigilan las reglas): así nadie usa para eso el correo de otra persona. Con Google ya viene confirmado.
+// Hace falta para comprar en la tienda (lo mira el servidor): así nadie usa para eso el correo de otra persona. Con Google ya viene confirmado.
 const pone = (t) => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; } };
 /** ¿Está confirmado el correo? Si aún no lo estaba, se vuelve a mirar por si acaba de hacerlo. */
 export async function confirmado() {
@@ -264,24 +265,16 @@ export async function borraCuenta(clave) {
     if (u.localId !== ses.uid) throw new Fallo('datos');
     abre(u); pon({ ...ses, rt: u.refreshToken });
   }
-  const uid = ses.uid, f = await ficha();   // si se cortó a medias en un intento anterior, la ficha ya no está
-  if (f) try { await base('PATCH', '', { ['nombres/' + f.usuario.toLowerCase()]: null, ['cartera/' + uid]: null, ['usuarios/' + uid]: null }); } catch (e) {
-    if (e.c !== 'denegado') throw e;
-    console.warn('Cuentas: la base de datos no deja borrar la ficha. ¿Están puestas las reglas nuevas?', e.message);
-    throw new Fallo('config');
-  }
-  pon({ ...ses, falta: 1 });
-  await llama('delete', { idToken: await pase() });
+  const uid = ses.uid;
+  await servidor('borra');
   try { localStorage.removeItem(POR); localStorage.removeItem('pa.cart.' + uid); } catch { /* */ }
   salir();
 }
 
 export function salir() { idt = ''; caduca = 0; pon(null); }
 
-// Los Cocotazos y las misiones (cartera.js). Solo los puede leer y escribir su dueño.
+// Los Cocotazos y las misiones (cartera.js). Solo los puede leer su dueño y solo los cambia el servidor.
 export const carteraLee = (uid) => base('GET', 'cartera/' + uid);
-export const carteraPon = (uid, x) => base('PATCH', 'cartera/' + uid, { ...x, t: AHORA });
-export const AHORA = { '.sv': 'timestamp' };   // la hora la pone la base de datos
 
 // El animal y la ropa van con la cuenta: así salen iguales en cualquier móvil
 const POR = 'pa.cuenta.perfil';   // cambio hecho sin conexión, por subir

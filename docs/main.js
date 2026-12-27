@@ -14,6 +14,7 @@ import { drawIcon } from './island.js';
 import { roomNs, ownNet, hasNet, esCod, nuevoCod, limpiaCod, daPase, leePase } from './net.js';
 import { abre as abreLegal } from './legal.js';
 import { hayCuentas, sesion, alCambiar } from './cuenta.js';
+import { SITE } from './sitio.js';
 import { monta as montaPerfil, COCO } from './perfil.js';
 import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
 import { cocos } from './misiones.js';
@@ -71,7 +72,6 @@ const NO_ROOM_C = !ownNet() ? 'Este dispositivo no puede conectarse a la sala. A
 // Fuera de Claude, para unirse sin escribir nada: un código QR con la dirección del juego y la sala
 // (con «index.html» a propósito: así el QR abre siempre el navegador, que es quien sabe pasarle el código a la app)
 const enlace = (code) => `${SITE}index.html?sala=${code}`;
-const SITE = window.PAApp ? 'https://mikellopezgomez17.github.io/party-animal/' : location.origin + location.pathname.replace(/index\.html$/, '');
 const withQr = () => ownNet() && hasNet();
 let qrLib = null;
 const qrMade = new Map();
