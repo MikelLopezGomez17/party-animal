@@ -179,7 +179,7 @@ export const MINIGAMES = [
     id: 'bomba', nm: 'Coco bomba', pose: 'h', md: ['todos', '1v1'],
     br: 'Pasa el coco encendido antes de que explote.',
     vr: { nm: 'Dos cocos', txt: 'Hay dos cocos encendidos a la vez, hasta que solo queden dos jugadores.' },
-    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo acercarse; a quien se le pega se queda 1 segundo sin moverse, para que el otro pueda escapar. La mecha dura 10 segundos y la cuenta atrás se ve encima del coco. A quien se lo pasan le quedan siempre al menos unos segundos, menos cada vez que cambia de manos. A quien le explota, pierde una vida. Tenéis 2, o 3 si solo jugáis dos. Sin vidas, al agua. Gana quien quede en pie.',
+    txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo acercarse; a quien se le pega se queda 1 segundo sin moverse y tiene que esperar 3 para poder pasarlo, así que da tiempo a escapar: el aro de sus pies se va llenando y se pone rojo cuando ya puede. La mecha dura 10 segundos y la cuenta atrás se ve encima del coco. A quien se lo pasan le quedan siempre al menos unos segundos, menos cada vez que cambia de manos. A quien le explota, pierde una vida. Tenéis 2, o 3 si solo jugáis dos. Sin vidas, al agua. Gana quien quede en pie.',
     ph: 'Joystick para moverte y CORRE para dar un acelerón. Tu móvil vibra, se pone rojo y te dice los segundos que quedan cuando llevas el coco.',
   },
   {
@@ -207,15 +207,15 @@ export const MINIGAMES = [
     id: 'cangrejo', nm: 'El cangrejo manda', pose: 'any', md: ['todos', '1v1'],
     br: 'Pulsa el color de la pinza que levante.',
     vr: { nm: 'Al revés', txt: 'Hay que pulsar el color contrario al que levanta el cangrejo.' },
-    txt: 'Un cangrejo capitán levanta la pinza roja o la azul, y tenéis que pulsar ese color. Hay 2 segundos como mucho, y en cuanto contestáis todos saca la siguiente. Cada vez va más rápido y hace amagos: una pinza sube a medias y tiembla, y luego sale la buena del tirón. Si levanta las dos, no hay que tocar nada. Cada fallo quita una vida. Tenéis 3. Sin vidas, al agua. Gana quien quede en pie.',
+    txt: 'Un cangrejo capitán levanta la pinza roja o la azul, y tenéis que pulsar ese color. Hay 3 segundos como mucho, y en cuanto contestáis todos saca la siguiente. Cada vez va más rápido y hace amagos: una pinza sube a medias y tiembla, y luego sale la buena del tirón. Si levanta las dos, no hay que tocar nada. Cada fallo quita una vida. Tenéis 3. Sin vidas, al agua. Gana quien quede en pie.',
     ph: 'Dos botones, rojo y azul. Solo vale la primera pulsación de cada orden: si la pinza tiembla, espera.',
   },
   {
     id: 'coquito', nm: 'Coquito inglés', pose: 'any', md: ['todos', '1v1'],
     br: 'Corre cuando no mire y quédate quieto cuando se gire.',
     vr: { nm: 'Dos tortugas', txt: 'Vigilan dos tortugas y cada una se gira cuando quiere.' },
-    txt: 'Hay 30 metros hasta el coco dorado y se avanza 1 metro por cada segundo que mantengáis pulsado. Una tortuga lo vigila: medio segundo antes de girarse sale «¡QUIETOS!», y en cuanto se ha girado y os mira, a quien se mueva lo echa 3 metros atrás. A veces hace como que se gira, pero si no sale el aviso no pasa nada. Gana quien antes toque su coco dorado; cuando llega el primero, los demás tienen 9 segundos.',
-    ph: 'Un solo botón: mantenlo pulsado para avanzar y suéltalo cuando salga «¡QUIETO!». Tu móvil también vibra.',
+    txt: 'Hay 30 metros hasta el coco dorado y se avanza 1 metro por cada segundo que mantengáis pulsado. Una tortuga lo vigila y nunca se sabe cuándo se va a girar: puede tardar 1 segundo o 6. Cuando empieza a volverse, unas veces acaba de girarse y otras era un amago, y las dos empiezan igual: tú decides si te paras o te la juegas. De vez en cuando se gira de golpe, sin avisar. Mientras os mira, a quien se mueva lo echa 3 metros atrás. Gana quien antes toque su coco dorado; cuando llega el primero, los demás tienen 9 segundos.',
+    ph: 'Un solo botón: mantenlo pulsado para avanzar y suéltalo cuando la tortuga empiece a volverse. Tu móvil vibra igual si es un amago.',
   },
   {
     id: 'voley', nm: 'Vóley coco', pose: 'h', md: ['2v2', '1v1'],

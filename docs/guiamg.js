@@ -146,7 +146,7 @@ export const GUIA = {
   ],
   bomba: [
     [D3(2.4, () => mando('CORRE', 'corre')), 'Muévete con la palanca; CORRE da un acelerón'],
-    [D3(2.8, () => suelo(86) + en(116, 84, bicho(H, K), 1.100) + mv(en(0, 0, bicho(), 1.100), '30 84;84 84;84 84;30 84', '0;.4;.6;1') + mv(coco(11) + li('M7-9q6-6 4-11', K, 3) + es(en(11, -21, estre(6, N)), '1;1.300;1'), '30 32;84 32;116 32;116 32;30 32', '0;.4;.52;.96;1')), 'Si llevas el coco, acércate a otro y pásaselo'],
+    [D3(2.8, () => suelo(86) + en(116, 84, bicho(H, K), 1.100) + mv(en(0, 0, bicho(), 1.100), '30 84;84 84;84 84;30 84', '0;.4;.6;1') + mv(coco(11) + li('M7-9q6-6 4-11', K, 3) + es(en(11, -21, estre(6, N)), '1;1.300;1'), '30 32;84 32;116 32;116 32;30 32', '0;.4;.52;.96;1')), 'Acércate a otro para pasarle el coco; al recibirlo, espera 3 segundos'],
     [D3(2.6, () => en(80, 92, bicho()) + ve(en(80, 40, coco(13) + tx('1', 0, -20, 20)), '1;1;0;0', '0;.4;.44;1') + ve(en(80, 40, es(estre(24, N), '.4;.4;1.500;1.600;.4', '0;.42;.55;.75;1')), '0;0;1;1;0;0', '0;.42;.46;.75;.85;1') + en(128, 30, es(cora(), '1.300;1.300;0;0', '0;.5;.6;1')) + en(32, 30, cora(), 1.3)), 'Si te explota encima, pierdes una vida'],
   ],
   cocotero: [
@@ -171,7 +171,7 @@ export const GUIA = {
   ],
   coquito: [
     [D3(2.8, () => suelo(50) + mv(bicho() + ve(en(-18, -14, rayas, 0.7), '1;1;0;0', '0;.6;.64;1'), '24 48;100 48;100 48', '0;.62;1') + en(136, 38, coco(10, '#e0a800')) + deja(80, 74, 'CORRE', Y, '.04', '.6')), 'Mantén pulsado para avanzar'],
-    [D3(2.8, () => ve(en(52, 24, boton('¡QUIETOS!', R)), '0;1;1;0', '0;.1;.85;1') + en(118, 58, es(`<ellipse rx="25" ry="20" fill="#2c8a4a" ${INK}/>` + li('M-9-9l9 8 9-8M0-1v12', K, 2.500) + ci(0, -24, 10, G, INK) + ci(-4, -25, 2) + ci(4, -25, 2), '.1 1;1 1;1 1;.1 1', '0;.25;.85;1')) + en(44, 88, bicho())), 'Si sale ¡QUIETOS!, suelta: la tortuga mira'],
+    [D3(2.8, () => ve(en(52, 24, boton('¿SE GIRA?', N)), '0;1;1;0', '0;.1;.85;1') + en(118, 58, es(`<ellipse rx="25" ry="20" fill="#2c8a4a" ${INK}/>` + li('M-9-9l9 8 9-8M0-1v12', K, 2.500) + ci(0, -24, 10, G, INK) + ci(-4, -25, 2) + ci(4, -25, 2), '.1 1;1 1;1 1;.1 1', '0;.25;.85;1')) + en(44, 88, bicho())), 'Si empieza a girarse, suelta… o juégatela: igual es un amago'],
     [D3(2.8, () => suelo(80) + mv(bicho(), '96 78;104 78;104 78;30 78;30 78', '0;.2;.3;.6;1') + ve(en(66, 30, tx('−3 m', 0, 6, 25, R)), '0;0;1;1', '0;.3;.38;1') + ve(en(118, 40, li('M0-12V2M0 10v0', R, 7)), '0;0;1;0;0', '0;.18;.24;.5;1')), 'Si te ve moverte, 3 metros atrás'],
   ],
   voley: [

@@ -1,5 +1,5 @@
 // El cangrejo manda (todos contra todos o 1 contra 1): un cangrejo gigante levanta la pinza roja o la azul y hay que pulsar la misma
-// antes de 2 segundos como mucho. En cuanto contestan todos, saca la siguiente. Cada vez va más rápido y hace amagos: la pinza sube
+// antes de 3 segundos como mucho. En cuanto contestan todos, saca la siguiente. Cada vez va más rápido y hace amagos: la pinza sube
 // a medias y tiembla, y luego sale la buena del tirón. Con las dos pinzas arriba no se toca nada.
 // Quien falla pierde una vida y su tabla se hunde un poco. Versión sorpresa «Al revés» (mg.vr = 1): hay que hacer lo contrario.
 import * as THREE from './vendor/three.module.min.js';
@@ -13,7 +13,7 @@ import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { performance } from './reloj.js';
 
 const ROJO = '#ff3d5a', AZUL = '#3f8cff', COL = [ROJO, AZUL], NM = ['ROJA', 'AZUL'], GRACIA = 0.13;   // margen para lo que tarda en llegar la pulsación
-const ventana = (n) => Math.max(0.8, 2 * Math.pow(0.935, n)), pausa = (n) => Math.max(0.2, 0.42 * Math.pow(0.95, n));   // lo que hay para contestar y el respiro entre una orden y la siguiente
+const ventana = (n) => Math.max(1.5, 3 * Math.pow(0.95, n)), pausa = (n) => Math.max(0.2, 0.42 * Math.pow(0.95, n));   // lo que hay para contestar y el respiro entre una orden y la siguiente
 
 export async function play(stage, info) {
   css();
@@ -53,7 +53,7 @@ export async function play(stage, info) {
   const vivos = () => rig.filter((r) => r.alive), buena = () => (orden === 2 ? -1 : REV ? 1 - orden : orden);
   camara(stage, 1.5, 6.2, 13.2, [0, 1.95, -2.4], 1, 1.8);
   const J = {
-    id: 'cangrejo', world, rig, T: 170, clock, ms: 66, titulo: REV ? '¡Al revés!' : 'El cangrejo manda', sub: REV ? 'Pulsa el color CONTRARIO al que levante' : 'Pulsa el color de la pinza que levante', ayuda: 'Tenéis 2 segundos como mucho · Si la pinza tiembla, es un amago · Con las dos arriba, ¡quietos!', ya: '¡Atentos!',
+    id: 'cangrejo', world, rig, T: 170, clock, ms: 66, titulo: REV ? '¡Al revés!' : 'El cangrejo manda', sub: REV ? 'Pulsa el color CONTRARIO al que levante' : 'Pulsa el color de la pinza que levante', ayuda: 'Tenéis 3 segundos como mucho · Si la pinza tiembla, es un amago · Con las dos arriba, ¡quietos!', ya: '¡Atentos!',
     prepara() { n = 0; fase = 'nada'; ft = 0.7; orden = amago = -1; finT = 0; ult = 0; pinza.forEach((g) => { g.obj = 0; }); rig.forEach((r) => Object.assign(r, { x: r.X, z: r.Z, vid: VID, alive: true, outT: 0, agua: 0, el: -1, elT: 0, mal: 0, bien: 0, hun: 0, jn: null, bt: 0, be: -1 })); rig.forEach((r) => { r.flo.visible = false; r.sh.visible = true; r.ban.visible = false; r.tabla.visible = true; r.a.rotation.set(0, 0.0, 0); }); },
     marca: () => info.teams.map((t) => pips(byPid.get(t.ids[0]).vid, VID)), reloj: () => (n ? `Orden ${n}` : '¡Atentos!'), lider: () => [],
     acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 + r.vid : r.outT; },
@@ -75,7 +75,7 @@ export async function play(stage, info) {
     if (fase === 'cierra' && ft >= GRACIA) { juzga(t); fase = 'nada'; ft = -pausa(n) - (sal ? 0.3 : 0); sal = 0; }
   }
   function nueva() {
-    n++; for (const r of rig) { r.el = -1; r.juz = r.pic = false; r.ban.visible = false; r.bien = 0; r.mal = Math.min(r.mal, 0.12); } let o = Math.random() < 0.5 ? 0 : 1; if (o === ult && Math.random() < 0.35) o = 1 - o; ult = o; orden = n > 6 && Math.random() < 0.16 ? 2 : o; W = ventana(n - 1); if (orden === 2) W = Math.min(W, 1.2);
+    n++; for (const r of rig) { r.el = -1; r.juz = r.pic = false; r.ban.visible = false; r.bien = 0; r.mal = Math.min(r.mal, 0.12); } let o = Math.random() < 0.5 ? 0 : 1; if (o === ult && Math.random() < 0.35) o = 1 - o; ult = o; orden = n > 6 && Math.random() < 0.16 ? 2 : o; W = ventana(n - 1); if (orden === 2) W = Math.min(W, 1.4);
     amago = n > 2 && Math.random() < Math.min(0.5, 0.2 + n * 0.03) ? (orden === 2 ? o : 1 - orden) : -1; ft = 0; grito = 0.35; if (amago >= 0) { fase = 'amago'; abre = rand(0.55, 0.9); pinza[amago].obj = 0.42; for (let i = 0; i < abre / 0.075; i++) tone(i % 2 ? 210 : 250, 0.05, 'square', 0.045, i * 0.075); J.envia?.(true); } else suelta();
   }
   function suelta() {

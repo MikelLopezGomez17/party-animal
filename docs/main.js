@@ -1973,7 +1973,8 @@ async function openScan() {
   try { escM ||= await import('./escaner.js'); } catch { return say('No se ha podido abrir la cámara. Escribe el código.', true); }
   if (!el.classList.contains('on')) return;
   escM.abre($('escanv'), {
-    listo: () => { el.classList.add('lista'); say('Apunta al código QR de la pantalla grande'); },
+    barra: $('ezoom'),
+    listo: () => { el.classList.add('lista'); say('Apunta al código QR de la pantalla grande. Si está lejos, acércalo con dos dedos o con la barra'); },
     otro: () => say('Ese QR no es de una sala de CoCo Party'),
     fallo: (t) => say(t, true),
     sala: (c) => { haptic([40, 40, 90]); closeScan(); quickJoin(c); },
