@@ -1,6 +1,71 @@
 {
  "reels": [
   {
+   "id": "ya",
+   "nm": "Llego en cinco minutos",
+   "sub": "¡Ya!",
+   "es": {
+    "v": 1,
+    "texto": "«Estoy llegando». Está en la ducha 🚿⏱️ #cocoparty #impuntual #amigos #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "\"Almost there.\" He's in the shower 🚿⏱️ #cocoparty #alwayslate #friends #funny #gaming"
+   }
+  },
+  {
+   "id": "pesca",
+   "nm": "Hay muchos peces en el mar",
+   "sub": "La pesca",
+   "es": {
+    "v": 1,
+    "texto": "46 puntos y cena para uno 🎣💔 #cocoparty #soltero #ligar #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "46 points and a table for one 🎣💔 #cocoparty #single #dating #funny #gaming"
+   }
+  },
+  {
+   "id": "flechas",
+   "nm": "He olvidado mi contraseña",
+   "sub": "Las flechas",
+   "es": {
+    "v": 1,
+    "texto": "Tu contraseña no puede ser la anterior. Ni la buena 🔐 #cocoparty #contraseña #informatica #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Your new password can't be your old one. Or the right one 🔐 #cocoparty #password #techsupport #funny #gaming"
+   }
+  },
+  {
+   "id": "baile",
+   "nm": "Concurso de talentos",
+   "sub": "El baile",
+   "es": {
+    "v": 1,
+    "texto": "Cuatro síes. Uno comprado 🕺 #cocoparty #talento #baile #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Four yeses. One was paid for 🕺 #cocoparty #talentshow #dance #funny #gaming"
+   }
+  },
+  {
+   "id": "tesoro",
+   "nm": "¿Y si voy yo y lo encuentro?",
+   "sub": "El tesoro",
+   "es": {
+    "v": 1,
+    "texto": "Las llaves siempre están donde dice tu madre 🔑 #cocoparty #madres #llaves #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Your keys are always where mom said 🔑 #cocoparty #moms #lostkeys #funny #gaming"
+   }
+  },
+  {
    "id": "equilibrio",
    "nm": "A fin de mes",
    "sub": "Equilibrio",
