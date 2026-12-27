@@ -24,9 +24,12 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `docs/entreno.js`: el modo entrenamiento, para probar un minijuego suelto con bots.
 - `docs/reloj.js`: el reloj de los minijuegos, que se puede parar. Todo lo que va por tiempo en un minijuego lo usa en lugar del reloj del navegador, y así la pausa lo para todo a la vez en la tablet y en los móviles.
 - `docs/cuenta.js` y `docs/cuentaui.js`: las cuentas de los jugadores y su ventana.
-- `docs/google.html`: la página a la que vuelve Google al entrar con él.
+- `docs/google.html` y `docs/google-app.html`: las páginas a las que vuelve Google al entrar con él, desde la web y desde las apps.
 - `docs/app.js` y `docs/sw.js`: instalar, avisar y actualizar.
-- `android/`: la app de Android, que abre el juego a pantalla completa.
+- `android/` y `apps/ios/`: las apps de Android y de iPhone, que llevan el juego dentro. Cómo se construyen: [`apps/LEEME.md`](apps/LEEME.md).
+- `servidor/`: Cocotazos, compras, el pack y las cuentas, en Google Cloud. Cómo se monta: [`servidor/LEEME.md`](servidor/LEEME.md).
+- `docs/pack.js`: el pack «Sin anuncios y todos los minijuegos».
+- `docs/mudanza.js`: lleva a la gente de la web de GitHub a la nuestra.
 - `docs/legal.js` y `docs/privacidad.html`: privacidad, condiciones y licencias. El correo de contacto se pone en `CONTACTO`, en `docs/legal.js`.
 - `docs/anteriores/`: copias jugables de las dos versiones anteriores. Están en [la web del juego, en `anteriores/`](https://mikellopezgomez17.github.io/party-animal/anteriores/).
 - `herramientas/version.mjs`: prepara una versión nueva.
