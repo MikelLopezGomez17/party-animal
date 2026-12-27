@@ -33,10 +33,20 @@ jobs:
         working-directory: apps/ios
         run: |
           set -o pipefail
-          uno() { xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x['udid'] for k in sorted(d) for x in d[k] if x['name'].startswith('$1')];print(l[-1])"; }
-          for q in "iPhone" "iPad"; do
-            xcodebuild test-without-building -project CoCoParty.xcodeproj -scheme CoCoParty -destination "id=$(uno "$q")" -derivedDataPath build 2>&1 | tee "prueba-$q.log" | grep -E "DATOS|error:|passed|failed|\*\* |^ +[a-z]+ = " | head -60
+          # Los simuladores de iOS 26.3 a 26.5 no dejan probar compras desde aquí (fallo de Apple: developer.apple.com/forums/thread/826971).
+          # Por eso el iPhone usa el iOS 26 más antiguo que haya, y el iPad el más nuevo.
+          xcrun simctl list runtimes | grep iOS
+          uno() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin)['devices']; v=lambda k:[int(x) for x in re.findall(r'\d+',k.split('iOS-')[-1])]
+          l=[(v(k),x['name'],x['udid']) for k in d if 'iOS-26' in k for x in d[k] if x['name'].startswith('$1')]; l.sort(key=lambda x:x[0])
+          e=l[$2]; print(e[2]); print(e[:2],file=sys.stderr)"; }
+          mal=0
+          for q in "iPhone 0" "iPad -1"; do
+            set -- $q
+            xcodebuild test-without-building -project CoCoParty.xcodeproj -scheme CoCoParty -destination "id=$(uno "$1" "$2")" -derivedDataPath build 2>&1 | tee "prueba-$1.log" | grep -E "^DATOS|swift:[0-9]+: error:|Test Case.*(passed|failed|skipped)|\*\* " | head -60 || mal=1
           done
+          exit $mal
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: ios, path: "/tmp/coco-fotos\napps/ios/*.log", retention-days: 5 }
