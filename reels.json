@@ -1,6 +1,45 @@
 {
  "reels": [
   {
+   "id": "foto",
+   "nm": "El influencer",
+   "sub": "La foto",
+   "es": {
+    "v": 1,
+    "texto": "Sales fatal, pero yo salgo bien. La subo 📸 #cocoparty #influencer #selfie #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "You look awful but I look great. Posting it 📸 #cocoparty #influencer #selfie #funny #gaming"
+   }
+  },
+  {
+   "id": "tarta",
+   "nm": "Tu pedido está en camino",
+   "sub": "La tarta",
+   "es": {
+    "v": 1,
+    "texto": "Una estrella. El cliente respiraba 🎂⭐ #cocoparty #tarta #repartidor #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "One star. The customer was breathing 🎂⭐ #cocoparty #cake #delivery #funny #gaming"
+   }
+  },
+  {
+   "id": "sierra",
+   "nm": "Vídeo relajante",
+   "sub": "La sierra",
+   "es": {
+    "v": 1,
+    "texto": "Pon esto para dormir. No funciona 🧀😌 #cocoparty #asmr #relajante #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Play this to fall asleep. It won't work 🧀😌 #cocoparty #asmr #satisfying #funny #gaming"
+   }
+  },
+  {
    "id": "remo",
    "nm": "Terapia de pareja",
    "sub": "El remo",
