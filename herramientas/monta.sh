@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CoCo Party: deja listo el proyecto de Google Cloud. Se ejecuta una vez en Cloud Shell (https://shell.cloud.google.com), con la cuenta
 # dueña del proyecto y con el plan Blaze ya activado. Se puede repetir sin miedo: lo que ya está hecho se salta.
-# No crea ninguna contraseña ni llave: GitHub entra con un permiso que Google comprueba cada vez y que solo vale para este repositorio.
+# No crea ninguna contraseña ni llave: GitHub entra con un permiso que Google comprueba cada vez y que solo vale para este repositorio (ramas main y pruebas).
 set -euo pipefail
 P=${PROYECTO:-party-animal-23df5}; REPO=${REPO:-mikellopezgomez17/party-animal}; REGION=europe-west1
 paso() { printf '\n\033[1m— %s\033[0m\n' "$1"; }
@@ -43,7 +43,7 @@ usuario coco-subidas "CoCo Party: subidas desde GitHub"
 G="serviceAccount:coco-subidas@$P.iam.gserviceaccount.com"
 for r in roles/firebase.admin roles/cloudfunctions.admin roles/run.admin roles/artifactregistry.admin roles/cloudscheduler.admin roles/eventarc.admin roles/pubsub.admin roles/iam.serviceAccountUser roles/serviceusage.serviceUsageConsumer; do da "$G" $r; done
 gcloud iam workload-identity-pools describe github --location=global >/dev/null 2>&1 || gcloud iam workload-identity-pools create github --location=global --display-name=GitHub --quiet
-COND="assertion.repository=='$REPO' && assertion.ref=='refs/heads/main'"
+COND="assertion.repository=='$REPO' && assertion.ref in ['refs/heads/main', 'refs/heads/pruebas']"
 if gcloud iam workload-identity-pools providers describe coco --location=global --workload-identity-pool=github >/dev/null 2>&1; then
   gcloud iam workload-identity-pools providers update-oidc coco --location=global --workload-identity-pool=github --attribute-condition="$COND" --quiet
 else

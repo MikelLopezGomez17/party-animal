@@ -1,9 +1,12 @@
-# Sube la web y el servidor de CoCo Party cuando sale una versión (rama main). Sin contraseñas guardadas: Google comprueba en cada subida
-# que viene de este repositorio y de esta rama (herramientas/monta.sh). Orden: servidor y web, y al final las reglas de la base de datos.
+# Sube la web y el servidor de CoCo Party. Sin contraseñas guardadas: Google comprueba en cada subida que viene de este repositorio y de
+# estas ramas (herramientas/monta.sh).
+# - main: una versión que sale. Servidor y web, y al final las reglas de la base de datos.
+# - pruebas: un ensayo. Antes del estreno (nubeEstreno=si) sube servidor y web, pero no las reglas, así la versión de siempre sigue igual.
+#   Después del estreno sube solo la web, a una dirección aparte que caduca a los 30 días.
 name: Subir la web y el servidor
 on:
   push:
-    branches: [main]
+    branches: [main, pruebas]
     paths: ['docs/**', 'servidor/**', 'firebase.json', 'apps/ajustes.properties', '.github/workflows/sube.yml']
   workflow_dispatch:
 concurrency: { group: sube, cancel-in-progress: false }
@@ -19,7 +22,7 @@ jobs:
           git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY.git" .
           git remote remove origin
       - id: a
-        run: grep -E '^nube(Proyecto|Numero)=' apps/ajustes.properties >> "$GITHUB_OUTPUT"
+        run: grep -E '^nube(Proyecto|Numero|Estreno)=' apps/ajustes.properties >> "$GITHUB_OUTPUT"
       - if: steps.a.outputs.nubeNumero == ''
         run: echo "::notice::La nube aún no está montada. No se sube nada."
       - if: steps.a.outputs.nubeNumero != ''
@@ -31,12 +34,15 @@ jobs:
           workload_identity_provider: projects/${{ steps.a.outputs.nubeNumero }}/locations/global/workloadIdentityPools/github/providers/coco
           service_account: coco-subidas@${{ steps.a.outputs.nubeProyecto }}.iam.gserviceaccount.com
       - if: steps.a.outputs.nubeNumero != ''
-        env: { P: '${{ steps.a.outputs.nubeProyecto }}' }
+        env: { P: '${{ steps.a.outputs.nubeProyecto }}', ESTRENO: '${{ steps.a.outputs.nubeEstreno }}' }
         run: |
+          npm install --global firebase-tools@16
+          if [ "$GITHUB_REF_NAME" != main ] && [ "$ESTRENO" != si ]; then
+            firebase hosting:channel:deploy pruebas --project "$P" --expires 30d --non-interactive; exit
+          fi
           node servidor/prepara.mjs
           npm ci --prefix servidor --omit=dev
-          npm install --global firebase-tools@16
           firebase deploy --project "$P" --only functions,hosting --force --non-interactive
           curl -fsS -o /dev/null -w 'web %{http_code}\n' "https://$P.web.app/version.json"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "https://$P.web.app/api/pack")" = 401
-          firebase deploy --project "$P" --only database --non-interactive
+          if [ "$GITHUB_REF_NAME" = main ]; then firebase deploy --project "$P" --only database --non-interactive; fi

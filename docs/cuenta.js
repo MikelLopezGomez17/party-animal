@@ -6,7 +6,7 @@
 //     cartera/<id> = { v, m: Cocotazos, t, prog: misiones, inv }   (ver cartera.js)
 //   Todo eso lo escribe solo nuestro servidor (servidor/); el juego lo lee y se lo pide. A mano solo se puede cambiar el perfil.
 import { NET, ownNet, makeBox, pasaporte } from './net.js';
-import { CASA, API } from './sitio.js';
+import { SITE, API } from './sitio.js';
 
 export const CUENTAS = {
   key: NET.key, auth: NET.auth, token: NET.token, db: NET.db,   // están en net.js
@@ -14,7 +14,7 @@ export const CUENTAS = {
   // Entrar con Google: se enciende cuando está activado en Firebase y esta dirección está dada de alta en Google
   google: true,
   // Desde las apps de las tiendas, Google vuelve a otra página que devuelve a la app directamente
-  vuelta: CASA + (window.PATienda ? 'google-app.html' : 'google.html'),
+  vuelta: SITE + (window.PATienda ? 'google-app.html' : 'google.html'),
   gHost: 'accounts.google.com',
 };
 const cfg = () => ({ ...CUENTAS, ...(globalThis.PA_CUENTAS || {}) });
