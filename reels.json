@@ -1,6 +1,19 @@
 {
  "reels": [
   {
+   "id": "pulpo",
+   "nm": "La atracción de la feria",
+   "sub": "El pulpo",
+   "es": {
+    "v": 2,
+    "texto": "¿Es seguro? Se han reído 🐙🎡 #cocoparty #feria #atracciones #humor #gaming"
+   },
+   "en": {
+    "v": 2,
+    "texto": "I asked if it was safe. They laughed 🐙🎡 #cocoparty #funfair #rides #funny #gaming"
+   }
+  },
+  {
    "id": "lava",
    "nm": "El último taxi",
    "sub": "El suelo es lava",
@@ -362,19 +375,6 @@
    "en": {
     "v": 4,
     "texto": "The whole island in 45 seconds. Losing friends included 🏝️🎲 #cocoparty #boardgames #partygame #funny #gaming"
-   }
-  },
-  {
-   "id": "pulpo",
-   "nm": "El pulpo del muelle",
-   "sub": "El peor crucero del mundo",
-   "es": {
-    "v": 1,
-    "texto": "Si Jack llega a ser un pato, Titanic es una comedia 🦆🚢 #cocoparty #titanic #juegosconamigos #humor #gaming"
-   },
-   "en": {
-    "v": 1,
-    "texto": "If Jack had been a duck, Titanic's a comedy 🦆🚢 #cocoparty #titanic #partygame #funny #gaming"
    }
   },
   {
