@@ -1,5 +1,5 @@
 # Construye y prueba la app de iPhone y iPad en un Mac de GitHub (aquí nadie tiene uno). Cada vez que cambia algo de la app.
-# Para subirla a App Store hará falta la cuenta de Apple: eso va aparte (apps/ios/LEEME.md).
+# Para subirla a App Store hará falta la cuenta de Apple: eso va aparte (apps/LEEME.md).
 name: App de iPhone
 on:
   push:
