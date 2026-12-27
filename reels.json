@@ -1,6 +1,71 @@
 {
  "reels": [
   {
+   "id": "bomba",
+   "nm": "Trabajo en grupo",
+   "sub": "La bomba",
+   "es": {
+    "v": 1,
+    "texto": "Etiqueta al que puso su nombre y ya 💣 #cocoparty #clase #trabajoengrupo #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Tag the one who only added their name 💣 #cocoparty #school #groupproject #funny #gaming"
+   }
+  },
+  {
+   "id": "balsa",
+   "nm": "El metro a las ocho",
+   "sub": "La balsa",
+   "es": {
+    "v": 1,
+    "texto": "Cuidado con el hueco entre pato y andén 🚇🦆 #cocoparty #metro #horapunta #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Please mind the gap between duck and platform 🚇🦆 #cocoparty #subway #commute #funny #gaming"
+   }
+  },
+  {
+   "id": "cangrejo",
+   "nm": "El examen de conducir",
+   "sub": "El cangrejo",
+   "es": {
+    "v": 1,
+    "texto": "Aprobó. Avisad a los peatones 🦀🚗 #cocoparty #autoescuela #carnetdeconducir #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "He passed. Warn the pedestrians 🦀🚗 #cocoparty #drivingtest #newdriver #funny #gaming"
+   }
+  },
+  {
+   "id": "coquito",
+   "nm": "Las cuatro de la mañana",
+   "sub": "Coquito inglés",
+   "es": {
+    "v": 1,
+    "texto": "Tu madre ya estaba despierta 🤫 #cocoparty #madres #fiesta #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Your mom was awake the whole time 🤫 #cocoparty #moms #sneakingin #funny #gaming"
+   }
+  },
+  {
+   "id": "cocotero",
+   "nm": "El ascenso",
+   "sub": "El cocotero",
+   "es": {
+    "v": 1,
+    "texto": "Esto podría haber sido un correo 🥥💼 #cocoparty #trabajo #oficina #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "This could have been an email 🥥💼 #cocoparty #work #office #funny #gaming"
+   }
+  },
+  {
    "id": "museo",
    "nm": "La casa de pato",
    "sub": "Robo en el museo",
