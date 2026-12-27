@@ -190,7 +190,7 @@ export function monta(g) {
 
   sec.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'trx') atras(); else if (b.dataset.us) usa(b.dataset.us); else if (b.dataset.tr) { sfx.open(); elige(b.dataset.tr); } else if (b.id === 'trqr' || b.id === 'trmas') g.qrGrande();
+    if (b.id === 'trx') atras(); else if (b.dataset.us) usa(b.dataset.us); else if (b.dataset.tr) { sfx.open(); if (b.classList.contains('cer')) g.pack.abre(); else elige(b.dataset.tr); } else if (b.id === 'trqr' || b.id === 'trmas') g.qrGrande();
   };
   ov.onclick = (e) => {
     if (T.ya) return;
@@ -202,5 +202,7 @@ export function monta(g) {
   sal.onclick = () => { if (S.st?.tr && !T.ya) { g.unlockAudio(); g.pausa(); } };
   /** Dejarlo a medias (desde el menú de pausa). */
   const deja = () => { if (!S.st?.tr || T.ya) return; T.ya = true; sfx.close(); g.wipe(() => { T.ya = false; const m = g.mg(); if (m) m.stop(); else if (S.st?.tr) fin(S.st, null); }); };
-  return { abre, cierra, pinta, live, fin, deja };
+  const candados = () => { const c = g.pack?.cerrados() || []; $('trl').querySelectorAll('[data-tr]').forEach((b) => b.classList.toggle('cer', c.includes(b.dataset.tr))); };
+  candados();
+  return { abre, cierra, pinta, live, fin, deja, candados };
 }

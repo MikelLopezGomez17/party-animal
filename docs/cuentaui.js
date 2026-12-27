@@ -1,4 +1,5 @@
 // CoCo Party: la ventana de las cuentas (entrar, crear cuenta, recuperar la contraseña y mi cuenta).
+import { sale } from './pack.js';
 import * as Q from './cuenta.js';
 import { abre as legal } from './legal.js';
 
@@ -255,7 +256,7 @@ export function monta(g) {
       const i = $('ct-' + b.dataset.ojo), ver = i.type === 'password', a = i.selectionStart;
       i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? IC.no : IC.ver; b.setAttribute('aria-pressed', ver); b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); g.sfx.tap();
       if (document.activeElement === i) try { i.setSelectionRange(a, a); } catch { /* */ }
-    } else if ('salir' in b.dataset) { g.sfx.leave(); const era = vista; if (Q.sesion()?.goo && era === 'falta') { ocupado = true; b.disabled = true; Q.dejaVacia().then(() => { ocupado = false; quiereVin = true; pinta('entrar'); avisa('Entra con tu cuenta de siempre y la vinculas con Google en un toque.', true); }); return; } Q.salir(); if (era === 'dentro') { cierra(); g.toast('Has cerrado la sesión'); } else pinta('entrar'); }
+    } else if ('salir' in b.dataset) { g.sfx.leave(); sale(); const era = vista; if (Q.sesion()?.goo && era === 'falta') { ocupado = true; b.disabled = true; Q.dejaVacia().then(() => { ocupado = false; quiereVin = true; pinta('entrar'); avisa('Entra con tu cuenta de siempre y la vinculas con Google en un toque.', true); }); return; } Q.salir(); if (era === 'dentro') { cierra(); g.toast('Has cerrado la sesión'); } else pinta('entrar'); }
   });
   const deQuien = (e) => e.target.closest('[data-c]')?.dataset.c;
   box.addEventListener('input', (e) => {

@@ -111,6 +111,7 @@ es('lo tiene', (await llama('pase', yo, { ap: 'aparato01', nm: 'Tablet <b>' })).
 const cu = 'compras/g' + createHash('sha256').update(tk('uno')).digest('hex').slice(0, 40), DIA = 864e5;
 es('la misma compra en otra cuenta, no', await que('pack', dos, { tienda: 'google', recibo: tk('uno') }), 'otra');
 await pon(cu + '/t', Date.now() - 8 * DIA);
+es('sin pedirlo nadie, no se quita', await que('pack', dos, { tienda: 'google', recibo: tk('uno'), callado: true }), 'otra');
 es('a la semana sí se puede cambiar', [await que('pack', dos, { tienda: 'google', recibo: tk('uno') }), !!(await mira(`pack/${yo.uid}`)), !!(await mira(`pack/${dos.uid}`))], [200, false, true]);
 es('…pero no volver enseguida', await que('pack', yo, { tienda: 'google', recibo: tk('uno') }), 'otra');
 

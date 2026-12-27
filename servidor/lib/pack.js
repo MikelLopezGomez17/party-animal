@@ -11,15 +11,16 @@ import { deGoogle, deApple } from './tiendas.js';
 const DIA = 864e5, PRESTA = 12 * 36e5;
 const conCuenta = async (u) => !!await lee(`usuarios/${u}/usuario`);
 
-/** Trae un recibo: si la tienda dice que es bueno, el pack queda en esta cuenta. Sirve igual para comprar y para recuperar. */
-export async function pack(uid, { tienda, recibo }) {
+/** Trae un recibo: si la tienda dice que es bueno, el pack queda en esta cuenta. Sirve igual para comprar y para recuperar.
+ *  `callado`: no lo ha pedido nadie, la app ha visto que en este aparato hay una compra. Así nunca se le quita a otra cuenta. */
+export async function pack(uid, { tienda, recibo, callado }) {
   const c = tienda === 'google' ? await deGoogle(recibo) : tienda === 'apple' ? await deApple(recibo) : null;
   if (!c) throw new No('datos');
   if (c.es === 'pendiente') return { pack: false, pendiente: true };   // aún no ha pagado (por ejemplo, en efectivo en una tienda)
   if (c.es === 'anulada') { await anula(c.id); throw new No('anulada', 409); }
   const ref = db.ref('compras/' + c.id), ya = (await ref.get()).val(), de = ya?.u && ya.u !== uid ? ya.u : '';
   // De una cuenta a otra solo se puede pasar una vez por semana, para que no se use como pase de grupo
-  if (de && await conCuenta(de) && Date.now() - (ya.mv || ya.t || 0) < 7 * DIA) throw new No('otra', 409);
+  if (de && await conCuenta(de) && (callado || Date.now() - (ya.mv || ya.t || 0) < 7 * DIA)) throw new No('otra', 409);
   let mal = false;
   await ref.transaction((x) => {
     mal = !!x && (x.u || '') !== (ya?.u || '');   // alguien se ha adelantado

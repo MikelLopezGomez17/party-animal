@@ -315,7 +315,7 @@ class Room {
     addEventListener('pagehide', this.bye);
     const self = this;
     this.api = Object.freeze({
-      name,
+      name, dueno,   // de quién es la sala (la pantalla que aloja)
       presence: (patch) => self.presence(patch),
       emit: (topic, data) => self.emit(topic, data),
       on: (topic, fn) => self.on(topic, fn),

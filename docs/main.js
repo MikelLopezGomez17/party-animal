@@ -15,6 +15,7 @@ import { roomNs, ownNet, hasNet, esCod, nuevoCod, limpiaCod, daPase, leePase } f
 import { abre as abreLegal } from './legal.js';
 import { hayCuentas, sesion, alCambiar } from './cuenta.js';
 import { SITE } from './sitio.js';
+import * as PACK from './pack.js';
 import { monta as montaPerfil, COCO } from './perfil.js';
 import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
 import { cocos } from './misiones.js';
@@ -438,7 +439,7 @@ function renderSetup() {
   setMusic('sala');
   const n = S.lob.length, tg = S.goal.k === 'tg';
   const hum = S.lob.filter((p) => p.ty === 'remote'), no = noListos(), off = no.filter((p) => !online.has(p.cid)), all = n >= 2 && hum.length > 0 && !no.length;
-  const mgT = MINIGAMES.filter((g) => !g.wip).length, mgOn = mgT - S.op.off.length;
+  const mgT = MINIGAMES.filter((g) => !g.wip).length, mgOn = mgT - PACK.conPack(S.op).off.length;
   $('goptsub').innerHTML = `${tg ? `Carrera a ${S.goal.v} monedas` : `${S.goal.v} rondas`}<span class="xb"> · bots ${['fáciles', 'normales', 'difíciles'][S.op.bd]}</span>`;
   $('mgsub').textContent = mgOn === mgT ? `Entran los ${mgT}` : `Entran ${mgOn} de ${mgT}`;
   $('bStart').classList.toggle('allr', all);
@@ -512,11 +513,11 @@ $('botm').onclick = () => {
 const MD_NM = { todos: 'Todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': '1 contra 3' };
 const MD_TX = (md) => md.map((m, i) => { const x = { todos: 'Todos contra todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': 'Uno contra todos' }[m]; return i ? x.toLowerCase() : x; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
 function mgsSync() {
-  const l = MINIGAMES.filter((g) => !g.wip), on = l.length - S.op.off.length, box = $('goptmg');
+  const l = MINIGAMES.filter((g) => !g.wip), cer = PACK.cerrados(), on = l.length - new Set([...S.op.off, ...cer]).size, box = $('goptmg');
   if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><span class="mgmd">${g.md.map((m) => `<em class="m${m}">${MD_NM[m]}</em>`).join('')}</span><i></i></button>`).join('');
-  box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+  box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.classList.toggle('cer', cer.includes(b.dataset.mgid)); b.setAttribute('aria-pressed', y); });
   $('goptn').textContent = `${on} de ${l.length} activados`;
-  $('mgsAll').disabled = !S.op.off.length;
+  $('mgsAll').disabled = !S.op.off.length; $('mgsP').hidden = !cer.length;
 }
 $('bMgs').onclick = () => { sfx.open(); mgsSync(); $('mgs').classList.add('on'); };
 $('mgsX').onclick = () => { sfx.close(); $('mgs').classList.remove('on'); };
@@ -525,8 +526,9 @@ $('mgs').onclick = (e) => {
   if (e.target === $('mgs')) { sfx.close(); $('mgs').classList.remove('on'); return; }
   const g = e.target.closest('[data-mgid]');
   if (!g) return;
+  if (g.classList.contains('cer')) { sfx.open(); PACK.abre(); return; }
   const id = g.dataset.mgid, off = S.op.off.includes(id) ? S.op.off.filter((x) => x !== id) : [...S.op.off, id];
-  if (MINIGAMES.filter((x) => !x.wip).length - off.length < 3) { sfx.error(); toast('Tienen que quedar al menos 3 minijuegos'); return; }
+  if (MINIGAMES.filter((x) => !x.wip).length - new Set([...off, ...PACK.cerrados()]).size < 3) { sfx.error(); toast('Tienen que quedar al menos 3 minijuegos'); return; }
   sfx.toggle(off.length < S.op.off.length); setOp({ off }); mgsSync();
 };
 $('bBack').onclick = () => { sfx.close(); leaveHostRoom(); S.code = ''; renderHome(true); };
@@ -536,11 +538,17 @@ $('bStart').onclick = () => {
   sfx.start();
   wipe(() => {
     delete $('bStart').dataset.go;
-    S.st = newGame(S.lob.map((p) => ({ ...p })), S.goal, S.op);
+    S.st = newGame(S.lob.map((p) => ({ ...p })), S.goal, PACK.conPack(S.op));
     lastA.clear();
     startGameView();
   });
 };
+
+// Al tener el pack (o dejar de tenerlo) cambia qué minijuegos entran
+const prestan = new Set();   // móviles que ya le han prestado el suyo a esta pantalla
+PACK.monta({ esc, sfx, toast });
+PACK.alMover((si) => { if (S.mode === 'setup') { renderSetup(); if (si) { sfx.good(); toast('Hay pack: entran todos los minijuegos y no hay anuncios'); } } if ($('mgs').classList.contains('on')) mgsSync(); TR.candados(); });
+$('bPack').onclick = $('mgsP').onclick = () => { sfx.open(); PACK.abre(); };
 
 // ---------- Sala de la tablet ----------
 const hostWanted = () => (S.mode === 'setup' || S.mode === 'game' || S.mode === 'train') && !!S.code;
@@ -734,6 +742,7 @@ function onHostPeers(peers) {
       prof.cl = prof.co;
       const ex = S.lob.find((p) => p.cid === pc);
       if (c.presence.re) lobRe(pc, c.presence.re);
+      if (c.presence.pk && !prestan.has(pc + c.presence.jn)) { prestan.add(pc + c.presence.jn); if (!PACK.tiene()) PACK.pregunta(); }
       if (ex) {
         ex.jn = jn;
         const rd = !!c.presence.rdy;
@@ -1674,12 +1683,12 @@ $('help').onclick = (e) => { if (e.target === $('help')) $('help').classList.rem
 $('bMenu').onclick = () => { sfx.open(); $('quit').classList.add('on'); };
 $('bQuitNo').onclick = () => { sfx.close(); $('quit').classList.remove('on'); };
 $('bQuitYes').onclick = () => { $('quit').classList.remove('on'); wipe(() => { exitGame(); }); };
-$('bHome').onclick = () => { store.del('pa.save'); exitGame(); };
+$('bHome').onclick = () => { PACK.anuncio(); store.del('pa.save'); exitGame(); };
 $('bAgain').onclick = () => {
-  sfx.go();
+  sfx.go(); PACK.anuncio();
   const old = S.st;
   const pl = old.pl.map((p) => ({ id: p.id, nm: p.nm, ...lleva(p), ty: p.ty, cid: p.cid }));
-  S.st = newGame(pl, old.goal, old.op || S.op);
+  S.st = newGame(pl, old.goal, PACK.conPack({ ...(old.op || S.op), off: S.op.off }));
   $('overs').classList.remove('on');
   startGameView();
 };
@@ -1687,7 +1696,7 @@ $('bAgain').onclick = () => {
 $('bLobby').onclick = () => {
   const old = S.st;
   if (!old) return;
-  sfx.whoosh();
+  sfx.whoosh(); PACK.anuncio();
   wipe(() => {
     clearInterval(loopId);
     store.del('pa.save'); live.del('h');
@@ -2586,6 +2595,7 @@ async function joinCtrlRoom() {
   } finally { if (ctrlBusy === my) ctrlBusy = 0; }
   if (stale()) { r.leave().catch(() => {}); return; }
   ctrlRoom = r; ctrlTries = 0; C.err = '';
+  PACK.presta(r.dueno).then((ok) => { if (ok && ctrlRoom === r) r.presence({ pk: 1 }).catch(() => {}); });   // quien tiene el pack se lo deja a la pantalla
   const lost = (e) => { if (ctrlRoom !== r) return; ctrlRoom = null; C.live = false; retryCtrl(e); };
   r.onConnection((c) => {
     clearTimeout(badT);
@@ -2858,6 +2868,7 @@ window.claude?.hot?.snapshot?.(() => ({
 // ======================================================================
 montaTele({ sfx });
 const TR = montaEntreno({
+  pack: PACK,
   $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS, MD_NM,
   yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, pausa: () => setPause(true), corre: runMinigame, sitios: mgSeats,
   abreSala: (c) => { S.code = c || nuevoCod(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
