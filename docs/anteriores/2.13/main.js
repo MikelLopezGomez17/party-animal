@@ -2766,7 +2766,7 @@ addEventListener('pointerdown', () => { unlockAudio(); if (S.mode === 'game' || 
 
 // Al apuntar al QR, el móvil abre siempre el navegador. Si es un móvil o una tablet, se da a elegir: el juego instalado o seguir aquí.
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const enNavegador = () => ownNet() && !window.PAApp && (esIphone || /Android/.test(navigator.userAgent))
+const enNavegador = () => false && ownNet() && !window.PAApp && (esIphone || /Android/.test(navigator.userAgent))
   && navigator.standalone !== true && !['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
 function preguntaDonde(sala, noApp, sigue) {
   const el = $('donde');
