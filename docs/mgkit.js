@@ -131,12 +131,12 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 #cmg .gui .gmc{flex-direction:row;align-items:stretch;border-radius:16px}
 #cmg .gui .gmc svg{width:min(46%,26cqh);flex:none;border-bottom:0;border-right:3px solid #1d1b3a;align-self:center}
 #cmg .gui .gmc p{font:800 clamp(12px,4.2cqw - 2px,18px)/1.2 Nunito,sans-serif;max-width:none;padding:.3em .6em}
-#cmg .gui .pose{padding:4px 12px}#cmg .gui .pose svg{width:48px;height:36px}#cmg .gui .pose>div{display:flex;align-items:center;gap:10px}#cmg .gui .pose b{font-size:13px}#cmg .gui .pose span{display:none}#cmg .gui .pose button{margin:0;flex:none}
+#cmg .gui .gmg.c4 .gmc svg{width:min(41%,19cqh)}#cmg .gui .vrb~.gmg.c4 .gmc svg{width:min(36%,14.5cqh)}#cmg .gui .gmg.c4 .gmc p{font-size:clamp(11.5px,3.8cqw - 2px,16px)}#cmg .gui .pose{padding:4px 12px}#cmg .gui .pose svg{width:48px;height:36px}#cmg .gui .pose>div{display:flex;align-items:center;gap:10px}#cmg .gui .pose b{font-size:13px}#cmg .gui .pose span{display:none}#cmg .gui .pose button{margin:0;flex:none}
 #cmg .gui .vrb{padding:5px 12px 6px;border-radius:14px}#cmg .gui .vrb b{font-size:clamp(15px,5cqmin - 2px,20px)}#cmg .gui .vrb span{font-size:clamp(11px,3.4cqmin - 2px,13px);line-height:1.2}#cmg .gui .vrb~.gmg svg{width:min(42%,21cqh)}
 #cmg .gui .gmb{max-width:520px}#cmg .gui .gmb button{font-size:18px;padding:.5em 1em .55em}
 #cmg .gui.h .gmg{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}#cmg .gui.h .gmg.c2{grid-template-columns:repeat(2,minmax(0,250px));justify-content:center}
 #cmg .gui.h .gmg.c4{grid-template-columns:repeat(4,minmax(0,1fr))}#cmg .gui.h .gmc{flex-direction:column}#cmg .gui.h .gmc svg{width:auto;max-width:100%;height:min(38cqh,18cqw);align-self:stretch;border-right:0;border-bottom:3px solid #1d1b3a}
-#cmg .gui.h .gmc p{font-size:clamp(11px,1.9cqw - 2px,16px)}#cmg .gui.h .vrb~.gmg svg{width:auto;height:min(29cqh,18cqw)}#cmg .gui.h .gmg.c4 svg{height:min(36cqh,14.2cqw)}#cmg .gui.h .gmb{max-width:none}#cmg .gui.h .pose{display:none}
+#cmg .gui.h .gmc p{font-size:clamp(11px,1.9cqw - 2px,16px)}#cmg .gui.h .vrb~.gmg svg{width:auto;height:min(29cqh,18cqw)}#cmg .gui.h .gmg.c4 .gmc svg,#cmg .gui.h .vrb~.gmg.c4 .gmc svg{width:auto;height:min(36cqh,14.2cqw)}#cmg .gui.h .gmg.c4 .gmc p{font-size:clamp(11px,1.9cqw - 2px,16px)}#cmg .gui.h .gmb{max-width:none}#cmg .gui.h .pose{display:none}
 #cmg h2{font:400 clamp(20px,6.5cqmin - 2px,32px) "Lilita One",sans-serif;margin:0;-webkit-text-stroke:2px #1d1b3a;paint-order:stroke fill}
 #cmg p{margin:0;font:700 clamp(11px,3.6cqmin - 2px,14px)/1.35 Nunito,sans-serif;max-width:min(92cqw,600px)}
 #cmg .tmn{font:800 clamp(11px,3.2cqmin - 2px,12px) Nunito,sans-serif;background:rgba(255,255,255,.15);border-radius:12px;padding:5px 12px}

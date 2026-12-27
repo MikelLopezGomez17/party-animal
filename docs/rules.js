@@ -232,11 +232,18 @@ export const MINIGAMES = [
     ph: 'Mueve la palanca para ir arriba y abajo. Arrastra el dedo en la imagen para apuntar y suelta para lanzar: puedes hacer las dos cosas a la vez. En la pantalla grande también se ve dónde va a caer cada globo, el tuyo y el del rival.',
   },
   {
-    id: 'foto', nm: '¡Foto!', pose: 'h', md: ['todos', '1v1'],
-    br: 'Métete en la foto, posa y no dejes que te tapen.',
-    vr: { nm: 'Foto loca', txt: 'El loro cambia de sitio en el último segundo.' },
-    txt: 'Un loro fotógrafo vuela por la playa y marca un recuadro en la arena. Cuando acaba la cuenta atrás, dispara. Salir en la foto vale 1 punto, salir posando suma otro y quien esté más cerca del centro, uno más. Si otro se te pone delante y te tapa, no te llevas nada. La pose dura un segundo, así que hay que hacerla a tiempo. Son 8 fotos y la última vale doble. Al final se ven las mejores.',
-    ph: 'Joystick para correr y POSA justo antes del disparo. El loro siempre dispara desde la parte de abajo del recuadro.',
+    id: 'mecha', nm: 'Mecha corta', pose: 'h', md: ['todos', '1v1', '2v2'],
+    br: 'Deja cocos con mecha y escóndete en la esquina.',
+    vr: { nm: 'A tope', txt: 'Todos empezáis con tres cocos, la explosión larga y la patada.' },
+    txt: 'Un patio con rocas fijas y cajas que se rompen. Dejas un coco con la mecha encendida y explota en cruz: rompe cajas, hace saltar a otros cocos y tira a quien pille, también a ti y a tu pareja. En las cajas hay mejoras: un coco más, explosión más larga, más velocidad y la patada, para mandar un coco lejos con solo andar contra él. Aguantas un toque; al segundo estás fuera. A los 35 segundos el patio se empieza a cerrar con rocas que caen: no te quedes debajo. Gana quien quede en pie.',
+    ph: 'Joystick para moverte y COCO para dejar uno donde estás. Arriba ves los cocos que te quedan y tus mejoras. Si estás donde va a explotar algo, el móvil vibra y te avisa.',
+  },
+  {
+    id: 'trileros', nm: 'Los trileros', pose: 'any', md: ['todos', '1v1'],
+    br: 'No pierdas de vista el vaso del coco.',
+    vr: { nm: 'Doble coco', txt: 'Hay dos cocos: el dorado vale 2 puntos y el otro, 1.' },
+    txt: 'Un zorro esconde un coco debajo de uno de sus tres vasos y los baraja. Cuando para, cada uno elige un vaso en su móvil: acertar vale 1 punto. Son 8 rondas y cada dos va más deprisa. Desde la quinta, además, el coco salta de un vaso a otro mientras barajan. Gana quien más acierte; si hay empate, quien haya elegido antes.',
+    ph: 'Mira la pantalla grande mientras baraja. Cuando pare, toca en tu móvil el vaso de la izquierda, el del centro o el de la derecha: solo puedes elegir una vez.',
   },
   {
     id: 'camuflados', nm: 'Camuflados', ro: ['el buscador', 'capibara'], pose: 'h', md: ['1vN'],
