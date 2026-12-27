@@ -1,6 +1,45 @@
 {
  "reels": [
   {
+   "id": "remo",
+   "nm": "Terapia de pareja",
+   "sub": "El remo",
+   "es": {
+    "v": 1,
+    "texto": "«Haz lo que quieras». No lo hagas 🚣💔 #cocoparty #pareja #terapia #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "\"Do whatever you want.\" Do not 🚣💔 #cocoparty #couple #therapy #funny #gaming"
+   }
+  },
+  {
+   "id": "camuflados",
+   "nm": "No era el impostor",
+   "sub": "Los camuflados",
+   "es": {
+    "v": 1,
+    "texto": "Hay tres impostores y una cabra sin paciencia 🕵️🐐 #cocoparty #impostor #capibara #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "Three impostors and one goat with no patience 🕵️🐐 #cocoparty #impostor #capybara #funny #gaming"
+   }
+  },
+  {
+   "id": "voley",
+   "nm": "Episodio 348",
+   "sub": "El vóley",
+   "es": {
+    "v": 1,
+    "texto": "El coco sigue en el aire. Continuará 🏐 #cocoparty #anime #voleibol #humor #gaming"
+   },
+   "en": {
+    "v": 1,
+    "texto": "The coconut is still in the air. To be continued 🏐 #cocoparty #anime #volleyball #funny #gaming"
+   }
+  },
+  {
    "id": "ya",
    "nm": "Llego en cinco minutos",
    "sub": "¡Ya!",
