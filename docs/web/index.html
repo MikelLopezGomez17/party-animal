@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>CoCo Party</title>
+<meta name="description" content="Nuevo juego indie: juega con tus amigos o familiares y sumérgete en un tablero con minijuegos.">
+<meta name="theme-color" content="#58bdfb">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CoCo Party">
+<meta property="og:description" content="Nuevo juego indie: juega con tus amigos o familiares y sumérgete en un tablero con minijuegos.">
+<meta property="og:image" content="https://mikellopezgomez17.github.io/party-animal/web/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/icon-192.png">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<script src="../idioma.js"></script>
+<link rel="stylesheet" href="../fuentes/fuentes.css">
+<link rel="stylesheet" href="web.css">
+<script type="module" src="web.js"></script>
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="coco" viewBox="0 0 100 100"><circle cx="50" cy="51" r="43" fill="#7d4527" stroke="#1d1b3a" stroke-width="8"/><path d="M50 12a39 39 0 0 0-39 39c0 15 8 27 20 34 24-3 46-24 50-49A39 39 0 0 0 50 12z" fill="#9c5c36"/><path d="M20 38c3-8 9-14 16-17M74 72c-3 4-7 7-12 9M24 66c2 4 4 6 7 8" fill="none" stroke="#c98a5a" stroke-width="5" stroke-linecap="round"/></symbol>
+  <symbol id="medio-coco" viewBox="0 0 100 60"><path d="M6 14a44 42 0 0 0 88 0z" fill="#8a4f2e" stroke="#1d1b3a" stroke-width="7" stroke-linejoin="round"/><ellipse cx="50" cy="14" rx="44" ry="11" fill="#fff" stroke="#1d1b3a" stroke-width="7"/><ellipse cx="50" cy="15" rx="28" ry="5" fill="#d9f1ff"/></symbol>
+  <symbol id="hex" viewBox="0 0 48 52"><path d="M24 3l20 11.500v23L24 49 4 37.500v-23z" stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 11.500 12 4l9 7.500"/><path d="M5.500 10v10H10v-6h4v6h4.500V10"/></symbol>
+  <symbol id="i-dado" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3.400"/></symbol>
+  <symbol id="i-mando" viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.900 6l-.700 3.400a2.500 2.500 0 0 1-4.400 1L15 15H9l-1.800 2.400a2.500 2.500 0 0 1-4.400-1L2.100 13A5 5 0 0 1 7 7z"/><path d="M8 9.500v3M6.500 11h3M15.500 10h.01M17.500 12h.01"/></symbol>
+  <symbol id="i-ropa" viewBox="0 0 24 24"><path d="M8.500 4 3.500 6.800 5.300 11.500l2.200-.700V20h9v-9.200l2.200.700 1.800-4.700L15.500 4a3.500 3.500 0 0 1-7 0z"/></symbol>
+  <symbol id="i-isla" viewBox="0 0 24 24"><path d="M3 20c3.500-4 14.500-4 18 0M12 17c0-4 .4-6.500 1.600-9.200M13.600 7.800C11.500 5 8.500 5 6.200 7.200M13.600 7.800c-2.800.300-4.800 2-5.400 4.700M13.600 7.800c1.800-2.800 4.900-3 7.200-.900M13.600 7.800c2.600.400 4.300 2 4.800 4.600"/></symbol>
+  <symbol id="i-movil" viewBox="0 0 24 24"><path d="M12.500 16H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v.500M7 19.500h5"/><rect x="15" y="10" width="6.500" height="10.500" rx="1.800"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.500 4.500v15l12-7.500z"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.500v2.500M20 14v2M14 20h2.500M20 19.500v.500h-1"/></symbol>
+  <symbol id="i-girar" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.700-5.700L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.700 5.700L4 15.500M4 20v-4.500h4.500"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke-width="3"/></symbol>
+  <symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-nota" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></symbol>
+  <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-copa" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.500 20.500h7M10 17h4v3.500h-4z"/></symbol>
+  <symbol id="i-bolsa" viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2M9 13h6"/><rect x="4" y="8" width="16" height="13" rx="3"/></symbol>
+</svg>
+
+<a class="salta" href="#como">Ir al contenido</a>
+<header class="barra">
+  <a class="marca" href="#inicio" aria-label="CoCo Party: volver arriba"><svg viewBox="0 0 100 100" class="cocoface" aria-hidden="true"><use href="#coco"/><g class="ojos"></g></svg><b translate="no">CoCo Party</b></a>
+  <nav class="camino" aria-label="Apartados">
+    <a href="#inicio" style="--c:#fff"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-casa" x="12" y="14" width="24" height="24"/></svg><span>Inicio</span></a>
+    <a href="#como" style="--c:#a6dc3c"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-dado" x="12" y="14" width="24" height="24"/></svg><span>Cómo se juega</span></a>
+    <a href="#juegos" style="--c:#ff9d3f"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-mando" x="12" y="14" width="24" height="24"/></svg><span>Minijuegos</span></a>
+    <a href="#personajes" style="--c:#c59bff"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-ropa" x="12" y="14" width="24" height="24"/></svg><span>Personajes</span></a>
+    <a href="#tablero" style="--c:#5fdcf2"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-isla" x="12" y="14" width="24" height="24"/></svg><span>Tablero</span></a>
+    <a href="#aparatos" style="--c:#ffd84a"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-movil" x="12" y="14" width="24" height="24"/></svg><span>Dispositivos</span></a>
+    <a href="#jugar" style="--c:#ff6f9f"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-play" x="12" y="14" width="24" height="24"/></svg><span>Jugar</span></a>
+    <i class="ficha" aria-hidden="true"><img src="img/a/cabra.webp" alt="" width="370" height="481"></i>
+    <em class="rotulo" aria-hidden="true"></em>
+  </nav>
+  <div class="aparte">
+    <span class="bolsillo" title="Monedas que llevas"><img src="../img/moneda.png" alt="" width="160" height="160"><b id="cuenta" translate="no">0</b></span>
+    <select id="idioma" aria-label="Idioma" translate="no"></select>
+  </div>
+</header>
+
+<main>
+<!-- ==================== Portada: el cielo y la isla ==================== -->
+<section id="inicio" class="hero" data-tramo>
+  <div class="decor" aria-hidden="true">
+    <img class="rayos" src="img/rayos.webp" alt="">
+    <img class="nube" src="img/nube.svg" alt="" style="--y:11%;--w:230px;--t:95s;--d:-12s"><img class="nube" src="img/nube2.svg" alt="" style="--y:30%;--w:150px;--t:70s;--d:-40s"><img class="nube" src="img/nube.svg" alt="" style="--y:5%;--w:160px;--t:82s;--d:-62s"><img class="nube" src="img/nube2.svg" alt="" style="--y:21%;--w:190px;--t:110s;--d:-84s">
+    <div class="mar-lejos"></div>
+    <div class="monte" data-par="-.12"><i class="humo"></i><i class="humo"></i><i class="humo"></i><img src="img/volcan.svg" alt="" width="900" height="600"></div>
+    <img class="bosque" src="img/selva.svg" alt="" width="1600" height="320" data-par="-.06">
+    <img class="playa" src="img/playa.svg" alt="" width="1600" height="420">
+  </div>
+  <button class="crater" type="button" aria-label="Despertar al volcán"></button>
+  <div class="palmera p2" aria-hidden="true"><img src="img/palmera.svg" alt="" width="560" height="800"></div>
+  <div class="cartel">
+    <h1 aria-label="CoCo Party" translate="no"><span class="fila"><i class="l">C</i><button class="l o" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 100 100" class="cocoface"><use href="#coco"/><g class="ojos"></g></svg></button><i class="l">C</i><button class="l o" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 100 100" class="cocoface"><use href="#coco"/><g class="ojos"></g></svg></button></span> <span class="fila"><i class="l">P</i><i class="l">a</i><i class="l">r</i><i class="l">t</i><i class="l">y</i></span></h1>
+    <p>Juega con tus amigos o familiares y sumérgete en un tablero con minijuegos.</p>
+    <div class="botones"><a class="btn rosa grande" data-jugar href="../index.html?jugar"><svg class="ic"><use href="#i-play"/></svg><span>Jugar en la web</span></a><a class="btn grande" href="#como"><span>Cómo se juega</span></a></div>
+  </div>
+  <div class="reparto">
+    <button class="bicho atras" type="button" style="--x:15;--y:47;--w:19" data-a="rana" aria-label="Rana"><img class="cas" src="img/cas/G.webp" alt=""><img class="an" src="img/a/rana.webp" alt="" width="370" height="481"></button>
+    <button class="bicho atras" type="button" style="--x:41;--y:51;--w:19" data-a="zorro" aria-label="Zorro"><img class="cas" src="img/cas/T.webp" alt=""><img class="an" src="img/a/zorro.webp" alt="" width="370" height="481"></button>
+    <button class="bicho atras" type="button" style="--x:63.5;--y:49;--w:19" data-a="mono" aria-label="Mono"><img class="cas" src="img/cas/R.webp" alt=""><img class="an" src="img/a/mono.webp" alt="" width="370" height="481"></button>
+    <button class="bicho" type="button" style="--x:0;--y:8;--w:25" data-a="capibara" aria-label="Capibara"><img class="cas" src="img/cas/L.webp" alt=""><img class="an" src="img/a/capibara.webp" alt="" width="370" height="481"></button>
+    <button class="bicho" type="button" style="--x:25;--y:2;--w:26" data-a="cabra" aria-label="Cabra"><img class="cas" src="img/cas/W.webp" alt=""><img class="an" src="img/a/cabra.webp" alt="" width="370" height="481"></button>
+    <button class="bicho" type="button" style="--x:51;--y:4;--w:26" data-a="panda" aria-label="Panda"><img class="cas" src="img/cas/C.webp" alt=""><img class="an" src="img/a/panda.webp" alt="" width="370" height="481"></button>
+    <button class="bicho" type="button" style="--x:77;--y:10;--w:23" data-a="dragon" aria-label="Dragón"><img class="cas" src="img/cas/V.webp" alt=""><img class="an" src="img/a/dragon.webp" alt="" width="370" height="481"></button>
+  </div>
+  <div class="palmera p1"><img src="img/palmera.svg" alt="" width="560" height="800"><button class="cocoteo" type="button" style="left:41%;top:31%" aria-label="Tirar un coco"><svg viewBox="0 0 100 100"><use href="#coco"/></svg></button><button class="cocoteo" type="button" style="left:50.500%;top:32.500%" aria-label="Tirar un coco"><svg viewBox="0 0 100 100"><use href="#coco"/></svg></button><button class="cocoteo" type="button" style="left:46%;top:27.500%" aria-label="Tirar un coco"><svg viewBox="0 0 100 100"><use href="#coco"/></svg></button></div>
+  <p class="pista">Toca los cocos, el volcán y a los animales</p>
+  <div class="olas" aria-hidden="true"><i style="--img:url(img/ola-c.svg);--an:420px;--al:170px;--t:26s;--b:18px"></i><i style="--img:url(img/ola-b.svg);--an:360px;--al:150px;--t:19s;--b:-8px;--s:-1"></i><i style="--img:url(img/ola-a.svg);--an:300px;--al:130px;--t:13s;--b:-34px"></i></div>
+</section>
+
+<!-- ==================== Cómo se juega: la playa ==================== -->
+<section id="como" class="tramo como" data-tramo>
+  <i class="orilla" aria-hidden="true"></i><div class="decor" aria-hidden="true"><img class="hojas" src="img/hojas.svg" alt="" loading="lazy" width="1600" height="300"></div>
+  <button class="cangrejo" type="button" aria-label="Cangrejo"><svg viewBox="0 0 120 84"><g fill="none" stroke="#1d1b3a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><g class="patas"><path d="M30 58 16 66l-4 12M36 64 26 74l-2 8M90 58l14 8 4 12M84 64l10 10 2 8"/></g><g fill="#ff6a3d"><path d="M26 44C12 42 4 32 6 20c6-2 10 2 12 8 0-6 4-12 10-12 6 10 4 20-2 28zM94 44c14-2 22-12 20-24-6-2-10 2-12 8 0-6-4-12-10-12-6 10-4 20 2 28z"/><path d="M22 52c0-16 16-26 38-26s38 10 38 26-18 22-38 22-38-6-38-22z"/></g><path d="M46 30V18M74 30V18"/></g><circle cx="46" cy="14" r="8" fill="#fff" stroke="#1d1b3a" stroke-width="4"/><circle cx="74" cy="14" r="8" fill="#fff" stroke="#1d1b3a" stroke-width="4"/><circle cx="47" cy="15" r="3.500" fill="#1d1b3a"/><circle cx="75" cy="15" r="3.500" fill="#1d1b3a"/><path d="M50 56q10 8 20 0" fill="none" stroke="#1d1b3a" stroke-width="4" stroke-linecap="round"/><ellipse cx="42" cy="42" rx="9" ry="5" fill="#ffa37f"/></svg></button>
+  <div class="caja cabeza sale"><h2>Cómo se juega</h2><p class="intro">Una pantalla grande hace de tablero y cada móvil es un mando. Baja y mira una partida por dentro.</p></div>
+  <div class="caja cine">
+    <div class="fija">
+      <div class="tele"><div class="pantalla" id="tele"><img src="img/cap/sala.webp" alt="La sala de la partida, con el código QR y cuatro animales esperando" width="1120" height="630"><img src="img/cap/turno.webp" alt="Una cabra avanza por las casillas de la isla" loading="lazy" width="1120" height="630"><img src="img/cap/casilla.webp" alt="La cabra gana monedas al caer en un trébol" loading="lazy" width="1120" height="630"><img src="img/cap/mini.webp" alt="Cuatro animales se pasan un coco encendido en una isla" loading="lazy" width="1120" height="630"><img src="img/cap/podio.webp" alt="El podio, con la cabra en lo más alto" loading="lazy" width="1120" height="630"></div><i class="pata a"></i><i class="pata b"></i></div>
+      <div class="movil"><div id="mando"><img src="img/cap/m-sala.webp" alt="El móvil dentro de la sala, con el botón de listo" width="430" height="835"><img src="img/cap/m-turno.webp" alt="El móvil con los dos dados" loading="lazy" width="430" height="835"><img src="img/cap/m-casilla.webp" alt="El móvil con el resultado de los dados" loading="lazy" width="430" height="835"><img class="tumbada" src="img/cap/m-mini.webp" alt="El móvil tumbado, con palanca y botón" loading="lazy" width="780" height="390"><img src="img/cap/m-podio.webp" alt="El móvil de quien ha ganado" loading="lazy" width="430" height="835"></div></div>
+    </div>
+    <ol class="pasos">
+      <li class="paso on"><div class="nota"><i class="pip" data-n="1"></i><h3>Entrad en la sala</h3><p>Abre la partida en una tablet, un ordenador o la tele. Cada persona entra con su móvil escaneando el QR. Podéis ser de 2 a 4 y, si falta gente, juegan bots.</p></div></li>
+      <li class="paso"><div class="nota"><i class="pip" data-n="2"></i><h3>Tira los dados</h3><p>Cuando te toque, toca los dos dados en tu móvil y tu animal avanza por la isla. Si sacas dobles, después tiras un dado más.</p></div></li>
+      <li class="paso"><div class="nota"><i class="pip" data-n="3"></i><h3>Cae en una casilla</h3><p>Unas dan Monedas Doradas y otras las quitan: tréboles, cactus, tiburones, géiseres… En los cruces eliges camino, y el corto tiene más peligros.</p></div></li>
+      <li class="paso"><div class="nota"><i class="pip" data-n="4"></i><h3>Minijuego cada dos rondas</h3><p>Una ruleta decide si jugáis todos contra todos, por parejas o uno contra el resto. Quien gana se lleva un buen montón de monedas.</p></div></li>
+      <li class="paso"><div class="nota"><i class="pip" data-n="5"></i><h3>Sube al podio</h3><p>Gana quien llegue antes a la meta de monedas o quien más tenga al acabar las rondas. En el podio, cada animal hace su baile.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ==================== Minijuegos: la selva ==================== -->
+<section id="juegos" class="tramo juegos" data-tramo>
+  <div class="decor" aria-hidden="true"><img class="rama r1" src="img/rama.svg" alt="" loading="lazy" data-par=".1"><img class="rama r2" src="img/rama.svg" alt="" loading="lazy" data-par=".16"><img class="rama r3" src="img/rama.svg" alt="" loading="lazy" data-par=".08"><img class="roca" src="img/roca.svg" alt="" loading="lazy" width="1600" height="220"></div>
+  <div class="caja dos-uno">
+    <div class="cabeza sale"><h2>Los minijuegos</h2><p class="intro claro">Carreras de karts, vóley playa, una tarta enorme entre dos, un pulpo muy enfadado… Toca uno para ver cómo se juega, o deja que elija la ruleta.</p></div>
+    <div class="ruleta sale" id="ruleta"></div>
+  </div>
+  <div class="caja"><div class="filtros" role="group" aria-label="Modo de juego" id="filtros"></div></div>
+  <div class="lista corta" id="lista"></div><div class="mas"><button class="btn grande" type="button" id="todos"><span>Ver todos los minijuegos</span></button></div>
+  <div class="caja"><div class="puesto panel sale" id="trile"></div></div>
+</section>
+<dialog class="ficha-juego" id="dialogo" aria-labelledby="dj-nm"></dialog>
+
+<!-- ==================== Personajes: el volcán ==================== -->
+<section id="personajes" class="tramo personajes" data-tramo>
+  <div class="decor" aria-hidden="true"><i class="brillo"></i><div class="olas lava"><i style="--img:url(img/ola-lava.svg);--an:340px;--al:130px;--t:24s;--b:22px;--s:-1;opacity:.75"></i><i style="--img:url(img/ola-lava.svg);--an:300px;--al:115px;--t:17s;--b:-16px"></i></div></div>
+  <div class="caja cabeza sale"><h2>Viste a tu animal</h2><p class="intro claro">Elige animal y pruébale todo el armario. En el juego, buena parte se consigue con Cocotazos, que se ganan haciendo misiones.</p></div>
+  <div class="caja probador" id="probador">
+    <div class="escenario"><div class="foco"></div><div class="tarima"></div><img class="quieto" id="quieto" src="img/a/cabra-y.webp" alt="" loading="lazy" width="370" height="481"><canvas id="lienzo" hidden></canvas><p class="ojal" id="ojal" hidden>Arrástrame para girarme</p>
+      <div class="mandos"><button class="btn amarillo" type="button" id="azar"><svg class="ic"><use href="#i-dado"/></svg><span>Al azar</span></button><button class="btn" type="button" id="bailar" aria-pressed="false"><svg class="ic"><use href="#i-nota"/></svg><span>¡A bailar!</span></button></div></div>
+    <div class="armario panel"><div class="pestanas" role="tablist" aria-label="Armario" id="pestanas"></div><div class="opciones" id="opciones"></div></div>
+  </div>
+</section>
+
+<!-- ==================== Tablero: el mar ==================== -->
+<section id="tablero" class="tramo tablero" data-tramo>
+  <i class="orilla mar" aria-hidden="true"></i>
+  <div class="caja cabeza sale"><h2>La vuelta a la isla</h2><p class="intro">Este es el tablero de verdad, casilla a casilla. Tira los dados y date una vuelta.</p></div>
+  <div class="caja mesa">
+    <div class="mapa" id="mapa"><p class="espera">Cargando la isla…</p></div>
+    <div class="lado">
+      <div class="suceso panel" id="suceso" aria-live="polite"><img src="img/cas/S.webp" alt="" width="128" height="128"><b>Estás en la Salida</b><p>Tira los dados y mira dónde caes. Toca cualquier casilla para saber qué hace.</p></div>
+      <div class="tirar"><button class="btn rosa grande" type="button" id="tirar"><span class="dados" id="dados"><i class="pip" data-n="5"></i><i class="pip" data-n="3"></i></span><span>Tirar los dados</span></button><button class="btn" type="button" id="lupa" aria-pressed="false"><svg class="ic"><use href="#i-lupa"/></svg><span>Acercar</span></button></div>
+    </div>
+  </div>
+  <div class="caja"><h3 class="titulillo">Las casillas</h3><p class="bajo">Toca una y se iluminan en el mapa todas las que hay.</p><div class="casillas" id="casillas"></div><div class="suceso panel" id="casilla" aria-live="polite" hidden></div>
+    <h3 class="titulillo">Lo que puede pasar</h3><p class="bajo">Cada cierto tiempo la isla hace de las suyas. Pruébalo aquí.</p><div class="eventos" id="eventos"></div></div>
+  <div class="caja cosas">
+    <article class="panel sale" id="objetos"><h3>Objetos para fastidiar</h3><p>Se compran en las tiendas del camino y caben tres en la mochila.</p><div class="mochila" id="mochila"></div><p class="obj" id="objeto" aria-live="polite"></p></article>
+    <article class="panel sale" id="secreta"><h3>Una misión secreta</h3><p>Solo la ves tú, en tu móvil. Si la cumples, cobras.</p><button class="tapada" type="button" id="mision"><span class="cara"><svg class="ic"><use href="#i-ojo"/></svg><b>Toca para verla</b></span><span class="cruz"><b id="mision-t"></b><small id="mision-v"></small></span></button><p class="obj">¡No se la enseñes a nadie!</p></article>
+    <article class="panel sale" id="ganar"><h3>Cómo se gana</h3><p>Elegís la meta antes de empezar.</p><div class="metas" id="metas"></div><p class="obj" id="meta" aria-live="polite"></p></article>
+  </div>
+</section>
+
+<!-- ==================== Dispositivos: el fondo del mar ==================== -->
+<section id="aparatos" class="tramo aparatos" data-tramo>
+  <i class="orilla honda" aria-hidden="true"></i><div class="decor" aria-hidden="true"><div class="banco"><svg class="pez z1" viewBox="0 0 90 56"><use href="#pez"/></svg><svg class="pez z2" viewBox="0 0 90 56"><use href="#pez"/></svg><svg class="pez z3" viewBox="0 0 90 56"><use href="#pez"/></svg><svg width="0" height="0"><symbol id="pez" viewBox="0 0 90 56"><path d="M64 28 86 10v36z" fill="var(--c2)" stroke="#1d1b3a" stroke-width="5" stroke-linejoin="round"/><path d="M4 30C10 12 30 4 46 8c14 4 22 12 26 20-4 8-12 18-28 21C26 52 8 46 4 30z" fill="var(--c1)" stroke="#1d1b3a" stroke-width="5"/><path d="M34 9c8 10 8 28-2 40" fill="none" stroke="var(--c2)" stroke-width="6"/><circle cx="20" cy="25" r="6.500" fill="#fff" stroke="#1d1b3a" stroke-width="3.500"/><circle cx="19" cy="26" r="2.600" fill="#1d1b3a"/></symbol></svg></div><img class="buzo" src="img/a/gato-y.webp" alt="" loading="lazy" data-par=".22"><i class="burbujas"></i><img class="fondo" src="img/fondo.svg" alt="" loading="lazy" width="1600" height="320"></div>
+  <div class="caja cabeza sale"><h2>Tus dispositivos</h2><p class="intro claro">Elige qué tienes en casa y te digo cómo conectarlo.</p></div>
+  <div class="caja" id="conecta"></div>
+  <div class="caja dudas sale"><h3 class="titulillo">Dudas rápidas</h3>
+    <details class="panel"><summary>¿Hay que instalar algo?</summary><p>No. Se juega en el navegador de cada aparato. En Android también puedes instalar la app, y en iPhone añadirlo a la pantalla de inicio para abrirlo como una app más.</p></details>
+    <details class="panel"><summary>¿Tenemos que estar en la misma wifi?</summary><p>No hace falta, pero todos los aparatos necesitan internet. Si estáis en la misma wifi, los mandos responden antes.</p></details>
+    <details class="panel"><summary>¿Y si a alguien se le apaga el móvil?</summary><p>Un bot juega por esa persona hasta que vuelva. Al abrir otra vez el juego en ese móvil sale «Volver a la sala»: un toque y sigue con su animal.</p></details>
+    <details class="panel"><summary>¿Cuánto dura una partida?</summary><p>Lo decidís al empezar: una rápida dura unos 30 minutos; una normal, unos 45, y una larga, alrededor de una hora.</p></details>
+    <details class="panel"><summary>¿Puedo jugar sin nadie más?</summary><p>Sí. Puedes alojar una partida contra bots o entrar en Entrenamiento y practicar cualquier minijuego desde tu móvil.</p></details>
+    <details class="panel"><summary>¿En qué idiomas está?</summary><p>En español, inglés, italiano, francés y portugués. Cada aparato lee en el suyo, aunque juguéis juntos.</p></details>
+  </div>
+</section>
+
+<!-- ==================== Jugar: la fiesta de noche ==================== -->
+<section id="jugar" class="tramo jugar" data-tramo>
+  <div class="decor" aria-hidden="true"><i class="estrellas"></i><i class="luna"></i><img class="palmera-n n1" src="img/palmera.svg" alt="" loading="lazy" data-par=".08"><img class="palmera-n n2" src="img/palmera.svg" alt="" loading="lazy" data-par=".12"><svg class="guirnalda" viewBox="0 0 1600 150" preserveAspectRatio="none"><path d="M-10 10Q200 150 400 40T800 40T1200 40T1610 10" fill="none" stroke="#0e0c22" stroke-width="6"/></svg><div class="bombillas"></div></div>
+  <div class="caja final">
+    <div class="cabeza sale"><h2>¿Quién tira primero?</h2><p class="intro claro" id="botin">Junta a tu gente, abre la partida en la pantalla más grande que tengas y que empiece la fiesta.</p>
+      <a class="btn rosa enorme" data-jugar href="../index.html?jugar"><svg class="ic"><use href="#i-play"/></svg><span>Jugar en la web</span></a><p class="chica">Se abre en el navegador, sin instalar nada.</p></div>
+    <div class="podio" id="podio"><button type="button" class="escalon e2" aria-label="Rana"><i class="baila" style="--b:url(img/a/baila-rana.webp)"></i><b>2</b></button><button type="button" class="escalon e1" aria-label="Tu animal"><i class="baila" style="--b:url(img/a/baila-cabra.webp)"></i><img alt="" hidden><b>1</b></button><button type="button" class="escalon e3" aria-label="Panda"><i class="baila" style="--b:url(img/a/baila-panda.webp)"></i><b>3</b></button></div>
+    <div class="puertas">
+      <article class="panel sale"><div class="qr" id="qr"></div><div><h3>En otro móvil</h3><p>Que lo escaneen con la cámara y se les abre el juego.</p></div></article>
+      <article class="panel sale"><img src="../img/icon-192.png" alt="" width="192" height="192" loading="lazy"><div><h3>App para Android</h3><p>El móvil te pedirá permiso para instalar apps del navegador.</p><a class="btn verde" href="../CoCoParty.apk" download><span>Descargar la app</span></a></div></article>
+      <article class="panel sale pronto"><div><h3>Pronto en Google Play y App Store</h3><p>Mientras tanto, en iPhone ábrelo en Safari, toca Compartir y «Añadir a pantalla de inicio».</p></div></article>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="pie"><div class="caja"><b translate="no">CoCo Party</b><nav aria-label="Más enlaces"><a href="#inicio">Volver arriba</a><a href="../privacidad.html">Privacidad y condiciones</a><a href="mailto:cocopartygame@gmail.com" translate="no">cocopartygame@gmail.com</a></nav></div></footer>
+<canvas id="chispas" aria-hidden="true"></canvas>
+<noscript translate="no"><p class="sinjs">Para ver los minijuegos, el tablero y vestir a tu animal hace falta JavaScript.</p></noscript>
+</body>
+</html>
