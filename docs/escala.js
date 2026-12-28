@@ -15,7 +15,7 @@
   var UA = navigator.userAgent, Q = W.location.search, TELE = /SMART-?TV|Smart ?TV|Tizen(?!.*Mobile)|Web0S|webOS|NetCast|HbbTV|BRAVIA|Google ?TV|Android ?TV|\bAFT[A-Z]+\b|CrKey|VIDAA|Hisense|\bTV Bro\b/i;
   var AP = (/[?&]ap=(movil|tablet|portatil|monitor|tele)\b/.exec(Q) || [])[1];
   function es(q) { return !!(W.matchMedia && W.matchMedia(q).matches); }
-  if (!AP) AP = /[?&]tele\b/.test(Q) || TELE.test(UA) ? 'tele' : LADO < 600 ? 'movil' : es('(pointer: coarse)') || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'tablet' : LARGO <= 1680 ? 'portatil' : 'monitor';
+  if (!AP) AP = /[?&]tele\b/.test(Q) || TELE.test(UA) ? 'tele' : LADO < 600 ? 'movil' : es('(pointer:coarse)') || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'tablet' : LARGO <= 1680 ? 'portatil' : 'monitor';
   W.PA_AP = AP;
   document.documentElement.setAttribute('data-ap', AP);
 

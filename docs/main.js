@@ -505,7 +505,7 @@ function renderSetup() {
   $('code').textContent = S.code;
   if (withQr() && !$('lobcode').classList.contains('qr')) {
     $('lobcode').classList.add('qr');
-    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirme a una partida</b> y escanéalo desde ahí o escribe el código.';
+    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirse a una partida</b> y escanéalo desde ahí o escribe el código.';
   }
   drawQr($('lobqr'), S.code);
   ensureLobStage()?.set(S.lob);
@@ -1672,7 +1672,7 @@ function helpPart(t) {
         <li>Al final hay tres premios: Rey del saco, Pisotón y Manos largas (si falta alguno, Trotamundos o Gafe). Jugando por rondas dan ${AWARD_COINS} ${COIN} cada uno.</li>
       </ul>
       <h3>Si un móvil se desconecta</h3>
-      <ul class="rules"><li>Un bot juega por él hasta que vuelva. Al abrir otra vez el juego en ese móvil, sale «Volver a la sala»: un toque y sigue con su animal. En mitad de un minijuego hay una cuenta atrás de 3 segundos antes de devolverle el mando.</li></ul>`;
+      <ul class="rules"><li>Un bot juega por él hasta que vuelva. Para volver, abre el juego en ese móvil, toca «Jugar» y «Volver a la partida anterior»: sigue con su animal. En mitad de un minijuego hay una cuenta atrás de 3 segundos antes de devolverle el mando.</li></ul>`;
   else if (t === 'cas') {
     const icon = (k) => { const c = document.createElement('canvas'); c.width = c.height = 256; drawIcon(c.getContext('2d'), k); return c.toDataURL(); };
     const order = ['S', 'L', 'G', 'N', 'R', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'D', 'J', 'U', 'Q', 'E', 'X', 'Z'];
@@ -2035,7 +2035,7 @@ function renderCtrl() {
       $('cprof').onclick = (e) => { if (e.target.closest('#cedit')) { sfx.tap(); quienSoy({ t: 'Tu nombre' }, () => renderCtrl()); } };
       $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
     }
-    $('cjt').textContent = C.tr ? 'Conectar este mando' : 'Unirme a una partida'; $('cjtr').hidden = !C.tr;
+    $('cjt').textContent = C.tr ? 'Conectar este mando' : MOVIL ? 'Unirse a una partida' : 'Unirme a una partida'; $('cjtr').hidden = !C.tr;
     $('cjl').textContent = C.tr ? 'Escribe el código que sale en el otro dispositivo' : withQr() ? 'Escribe el código que sale en la pantalla grande' : 'O escribe el código que sale en la tablet';
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
     const oh = DIR.list.length ? `<div class="muted" style="font-size:11px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:11px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
@@ -2813,7 +2813,7 @@ function preguntaDonde(sala, noApp, sigue) {
   // Si el juego no está instalado, el navegador vuelve aquí con «app=no»
   const falta = () => { $('dondet').textContent = 'No se ha abierto el juego: en este aparato no está instalado o es una versión antigua. Descárgalo e instálalo encima, o sigue en el navegador.'; $('dondeb').hidden = false; if (!VIEJA) $('dondeb').href = PLAY.url; };
   $('dondea').hidden = esIphone; $('dondeb').hidden = true;
-  $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar», «Unirme a una partida» y «Escanear QR», o escribe este código. También puedes seguir aquí.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
+  $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar», «Unirse a una partida» y «Escanear QR», o escribe este código. También puedes seguir aquí.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
   if (noApp && !esIphone) falta();
   let pase = null, desde = 0;
   const pide = () => { if (!pase || Date.now() - desde > 120e3) { desde = Date.now(); pase = daPase(sala).catch((e) => { console.warn(e); pase = null; return ''; }); } return pase; };
