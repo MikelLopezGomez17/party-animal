@@ -1,12 +1,13 @@
 {
- "v": 25,
- "dir": "v25",
- "juego": "3.2",
+ "v": 26,
+ "dir": "v26",
+ "juego": "3.3",
  "fecha": "2026-12-28",
  "app": 1,
  "notas": [
-  "Los reels se publican en YouTube con un toque: «Me gusta, publicar en YouTube»",
-  "Antes de publicar se ven y se corrigen el título, la descripción y las etiquetas"
+  "La 3.3: siete minijuegos mejorados, la modalidad Por vueltas y las pantallas nuevas del móvil",
+  "Mecha corta con flechas, laberinto distinto cada vez, Vóley coco con dos botones, trileros más difícil, Camuflados más justo, Coco apisonadora sin salto y karts con la misma velocidad para todos",
+  "Los textos del juego, al día en los cinco idiomas"
  ],
  "cambian": []
 }

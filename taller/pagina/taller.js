@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { COLORS, G, mesh, toon, buildAnimal, animateAnimal, freeObject, portrait, aspecto, BoardView } from './scene.js';
-import { RAREZA, FIJAS, LIBRES, deHueco, deTienda, juntaPo, lleva } from './catalogo.js';
+import { RAREZA, LIBRES, deHueco, deTienda, juntaPo, lleva } from './catalogo.js';
 import { LOGROS, loDa } from './logros.js';
 import { pedestal, baila, quieto, esBaile } from './podio.js';
 import { marco, pinta } from './marcos.js';
@@ -316,7 +316,7 @@ const dia = (d) => new Date(d * 864e5).toLocaleDateString('es-ES', { timeZone: '
 let suena = '';
 function mas() {
   const w = M.semDe(M.diaDe(Date.now()));
-  $('pag').innerHTML = sec('Lo que venderá la tienda', 'Los ocho objetos de cada semana. Empieza cada lunes.', Array.from({ length: 6 }, (_, i) => `<div class="fila"><span><b>${i ? `Del ${dia((w + i) * 7 - 3)} al ${dia((w + i) * 7 + 3)}` : 'Esta semana'}</b><small>${deTienda(w + i).map((x) => `${esc(x.nm)} (${x.v})`).join(' · ')}</small></span></div>`).join('') + `<div class="fila"><span><b>Siempre a la venta</b><small>${FIJAS.map((x) => `${esc(x.nm)} (${x.v})`).join(' · ')}</small></span></div>`)
+  $('pag').innerHTML = sec('Lo que venderá la tienda', 'Los ocho objetos de cada semana. Empieza cada lunes.', Array.from({ length: 6 }, (_, i) => `<div class="fila"><span><b>${i ? `Del ${dia((w + i) * 7 - 3)} al ${dia((w + i) * 7 + 3)}` : 'Esta semana'}</b><small>${deTienda(w + i).map((x) => `${esc(x.nm)} (${x.v})`).join(' · ')}</small></span></div>`).join(''))
     + sec('Logos y monedas', '', DIBUJOS.map((k) => fila(k, '', `<img alt="" src="./img/${k.slice(3)}.png">`)).join(''))
     + sec('Textos del juego', '', `<div class="bts">${TEXTOS.map(([k, n]) => `<button data-tx="${k}">${n}</button>`).join('')}</div>`)
     + sec('Música', 'Toca para oírla y vuelve a tocar para pararla.', MUSICA.map((k) => `<div class="fila"><button data-mu="${k.slice(3)}">Oír</button><span>${nv(k)}<b>${esc(TODO.get(k).nm)}</b></span><button data-op="${k}">Opinar</button>${st(k)}</div>`).join(''))

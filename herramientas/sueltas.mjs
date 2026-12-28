@@ -16,5 +16,15 @@ for (const f of fs.readdirSync(D).filter((x) => x.endsWith('.js'))) { const src 
     if (n.type === 'Identifier') { if (p && ((p.type === 'MemberExpression' && key === 'property' && !p.computed) || (p.type === 'Property' && key === 'key' && !p.computed) || (/PropertyDefinition|MethodDefinition/.test(p.type) && key === 'key' && !p.computed) || /Label|Import|Export|Break|Continue/.test(p.type) && key !== 'declaration' && key !== 'expression')) return; if (!S.some((s) => s.has(n.name)) && !G.has(n.name)) mal.push(`${f}:${n.loc.start.line} ${n.name}`); return; }
     for (const k in n) { if (k === 'loc' || k === 'type') continue; const v = n[k]; if (Array.isArray(v)) v.forEach((q) => q && anda(q, S, n, k)); else if (v && typeof v.type === 'string') anda(v, S, n, k); } };
   const g = new Set(); decl(t, g, t); anda(t, [g], null, ''); }
-console.log([...new Set(mal)].slice(0, 60).join('\n') || 'ningún nombre suelto');
+// Y que lo que cada archivo pide a otro exista de verdad (también en la web y en el Taller, que usan los archivos del juego)
+const R = new URL('../', import.meta.url).pathname, lee = (f) => A.parse(fs.readFileSync(f, 'utf8'), { ecmaVersion: 2022, sourceType: 'module', locations: true }), sale = {};
+const da = (f) => sale[f] ||= (() => { const s = new Set(), pon = (d) => { if (d.id) s.add(d.id.name); for (const v of d.declarations || []) (function mete(q) { if (!q) return; if (q.type === 'Identifier') s.add(q.name); for (const h of q.properties || q.elements || []) mete(h && (h.value || h.argument || h)); })(v.id); };
+  for (const n of lee(f).body) { if (n.type === 'ExportDefaultDeclaration') s.add('default'); if (n.type === 'ExportAllDeclaration') s.add('*'); if (n.type === 'ExportNamedDeclaration') { if (n.declaration) pon(n.declaration); n.specifiers.forEach((q) => s.add(q.exported.name)); } } return s; })();
+const js = (d) => fs.readdirSync(d).filter((x) => x.endsWith('.js') && !/^(mudanza|escala|compat|sw|viejo)\.js$/.test(x)).map((x) => [d, x]);
+for (const [d, x] of [...js(D), ...js(D + 'web/'), ...js(R + 'taller/pagina/')]) { let t; try { t = lee(d + x); } catch { continue; }
+  for (const n of t.body) { if (!/^(Import|Export(Named|All))Declaration$/.test(n.type) || !n.source || !/^\.\.?\//.test(n.source.value)) continue;
+    const q = n.source.value.split('?')[0], f = [d + q, D + q.replace(/^(\.\.?\/)+/, '')].find((y) => fs.existsSync(y)); if (!f) { if (!/taller/.test(d)) mal.push(`${x}:${n.loc.start.line} pide ${q}, que no está`); continue; }   // (textos.js lo crea taller.mjs)
+    if (/vendor\//.test(f)) continue; const hay = da(f); if (hay.has('*')) continue;
+    for (const e of n.specifiers || []) { const k = e.type === 'ImportDefaultSpecifier' ? 'default' : e.type === 'ImportSpecifier' ? e.imported.name : e.type === 'ExportSpecifier' ? e.local.name : null; if (k && !hay.has(k)) mal.push(`${x}:${n.loc.start.line} pide «${k}» a ${q}, que no lo tiene`); } } }
+console.log([...new Set(mal)].slice(0, 60).join('\n') || 'ningún nombre suelto ni importación rota');
 process.exit(mal.length ? 1 : 0);
