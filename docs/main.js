@@ -2543,10 +2543,11 @@ function quitaPausa(o) {
 }
 // Quien aloja ha cerrado la partida (o se le ha apagado la pantalla): el mando entero a media luz, para esperar o irse. Si vuelve, se quita solo.
 // Tarda un pelín en salir, para que no asome en un corte de nada; si quien está sin internet es este móvil, el aviso es otro (cconn).
-let fueT = 0;
+// Y con la pantalla del móvil recién encendida se le da un momento más, que la conexión tarda en ponerse al día.
+let fueT = 0, enciende = 0;
 function avisaFuera() {
   const el = $('cfue'), on = el.classList.contains('on');
-  if (S.mode === 'ctrl' && C.joined && C.host && !C.live && !C.bad && !C.err) { if (!on && !fueT) fueT = setTimeout(() => { fueT = 0; el.classList.add('on'); sfx.error(); haptic([40, 50, 40]); if ($('csal').classList.contains('on')) textoSalir(); }, 1200); return; }
+  if (S.mode === 'ctrl' && C.joined && C.host && !C.live && !C.bad && !C.err) { if (!on && !fueT) fueT = setTimeout(() => { fueT = 0; if (Date.now() - enciende < 4500) return avisaFuera(); el.classList.add('on'); sfx.error(); haptic([40, 50, 40]); if ($('csal').classList.contains('on')) textoSalir(); }, 1200); return; }
   clearTimeout(fueT); fueT = 0;
   if (on) { el.classList.remove('on'); if (C.joined && C.live) { sfx.toggle(true); haptic(20); } if ($('csal').classList.contains('on')) textoSalir(); }
 }
@@ -2827,6 +2828,7 @@ $('cvcen').onclick = () => {
 // Al volver a la pestaña o recuperar la red, se reabre lo que haga falta.
 function wake() {
   if (document.hidden) return;
+  enciende = Date.now();
   if (S.mode === 'game' || (S.mode === 'ctrl' && C.joined)) keepAwake();
   // (si ya se está entrando no se pide otra vez: dos entradas a la vez a la misma sala podrían pisarse)
   if (S.mode === 'ctrl' && C.joined && !C.err) { if (!ctrlRoom && !ctrlBusy) joinCtrlRoom(); else renderCtrl(); }

@@ -1,48 +1,38 @@
 {
- "v": 40,
- "nombre": "3.4",
+ "v": 41,
+ "nombre": "3.5",
  "fecha": "2026-12-28",
  "app": 1,
  "notas": [
-  "En el móvil, durante la partida: textos más grandes, tarjeta de arriba (nombre, puesto y monedas) más grande y los MS en su esquina, sin estorbar a los botones.",
-  "Inicio: «Ver tablero» siempre fijo encima del botón redondo y el tapete de los dados algo más pequeño.",
-  "Objetos: tus 3 huecos, uno por fila y a lo ancho. Clasificación más grande y más separada.",
-  "Reacciones: Animaciones, Emojis y Chat rápido, uno debajo de otro. La Ayuda de la partida es ya la misma que la del menú principal.",
-  "Dados nuevos en 3D, en el tablero y en el móvil.",
-  "Poner en mi iPhone: pasos al día con el Safari de ahora."
+  "En el móvil, «Cambiar mi animal»: toca una categoría y se abre una ventana con todo lo que hay. Lo que tienes, a color; lo que te falta, en gris, con candado y cómo se consigue.",
+  "Si quien aloja cierra la partida, los mandos avisan: puedes esperar a que vuelva o salir.",
+  "El podio es siempre del color de tu animal.",
+  "Entrenamiento con el móvil tumbado: el nombre del juego se ve entero y la palanca ya no tapa la frase de ayuda."
  ],
  "i18n": {
   "en": [
-   "On phones, during the game: bigger text everywhere, a bigger card with your name, coins and position, and the ms in their corner without getting in the way of the buttons.",
-   "Home: “View board” now stays fixed above the round button, and the dice take up a little less space.",
-   "Items: your 3 slots, one per row and full width. Standings bigger and more spread out.",
-   "Reactions: Animations, Emojis and Quick chat, one below the other. Help during the game is now the same as in the main menu.",
-   "New 3D dice, on the board and on the phone.",
-   "Add to my iPhone: steps updated for the current Safari."
+   "On phones, “Change my animal”: tap a category and a window opens with everything there is. What you have, in colour; what you’re missing, in grey, with a padlock and how to get it.",
+   "If the host closes the game, the controllers tell you: you can wait for it to come back or leave.",
+   "The podium is always the colour of your animal.",
+   "Training with the phone sideways: the game’s name is shown in full and the stick no longer covers the hint."
   ],
   "it": [
-   "Sul telefono, durante la partita: testi più grandi, scheda con nome, monete e posizione più grande e i ms nel loro angolo, senza dare fastidio ai pulsanti.",
-   "Inizio: «Mostra tabellone» resta sempre fisso sopra il pulsante rotondo e i dadi occupano un po’ meno spazio.",
-   "Oggetti: i tuoi 3 posti, uno per riga e a tutta larghezza. Classifica più grande e più spaziata.",
-   "Reazioni: Animazioni, Emoji e Chat rapida, una sotto l’altra. L’Aiuto durante la partita ora è lo stesso del menu principale.",
-   "Dadi nuovi in 3D, sul tabellone e sul telefono.",
-   "Metti sul mio iPhone: passaggi aggiornati al Safari di adesso."
+   "Sul telefono, «Cambia il mio animale»: tocca una categoria e si apre una finestra con tutto quello che c’è. Quello che hai, a colori; quello che ti manca, in grigio, con il lucchetto e come si ottiene.",
+   "Se chi ospita chiude la partita, i controller avvisano: puoi aspettare che torni o uscire.",
+   "Il podio è sempre del colore del tuo animale.",
+   "Allenamento con il telefono in orizzontale: il nome del gioco si vede per intero e la levetta non copre più il suggerimento."
   ],
   "fr": [
-   "Sur téléphone, pendant la partie : textes plus grands, carte avec ton nom, tes pièces et ta position plus grande, et les ms dans leur coin, sans gêner les boutons.",
-   "Accueil : « Voir le plateau » reste toujours fixe au-dessus du bouton rond et les dés prennent un peu moins de place.",
-   "Objets : tes 3 emplacements, un par ligne et sur toute la largeur. Classement plus grand et plus espacé.",
-   "Réactions : Animations, Émojis et Chat rapide, l’un sous l’autre. L’Aide pendant la partie est maintenant la même que celle du menu principal.",
-   "Nouveaux dés en 3D, sur le plateau et sur le téléphone.",
-   "Mettre sur mon iPhone : étapes mises à jour pour le Safari actuel."
+   "Sur téléphone, « Changer mon animal » : touche une catégorie et une fenêtre s’ouvre avec tout ce qui existe. Ce que tu as, en couleur ; ce qu’il te manque, en gris, avec un cadenas et comment l’obtenir.",
+   "Si l’hôte ferme la partie, les manettes te préviennent : tu peux attendre son retour ou quitter.",
+   "Le podium est toujours de la couleur de ton animal.",
+   "Entraînement avec le téléphone à l’horizontale : le nom du jeu s’affiche en entier et le joystick ne cache plus l’aide."
   ],
   "pt": [
-   "No celular, durante a partida: textos maiores, cartão com seu nome, moedas e posição maior, e os ms no canto deles, sem atrapalhar os botões.",
-   "Início: “Ver tabuleiro” fica sempre fixo acima do botão redondo e os dados ocupam um pouco menos de espaço.",
-   "Itens: seus 3 espaços, um por linha e na largura toda. Classificação maior e mais espaçada.",
-   "Reações: Animações, Emojis e Chat rápido, um embaixo do outro. A Ajuda durante a partida agora é a mesma do menu principal.",
-   "Dados novos em 3D, no tabuleiro e no celular.",
-   "Colocar no meu iPhone: passos atualizados para o Safari de agora."
+   "No celular, “Mudar meu animal”: toque em uma categoria e uma janela se abre com tudo o que existe. O que você tem, colorido; o que falta, em cinza, com cadeado e como conseguir.",
+   "Se quem hospeda fechar a partida, os controles avisam: você pode esperar ela voltar ou sair.",
+   "O pódio é sempre da cor do seu animal.",
+   "Treino com o celular deitado: o nome do jogo aparece inteiro e o direcional não cobre mais a dica."
   ]
  },
  "archivos": {
@@ -53,7 +43,7 @@
   "calidad.js": "ce2ba5cde2bdca9077ab7d2c87faaf26d2aab56596e27d9dc7c51485ad781bbe",
   "cartera.js": "04cf5532a06eb36817a564046102c40e0c7bffdc88c7e58142846709dc982043",
   "casillas.js": "f17eb09682ea325fedc0fe7c32c59b4bc3ee1b51b8bbb113b5daf82708986d40",
-  "catalogo.js": "c0325c53b026a335e02ec8d62bd13a76bfaf4b1c98e51b136e44b03b5b0916fc",
+  "catalogo.js": "9d46e8d7a3ac2db0d1f7164467d13f0d237fe9ee6260f3dc04c65d148ad8c291",
   "cnsim.js": "7a587502a6a42b358b25a4b62c637977a0cd80a428c40893f8db855e3839af7a",
   "compat.js": "1fe78ffe987b366325f94b04d73091a27ee6bf9b172fe9c062cb71774b2ede90",
   "cuenta.js": "6100883289647dc1e91507cce75ff25c90e1b9e788fc42ac5a1e6af2dd88ac48",
@@ -61,9 +51,9 @@
   "dados.js": "962c473e6fc2edb8aa294e37865bda8374ab2f07e025c56ad6ecc31acbc3c377",
   "decor.js": "d7a23bb8a2ade1d3842c5f1c2380f562dae0dae3caee69ec03888ebfcab8794b",
   "directo.js": "2a3dbd2d19e9dea1ec346a196b732ad01d4c020ab332dc8eccb6744517b88a54",
-  "editormovil.js": "a7bfb7ad2c5ec417bd15aa6b6c91ecc40e92021032d84707c2138397cc550325",
+  "editormovil.js": "887254e9786d75be6e58228fcc57be4be160772efb2b2e37fca372731743f8ce",
   "efectos.js": "faf5296a024b8f58c51d58bae79e28e50022a55bba9c637ba9d9793c0867012b",
-  "entreno.js": "e79693d340a8334c69087aeb44caa15c20d645b3f91107ddfb9b7986123ab0fc",
+  "entreno.js": "5b9da025b7597cd9a8b1c9171b85185ef7de5ae81f75b9376aabd0ef2f65afd0",
   "eqmundo.js": "caf16ef9c94d9abb59f81dcfb75973685a8f3cc1534006e9bb4e01e69994164c",
   "eqsim.js": "1df867a81b79746b0f99f328c4dfc5e7f7ccd0725f933e741cfc0491b1141aba",
   "escala.js": "7caae0bfe7d941364c34d95018abad120fa690d4575888f64d322025c006da28",
@@ -85,10 +75,10 @@
   "guiamg.js": "f75dc088c10c4a6884e43b22c3ddc31abee1af3d6d15f0b37f88e1dfddd26acf",
   "iconos.js": "5d05ec32a8f18fdd89d25ed1fa9245f462718b7452ceddd88524cbb0faedf93a",
   "idioma.js": "0197628a19ea48d24bbcc2ea58349054d2595d143d78131e6553b21e0ea31e6f",
-  "idiomas/en.js": "d50df5001756848dd90fcff273f0a5c143a072ecacf7902f2b53daf574be12ce",
-  "idiomas/fr.js": "584d9f7abf910d70bc49b7415817e6a09238c3180d6e49208095cd95a4a65b08",
-  "idiomas/it.js": "f5378c872fe34f5e0ca9cfdcf9b893972745c10bf0f0fa81f90d3ffbbbecfa3b",
-  "idiomas/pt.js": "c232b5c1aeac81489df5e182ebb07f5731cf6f09814abfdecbcc393970165f13",
+  "idiomas/en.js": "d3af92f4b05a509fd3c4814da07921e16ddd9ce77aa87ff90823d62371ec376f",
+  "idiomas/fr.js": "fff70d3d05fb4d2145dc0de6a322270b7778b45bf45ec34859b09479ff98dcc9",
+  "idiomas/it.js": "4e50bb522f7935ab3dbc209cfe41ffdd11d4c75afe68f646119d44d64eca92fa",
+  "idiomas/pt.js": "f085934f6dd7d94d355df8e99ee74bdd3b9ddf8b8ce07694829c4cc1134867b3",
   "img/cabra.png": "cc6b491725a2bd68c64ba1f48bcf189cec691a9fd2375a2dfc6b384bb714b9b2",
   "img/icon-180.png": "eae13a1b27d60955840decadd5217c54fba61a8d362e152c20173a486c10bb60",
   "img/icon-192.png": "f4a6de00633e3267c2f2a472275e6a3a85e3a9e038d2619b38d37ea6ef3a4dcf",
@@ -127,12 +117,12 @@
   "img/mini/voley.png": "5dbaba3ca23f4d5e6888456c55f195d997c94093f308db07d01403de7f8dd425",
   "img/mini/ya.png": "0c9c6961c7d237015473884a44481e4d5eeb418c4ce824a57ec21a30af0212b2",
   "img/moneda.png": "458a9a85bf00e9eacc76fe2b269e23e83773112423856e19f796f444a6ef840a",
-  "index.html": "8314d725cd10fea1dcd54d117f4d6fdee5afd2d11f8258c5325ce6e2bebfa067",
+  "index.html": "d9ee102cee5e94366da83898aa74f07ac3510c6d5e3db04a0d1370756a80abee",
   "island.js": "77836469260808afaf5c70fad1c15f64f3a0b9b2663d2113ec0ea958b30165cf",
   "kartsim.js": "12380420c4ddf00ae1223383ae194a932964de71fc31a182f0c986950a53d35e",
   "legal.js": "95f0bcec6adbea9a761e8656a94cb171f453aa271a6e5cf8acfc054590721616",
   "logros.js": "c9acb2ec81786ceaae0ed8eda28aa3c3c161eb1e99f16ac3fe72ce3acc444e0f",
-  "main.js": "a2f617d4738df7c518b7d7fd7adc29cb802463a6becf8c63c15f87ca982bb7ec",
+  "main.js": "618cfb3708f6ae43e8c9f6f1ad6742a76c22be2965dca8048cdfa7952bb96264",
   "mandomovil.js": "9e49f76e47235816995be63f0ac153a298f4b7d48729a0340413399ed40249a0",
   "manifest.json": "7ba150373a85446d196d2995472ce91a766c49b31468f73f0bd2d6713fdc9e86",
   "marcos.js": "5e6031d2598c0ce4e7ecc965e2cd85df7508930216f89559c2bd7db42e2afcb3",
@@ -169,7 +159,7 @@
   "mg-ya.js": "82aaac1f00c764548d6e4a25c0767aaaf0feb4339be9438b7d4c6d8325441458",
   "mgequipo.js": "712feddb61bd3ed4dca2aa957aff8da737a8751a50c199cc622581fa476ddd50",
   "mgisla.js": "939f2834ed6d6f1a73ad038eceec12fe4acef5f944d3976ad2dda05bb44ad0f0",
-  "mgkit.js": "8629c106170912897db597cf03c8dacc721e04618cc8e8771b6c56a97f389f64",
+  "mgkit.js": "c125b00dbbf515b15f778fa725b8dd6b873ba7b84002c3d4f5d8091f194b0e83",
   "mgmalo.js": "36a903d1d7bdf1c03bb614ead710ba262c64e5011587802880917758f2a06049",
   "mgpalco.js": "d018a0a765c380e04f83cec00d48610d1ab20763d485003739a5fe0397e0840e",
   "mgpod.js": "08bfcdde6d7d46e095f3def66a085d105335aaae59e4ba3e9fd80ee121b4ba8e",
@@ -187,7 +177,7 @@
   "perfilmovil.js": "48bee6e78eb74d62edcd97c820539c6275fd85b325451eaed37c89d9de1c1775",
   "pkmundo.js": "df5011c4b19bf6eba295c37950b0645c3b1adaad2a1cb20e4a3995e0f933934e",
   "pksim.js": "b00d0a3d8e845752012c5213cf179e83d58f5149a38b64f2523f41aef8080e3b",
-  "podio.js": "842335c01543b8882fe2f586ce0adf8237f2718405627daee0cd0bfdb1f11599",
+  "podio.js": "4a5f60a6b4818fc3076ad6b7ad7579c179dc75a72c917f7704f5613ab97e3492",
   "privacidad.html": "3602056781df63893904bb115c3418251a091158330d585bfc39b71ba3417b5f",
   "privacidad.js": "e19017bdd37002b08373f9140cab6f2d1174eca3c9ca8025d6e84f3f52ccaf87",
   "reloj.js": "f7bcd17fa4c3f7430d5694b60f621a4b0ce7642e1fd5343180c39f4e169cc5e4",
@@ -209,6 +199,7 @@
   "vendor/lectorqr.js": "5ffcf776cf2c06dff676a6d344c2078b5c2ea621f7bf34c9c667990edc7c7392",
   "vendor/qrcode.js": "86e07bd03bcfd50b44f3a86fe6776cba7169b1a47f4aed4216c489780743ce14",
   "vendor/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
-  "viejo.js": "87c3bf739b41a96a543b4ead52552ab7e7b61f9667bac942367e34e2c16f309f"
+  "viejo.js": "87c3bf739b41a96a543b4ead52552ab7e7b61f9667bac942367e34e2c16f309f",
+  "vitrina.js": "e00c2f9aa55ba2e65b8ea9046da6a81bf8f6349de0b4a845d850459ec7408bbe"
  }
 }
