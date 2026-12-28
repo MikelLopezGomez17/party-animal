@@ -4,13 +4,13 @@
 // - TikTok se sube a mano: aquí está todo listo para descargar y copiar.
 // - El directo lee las visitas de YouTube cada 15 segundos con una clave que se guarda solo en este móvil.
 import { textosYT, LISTA } from './reels/textos.js';
-import { recoge } from './reels/buzon.js';
+import { deja, recoge } from './reels/buzon.js';
 const RAMA = 'https://raw.githubusercontent.com/MikelLopezGomez17/party-animal/reels/', PASA = 'https://mikellopezgomez17.github.io/party-animal/reels/', YT = 'https://www.googleapis.com/youtube/v3/';
 const IDI = { es: 'Español', en: 'Inglés' }, HORA = { es: '20:00', en: '23:00' }, SEC = 'Reels', H1 = 36e5, D1 = 864e5;
 // Cómo se llama cada texto en «Mis cambios»
 const CAMPO = { titulo: 'Título de YouTube', descripcion: 'Descripción de YouTube', etiquetas: 'Etiquetas de YouTube', comentario: 'Comentario', texto: 'Texto y hashtags' };
 // De qué va cada vídeo, para comparar. Un reel nuevo lo puede traer hecho en reels.json: "fmt" y "pj"
-const FMT = { mando: 'Explicar el juego', enero: 'Explicar el juego', conecta: 'Explicar el juego', isla: 'Explicar el juego', robo: 'Final en el último segundo', grupo: 'Etiqueta a un amigo', cabra: 'Parodia de algo famoso', chef: 'Parodia de algo famoso', mates: 'Parodia de algo famoso', camuflados: 'Parodia de algo famoso', voley: 'Parodia de algo famoso', sierra: 'Parodia de algo famoso' };
+const FMT = { mando: 'Contestar a un comentario', enero: 'Explicar el juego', conecta: 'Explicar el juego', isla: 'Explicar el juego', robo: 'Final en el último segundo', grupo: 'Etiqueta a un amigo', cabra: 'Parodia de algo famoso', chef: 'Parodia de algo famoso', mates: 'Parodia de algo famoso', camuflados: 'Parodia de algo famoso', voley: 'Parodia de algo famoso', sierra: 'Parodia de algo famoso' };
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = { play: svg('<path d="M7 4l13 8-13 8z"/>'), ok: svg('<path d="M4 13l5 5L20 6"/>'), izq: svg('<path d="M15 5l-7 7 7 7"/>'), der: svg('<path d="M9 5l7 7-7 7"/>'), nota: svg('<path d="M10 17V4c1 4 4 5 7 5"/><circle cx="7" cy="17" r="3"/>') };
 const red = (r, s = '') => `<span class="red ${r === 'tt' ? 't' : ''} ${s}">${r === 'tt' ? I.nota : I.play}</span>`;
@@ -78,6 +78,25 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
       if (idos.size) guarda('reelsCola', cola().map((q) => { const r = reel(q.id); return r ? { ...q, i: q.i.filter((i) => !r[i] || !idos.has(mk(r, i))) } : q; }).filter((q) => q.i.length));   // borrado en YouTube: vuelve a «Hoy»
       if (!porSubir().length) guarda('reelsEnvio', 0); foto24(o.t); if (enReels() && $('hoja').hidden && !sonando()) pinta(1);
     } catch (e) { console.warn('Recado:', e.message || e); } finally { mirando = 0; }
+  }
+  // ---------- Lo que se le cuenta al encargo que hace los vídeos de cada día (herramientas/reels/aprende.mjs) ----------
+  let dejado = '', dejando = 0;
+  async function cuenta(ya) {
+    const c = lee('reelsDiario', ''); if (!c || dejando) return '';
+    const n = no(), h = {}; for (const [k, a] of Object.entries(marca())) if (a[7] != null) h[k] = [a[7], a[1], a[9] || 0, a[8] || 0];
+    const o = { no: Object.fromEntries(L.filter((r) => n[quita(r)]).slice(0, 60).map((r) => [r.id, String(n[quita(r)]).slice(0, 140)])), si: [...new Set([...cola().map((q) => q.id), ...L.filter((r) => hay(r).some((i) => enYT(r, i))).map((r) => r.id)])].slice(0, 120), h }, f = JSON.stringify(o);
+    if (!ya && f === dejado) return ''; dejando = 1;
+    try { await deja('diario|' + c, { ...o, t: Date.now() }); dejado = f; return ''; } catch (e) { return e.message || 'sin conexión'; } finally { dejando = 0; }
+  }
+  function pideDiario() {
+    hoja(`<h2>Que aprenda solo</h2><p>Con este código, los vídeos de cada día tienen en cuenta lo que apruebas, lo que descartas y por qué.</p><label>Código<input id="dIn" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(lee('reelsDiario', ''))}" placeholder="XXXX-XXXX-XXXX"></label><small id="dAv">Te lo da Claude en el chat. Se queda en este móvil.</small><div class="fil"><button class="bt" data-x>Volver</button><button class="bt p" id="hOk">Guardar</button></div>`, () => {
+      $('hOk').onclick = async () => {
+        const v = $('dIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!v) { guarda('reelsDiario', ''); cierraHoja(); return pinta(1); }
+        if (v.length !== 12) { $('dAv').textContent = 'Son 12 letras y números. Revísalo.'; return; }
+        const antes = lee('reelsDiario', ''); guarda('reelsDiario', v); $('dAv').textContent = 'Probándolo…'; const e = await cuenta(1);
+        if (e) { guarda('reelsDiario', antes); if ($('dAv')) $('dAv').textContent = 'No se ha podido conectar. Mira si hay internet y prueba otra vez.'; return; } cierraHoja(); sfx.good(); pinta(1); dicho('Conectado: aprende de lo que decidas');
+      };
+    });
   }
   const viaje = (l) => {
     para(); guarda('reelsEnvio', Date.now());
@@ -254,11 +273,11 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
   }
   function decide(l) {
     const f = l.filter((x) => x.dias >= 3), m = tasa(f), g = grupos(f, 'Formato').filter((x) => x.v >= 100), si = g.find((x) => x.c >= 3 && x.t > m), pr = g.find((x) => x.c < 3 && x.t > m), de = [...g].reverse().find((x) => x.c >= 3 && x.t < m && x.m.every((y) => tasa([y]) <= m)), fr = (x) => `${esc(x.n)}: ${uno(x.t)} de cada 100, en ${x.c === 1 ? '1 vídeo' : x.c + ' vídeos'}.`;
-    return { si, pr, de, h: `<section class="sec"><h2>Para los próximos vídeos</h2><small>Se decide con los vídeos que llevan 3 días o más, para comparar en igualdad.</small>${si || pr || de ? `<div class="dec"><div><h3>Se repite</h3><p>${si ? fr(si) : 'Aún no hay ningún tipo con 3 vídeos por encima de la media.'}</p></div><div><h3>Se prueba</h3><p>${pr ? fr(pr) + ' Hacen falta 3 para fiarse.' : 'Nada pendiente de confirmar.'}</p></div><div><h3>Se deja de hacer</h3><p>${de ? fr(de) + ' Todos por debajo de la media.' : 'Nada por ahora.'}</p></div></div>` : '<p class="hq2">Aún no hay bastantes. Hacen falta 3 vídeos del mismo tipo, cada uno con 3 días o más.</p>'}</section>` };
+    return { si, pr, de, h: `<section class="sec"><h2>Para los próximos vídeos</h2><small>Se decide con los vídeos que llevan 3 días o más, para comparar en igualdad.</small>${lee('reelsDiario', '') ? '<small>Tus decisiones llegan solas a los vídeos de mañana. <button class="lk" id="dPon">Cambiar el código</button></small>' : '<button class="bt mini act" id="dPon">Que aprenda solo</button>'}${si || pr || de ? `<div class="dec"><div><h3>Se repite</h3><p>${si ? fr(si) : 'Aún no hay ningún tipo con 3 vídeos por encima de la media.'}</p></div><div><h3>Se prueba</h3><p>${pr ? fr(pr) + ' Hacen falta 3 para fiarse.' : 'Nada pendiente de confirmar.'}</p></div><div><h3>Se deja de hacer</h3><p>${de ? fr(de) + ' Todos por debajo de la media.' : 'Nada por ahora.'}</p></div></div>` : '<p class="hq2">Aún no hay bastantes. Hacen falta 3 vídeos del mismo tipo, cada uno con 3 días o más.</p>'}</section>` };
   }
   function res() {
     const l = filas(rr), yt = rr === 'yt', ca = lee('reelsCanal', {}), cab = `<div class="sg"><button data-rr="yt" aria-pressed="${yt}">YouTube</button><button data-rr="tt" aria-pressed="${!yt}">TikTok</button></div>`;
-    if (!l.length) return `${cab}${yt && clave() ? '' : yt ? dire() : ''}<div class="vacio"><h2>Aún no hay números</h2><p>${yt ? 'Saldrán aquí cuando el Taller sepa qué vídeos hay en tu canal.' : 'Cuando apuntes los números de un vídeo en la pestaña TikTok, saldrán aquí.'}</p>${yt ? '<button class="bt p" data-viaje>Mirar mi canal</button>' : '<button class="bt" data-rt="tt">Ir a TikTok</button>'}</div>`;
+    if (!l.length) return `${cab}${yt && clave() ? '' : yt ? dire() : ''}<div class="vacio"><h2>Aún no hay números</h2><p>${yt ? 'Saldrán aquí cuando el Taller sepa qué vídeos hay en tu canal.' : 'Cuando apuntes los números de un vídeo en la pestaña TikTok, saldrán aquí.'}</p>${yt ? '<button class="bt p" data-viaje>Mirar mi canal</button>' : '<button class="bt" data-rt="tt">Ir a TikTok</button>'}${lee('reelsDiario', '') ? '' : ' <button class="bt" id="dPon">Que aprenda solo</button>'}</div>`;
     const vivo = yt && clave() && !malo, fr = (a) => (!yt ? 'Lo que has apuntado' : a && vivo ? 'Al momento' : a ? `Del ${corta(dds(ca.t))}, a las ${horaDe(ca.t)}` : ca.an ? 'Con 2 o 3 días de retraso' : 'Falta activarlo en Google'), m = tasa(l), g = grupos(l, dim), top = Math.max(.1, ...g.map((x) => x.t)) * 1.08, D = decide(l), con = l.filter((x) => x.p != null), vp = suma(con, 'v');
     const vs = [...new Set(l.filter((x) => !fil || x[dim] === fil).map((x) => x.id))].map((id) => { const f = l.filter((x) => x.id === id && (!fil || x[dim] === fil)); return { id, nm: f[0].nm, t: tasa(f), v: suma(f, 'v'), g: suma(f, 'g'), i: f.map((x) => x.i.toUpperCase()).join(' y ') }; }).sort((a, b) => b.v - a.v);
     return `${cab}${yt ? dire() : ''}
@@ -307,8 +326,9 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
     if (a.childNodes.length !== b.childNodes.length) { a.innerHTML = b.innerHTML; return; }
     [...a.childNodes].forEach((x, n) => { const y = b.childNodes[n]; if (x.nodeName !== y.nodeName) return x.replaceWith(y.cloneNode(true)); if (x.nodeType === 3) { if (x.data !== y.data) x.data = y.data; return; } if (x.nodeType !== 1) return; for (const { name } of [...x.attributes]) if (!y.hasAttribute(name)) x.removeAttribute(name); for (const { name, value } of y.attributes) if (x.getAttribute(name) !== value) x.setAttribute(name, value); parche(x, y); });
   }
+  setInterval(() => { if (enReels() && !document.hidden) cuenta(); }, 20e3);
   setInterval(() => { vivo(); if (enReels() && !document.hidden && Date.now() - leido > 14e3 && Date.now() - lee('reelsEnvio', 0) < 18e5) recado(); }, 5e3);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) para(); else if (enReels()) { recado(); vivo(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { para(); if (enReels()) cuenta(); } else if (enReels()) { recado(); vivo(); } });
 
   // ---------- Todo junto ----------
   const TABS = { hoy: ['Hoy', hoy, hoyLuego], cal: ['Calendario', cal], tt: ['TikTok', tik, tikLuego], res: ['Resultados', res] };
@@ -339,6 +359,7 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
     if ((b = q('[data-fil]'))) { fil = fil === b.dataset.fil ? '' : b.dataset.fil; sfx.tap(); return pinta(1); }
     if (q('[data-viaje]')) return viaje([]);
     if (q('#cAn')) { hoja('<h2>Lo que falta por activar</h2><p>El porcentaje visto, los compartidos y los suscriptores los da otro servicio de Google. Se activa una vez, en el mismo proyecto: toca <b>Habilitar</b> y luego vuelve y pulsa «Actualizar los números».</p><div class="fil"><button class="bt" data-x>Volver</button><button class="bt p" id="hOk">Abrir Google Cloud</button></div>', () => { $('hOk').onclick = () => { cierraHoja(); location.href = 'https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com'; }; }); return; }
+    if (q('#dPon')) { sfx.open(); return pideDiario(); }
     if (q('#cPon')) { sfx.open(); return pideClave(); }
   }
   registra(); carga();
