@@ -1,4 +1,5 @@
 // Escena 3D de CoCo Party: animales chibi, dado, cámara y fichas sobre la isla.
+import { MOVIL, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
@@ -591,12 +592,12 @@ export class BoardView {
       this.sun.shadow.map = null;   // el mapa de sombras se fue con el motor perdido
       // Si el dispositivo le ha quitado el motor al tablero es que va justo de memoria gráfica: vuelve en modo ligero
       // (sin sombras y con menos resolución; a la segunda, al mínimo) y lo recuerda, para que no se repita.
-      this.applyLevel(Math.max(this.q.lvl, this.losses > 1 ? 4 : 2), true);
+      if (MOVIL) { this.menos = this.losses > 1 ? 0.6 : 0.8; if (!calBaja()) this.setQuality(); } else this.applyLevel(Math.max(this.q.lvl, this.losses > 1 ? 4 : 2), true);
       this.renderer.shadowMap.needsUpdate = true;
       this.vw = this.vh = 0; this.needResize = true;
     });
     // Resolución: como mucho 1,5 puntos por píxel (con 2 una tablet dibujaba casi el doble de píxeles sin que se notase)
-    this.dpr = Math.min(devicePixelRatio || 1, 1.5);
+    this.dpr = Math.min(devicePixelRatio || 1, MOVIL ? CAL.dpr : 1.5);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -688,8 +689,9 @@ export class BoardView {
   // 3: decorado sin contornos y un píxel por punto · 4: resolución reducida.
   applyLevel(lvl, save) {
     const q = this.q;
+    if (MOVIL) { lvl = this.menos ? 4 : CAL.sombra ? 0 : CAL.tinta ? 2 : 4; this.dpr = Math.min(devicePixelRatio || 1, CAL.dpr) * (this.menos || 1); }   // bajo, medio o alto (calidad.js)
     q.lvl = lvl;
-    const pr = [this.dpr, Math.min(this.dpr, 1.25), Math.min(this.dpr, 1.25), Math.min(this.dpr, 1), Math.min(this.dpr, 0.8)][lvl];
+    const pr = MOVIL ? this.dpr : [this.dpr, Math.min(this.dpr, 1.25), Math.min(this.dpr, 1.25), Math.min(this.dpr, 1), Math.min(this.dpr, 0.8)][lvl];
     if (pr !== this.renderer.getPixelRatio()) { this.renderer.setPixelRatio(pr); this.needResize = true; }
     const sh = lvl < 2;
     if (this.sun.castShadow !== sh) {
@@ -697,14 +699,15 @@ export class BoardView {
       if (sh) this.renderer.shadowMap.needsUpdate = true;
       else if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }   // suelta la memoria del mapa de sombras
     }
-    this.island.setOutline(lvl < 3);
+    this.island.setOutline(MOVIL ? CAL.tinta : lvl < 3);
     q.acc = 0; q.n = 0; q.bad = 0; q.skip = 1;
-    if (save) { try { localStorage.setItem('pa.glvl', String(lvl)); } catch { /* */ } }
+    if (save && !MOVIL) { try { localStorage.setItem('pa.glvl', String(lvl)); } catch { /* */ } }
   }
 
   // Calidad elegida en Opciones: automática, alta (fija) o ahorro (fija). fresh: la acaba de elegir el jugador.
   setQuality(mode, fresh) {
     const q = this.q;
+    if (MOVIL) { q.fixed = calMano(); q.auto = !q.fixed; this.island.setDetail(); this.applyLevel(0); if (this.sun.castShadow) this.renderer.shadowMap.needsUpdate = true; return; }
     if (fresh) { try { localStorage.removeItem('pa.glvl'); } catch { /* */ } }
     q.auto = mode !== 'alta' && mode !== 'baja';
     if (mode === 'alta') { q.fixed = true; this.applyLevel(0); }
@@ -727,9 +730,10 @@ export class BoardView {
     if (q.acc < 1.5) return;
     const fps = q.n / q.acc;
     q.acc = 0; q.n = 0; q.fps = fps;
-    if (q.fixed || q.lvl >= 4) return;
+    if (q.fixed || (MOVIL ? this.menos : q.lvl >= 4)) return;
     if (q.skip > 0) { q.skip--; q.bad = 0; return; }
-    if (fps >= 28) { q.bad = 0; return; }
+    if (fps >= pide(28)) { q.bad = 0; return; }
+    if (MOVIL) { if (++q.bad >= 2) { q.bad = 0; if (!calBaja()) { this.menos = 0.8; this.applyLevel(4); } } return; }
     // Flojo pero jugable: se confirma con otra medida antes de bajar. Muy lento: se baja ya, y de dos en dos.
     if (fps >= 16 && ++q.bad < 2) return;
     this.applyLevel(Math.min(4, q.lvl + (fps < 12 ? 2 : 1)), true);
@@ -1109,7 +1113,7 @@ export class BoardView {
     this.scene.add(ring);
     this.rings.push({ m: ring, t: 0, ring: true });
     if (!kind) return;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < Math.ceil(10 * CAL.fx); i++) {
       const m = mesh(G.sphere, flat(kind === 2 ? (i % 2 ? '#3b2d4a' : col) : (i % 2 ? '#ffe14d' : '#ffffff')), [pos.x, pos.y + 0.4, pos.z], 0.12);
       m.castShadow = false;
       const a = (i / 10) * Math.PI * 2, sp = 1.6 + Math.random() * 1.6;
@@ -1835,7 +1839,7 @@ export class Preview {
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOVIL ? Math.max(1.5, CAL.dpr) : 1.5));
     this.effect = new OutlineEffect(this.renderer, { defaultThickness: 0.005, defaultColor: [0.11, 0.1, 0.23] });
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
@@ -1845,8 +1849,10 @@ export class Preview {
     const sun = new THREE.DirectionalLight('#fff6e0', 2);
     sun.position.set(-3, 6, 5);
     this.scene.add(sun);
+    this.plato = new THREE.Group(); this.scene.add(this.plato);   // gira entero (animal y podio): así la luz siempre le da de frente
     this.base = mesh(G.cyl, toon('#ffffff'), [0, -0.1, 0], [1.1, 0.2, 1.1]);
-    this.scene.add(this.base);
+    this.plato.add(this.base);
+    this.v = null;   // girar y acercarse con el dedo (mano)
     this.podio = null; this.lejos = 0;   // lejos: 0 solo el animal · 1 el podio entero
     this.baile = ''; this.bt = 0;
     this.animal = null;
@@ -1870,19 +1876,70 @@ export class Preview {
         this.camera.fov = asp < 0.8 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(15)) * 0.8 / asp)) : 30;
         this.camera.aspect = asp; this.camera.updateProjectionMatrix();
       }
+      const v = this.v, vai = Math.sin(this.t * 0.7) * (v ? v.vai : 1);
       if (this.animal) {
-        this.animal.rotation.y = Math.sin(this.t * 0.7) * 0.6;
+        this.animal.rotation.y = vai * 0.6;
         if (this.cheer > 0) this.cheer -= dt;
         animateAnimal(this.animal, this.t, this.cheer > 0 ? (this.cheer % 0.5) * 2 : 0, this.cheer > 0 ? 1 : 0, 0.5);
-        if (this.baile) { this.bt += dt; baila(this.animal, this.baile, this.bt, Math.sin(this.t * 0.7) * 0.25); }
+        if (this.baile) { this.bt += dt; baila(this.animal, this.baile, this.bt, vai * 0.25); }
       }
       this.podio?.userData.tic(this.t);
       const lj = this.podio && this.ver ? 1 : 0;
-      if (lj !== this.lejos) { this.lejos += Math.sign(lj - this.lejos) * Math.min(Math.abs(lj - this.lejos), dt * 3); const k = this.lejos; this.camera.position.set(0, 1.75 + 0.35 * k, 7.5 + 2.1 * k); this.camera.lookAt(0, 1.42 - 0.42 * k, 0); }
+      if (lj !== this.lejos || v) {
+        this.lejos += Math.sign(lj - this.lejos) * Math.min(Math.abs(lj - this.lejos), dt * 3);
+        const k = this.lejos;
+        if (v) {
+          const s = 1 - Math.exp(-dt * 13);
+          for (const q of ['yaw', 'el', 'z', 'y']) v[q] += (v.fin[q] - v[q]) * s;
+          v.vai += ((v.suelto ? 1 : 0) - v.vai) * s;
+          this.plato.rotation.y = v.yaw;
+          const y = 1.42 - 0.42 * k + v.y, d = (7.51 + 2.15 * k) * v.z, el = 0.044 + 0.07 * k + v.el;
+          this.camera.position.set(0, y + Math.sin(el) * d, Math.cos(el) * d); this.camera.lookAt(0, y, 0);
+        } else { this.camera.position.set(0, 1.75 + 0.35 * k, 7.5 + 2.1 * k); this.camera.lookAt(0, 1.42 - 0.42 * k, 0); }
+      }
       this.effect.render(this.scene, this.camera);
     };
     requestAnimationFrame(loop);
   }
+  /** Con un dedo se gira y se mira desde arriba o desde abajo; con dos (o con la rueda del ratón) se acerca y se aleja; con dos toques, vuelve al principio. */
+  mano() {
+    if (this.v) return this;
+    const v = this.v = { yaw: 0, el: 0, z: 1, y: 0, vai: 1, suelto: true, fin: { yaw: 0, el: 0, z: 1, y: 0 } }, F = v.fin, c = this.canvas, P = new Map();
+    c.style.touchAction = 'none'; c.style.cursor = 'grab';
+    let d0 = 0, m0 = 0, mov = 0, ult = 0;
+    // Acercarse hacia el punto que se toca: lo que hay debajo de los dedos se queda donde está
+    const acerca = (k, cy) => {
+      const r = c.getBoundingClientRect(), z = Math.max(0.3, Math.min(1.45, F.z * k)), s = r.height ? 0.5 - (cy - r.top) / r.height : 0;
+      F.y = Math.max(-1.5, Math.min(1.5, F.y + s * 4.02 * (F.z - z))); F.z = z; v.suelto = false;
+      if (z > 1) F.y *= 0.8;
+    };
+    const dos = () => { const [a, b] = [...P.values()]; return [Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), (a.y + b.y) / 2]; };
+    c.addEventListener('pointerdown', (e) => {
+      try { c.setPointerCapture(e.pointerId); } catch { /* */ }
+      if (!P.size) mov = 0;
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 2) [d0, m0] = dos();
+    });
+    c.addEventListener('pointermove', (e) => {
+      const p = P.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y, H = c.clientHeight || 300, W = c.clientWidth || 300; p.x = e.clientX; p.y = e.clientY; mov += Math.abs(dx) + Math.abs(dy);
+      if (P.size === 1) { if (mov < 5) return; F.yaw += dx / Math.min(W, 420) * Math.PI * 1.5; F.el = Math.max(-0.3, Math.min(1.2, F.el + dy / H * 1.7)); v.suelto = false; }
+      else if (P.size === 2) { const [d, m] = dos(); acerca(d0 / d, m); F.y = Math.max(-1.5, Math.min(1.5, F.y + (m - m0) / H * 4.02 * F.z)); d0 = d; m0 = m; }
+    });
+    const fin = (e) => {
+      if (!P.delete(e.pointerId)) return;
+      if (P.size === 2) [d0, m0] = dos();
+      if (P.size || mov > 8 || e.type !== 'pointerup') return;
+      const t = performance.now(); if (t - ult < 330) { this.recoloca(); ult = 0; } else ult = t;
+    };
+    c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
+    c.addEventListener('wheel', (e) => { e.preventDefault(); acerca(1 + Math.sign(e.deltaY) * 0.12, e.clientY); }, { passive: false });
+    this.acerca = (k) => { const r = c.getBoundingClientRect(); acerca(k, r.top + r.height / 2); };
+    return this;
+  }
+  /** Vuelve al encuadre del principio (o al de la parte que se está cambiando). */
+  recoloca() { const v = this.v; if (!v) return; v.yaw = Math.atan2(Math.sin(v.yaw), Math.cos(v.yaw)); const f = this.enc || [1, 0]; Object.assign(v.fin, { yaw: 0, el: 0, z: f[0], y: f[1] }); v.suelto = true; }
+  /** Encuadra una parte: [cuánto se acerca, cuánto sube]. No toca el giro que haya puesto quien juega. */
+  encuadra(q) { if (!this.v) return; this.enc = q; this.v.fin.z = q[0]; this.v.fin.y = q[1]; }
   /** baile: que lo haga sin parar ('' no baila) · podio: alejarse para verlo entero */
   modo(baile = '', podio = false) {
     const b = esBaile(baile) ? baile : '';
@@ -1893,16 +1950,16 @@ export class Preview {
     const pk = p.po ? p.po + (p.cl || p.co) : '';
     if (pk !== this.pk) {
       this.pk = pk;
-      if (this.podio) { this.scene.remove(this.podio); freeObject(this.podio); this.podio = null; }
-      if (pk) { this.podio = pedestal(p.po, 1, p.cl || p.co); this.podio.position.y = -1; this.scene.add(this.podio); }
+      if (this.podio) { this.plato.remove(this.podio); freeObject(this.podio); this.podio = null; }
+      if (pk) { this.podio = pedestal(p.po, 1, p.cl || p.co); this.podio.position.y = -1; this.plato.add(this.podio); }
       this.base.visible = !pk;
     }
     const key = aspecto(p);
     if (key === this.key) return;
     this.key = key;
-    if (this.animal) { this.scene.remove(this.animal); freeObject(this.animal); }
+    if (this.animal) { this.plato.remove(this.animal); freeObject(this.animal); }
     this.animal = buildAnimal(p);
-    this.scene.add(this.animal);
+    this.plato.add(this.animal);
     this.cheer = 0.5;
   }
   dispose() { this.alive = false; try { this.renderer.dispose(); this.renderer.forceContextLoss?.(); } catch { /* */ } }
@@ -1915,7 +1972,7 @@ let portraitR = null, portraitTimer = 0;
 export function portrait(p, wide = false) {
   if (wide === 'ba') return portrait({ ...p, au: 'no' }, 'ba:' + (p.ba || ''));
   const baile = String(wide).startsWith('ba:') && wide.slice(3), pod = wide === 'po';
-  const key = aspecto({ ...p, au: wide === 2 ? p.au : 0 }) + (wide ? '|w' + wide : '') + (pod ? `|${p.po}` : '');
+  const conAu = wide === 2 || wide === 'au', key = aspecto({ ...p, au: conAu ? p.au : 0 }) + (wide ? '|w' + wide : '') + (pod ? `|${p.po}` : '');
   if (portraitCache.has(key)) return portraitCache.get(key);
   let url = '';
   try {
@@ -1929,13 +1986,13 @@ export function portrait(p, wide = false) {
       const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
       portraitR = { cv, r, scene, cam, fx: new OutlineEffect(r, { defaultThickness: 0.008, defaultColor: [0.11, 0.1, 0.23] }) };
     }
-    const P = portraitR, a = buildAnimal({ ...p, au: wide === 2 ? p.au : 0 });   // el aura solo sale en los dibujos de cuerpo entero
+    const P = portraitR, a = buildAnimal({ ...p, au: conAu ? p.au : 0 });   // el aura solo sale en los dibujos de cuerpo entero
     a.rotation.y = -0.25;
     if (baile !== false) { a.userData.phase = 0; animateAnimal(a, 0, 0, esBaile(baile) ? 0 : 1); baila(a, baile, { ola: 0.42, cangrejo: 0.5, palmera: 0.62, robot: 0.6, peonza: 0.62, voltereta: 0.6 }[baile] || 0, -0.25); if (baile === 'voltereta') a.position.y = -1; }
     const pe = pod && pedestal(p.po, 1, p.cl || p.co);
     if (pe) { P.scene.add(pe); a.position.y = 1; }
     P.scene.add(a);
-    if (pe) { P.cam.position.set(0.5, 3.1, 9.2); P.cam.lookAt(0, 1.72, 0); } else if (baile !== false) { P.cam.position.set(0.2, 1.9, 7.6); P.cam.lookAt(0, 1.3, 0); } else if (wide === 2) { P.cam.position.set(0.3, 1.9, 6.6); P.cam.lookAt(0, 1.17, 0); } else if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
+    if (pe) { P.cam.position.set(0.5, 3.1, 9.2); P.cam.lookAt(0, 1.72, 0); } else if (baile !== false) { P.cam.position.set(0.2, 1.9, 7.6); P.cam.lookAt(0, 1.3, 0); } else if (wide === 'au') { P.cam.position.set(0.3, 2.3, 9); P.cam.lookAt(0, 1.62, 0); } else if (wide === 2) { P.cam.position.set(0.3, 1.9, 6.6); P.cam.lookAt(0, 1.17, 0); } else if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
     quieta(() => P.fx.render(P.scene, P.cam));
     url = P.cv.toDataURL('image/png');
     P.scene.remove(a);
@@ -2101,7 +2158,7 @@ export class LobbyStage {
 
   burst(s) {
     const cols = [s.p.co, '#ffd23f', '#ffffff'];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < Math.ceil(16 * CAL.fx); i++) {
       const m = mesh(G.sphere, flat(cols[i % 3]), [s.g.position.x, s.h + 0.3, s.g.position.z], 0.13);
       const a = (i / 16) * Math.PI * 2, sp = 2.2 + Math.random() * 2;
       this.scene.add(m);

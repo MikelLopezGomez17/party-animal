@@ -48,6 +48,11 @@ export function pausaAudio(on) {
   }
   applyVol();
 }
+/** Todo callado mientras el juego no se ve (otra aplicación o la pantalla apagada). */
+export function callaAudio(on) {
+  const c = ctx; if (!c) return;
+  try { (on ? c.suspend() : c.resume()).catch(() => {}); } catch { /* */ }
+}
 export const getAudio = () => ({ ...cfg });
 export function setAudio(patch) {
   Object.assign(cfg, patch);
@@ -205,6 +210,10 @@ const SONGS = {
     melA: [5, null, 7, 5, 8, null, 7, 5, null, 6, 5, null, 3, 4, 5, null], melB: [8, 9, 8, null, 7, null, 6, 7, 5, null, 4, null, 5, 6, 7, null], vol: 0.85 },
   fiesta: { bpm: 124, root: 65, sc: 'M', dr: 'dembow', prog: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]],
     melA: [7, null, 6, 5, null, 6, 7, null, 8, null, 7, null, 6, 5, null, null], melB: [5, null, 6, null, 7, 8, null, 9, 8, null, 7, 6, null, 5, null, null], vol: 0.9 },
+  // Menú principal: chiringuito tranquilo, con ukelele y olas de fondo. Dieciséis compases para que no canse
+  menu: { bpm: 94, root: 62, sc: 'M', dr: 'chiringuito', uke: true, olas: true, prog: [[0, 4, 7, 9], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17], [0, 4, 7, 9], [4, 7, 11, 14], [5, 9, 12, 16], [7, 11, 14, 17]],
+    mel: ['5--7--6-5-----3-', '4--5--3---------', '3--5--6-7--6-5--', '6-----5-4-------', '5--7--8-7-----6-', '7--6--5---3-----', '5-6-7--8--7-6-5-', '6---4---5-------',
+      '----------------', '------7---6-5---', '----------------', '----5-6-7-8-7---', '9--8--7-8-----7-', '6--7--5---------', '5-6-7--8--9-8-7-', '5-----------3-4-'], vol: 0.8 },
   fondo: { bpm: 92, root: 60, sc: 'M', dr: 'reggae', prog: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]],
     melA: [7, null, null, null, 6, null, 5, null, null, null, 4, null, 5, null, null, null], melB: [9, null, null, 8, null, null, 7, null, 6, null, null, 5, null, null, null, null], vol: 0.8 },
   valle: { bpm: 98, root: 58, sc: 'M', dr: 'reggae', prog: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]],
@@ -217,6 +226,7 @@ const DRUMS = {
   dembow: { k: [0, 4, 8, 12], s: [3, 6, 11, 14], lo: [10], hi: [2, 7, 13, 15] },
   soca: { k: [0, 4, 8, 12], s: [4, 12], lo: [3, 11], hi: [6, 7, 14, 15] },
   reggae: { k: [0, 8, 11], s: [8], lo: [6, 14], hi: [3, 10, 15] },
+  chiringuito: { k: [0, 8], s: [], lo: [6, 14], hi: [3, 11, 15] },
 };
 const mus = { want: null, cur: null, gain: null, timer: 0, step: 0, next: 0, noise: null, fade: 0 };
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -246,6 +256,17 @@ function pan(f, t, vol) {
 function marimba(f, t, vol) {
   osc('sine', f, t, 0.32, env(t, vol, 0.32, 0.002));
   osc('sine', f * 3.98, t, 0.06, env(t, vol * 0.35, 0.06, 0.001));
+}
+// Ukelele: el acorde rasgado, cuerda a cuerda
+function uke(ch, root, t, vol, arriba) {
+  (arriba ? [...ch].reverse() : ch).forEach((n, i) => { const a = t + i * 0.016, f = hz(root + 12 + n); osc('triangle', f, a, 0.3, env(a, vol, 0.3, 0.003)); osc('square', f, a, 0.05, env(a, vol * 0.18, 0.05, 0.001)); });
+}
+// Una ola que llega y se va
+function ola(t, dur, vol) {
+  const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  n.buffer = noiseBuf(); n.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.45); f.frequency.linearRampToValueAtTime(220, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  n.connect(f).connect(g).connect(mus.gain); n.start(t); n.stop(t + dur + 0.05);
 }
 function bass(f, t, dur, vol) {
   const g = env(t, vol, dur, 0.01);
@@ -303,8 +324,10 @@ function schedule() {
     if (k % 4 === 2) marimba(hz(S.root + ch[(k >> 2) % ch.length]), tt, 0.16);
     if (k === 14 || k === 7) marimba(hz(S.root + 12 + ch[0]), tt, 0.1);
     // Melodía en steel drum (frases A, A, B, A')
-    const mel = (bar % 4 === 2 ? S.melB : S.melA)[k];
-    if (mel !== null && mel !== undefined && !(bar % 4 === 3 && k > 11)) {
+    const fr = S.mel && S.mel[bar % S.mel.length][k], mel = S.mel ? (fr === '-' ? null : +fr) : (bar % 4 === 2 ? S.melB : S.melA)[k];
+    if (S.uke && (k === 4 || k === 12 || k === 7)) uke(ch, S.root, tt, k === 7 ? 0.05 : 0.085, k === 7);
+    if (S.olas && k === 0 && bar % 4 === 1) ola(t, 5.2, 0.5);
+    if (mel !== null && mel !== undefined && (S.mel || !(bar % 4 === 3 && k > 11))) {
       const deg = P[mel % 5] + Math.floor(mel / 5) * 12;
       pan(hz(S.root + deg), tt, 0.2);
     }
@@ -314,7 +337,7 @@ function schedule() {
     if (D.lo.includes(k)) conga(tt, 190, 0.3);
     if (D.hi.includes(k)) conga(tt, 290, 0.22);
     noise(tt, k % 2 ? 0.07 : 0.035, 0.035, 'highpass', 7000); // shaker
-    if (S.dr !== 'reggae' && bar % 4 === 3 && k >= 12) noise(tt, 0.1, 0.05, 'bandpass', 2600, 1.2); // redoble de cierre
+    if (S.dr !== 'reggae' && !S.mel && bar % 4 === 3 && k >= 12) noise(tt, 0.1, 0.05, 'bandpass', 2600, 1.2); // redoble de cierre
     mus.next += e; mus.step++;
   }
 }

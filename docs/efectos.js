@@ -1,5 +1,6 @@
 // Animaciones de las casillas del tablero: qué le pasa al animal al caer en cada una.
 // Cada efecto es una función que prepara sus piezas y devuelve paso(t, dt), con t en segundos desde que cae.
+import { CAL } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 
 const TAU = Math.PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -50,6 +51,7 @@ export class TileFx {
       shake: (a) => view.shake(a),
       // Trocitos que saltan y caen
       burst: (p, n, cols, { v = 2.2, up = 3.4, size = 0.12, life = 0.8, geo = G.sphere, spread = 1, grav = 11 } = {}) => {
+        n = Math.ceil(n * CAL.fx);
         for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.random() * 0.6, q = v * (0.55 + Math.random() * 0.6), m = mesh(geo, typeof cols[0] === 'string' ? toon(cols[i % cols.length], { outline: false }) : cols[i % cols.length], [p.x + Math.cos(a) * 0.15 * spread, p.y, p.z + Math.sin(a) * 0.15 * spread], size); m.castShadow = false; g.add(m); f.parts.push({ m, t: 0, life: life * (0.8 + Math.random() * 0.4), size: size * (0.7 + Math.random() * 0.6), v: V3(Math.cos(a) * q, up * (0.6 + Math.random() * 0.6), Math.sin(a) * q), grav, w: Math.random() * 8 }); }
       },
       // Moneda que cae del cielo y se mete en el cuerpo

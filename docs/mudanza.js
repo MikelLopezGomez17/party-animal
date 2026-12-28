@@ -3,7 +3,7 @@
 // En la nueva: si aquí aún no hay perfil, se queda con lo que llega. Se puede quitar cuando ya nadie use la dirección vieja.
 (function () {
   var LISTA = false;   // true cuando cocoparty.app ya funcione: hasta entonces la web de GitHub sigue como siempre
-  var CASA = 'https://cocoparty.app/', CLAVES = ['pa.prof', 'pa.lang', 'pa.audio', 'pa.mute', 'pa.mus', 'pa.gfx', 'pa.glvl', 'pa.ktq', 'pa.bsz', 'pa.op', 'pa.goal', 'pa.guia'];
+  var CASA = 'https://cocoparty.app/', CLAVES = ['pa.prof', 'pa.lang', 'pa.audio', 'pa.mute', 'pa.mus', 'pa.gfx', 'pa.cal', 'pa.fps', 'pa.glvl', 'pa.ktq', 'pa.bsz', 'pa.op', 'pa.goal', 'pa.guia'];
   var P = window.PA_MUDANZA || { vieja: LISTA && /(^|\.)github\.io$/.test(location.hostname), casa: CASA };
   if (window.PAApp || window.top !== window || location.pathname.indexOf('/anteriores/') >= 0 || location.pathname.indexOf('/taller/') >= 0) return;
   if (P.vieja) {

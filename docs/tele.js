@@ -1,8 +1,7 @@
 // El juego en la tele: todo lo de la pantalla que aloja se maneja con el mando (flechas, OK y Atrás) o con el puntero.
 // Un recuadro marca el botón en el que estás; las flechas lo llevan al más cercano en esa dirección y OK lo pulsa.
 // Vale igual para un teclado. En los móviles que hacen de mando no hace nada, porque no tienen flechas.
-const UA = navigator.userAgent, Q = location.search;
-export const esTele = /[?&]tele\b/.test(Q) || /SMART-?TV|Smart ?TV|Tizen(?!.*Mobile)|Web0S|webOS|NetCast|HbbTV|BRAVIA|Google ?TV|Android ?TV|\bAFT[A-Z]+\b|CrKey|VIDAA|Hisense|\bTV Bro\b/i.test(UA);
+export const esTele = self.PA_AP === 'tele';   // (escala.js: por el nombre del navegador o con ?tele)
 const FLECHA = { ArrowLeft: 'i', ArrowRight: 'd', ArrowUp: 'a', ArrowDown: 'b', Left: 'i', Right: 'd', Up: 'a', Down: 'b', 37: 'i', 39: 'd', 38: 'a', 40: 'b' };
 // Atrás es 10009 en Samsung, 461 en LG y «GoBack/BrowserBack» en otras. Las de reproducir/pausar sirven para la pausa
 const ATRAS = new Set(['Escape', 'GoBack', 'BrowserBack', 'XF86Back', 10009, 461, 27, 166]), PAUSA = new Set(['MediaPlayPause', 'MediaPause', 'MediaPlay', 'Pause', 10252, 19, 415, 179]);

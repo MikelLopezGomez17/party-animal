@@ -337,7 +337,7 @@ input[type=range]:disabled{opacity:.4}
 .gearb{flex:none;width:40px;height:40px;border-radius:12px;border:3px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);padding:6px;display:grid;place-items:center}
 .gearb .ic{width:100%;height:100%}
 .olab2{display:grid;gap:1px;min-width:0}.olab2 b{font:400 17px "Lilita One",sans-serif}.olab2 small{font:800 11px/1.25 Nunito,sans-serif;color:#56577a}
-#opts:not([data-w=home]) .only-home{display:none}.lgbox{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lgbox .btn{padding-inline:8px;min-height:48px}.muder{margin:0;padding:9px 12px;border-radius:12px;background:#fff3c9;font:700 12px/1.35 Nunito,sans-serif}@media (max-width:380px){.lgbox{grid-template-columns:1fr}}@media (max-width:350px){.gfx .chip{font-size:11px;padding-inline:4px}}
+#opts:not([data-w=home]) .only-home{display:none}.lgbox{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lgbox .btn{padding-inline:8px;min-height:48px}@media (max-width:380px){.lgbox{grid-template-columns:1fr}}@media (max-width:350px){.gfx .chip{font-size:11px;padding-inline:4px}}
 #opts[data-w=home] .ocode,#opts[data-w=home] #bHelp{display:none}
 .gob{line-height:1.1}.gob .sub{font-size:11px}
 #bStart:disabled{opacity:1;background:#dfe0ea;color:var(--ink);box-shadow:none;font-size:clamp(15px,2.4vmin - 2px,21px);overflow-wrap:anywhere}
@@ -425,13 +425,11 @@ input[type=text]{width:100%;font:800 18px Nunito,sans-serif;padding:8px 11px;bor
 .optbox .orow .btn.small{min-width:78px}
 .optbox .orow .seg{gap:10px}
 .optbox #bHelp{margin-top:6px}
-.musb{display:grid;gap:10px}.optbody>.musb.only-home{padding:12px 4px 4px;border-top:2px dashed #d5d6ea}.musb>b{font:400 18px "Lilita One",sans-serif}.musb>.seg .chip{flex:1;min-width:0}.musb>.seg .chip.on{background:var(--yellow,#ffd23f);color:var(--ink)}
-.musb small{font:800 11px/1.3 Nunito,sans-serif;color:#56577a;text-align:center}.mown:not([hidden]){display:grid;gap:10px}.mown p{margin:0;font-size:12px}
-#mulist{list-style:none;margin:0;padding:0;display:grid;gap:7px;max-height:min(300px,40vh);overflow:auto}#mulist:empty{display:none}
-#mulist li{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff}
-#mulist li span{flex:1;min-width:0;display:grid}#mulist li b{font:800 13px/1.2 Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mulist li small{text-align:left;font-size:11px}
-#mulist li .btn{min-width:0!important;padding:4px 12px}#mulist .barra{height:9px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;margin-top:4px}#mulist .barra i{display:block;height:100%;width:0;background:var(--green)}
-#mumsg.mal{color:#c81e4a}
+/* Lo que solo sale en los móviles y lo que solo sale en los demás aparatos (la clase la pone escala.js) */
+html:not([data-ap=movil]) .solo-movil,html[data-ap=movil] .no-movil{display:none!important}
+.seg.cal .chip{flex:1;min-width:0}.seg.cal .chip.on{background:var(--yellow);color:var(--ink)}
+.mjb{min-height:74px!important;text-align:center}.mjb>.ic{width:28px!important;height:28px!important}.btn.blue.hb .ic{color:#fff}.mjb .sub{margin-top:3px;line-height:1.25;text-wrap:balance}
+.mjvol{margin-top:20px;flex-direction:column;gap:2px}.mjvol .sub{font-size:13px;letter-spacing:.02em}
 .ocode{display:grid;justify-items:center;gap:4px;margin:2px 0 4px;background:#fff3b8;border:3px solid var(--ink);border-radius:16px;padding:10px;text-align:center}
 .ocode span{font:900 12px Nunito}
 .ocode b{font:400 70px "Lilita One";letter-spacing:.12em;line-height:1.05}
@@ -512,6 +510,8 @@ input[type=text]{width:100%;font:800 18px Nunito,sans-serif;padding:8px 11px;bor
 #help .hitem .price{flex:none;font:400 16px "Lilita One";color:var(--ink);min-width:46px;text-align:center}
 #help .hitem .price .coin{font-size:16px}
 .htabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 6px;position:sticky;top:0}.htabs button{flex:1 0 auto;padding:6px 10px;font-size:13px}@media (max-width:430px){.htabs{flex-wrap:wrap}.htabs button{padding:4px 8px;font-size:12px;min-height:40px}}
+html[data-ap=movil] .htabs{flex-wrap:nowrap;gap:5px;overflow:visible;padding:2px 0 7px}html[data-ap=movil] .htabs button{flex:1 1 auto;display:grid;justify-items:center;align-content:center;gap:4px;min-height:56px;padding:5px 3px;font-size:12.5px;line-height:1}html[data-ap=movil] .htabs .icn{width:22px;height:22px}
+.gpfi{display:flex;align-items:center;gap:12px;padding:11px 13px;border:3px solid var(--ink);border-radius:16px;background:#e3f9ec}.gpfi>span{flex:1;min-width:0}.gpfi b{display:block;font:400 17px/1.15 "Lilita One",sans-serif}.gpfi small{display:block;margin-top:3px;font:800 13px/1.25 Nunito,sans-serif;color:#3f4064}
 #help .hhead{z-index:2}#help .htabs{top:37px;z-index:1;background:var(--paper)}@media (max-height:480px){#help .htabs{position:static}}
 .hpart{display:grid;gap:8px}
 .hq{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:6px 2px}
@@ -597,7 +597,7 @@ body.fin #rside,body.fin #ginfo,body.fin #bPause,body.fin #gcorner{opacity:0!imp
 .guia p{display:flex;gap:8px;margin:6px 0 0}.guia p button{font:400 13px/1 "Lilita One",sans-serif;min-height:40px;padding:0 18px;border-radius:12px;border:2.5px solid var(--ink);background:var(--green);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}.guia p button+button{background:transparent;border-color:transparent;color:var(--ink);-webkit-text-stroke:0;font:800 11.5px/1 Nunito,sans-serif;text-decoration:underline;padding:0 8px}
 #hguia{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(560px,62vw);z-index:5;pointer-events:none}#hguia.sale{animation:hguin .4s cubic-bezier(.3,1.4,.5,1)}@keyframes hguin{from{transform:translate(-50%,130%)}}body.cine #hguia,body.fin #hguia{visibility:hidden}@media (min-width:900px){#hguia b{font-size:20px}#hguia span{font-size:15px}}
 @media (max-height:640px){#cguia{padding:7px 10px;gap:8px}#cguia>i{width:24px;height:24px;font-size:14px;line-height:24px}#cguia b{font-size:14px}#cguia span{font-size:11px;line-height:1.25}#cguia p{margin-top:4px}#cguia p button{min-height:34px}#cguia[data-k=tira]:not([hidden])~#cmis{display:none}}
-@media (max-width:350px){.edbtns{gap:6px}.edbtns .btn,.edbtns .btn.small{font-size:14px;padding-left:8px;padding-right:8px}.edtabs{gap:4px!important}.edtabs button{font-size:11.5px;padding-left:0!important;padding-right:0!important}.musb .seg .chip,#opts .seg .chip[data-mu]{font-size:11px;padding-left:4px;padding-right:4px}}
+@media (max-width:350px){.edbtns{gap:6px}.edbtns .btn,.edbtns .btn.small{font-size:14px;padding-left:8px;padding-right:8px}.edtabs{gap:4px!important}.edtabs button{font-size:11.5px;padding-left:0!important;padding-right:0!important}}
 .gpide{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:16px;background:#fff3bf;border:2.5px solid var(--ink)}.gpide span{flex:1 1 210px;font:800 12px/1.35 Nunito,sans-serif}
 #cmis{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:7px 12px;text-align:left;color:var(--ink);background:linear-gradient(100deg,#efe6ff,#ffe9f3);width:100%}
 #cmis[hidden]{display:none}
@@ -796,10 +796,8 @@ body.view #board{touch-action:none}
 .optbody>*{min-width:0}
 /* Desde el inicio ocupa siempre lo mismo, de arriba abajo, se elija la música que se elija */
 #opts[data-w=home]>.optbox{height:100%;max-height:820px}
-#mulist{max-height:236px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#9a9bc0 transparent}
-.mupg:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px}.mupg span{font:800 13px Nunito,sans-serif;min-width:108px;text-align:center}.mupg .btn{min-width:52px;font-size:20px;line-height:1;padding:6px 10px 9px}.mupg .btn:disabled{opacity:.35}
 @media (max-width:420px){#opts .hhead{padding-right:13px}.optbody{padding-right:13px;gap:10px}}
-@media (max-height:480px){#opts .hhead{padding:0 16px 6px 0}.optbody{padding:0 16px 14px 0;gap:8px}#mulist{max-height:150px}}
+@media (max-height:480px){#opts .hhead{padding:0 16px 6px 0}.optbody{padding:0 16px 14px 0;gap:8px}}
 /* En el móvil de pie: el título arriba y todos sus botones debajo, en una sola fila (como «Música del juego») */
 .apil .olab2 b,.apil .olab2{font:400 18px "Lilita One",sans-serif}.orow.apil .olab2{flex:1 1 0}.orow.apil .seg{flex:none;flex-wrap:nowrap}
 @media (max-width:560px){.orow.apil{display:grid;justify-content:stretch;gap:10px}.orow.apil .seg{flex-wrap:nowrap;gap:8px}.orow.apil .seg .chip{flex:1 1 0;min-width:0;padding:6px 4px}.orow.apil .seg .chip[data-q=auto]{flex-grow:1.25}.orow.idrow .seg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.orow.idrow .seg .chip{grid-column:span 2}.orow.idrow .seg .chip:nth-child(n+4){grid-column:span 3}}
@@ -837,6 +835,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   #home .card p{font-size:12px}
   #home .card p:last-child{display:none}
   #home .btn.hbig{min-height:54px;font-size:24px}
+  #home .btn.mjb{min-height:62px!important}.mjvol{margin-top:8px}
   #home .card .btn{min-height:46px;padding-top:6px;padding-bottom:6px}
 }
 /* Móvil en horizontal: datos y opciones a la izquierda, el dado a la derecha y las pestañas más bajas */
@@ -910,6 +909,19 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
     <button class="btn" id="bTrain">Entrenamiento<span class="sub">Prueba cada minijuego con bots</span></button>
     <p class="muted" style="font-size:11px">La pantalla grande hace de tablero y cada jugador usa su móvil como mando.</p>
   </div>
+  <!-- Solo en los móviles: Jugar y, dentro, Crear partida -->
+  <div class="card panel" id="mjug" hidden>
+    <div class="hphead"><button class="btn small" id="mjX" aria-label="Volver al menú">← Volver</button><h2>Jugar</h2></div>
+    <button class="btn pink hb mjb" id="mjCrea"><span class="ic" data-ic="home"></span><span>Crear partida<span class="sub">Utilizar este dispositivo para alojar la partida</span></span></button>
+    <button class="btn blue hb mjb" id="mjUne"><span class="ic" data-ic="fx"></span><span>Unirse a una partida<span class="sub">Utilizar este dispositivo como mando</span></span></button>
+    <button class="btn green mjvol" id="mjVol" hidden></button>
+  </div>
+  <div class="card panel" id="mcrea" hidden>
+    <div class="hphead"><button class="btn small" id="mcX" aria-label="Volver">← Volver</button><h2>Crear partida</h2></div>
+    <button class="btn pink hb mjb" id="mcTab"><span class="ic" data-ic="cas"></span><span>Modo tablero<span class="sub">La partida de siempre: este dispositivo será el tablero</span></span></button>
+    <button class="btn yellow hb mjb" id="mcEnt"><span class="ic" data-ic="baile"></span><span>Modo entrenamiento<span class="sub">Elige un minijuego y practica con bots</span></span></button>
+    <button class="btn green mjvol" id="mcCont" hidden></button>
+  </div>
   <p id="pver" hidden></p>
 </section>
 
@@ -971,8 +983,6 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <h3 class="gsec">En los minijuegos</h3>
   <div class="orow"><span class="olab2"><b>Guía de los minijuegos</b><small>Antes de cada uno, 10 segundos con dibujos que explican los controles y cómo se gana</small></span><button class="swt" role="switch" data-op="pr" aria-label="Guía de los minijuegos"></button></div>
   <div class="orow"><span class="olab2"><b>Versiones sorpresa</b><small>De vez en cuando un minijuego cambia: dos cuerdas, de noche…</small></span><button class="swt" role="switch" data-op="sp" aria-label="Versiones sorpresa"></button></div>
-  <h3 class="gsec">Música del juego</h3>
-  <div class="musb"><div class="seg"><button class="chip" data-mu="0">Música original</button><button class="chip" data-mu="1">Música personalizada</button></div><small id="gmumsg"></small></div>
 </div></div>
 <div class="over" id="mgs"><div class="wrap panel optbox mgsbox">
   <div class="hhead stk"><h2>Minijuegos</h2><span class="mgn" id="goptn"></span><button class="btn small" id="mgsAll">Activar todos</button><button class="btn small" id="mgsX">Hecho</button></div>
@@ -993,21 +1003,12 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <div class="ocode"><span>Código de la partida</span><b id="ocode" translate="no">····</b><div class="qrbox" id="oqr" hidden></div><small>Si un móvil se desconecta, entra otra vez con este código y sigue con su animal.</small></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="vol"></span>Sonidos</span><input type="range" min="0" max="100" step="5" data-vol="sfxVol" aria-label="Volumen de los sonidos"><button class="swt" role="switch" data-tog="sfxOn" aria-label="Sonidos"></button></div>
   <div class="orow"><span class="olab"><span class="ic" data-ic="mus"></span>Música</span><input type="range" min="0" max="100" step="5" data-vol="musVol" aria-label="Volumen de la música"><button class="swt" role="switch" data-tog="musOn" aria-label="Música"></button></div>
-  <div class="musb only-home"><b>Música del juego</b>
-    <div class="seg"><button class="chip" data-mu="0">Música original</button><button class="chip" data-mu="1">Música personalizada</button></div>
-    <div class="mown" id="mown" hidden>
-      <p class="muted" id="mutx">Tus canciones suenan en «Bailarín profesional», con las flechas a su ritmo, cuando la partida se aloja en este aparato. Solo se guardan aquí.</p>
-      <ul id="mulist"></ul>
-      <div class="mupg" id="mupg" hidden><button class="btn small" id="muprev" aria-label="Página anterior">‹</button><span id="mupn" role="status"></span><button class="btn small" id="munext" aria-label="Página siguiente">›</button></div>
-      <button class="btn green" id="muadd">＋ Añadir canciones</button>
-      <small id="mumsg" role="status">MP3 de hasta 30 MB o WAV de hasta 80 MB</small>
-      <p class="muder"><b>Solo canciones que puedas usar.</b> Añade canciones tuyas o con permiso. Se quedan en este aparato: no se suben ni se comparten.</p>
-      <input type="file" id="mufile" accept="audio/mpeg,audio/mp3,.mp3,audio/wav,audio/x-wav,audio/wave,.wav" multiple hidden>
-    </div></div>
   <div class="orow vibrow only-home"><span class="olab"><span class="ic" data-ic="vib"></span>Vibración</span><div class="seg"><button class="chip" data-vib="0">Suave</button><button class="chip" data-vib="1">Normal</button><button class="chip" data-vib="2">Fuerte</button></div><button class="swt" role="switch" data-tog="vibOn" aria-label="Vibración"></button></div>
   <div class="orow szrow apil only-home"><span class="olab2"><b>Tamaño de los botones</b><small>De este móvil cuando hace de mando</small></span><div class="seg"><button class="chip" data-bsz="n">Normal</button><button class="chip" data-bsz="g">Grande</button></div></div>
   <div class="orow idrow"><span class="olab2"><b>Idioma</b></span><div class="seg" data-idioma></div></div>
-  <div class="orow apil"><span class="olab2"><b>Gráficos</b><small>Solo de este aparato</small></span><div class="seg gfx" id="ogfx"><button class="chip" data-q="auto">Automático</button><button class="chip" data-q="alta">Alta</button><button class="chip" data-q="baja">Ahorro</button></div></div>
+  <div class="orow apil solo-movil"><span class="olab2"><b>Gráficos</b><small>Texturas, modelos, agua, efectos y animaciones</small></span><div class="seg cal"><button class="chip" data-cal="bajo">Bajo</button><button class="chip" data-cal="medio">Medio</button><button class="chip" data-cal="alto">Alto</button></div></div>
+  <div class="orow apil solo-movil"><span class="olab2"><b>FPS</b><small>Más FPS se ve más fluido, pero gasta más batería</small></span><div class="seg cal"><button class="chip" data-fps="30">30</button><button class="chip" data-fps="60">60</button><button class="chip" data-fps="120">120</button></div></div>
+  <div class="orow apil no-movil"><span class="olab2"><b>Gráficos</b><small>Solo de este aparato</small></span><div class="seg gfx" id="ogfx"><button class="chip" data-q="auto">Automático</button><button class="chip" data-q="alta">Alta</button><button class="chip" data-q="baja">Ahorro</button></div></div>
   <p class="muted" id="odiag" style="margin:-4px 0 0;font-size:11px;text-align:center"></p>
   <div class="only-home appbox"><button class="btn yellow" id="bPack" hidden></button></div>
   <div class="only-home appbox"><button class="btn" id="bApp" hidden></button></div>
@@ -1024,7 +1025,9 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <div class="orow vibrow"><span class="olab"><span class="ic" data-ic="vib"></span>Vibración</span><div class="seg"><button class="chip" data-vib="0">Suave</button><button class="chip" data-vib="1">Normal</button><button class="chip" data-vib="2">Fuerte</button></div><button class="swt" role="switch" data-tog="vibOn" aria-label="Vibración"></button></div>
   <p class="muted vibno" style="margin:0;font-size:11px" hidden>Este móvil no deja vibrar desde el navegador (pasa en los iPhone). Los avisos te llegarán con sonido.</p>
   <div class="orow szrow apil"><span class="olab2"><b>Tamaño de los botones</b><small>De este móvil cuando hace de mando</small></span><div class="seg"><button class="chip" data-bsz="n">Normal</button><button class="chip" data-bsz="g">Grande</button></div></div>
-  <div class="orow apil"><span class="olab2"><b>Gráficos</b><small>Solo de este móvil: la pantalla grande tiene los suyos</small></span><div class="seg gfx"><button class="chip" data-q="auto">Automático</button><button class="chip" data-q="alta">Alta</button><button class="chip" data-q="baja">Ahorro</button></div></div>
+  <div class="orow apil solo-movil"><span class="olab2"><b>Gráficos</b><small>Solo de este móvil: la pantalla grande tiene los suyos</small></span><div class="seg cal"><button class="chip" data-cal="bajo">Bajo</button><button class="chip" data-cal="medio">Medio</button><button class="chip" data-cal="alto">Alto</button></div></div>
+  <div class="orow apil solo-movil"><span class="olab2"><b>FPS</b><small>Más FPS se ve más fluido, pero gasta más batería</small></span><div class="seg cal"><button class="chip" data-fps="30">30</button><button class="chip" data-fps="60">60</button><button class="chip" data-fps="120">120</button></div></div>
+  <div class="orow apil no-movil"><span class="olab2"><b>Gráficos</b><small>Solo de este móvil: la pantalla grande tiene los suyos</small></span><div class="seg gfx"><button class="chip" data-q="auto">Automático</button><button class="chip" data-q="alta">Alta</button><button class="chip" data-q="baja">Ahorro</button></div></div>
   <div class="orow idrow"><span class="olab2"><b>Idioma</b></span><div class="seg" data-idioma></div></div>
   <button class="btn small" id="ctest">Probar aviso</button>
   <button class="btn small" id="cquit">Salir de la partida</button>

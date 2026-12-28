@@ -52,4 +52,6 @@ export function guiaMesa(el, s) {
   const c = MESA.find((q) => !visto(q.k) && q.si({ s })); if (!c) return; apunta(c.k); AC.t = c; pinta(el, c, false); setTimeout(() => { if (AC.t === c) { AC.t = null; pinta(el, null); } }, 9000);
 }
 // Botón de «Cómo se juega»
+/** En el móvil va arriba del todo de la Ayuda, como un interruptor. */
+export const guiaFila = () => `<div class="gpfi"><span><b>¿Juega alguien por primera vez?</b><small>Este aparato puede ir dando consejos durante la partida</small></span><button class="swt" type="button" role="switch" aria-checked="${guiaOn()}" aria-label="Dar consejos" data-gpon="${guiaOn() ? 0 : 1}"></button></div>`;
 export const guiaBoton = () => `<div class="gpide"><span>${guiaOn() ? 'Los consejos de la primera partida están encendidos: saldrán mientras jugáis.' : '¿Juega alguien por primera vez? Este aparato puede ir dando consejos durante la partida.'}</span><button class="btn small ${guiaOn() ? '' : 'green'}" data-gpon="${guiaOn() ? 0 : 1}">${guiaOn() ? 'Quitar los consejos' : 'Dar consejos'}</button></div>`;

@@ -1,5 +1,6 @@
 // Mates Salvajes: partido callejero en tiempo real con una sola canasta para todos. La tablet lleva el partido (bksim.js)
 // a paso fijo con reloj propio; la barra de tiro se juzga en el móvil de cada uno, así la red no la retrasa.
+import { CAL, cabe } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, textSprite } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
@@ -57,9 +58,10 @@ function css() {
 // ======================================================================
 export const noInk = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
 export function paint(w, h, draw, rep) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const c = document.createElement('canvas'), k = w * h > 16e3 ? CAL.tex : 1, x = c.getContext('2d'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  if (k !== 1) x.scale(k, k);
+  draw(x, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = CAL.ani;
   if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); }
   return t;
 }
@@ -182,7 +184,7 @@ export function bag(L = {}) {
     mesh(o = {}) {
       const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: o.two ? THREE.DoubleSide : THREE.FrontSide });
       if (o.ink) m.userData.outlineParameters = { thickness: o.ink === true ? 0.0035 : o.ink, color: [0.11, 0.1, 0.23], alpha: 1, visible: true }; else noInk(m);
-      if (o.sway && sway) windy(m, o.sway, o.amp);
+      if (o.sway && sway && CAL.viento) windy(m, o.sway, o.amp);
       const x = new THREE.Mesh(B.geo(), m);
       x.matrixAutoUpdate = false;
       return x;
@@ -257,6 +259,7 @@ export function beams(list) {
 // Partículas de ambiente (polvo, luciérnagas, hojas, copos): flotan dentro de una caja y vuelven a entrar por el otro lado.
 // leaf: rombos que giran; si no, motas redondas y suaves. glow: suman luz.
 export function motes(clock, { n = 40, box, vel = [0, 0.1, 0], size = [0.03, 0.07], cols = ['#ffffff'], sway = 0.3, leaf = false, glow = true, alpha = 0.8, order = 3 }) {
+  n = Math.max(1, Math.round(n * CAL.fx));
   const g = new THREE.InstancedBufferGeometry(), R = rng(n * 31 + 5), c = new THREE.Color();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
   const A = new Float32Array(n * 4), K = new Float32Array(n * 4);
@@ -287,7 +290,7 @@ void main() { float d = ${leaf ? 'abs(vQ.x) + abs(vQ.y)' : 'length(vQ)'}; if (d 
 export function crowd(clock, hop, at, light = {}) {
   const PT = new THREE.SphereGeometry(1, 6, 4), out = [], C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), eye = '#17122b';
   for (let k = 0; k < 3; k++) {
-    const list = at.filter((_, i) => i % 3 === k);
+    const list = at.filter((_, i) => i % 3 === k && cabe(i, 0.25 + CAL.mod));
     if (!list.length) continue;
     const B = bag({ k: 0.55, sky: '#b9b4e6', gnd: '#7a5a78', ...light });
     B.add(new THREE.SphereGeometry(1, 8, 6), '#ffffff', [0, 0.25, 0], [0.3, 0.34, 0.26]).add(new THREE.SphereGeometry(1, 9, 7), '#ffffff', [0, 0.72, 0.02], [0.3, 0.27, 0.27]);
@@ -298,7 +301,7 @@ export function crowd(clock, hop, at, light = {}) {
     B.add(PT, '#fffaf0', [0, 0.65, 0.25], [0.12, 0.09, 0.07]);
     const m = noInk(new THREE.MeshBasicMaterial({ vertexColors: true }));
     m.onBeforeCompile = (s) => {
-      s.uniforms.uT = clock; s.uniforms.uHop = hop;
+      s.uniforms.uT = clock; s.uniforms.uHop = CAL.viento ? hop : { value: 0 };
       s.vertexShader = 'uniform float uT; uniform float uHop;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   { float ph = instanceMatrix[3][0] * 2.7 + instanceMatrix[3][2] * 1.9; float j = ${light.beat ? 'abs(sin(3.14159 * uT * (fract(ph) < 0.5 ? 1.0 : 0.5)))' : 'abs(sin(uT * (3.2 + fract(ph) * 1.4) + ph))'}; transformed.y *= 1.0 - 0.1 * uHop * (1.0 - j); transformed.y += j * 0.42 * uHop; transformed.x += sin(uT * 1.5 + ph) * 0.05 * transformed.y; }`);
     };
@@ -345,16 +348,18 @@ export function planks(c, w, h, n, cols, seed = 3, dir = 1) {
 // La misma en el tablero y en todos los minijuegos (la referencia es WATER_FS, en island.js): turquesa claro en la orilla, azul
 // vivo y azul hondo; borde blanco que va y viene, una segunda raya de espuma cortada y brillos suaves, sin dibujos raros.
 // p = sitio, d = lo lejos que está de la orilla, L = a qué distancia ya es azul hondo, cer = 1 cerca de la cámara y 0 lejos
-export const AGUA = `vec3 aguaCoco(vec2 p, float d, float t, float L, float cer) {
+const agua = (q) => `vec3 aguaCoco(vec2 p, float d, float t, float L, float cer) {
   float s = clamp(d / L, 0.0, 1.0);
   vec3 c = s < 0.35 ? mix(vec3(0.36, 0.86, 0.86), vec3(0.13, 0.62, 0.86), s / 0.35) : mix(vec3(0.13, 0.62, 0.86), vec3(0.05, 0.36, 0.72), (s - 0.35) / 0.65);
-  float wob = 0.26 * sin(p.x * 0.8 + p.y * 0.55 + t * 1.3) + 0.2 * sin(p.y * 1.6 - p.x * 0.35 - t * 0.9);
+  float wob = 0.26 * sin(p.x * 0.8 + p.y * 0.55 + t * 1.3)${q ? ' + 0.2 * sin(p.y * 1.6 - p.x * 0.35 - t * 0.9)' : ''};
   float foam = 1.0 - smoothstep(0.42, 0.62, d + wob);
-  float raya = (1.0 - smoothstep(0.03, 0.2, abs(d - 1.65 - wob * 1.5 - 0.16 * sin(t * 0.7)))) * smoothstep(0.32, 0.4, fract(p.x * 0.13 + p.y * 0.08 + 0.16 * sin(p.y * 0.4) + t * 0.03));
-  float bri = smoothstep(0.86, 1.0, sin(p.x * 1.1 + sin(p.y * 0.7 + t * 0.4) * 2.4) * sin(p.y * 1.5 + sin(p.x * 0.45 - t * 0.3) * 1.7)) * smoothstep(1.6, 3.2, d) * cer;
+  float raya = ${q ? '(1.0 - smoothstep(0.03, 0.2, abs(d - 1.65 - wob * 1.5 - 0.16 * sin(t * 0.7)))) * smoothstep(0.32, 0.4, fract(p.x * 0.13 + p.y * 0.08 + 0.16 * sin(p.y * 0.4) + t * 0.03))' : '0.0'};
+  float bri = ${q > 1 ? 'smoothstep(0.86, 1.0, sin(p.x * 1.1 + sin(p.y * 0.7 + t * 0.4) * 2.4) * sin(p.y * 1.5 + sin(p.x * 0.45 - t * 0.3) * 1.7)) * smoothstep(1.6, 3.2, d) * cer' : '0.0'};
   return mix(c, vec3(1.0), max(foam * 0.95, raya * 0.7)) + bri * 0.2;
 }
 `;
+export let AGUA = agua(CAL.agua);   // (si cambian los gráficos, la siguiente agua que se haga ya sale como toca)
+addEventListener('pa-gfx', () => { AGUA = agua(CAL.agua); });
 // Mar que llega hasta el horizonte, con el reflejo del sol
 export function sea(clock, { x = 0, y = 0, near, far, w = 160, sunX = 0, sunW = 5, tarde = 0 }) {
   const d = near - far;
@@ -380,6 +385,7 @@ void main() {
 // Gaviotas que dan vueltas a lo lejos: [radio, altura, fondo, velocidad, tamaño]
 export function gulls(list, col = '#ffffff') {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.17, 0, 0, -0.17, 1, 0.28, -0.06, 0, 0, -0.17, 0, 0, 0.17, -1, 0.28, -0.06], 3)); g.computeVertexNormals();
+  if (CAL.mod < 0.5) list = list.slice(0, 1);
   const m = new THREE.InstancedMesh(g, noInk(new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })), list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P1 = new THREE.Vector3(), S1 = new THREE.Vector3();
   m.frustumCulled = false;
   m.step = (t) => { list.forEach(([r, y, z, v, s], i) => { const a = t * v + i * 2.4; m.setMatrixAt(i, M.compose(P1.set(Math.sin(a) * r, y + Math.sin(t * 0.8 + i) * 0.4, z), Q.setFromEuler(E.set(0.2, 0, Math.cos(a) * -0.3)), S1.set(s, s * (0.45 + Math.sin(t * 5 + i * 2)), s))); }); m.instanceMatrix.needsUpdate = true; };

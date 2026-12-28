@@ -57,7 +57,7 @@ export async function compra(uid, { id }, quien) {
   const x = cosa(String(id)), hoy = diaDe(Date.now());
   if (!x || !x.v) throw new No('datos');
   // La tienda cambia los lunes: vale lo de esta semana y, por si justo cambia al comprar, lo de hace un cuarto de hora
-  const venta = x.fijo || [hoy, diaDe(Date.now() - 9e5)].some((d) => deTienda(semDe(d)).some((y) => y.id === x.id));
+  const venta = [hoy, diaDe(Date.now() - 9e5)].some((d) => deTienda(semDe(d)).some((y) => y.id === x.id));
   if (!venta) throw new No('retirado', 409);
   if (!quien.email_verified) throw new No('correo', 403);
   await suya(uid);

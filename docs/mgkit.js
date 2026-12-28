@@ -1,4 +1,5 @@
 // Piezas comunes de los minijuegos: escenario 3D, textos, botones de la tablet, confeti y podio.
+import { MOVIL, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat } from './scene.js';
@@ -266,7 +267,7 @@ export class Stage {
     this.canvas.style.cssText = '';
     el.prepend(this.canvas);
     this.renderer = gl.renderer;
-    this.dpr = Math.min(devicePixelRatio || 1, en && document.body.classList.contains('aqui') ? 1 : 1.5);   // (con el juego y la vista del malo a la vez en un solo móvil, 1) con 2 se dibujaba casi el doble de píxeles sin que se notase
+    this.dpr = Math.min(devicePixelRatio || 1, MOVIL ? nitido() : en && document.body.classList.contains('aqui') ? 1 : 1.5);   // (con el juego y la vista del malo a la vez en un solo móvil, 1) con 2 se dibujaba casi el doble de píxeles sin que se notase
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setScissorTest(false);
     this.renderer.autoClear = true;
@@ -289,19 +290,21 @@ export class Stage {
     // contornos: por debajo de 20 el juego iría a cámara lenta y los botones llegarían con retraso. Cada minijuego
     // recuerda en este aparato el nivel con el que fue bien. Los juegos con dibujo propio (draw) se apañan solos.
     const gopt = gfxOpt(), qKey = 'pa.mgq.' + (id || 'x');
-    const Q = this.q = { lvl: 0, n: 0, acc: 0, warm: 1.5, sum: 0, cnt: 0, key: qKey, auto: gopt === 'auto' && (!MGDBG.dbg || /[?&]autoq\b/.test(location.search)) };
+    const Q = this.q = { lvl: 0, n: 0, acc: 0, warm: 1.5, sum: 0, cnt: 0, key: qKey, auto: (MOVIL ? !calMano() : gopt === 'auto') && (!MGDBG.dbg || /[?&]autoq\b/.test(location.search)) };
     if (MGDBG.dbg && !en) MGDBG.stage = this;   // solo para las pruebas
     const setQ = (lvl) => {
       Q.lvl = lvl; Q.n = 0; Q.acc = 0;
-      const pr = Math.min(this.dpr, QDPR[lvl]);
+      if (MOVIL) this.dpr = Math.min(devicePixelRatio || 1, nitido());
+      const pr = Math.min(this.dpr, MOVIL ? 9 : QDPR[lvl]);
       if (pr !== this.renderer.getPixelRatio()) { this.renderer.setPixelRatio(pr); if (this.w) this.renderer.setSize(this.w, this.h, false); }
     };
     let q0 = document.body.classList.contains('entele') ? 1 : 0;   // en una tele se empieza un punto por debajo
-    if (gopt === 'baja') q0 = 3;
+    if (MOVIL) q0 = CAL.tinta ? 0 : 3;   // en los móviles manda lo elegido en Opciones: bajo, medio o alto (calidad.js)
+    else if (gopt === 'baja') q0 = 3;
     else if (Q.auto) { try { q0 = clamp(Math.round(Number(localStorage.getItem(qKey) ?? q0) || 0), 0, 4); } catch { /* */ } }
     if (q0) setQ(q0);
     // Si cambian los gráficos en Opciones con el juego en marcha, se nota al momento
-    const alGfx = (e) => { if (this.gfxAl) { this.gfxAl(e.detail); return; } Q.auto = e.detail === 'auto'; Q.warm = 1.5; Q.bad = 0; setQ(e.detail === 'baja' ? 3 : e.detail === 'auto' && document.body.classList.contains('entele') ? 1 : 0); };
+    const alGfx = (e) => { if (this.gfxAl) { this.gfxAl(e.detail); return; } if (MOVIL) { Q.auto = Q.auto && !calMano(); Q.warm = 1.5; Q.bad = 0; setQ(CAL.tinta ? 0 : 3); return; } Q.auto = e.detail === 'auto'; Q.warm = 1.5; Q.bad = 0; setQ(e.detail === 'baja' ? 3 : e.detail === 'auto' && document.body.classList.contains('entele') ? 1 : 0); };
     addEventListener('pa-gfx', alGfx); this.offGfx = () => removeEventListener('pa-gfx', alGfx);
     let last = null;
     // El dibujo no se para con la pausa (por si cambia el tamaño de la pantalla), pero no avanza nada
@@ -325,8 +328,8 @@ export class Stage {
             // Hacen falta dos medidas malas seguidas: un tirón suelto (al montar el podio, por ejemplo) no cuenta
             // Bajar solo la resolución (niveles 1 y 2) casi no se nota y cada fotograma de menos es retraso al pulsar:
             // ahí se pide ir por encima de 38. Quitar los contornos (nivel 3) solo si no se llega a 26.
-            Q.bad = fps < (Q.lvl < 2 ? 38 : 26) ? (Q.bad || 0) + 1 : 0;
-            if (Q.bad >= 2 && Q.lvl < 4) {
+            Q.bad = fps < (MOVIL ? pide(28) : Q.lvl < 2 ? 38 : 26) ? (Q.bad || 0) + 1 : 0;
+            if (MOVIL) { if (Q.bad >= 3) { Q.bad = 0; Q.warm = 1.5; calBaja(); } } else if (Q.bad >= 2 && Q.lvl < 4) {
               setQ(Math.min(4, Q.lvl + (fps < 17 ? 2 : 1))); Q.warm = 0.6; Q.bad = 0;
               try { localStorage.setItem(qKey, String(Q.lvl)); } catch { /* */ }
             }
@@ -442,7 +445,10 @@ export function nameTag(nm, color, size = 0.55) {
 
 // Confeti: cuadraditos de colores que saltan y caen.
 const CONF_COL = ['#ff3d7f', '#3f8cff', '#2fcf76', '#ffd23f', '#9b5cff', '#ffffff'].map((c) => { const m = flat(c); m.userData.keep = true; return m; });
+// Con el juego y el mando en el mismo móvil hay dos escenas a la vez: algo menos de resolución
+const nitido = () => (document.body.classList.contains('aqui') ? Math.max(0.8, CAL.dpr * 0.75) : CAL.dpr);
 export function confetti(stage, pos, n = 40, spread = 1) {
+  n = Math.ceil(n * CAL.fx);
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(G.box, CONF_COL[i % CONF_COL.length]);
     m.scale.set(0.14, 0.14, 0.03);

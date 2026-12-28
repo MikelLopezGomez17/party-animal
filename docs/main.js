@@ -1,5 +1,6 @@
 // CoCo Party: pantallas, partida en la tablet (anfitriona) y mando del móvil.
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
+import { MOVIL, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
 import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE, modoNm, modoCabe, cabe } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
@@ -17,16 +18,17 @@ import { hayCuentas, sesion, alCambiar } from './cuenta.js';
 import { SITE, PLAY, abreApp } from './sitio.js';
 import * as PACK from './pack.js';
 import { monta as montaPerfil, COCO } from './perfil.js';
+import { monta as montaEditor } from './editormovil.js';
+import { icon } from './iconos.js';
 import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
 import { cocos } from './misiones.js';
-import { cosa, deHueco, lleva, LIBRES, FIJAS, partesPo, juntaPo } from './catalogo.js';
+import { cosa, deHueco, lleva, LIBRES, DE_PODIO, partesPo, juntaPo } from './catalogo.js';
 import { paleta, esColor, parecido, colorAzar } from './paleta.js';
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
-import { ownMusic, setOwnMusic, lista as canciones, agrega as addSong, borra as delSong, nombre as songName, soloMemoria } from './canciones.js';
 import { monta as montaTele } from './tele.js';
 import { guiaCartas, guiaBarra } from './guiamg.js';
-import { guiaMovil, guiaMesa, guiaBoton, guiaPon, guiaOn, guiaInicio } from './guia.js';
+import { guiaMovil, guiaMesa, guiaBoton, guiaFila, guiaPon, guiaOn, guiaInicio } from './guia.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -175,7 +177,7 @@ function show(mode) {
   if (!inGame) board?.sleep(mode === 'train');
   if ($('escan').classList.contains('on')) closeScan();
   if (mode !== 'setup') dropLobStage();
-  if (!inGame) { $('msg').classList.remove('on'); $('dicepop').classList.remove('on'); $('turnfx').classList.remove('on'); cineEnd(); if (mode !== 'setup' && mode !== 'train') setMusic(null); }
+  if (!inGame) { $('msg').classList.remove('on'); $('dicepop').classList.remove('on'); $('turnfx').classList.remove('on'); cineEnd(); if (mode !== 'setup' && mode !== 'train' && !(MOVIL && (mode === 'home' || (mode === 'ctrl' && !C.joined)))) setMusic(null); }
   document.body.classList.toggle('ctrlmode', mode === 'ctrl');
   if (mode !== 'ctrl') { C.view = false; document.body.classList.remove('view'); $('cvbar').hidden = true; $('cvhint').hidden = true; }
   $('board').style.display = (mode === 'ctrl' && !C.view) || mode === 'setup' || mode === 'train' ? 'none' : '';
@@ -186,12 +188,17 @@ function show(mode) {
 // ======================================================================
 // Inicio
 // ======================================================================
-function homePage(play) { $('hmain').hidden = !!play; $('hplay').hidden = !play; }
+// Los móviles tienen su propia pantalla de Jugar (dos botones) y, dentro, la de Crear partida ('crear')
+function homePage(p) {
+  $('hmain').hidden = !!p; $('hplay').hidden = MOVIL || !p;
+  $('mjug').hidden = !MOVIL || !p || p === 'crear'; $('mcrea').hidden = !MOVIL || p !== 'crear';
+}
 function renderHome(play) {
-  homePage(play === true);
+  homePage(play === true || play === 'crear' ? play : false);
   $('bCont').hidden = !validSave(store.get('pa.save'));
   renderHomeProf();
   show('home');
+  musicNow();
   renderRejoin();
   const b = ensureBoard();
   if (b) b.setLobby([
@@ -203,6 +210,17 @@ function renderHome(play) {
 
 $('bPlay').onclick = () => { unlockAudio(); sfx.open(); homePage(true); };
 $('bPlayX').onclick = () => { sfx.close(); homePage(false); };
+$('mjX').onclick = () => { sfx.close(); homePage(false); };
+$('mcX').onclick = () => { sfx.close(); homePage(true); };
+$('mjCrea').onclick = () => { unlockAudio(); sfx.open(); homePage('crear'); };
+$('mjUne').onclick = () => $('bJoin').onclick();
+$('mcTab').onclick = () => $('bHost').onclick();
+$('mcEnt').onclick = () => $('bTrain').onclick();
+$('mjVol').onclick = $('mcCont').onclick = (e) => {
+  const a = e.currentTarget.dataset;
+  if (a.q === 'h') { $('bCont').onclick(); return; }
+  C.tr = false; quickJoin(a.c);
+};
 // Salir: la app de Android se cierra sola; una página web no puede cerrarse a sí misma casi nunca, así que se despide y dice cómo
 $('bExit').onclick = () => {
   unlockAudio(); sfx.leave();
@@ -288,7 +306,27 @@ function lastRoom() {
   const c = store.get('pa.ctrl');
   return c && esCod(c.code || '') && Date.now() - (Number(c.t) || 0) < 8 * 3600e3 ? c.code : '';
 }
+// En los móviles: la partida en la que se estaba (código | tu personaje). Si lo último fue alojar una en este móvil, es esa (código | Tablero)
+function anteriores() {
+  const l = [], c = store.get('pa.ctrl'), sv = store.get('pa.save');
+  if (lastRoom() && !c.fin) l.push({ q: 'c', c: c.code, t: Number(c.t) || 0, x: c.nm || myProf.nm });
+  if (validSave(sv) && esCod(sv.code)) l.push({ q: 'h', c: sv.code, t: Number(sv.t) || 0, x: 'Tablero' });
+  return l.sort((a, b) => b.t - a.t);
+}
+function volverMovil() {
+  const l = anteriores(), d = DIR.list[0], una = (b, a, t) => {
+    b.hidden = !a; if (!a) return;
+    b.dataset.q = a.q; b.dataset.c = a.c;
+    const h = `${t}<span class="sub">${a.x === 'Tablero' ? `${esc(a.c)} | Tablero` : `<span translate="no">${esc(a.c)} | ${esc(a.x)}</span>`}</span>`;
+    if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+  };
+  // (dentro de Claude se ven las salas abiertas: si hay una y no se venía de ninguna, se ofrece esa)
+  if (!l.length && d) l.push({ q: 'c', c: d.code, x: d.nm.join(', ') || 'Tablero', ab: 1 });
+  una($('mjVol'), l[0], l[0]?.ab ? 'Entrar en la sala abierta' : 'Volver a la partida anterior');
+  una($('mcCont'), l.slice(1).find((x) => x.q === 'h'), 'Continuar la partida guardada');
+}
 function renderRejoin() {
+  if (MOVIL) volverMovil();
   const b = $('bRejoin'), last = lastRoom(), d = DIR.list.find((x) => x.code === last) || DIR.list[0], code = d ? d.code : last;
   b.hidden = !code;
   const ps = $('playsub'); ps.hidden = !d; ps.textContent = d ? `Sala ${d.code} abierta ahora` : '';
@@ -370,7 +408,7 @@ function addBot() {
   if (S.lob.length >= 4) return;
   const names = BOT_NAMES.filter((n) => !S.lob.some((p) => p.nm === n));
   // Los bots van con un baile y un podio al azar de los que se pueden conseguir
-  const de = (k) => pick([...LIBRES[k], ...FIJAS.filter((x) => x.k === k)]).id;
+  const de = (k) => pick([...LIBRES[k], ...DE_PODIO.filter((x) => x.k === k)]).id;
   S.lob.push({ ...cleanProfile({ ...randomProfile(names[0] || 'Bot', usedColors()), ba: de('ba'), po: [de('pb'), 'x', de('pa')].join('_') }), id: 'b' + Date.now().toString(36), ty: 'bot' });
   sfx.join();
   renderSetup();
@@ -1488,7 +1526,15 @@ function spinWheel(ro) {
 
 // Botones de la partida
 // Opciones de la tablet: código grande, sonidos, música, gráficos y ayuda
-const gfxSync = () => { const q = store.get('pa.gfx') || 'auto'; document.querySelectorAll('.gfx [data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === q)); };
+const gfxSync = () => { const q = store.get('pa.gfx') || 'auto'; document.querySelectorAll('.gfx [data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
+  document.querySelectorAll('[data-cal]').forEach((b) => { const y = b.dataset.cal === calN(); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+  document.querySelectorAll('[data-fps]').forEach((b) => { const y = +b.dataset.fps === fpsMax(); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+};
+// Móviles: bajo, medio o alto (calidad.js) y cuántas veces por segundo se dibuja (escala.js). Lo que esté abierto cambia al momento
+if (MOVIL) {
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-cal],[data-fps]'); if (!b) return; sfx.tap(); haptic(20); if (b.dataset.cal) calPon(b.dataset.cal); else fpsPon(+b.dataset.fps); gfxSync(); });
+  addEventListener('pa-gfx', () => { board?.setQuality?.(); gfxSync(); });
+}
 const optSync = () => {
   gfxSync();
   $('ocode').textContent = S.code || '····';
@@ -1507,7 +1553,7 @@ function diagSync() {
   const draw = () => {
     if (!$('opts').classList.contains('on')) { clearInterval(diagT); return; }
     const d = board?.diag?.();
-    el.textContent = d ? `Calidad ${GLVL[d.lvl] || d.lvl}${d.auto ? ' (automática)' : ''} · ${d.fps || '–'} imágenes por segundo · ${d.w}×${d.h}${d.losses ? ` · motor reiniciado ${d.losses} ${d.losses === 1 ? 'vez' : 'veces'}` : ''}` : '';
+    el.textContent = d ? `${MOVIL ? '' : `Calidad ${GLVL[d.lvl] || d.lvl}${d.auto ? ' (automática)' : ''} · `}${d.fps || '–'} imágenes por segundo · ${d.w}×${d.h}${d.losses ? ` · motor reiniciado ${d.losses} ${d.losses === 1 ? 'vez' : 'veces'}` : ''}` : '';
   };
   draw();
   diagT = setInterval(draw, 1000);
@@ -1524,7 +1570,7 @@ function audioSync() {
   document.querySelectorAll('[data-vib]').forEach((b) => { b.classList.toggle('on', +b.dataset.vib === a.vibLvl); b.disabled = !a.vibOn; });
   document.querySelectorAll('.vibno').forEach((no) => { no.hidden = canVibrate(); });
 }
-const musicNow = () => { if (S.mode === 'game') music(S.st); else if (S.mode === 'setup') setMusic('sala'); };
+const musicNow = () => { if (S.mode === 'game') music(S.st); else if (S.mode === 'setup') setMusic('sala'); else if (MOVIL && (S.mode === 'home' || (S.mode === 'ctrl' && !C.joined))) setMusic('menu'); };
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-tog]'), v = e.target.closest('[data-vib]');
   if (t) {
@@ -1562,59 +1608,7 @@ if (CCi) {
 sizeSync();
 // Gráficos: cada aparato tiene los suyos. Se eligen en Opciones y, en el móvil, también en las de la partida; lo que esté abierto cambia al momento
 document.querySelectorAll('.gfx').forEach((s) => { s.onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; store.set('pa.gfx', b.dataset.q); for (let i = 1; i <= 4; i++) store.del('pa.ktq' + i); for (const g of MINIGAMES) store.del('pa.mgq.' + g.id); board?.setQuality?.(b.dataset.q, true); dispatchEvent(new CustomEvent('pa-gfx', { detail: b.dataset.q })); sfx.tap(); haptic(20); gfxSync(); diagSync(); }; });
-function openOpts() { sfx.open(); $('bPriv').hidden = !PACK.permiso.hay(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de hasta 30 MB o WAV de hasta 80 MB'); MU.pg = 0; musSync(); $('opts').classList.add('on'); $('optbody').scrollTop = 0; }
-// ---------- Música del juego: original o personalizada (canciones guardadas en este aparato) ----------
-const MU = { work: null, ask: '', askT: 0, l: [], pg: 0 }, MU_PG = 5;   // pg: página de la lista (5 canciones en cada una)
-const fmtMin = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-function musDraw() {
-  const own = ownMusic(), n = MU.l.length;
-  document.querySelectorAll('[data-mu]').forEach((b) => { const y = (b.dataset.mu === '1') === own; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
-  $('mown').hidden = !own;
-  $('gmumsg').textContent = !own ? 'La música de siempre en todos los minijuegos'
-    : n ? `${n === 1 ? 'Tu canción suena' : `Tus ${n} canciones suenan`} en «Bailarín profesional». Se añaden en Opciones, desde el menú principal` : 'Aún no hay canciones: sonará la original. Añádelas en Opciones, desde el menú principal';
-  const np = Math.max(1, Math.ceil(n / MU_PG)); MU.pg = Math.max(0, Math.min(np - 1, MU.pg));
-  $('mupg').hidden = np < 2; $('mupn').textContent = `Página ${MU.pg + 1} de ${np}`; $('muprev').disabled = MU.pg < 1; $('munext').disabled = MU.pg >= np - 1;
-  const wk = MU.work ? `<li><span><b>${esc(MU.work.nm)}</b><small>${MU.work.of > 1 ? `${MU.work.i} de ${MU.work.of} · ` : ''}Buscando el ritmo…</small><div class="barra"><i></i></div></span></li>` : '';
-  $('mulist').innerHTML = wk + MU.l.slice(MU.pg * MU_PG, (MU.pg + 1) * MU_PG).map((f) => `<li><span><b>${esc(f.nm)}</b><small>${fmtMin(f.dur)} · ${Math.round(f.bpm)} pulsos por minuto</small></span><button class="btn small${MU.ask === f.id ? ' pink' : ''}" data-mdel="${f.id}">${MU.ask === f.id ? '¿Seguro?' : 'Quitar'}</button></li>`).join('');
-  $('muadd').disabled = !!MU.work;
-}
-const muPage = (d) => { MU.pg += d; MU.ask = ''; sfx.tap(); musDraw(); $('mulist').scrollTop = 0; };
-$('muprev').onclick = () => muPage(-1);
-$('munext').onclick = () => muPage(1);
-async function musSync() { try { MU.l = await canciones(); } catch { MU.l = []; } musDraw(); }
-const musSay = (t, mal = false) => { $('mumsg').textContent = t; $('mumsg').classList.toggle('mal', mal); };
-document.addEventListener('click', (e) => {
-  const b = e.target.closest?.('[data-mu]');
-  if (!b) return;
-  sfx.toggle(b.dataset.mu === '1'); setOwnMusic(b.dataset.mu === '1'); musSync();
-});
-$('muadd').onclick = () => {
-  // La primera app de Android no sabía abrir los archivos: hay que instalar la nueva encima, una sola vez
-  if (window.PAApp && window.PAApp.version() < 3) { musSay('Para elegir canciones en este aparato hace falta la app nueva. Está en la web del juego y se instala encima, sin perder nada', true); return; }
-  sfx.tap(); $('mufile').value = ''; $('mufile').click();
-};
-$('mufile').onchange = async () => {
-  const fs = [...$('mufile').files], mal = [];
-  if (!fs.length || MU.work) return;
-  let ok = 0;
-  for (const [i, f] of fs.entries()) {
-    MU.work = { nm: songName(f.name), i: i + 1, of: fs.length };
-    musSay(''); musDraw(); $('mulist').scrollTop = 0;
-    try { await addSong(f, (k) => { const q = $('mulist').querySelector('.barra i'); if (q) q.style.width = `${Math.round(k * 100)}%`; }); ok++; } catch (e) { mal.push(`${songName(f.name)}: ${e.message}`); }
-    try { MU.l = await canciones(); } catch { /* */ }
-  }
-  MU.work = null; if (ok) MU.pg = 1e3;   // la nueva va al final: se enseña su página
-  musDraw(); if (ok) { $('mulist').scrollTop = 1e4; sfx.good(); }
-  musSay(mal.length ? mal.join('. ') : (ok === 1 ? '¡Canción añadida!' : `¡${ok} canciones añadidas!`) + (soloMemoria() ? ' Aquí no se pueden guardar: habrá que elegirlas otra vez al volver a abrir el juego' : ''), !!mal.length);
-};
-$('mulist').onclick = async (e) => {
-  const b = e.target.closest('[data-mdel]');
-  if (!b || MU.work) return;
-  if (MU.ask !== b.dataset.mdel) { MU.ask = b.dataset.mdel; clearTimeout(MU.askT); MU.askT = setTimeout(() => { MU.ask = ''; musDraw(); }, 6000); sfx.tap(); musDraw(); return; }
-  MU.ask = ''; sfx.leave();
-  try { await delSong(b.dataset.mdel); musSay('Canción quitada'); } catch { musSay('No se ha podido quitar', true); }
-  musSync();
-};
+function openOpts() { sfx.open(); $('bPriv').hidden = !PACK.permiso.hay(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); $('opts').classList.add('on'); $('optbody').scrollTop = 0; }
 $('bOpts').onclick = openOpts;
 $('bUpd').addEventListener('click', () => sfx.tap());   // (lo que hace está en app.js)
 $('optX').onclick = () => { sfx.close(); $('opts').classList.remove('on'); };
@@ -1659,7 +1653,7 @@ function helpPart(t) {
       ${hayCuentas() ? `<h3>Misiones de tu cuenta</h3>
       <ul class="rules">
         <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en el botón de arriba del inicio y dan Cocotazos ${COCO}, que se guardan en tu cuenta.</li>
-        <li>En la tienda, justo al lado, los cambias por animales, ropa, auras y marcos: hay ocho cosas a la vez y cada lunes cambian. Los bailes y las piezas de tu podio están siempre. Es solo para lucir: no da ventaja en la partida.</li>
+        <li>En la tienda, justo al lado, los cambias por animales, ropa, auras, marcos, bailes y piezas para tu podio: hay ocho cosas a la vez y cada lunes cambian. Es solo para lucir: no da ventaja en la partida.</li>
         <li>Los logros son retos largos. Cada uno te da un título para poner bajo tu nombre y algunos, además, algo que no se vende.</li>
         <li>Cuentan en las partidas, también con bots. En el entrenamiento, no.</li>
       </ul>` : ''}
@@ -1689,7 +1683,8 @@ function helpPart(t) {
       <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
 }
-const helpHtml = () => `<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}${HT.tab === 'go' ? guiaBoton() : ''}</div>`;
+const HIC = { go: 'play', reg: 'libro', cas: 'dado', obj: 'bolsa', min: 'mando' };   // en el móvil, primero el interruptor de los consejos y las pestañas con su icono
+const helpHtml = () => `${MOVIL ? guiaFila() : ''}<div class="htabs">${HTABS.map(([k, n]) => `<button data-ht="${k}" class="${HT.tab === k ? 'on' : ''}">${MOVIL ? icon(HIC[k]) : ''}${n}</button>`).join('')}</div><div class="hpart">${helpPart(HT.tab)}${!MOVIL && HT.tab === 'go' ? guiaBoton() : ''}</div>`;
 document.addEventListener('click', (e) => {
   const q = e.target.closest('[data-gpon]');
   if (q) { guiaPon(q.dataset.gpon === '1'); sfx.toggle(guiaOn()); haptic(20); toast(guiaOn() ? 'Consejos encendidos' : 'Consejos quitados'); if ($('help').classList.contains('on')) $('helpBody').innerHTML = helpHtml(); else renderCtrl(); return; }
@@ -1744,6 +1739,7 @@ function exitGame() {
 // Editor del animal
 // ======================================================================
 const ED = { p: null, ok: null, no: null, prev: null };
+const COLOR_NM = ['Rosa', 'Azul', 'Verde', 'Ámbar', 'Morado', 'Turquesa', 'Naranja', 'Negro'];
 const EDT = [['an', 'Animal'], ['co', 'Color'], ['ro', 'Ropa'], ['h', 'Cabeza'], ['e', 'Gafas'], ['n', 'Cuello'], ['au', 'Aura'], ['ma', 'Marco']];
 // El baile, el podio y el título van aparte: arriba se elige qué parte, y el podio tiene sus tres piezas
 const EDG = [['est', 'Estilo', EDT], ['ba', 'Baile'], ['po', 'Podio', [['pb', 'Base'], ['pc', 'Color'], ['pa', 'Adorno']]], ['ti', 'Título']];
@@ -1757,7 +1753,10 @@ $('edbox').innerHTML = `<canvas id="edcv" aria-label="Vista previa del animal"><
   ${EDG.filter((x) => x[2]).map(([g, , l]) => `<div class="edtabs" data-g="${g}">${l.map(([k, n]) => `<button data-et="${k}">${n}</button>`).join('')}</div>`).join('')}
   <div class="edgrid" id="edgrid"></div>
   <div class="edbtns"><button class="btn pink" id="edok">Guardar</button><button class="btn small" id="edrnd">Al azar</button><button class="btn small" id="edno">Cancelar</button></div></div>`;
+// En el móvil hay otro editor: una lista con flechas en vez de pestañas, y el animal se gira con el dedo
+const EDM = MOVIL ? montaEditor({ esc, sfx, toca: () => haptic(10), Preview, retrato: (p, w) => portrait(p, w), limpia: (p) => cleanProfile(p), lista: (k) => edLista(k), cuenta: () => !!cartera(), colores: COLORS, nombres: COLOR_NM, azar: (l) => pick(l), colorAzar }) : null;
 function openEditor(p, title, ok, no) {
+  if (EDM) return EDM.abre(p, title, ok, no);
   ED.p = cleanProfile(p); ED.ok = ok; ED.no = no;
   $('edtitle').textContent = title;
   $('ednm').value = ED.p.nm;
@@ -1826,7 +1825,6 @@ function edPrev() {
   ED.prev?.modo(ba ? ED.p.ba : '', pod);
   if (ED.prev) ED.prev.cheer = ba && !cosa(ED.p.ba) ? 1.5 : 0;
 }
-const COLOR_NM = ['Rosa', 'Azul', 'Verde', 'Ámbar', 'Morado', 'Turquesa', 'Naranja', 'Negro'];
 $('edbox').onclick = (e) => {
   const g = e.target.closest('[data-eg]'), t = e.target.closest('[data-et]'), b = e.target.closest('.edgrid [data-v]');
   if (g) { ED.tab = EDG.find(([k]) => k === g.dataset.eg)[2]?.[0][0] || g.dataset.eg; sfx.tap(); $('edgrid').scrollTop = 0; edRender(); return; }
@@ -2016,7 +2014,7 @@ function renderCtrl() {
     if (!jb.dataset.built) {
       jb.dataset.built = 1;
       jb.innerHTML = `<h2 id="cjt"></h2>
-        <p class="muted" id="cjtr" style="margin:0;font-size:12px">En el otro dispositivo entra en Jugar → Entrenamiento y toca «Utilizar este dispositivo como juego». Te dará un código${withQr() ? ' y un QR' : ''}.</p>
+        <p class="muted" id="cjtr" style="margin:0;font-size:12px">En el otro dispositivo abre el entrenamiento: te dará un código${withQr() ? ' y un QR' : ''}.</p>
         <div id="copen"></div>
         <label class="muted" for="ccode" id="cjl" style="font-size:11px"></label>
         <input type="text" id="ccode" class="codein" maxlength="5" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false">
@@ -2292,6 +2290,7 @@ function phoneSignals(s, mine) {
     sig.aw = `${s.aw.n}|${s.aw.i}`;
     if (Array.isArray(aw.ids) && aw.ids.includes(mine.id)) { youFx('¡Premio!'); sfx.good(); haptic([80, 50, 80, 50, 200]); } else { sfx.pop(); haptic(30); }
   }
+  if (MOVIL && (s.ph === 'over') !== !!store.get('pa.ctrl')?.fin && store.get('pa.ctrl')) store.set('pa.ctrl', { ...store.get('pa.ctrl'), fin: s.ph === 'over' ? 1 : 0 });   // partida acabada: ya no se ofrece volver
   if (s.ph === 'over' && !sig.over) {
     sig.over = true;
     if (s.win === mine.id) { youFx('¡Has ganado!'); sfx.win(); haptic([120, 70, 120, 70, 320]); } else { sfx.lose(); haptic(220); }
@@ -2596,7 +2595,7 @@ function enterCtrl(code) {
   sorteaInvitado(code);
   CP.z = 0; quitaPausa(0);
   C.code = code; C.joined = true; C.rdy = false; C.host = null; C.live = false; C.err = ''; C.bad = false; C.jn = Date.now();
-  store.set('pa.ctrl', { code, t: Date.now() });
+  store.set('pa.ctrl', { code, t: Date.now(), nm: myProf.nm });
   live.set('c');
   show('ctrl');
   keepAwake();
@@ -2667,7 +2666,7 @@ function retryCtrl(e) {
   if (!C.joined) return;
   if (e && TERMINAL.includes(e.code)) { C.err = NO_ROOM_C; return renderCtrl(); }
   // (si la pantalla acaba de poner el código, puede tardar un momento en estar: se mira tres veces)
-  if (e && e.code === 'noexiste' && ctrlTries >= 2) { ctrlTries = 0; C.err = `No hay ninguna sala con el código ${C.code}. Mira que sea el que sale en la pantalla grande.`; return renderCtrl(); }
+  if (e && e.code === 'noexiste' && ctrlTries >= 2) { ctrlTries = 0; if (MOVIL && store.get('pa.ctrl')?.code === C.code) store.del('pa.ctrl'); C.err = `No hay ninguna sala con el código ${C.code}. Mira que sea el que sale en la pantalla grande.`; return renderCtrl(); }
   if (e && e.code === 'muchos') { C.err = 'Has probado muchos códigos seguidos. Espera un rato y vuelve a entrar.'; return renderCtrl(); }
   C.bad = true;
   renderCtrl();
@@ -2799,7 +2798,8 @@ addEventListener('pageshow', wake);
 // ======================================================================
 // Arranque y recarga en caliente
 // ======================================================================
-addEventListener('pointerdown', () => { unlockAudio(); if (S.mode === 'game' || S.mode === 'ctrl') keepAwake(); }, { once: true });
+addEventListener('pointerdown', () => { unlockAudio(); if (S.mode === 'game' || S.mode === 'ctrl') keepAwake(); if (MOVIL) musicNow(); }, { once: true });
+if (MOVIL) document.addEventListener('visibilitychange', () => callaAudio(document.hidden));   // con el móvil en el bolsillo no suena nada
 
 // Al apuntar al QR, el móvil abre siempre el navegador. Si es un móvil o una tablet, se da a elegir: el juego instalado o seguir aquí.
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

@@ -15,7 +15,6 @@ import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, glows, glowTex, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, textSprite, toon, flat, mesh, fuse, G } from './scene.js';
 import { sfx, tone, hiss, musicCut, playSong } from './sfx.js';
-import { preparaCancion } from './canciones.js';
 import { wait, rand, clamp, lerp, ease, gauss, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, seeded, relXY, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
@@ -433,8 +432,8 @@ export async function play(stage, info) {
   // ---------- Estado ----------
   const seed = 1 + Math.floor(Math.random() * 2e9);
   const synth = makeMusic();
-  let song = null, stopSong = null;   // canción de la música personalizada, si toca
-  const songP = preparaCancion().catch((e) => { console.warn('baile: canción', e); return null; });
+  let song = null, stopSong = null;   // siempre suena la música del juego (las canciones propias están guardadas en aparte/canciones.js)
+  const songP = Promise.resolve(null);
   const music = {
     start(t0, isPrac) {
       this.stop();

@@ -1,5 +1,6 @@
 // La isla de CoCo Party en 3D: terreno, agua, casillas por bioma y decorado.
 // Todo lo que no se mueve se fusiona por material y zona para que rinda bien en tablets y móviles.
+import { CAL, cabe } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import {
   smooth, RX, RZ, VOL, LAKES, RIVERS, islandD, volcanoBase, lakeE, riverD, groundBase, ground, pathD,
@@ -132,7 +133,7 @@ function glyph(x, t) {
 
 const WATER_VS = 'varying vec3 vW; varying vec2 vUv; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
 const WATER_FS = `
-uniform int mode; uniform float time; uniform sampler2D smap; uniform vec4 sbox; varying vec3 vW; varying vec2 vUv;
+uniform int mode; uniform int cal; uniform float time; uniform sampler2D smap; uniform vec4 sbox; varying vec3 vW; varying vec2 vUv;
 float islandD(vec2 p){ float a=atan(p.y,-p.x); return length(vec2(p.x/${RX}.,p.y/${RZ}.))+0.035*sin(3.*a+0.5)+0.025*sin(5.*a+1.3)+0.012*sin(11.*a+2.); }
 void main(){
   vec3 deep=vec3(0.05,0.36,0.72), mid=vec3(0.13,0.62,0.86), shallow=vec3(0.36,0.86,0.86);
@@ -141,11 +142,12 @@ void main(){
   else if(mode==1){ float r=length(vUv-0.5)*2.; s=clamp((1.-r)/0.75,0.,1.); }
   else { float r=abs(vUv.y-0.5)*2.; s=clamp((1.-r)/0.9,0.,1.); }
   vec3 col = s<0.35 ? mix(shallow,mid,s/0.35) : mix(mid,deep,(s-0.35)/0.65);
-  float wob = 0.025*sin(vW.x*0.8+vW.z*0.55+time*1.3) + 0.02*sin(vW.z*1.6-vW.x*0.35-time*0.9);
+  float wob = 0.025*sin(vW.x*0.8+vW.z*0.55+time*1.3); if(cal>0) wob += 0.02*sin(vW.z*1.6-vW.x*0.35-time*0.9);
   float foam = 1.-smoothstep(0.035, 0.06, s+wob);
-  float line2 = (1.-smoothstep(0.0,0.018,abs(s-0.14-wob*1.6-0.012*sin(time*0.7)))) * step(0.35, fract(vW.x*0.09+vW.z*0.05+sin(vW.z*0.2)+time*0.03));
-  float spark = smoothstep(0.92,1.,sin(vW.x*0.55+sin(vW.z*0.33+time*0.4)*2.4)*sin(vW.z*0.7+sin(vW.x*0.21-time*0.3)*1.7)) * smoothstep(0.2,0.6,s);
-  if(mode==2){ line2 = (1.-smoothstep(0.,0.06,abs(fract(vUv.x*14.+vUv.y*0.6-time*0.5)-0.5)-0.38))*0.5*smoothstep(0.3,0.9,s); }
+  float line2 = 0., spark = 0.;
+  if(cal>0) line2 = (1.-smoothstep(0.0,0.018,abs(s-0.14-wob*1.6-0.012*sin(time*0.7)))) * step(0.35, fract(vW.x*0.09+vW.z*0.05+sin(vW.z*0.2)+time*0.03));
+  if(cal>1) spark = smoothstep(0.92,1.,sin(vW.x*0.55+sin(vW.z*0.33+time*0.4)*2.4)*sin(vW.z*0.7+sin(vW.x*0.21-time*0.3)*1.7)) * smoothstep(0.2,0.6,s);
+  if(mode==2&&cal>0){ line2 = (1.-smoothstep(0.,0.06,abs(fract(vUv.x*14.+vUv.y*0.6-time*0.5)-0.5)-0.38))*0.5*smoothstep(0.3,0.9,s); }
   col = mix(col, vec3(1.), max(foam*0.95, line2*0.7));
   col += spark*0.18;
   float a = mode==0 ? mix(0.72,0.97,smoothstep(0.,0.4,s)) : 0.95;
@@ -155,8 +157,8 @@ void main(){
     if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){
       vec4 t=texture2D(smap,q);
       if(t.g>0.5) discard;
-      vec2 r=abs(fract(vec2(vW.x*0.32+sin(vW.z*0.5+time*0.5)*0.45,vW.z*0.32+sin(vW.x*0.45-time*0.4)*0.45))-0.5);
-      float net=smoothstep(0.42,0.5,max(r.x,r.y));
+      float net=0.;
+      if(cal>0){ vec2 r=abs(fract(vec2(vW.x*0.32+sin(vW.z*0.5+time*0.5)*0.45,vW.z*0.32+sin(vW.x*0.45-time*0.4)*0.45))-0.5); net=smoothstep(0.42,0.5,max(r.x,r.y)); }
       col=mix(col,vec3(0.40,0.90,0.90)+net*0.22,t.r*0.8*smoothstep(0.02,0.2,s));
       a=mix(a,0.34+net*0.16,t.r*smoothstep(0.02,0.2,s));
       float rim=smoothstep(0.2,0.42,t.g+wob); col=mix(col,vec3(1.),rim*0.9); a=max(a,rim*0.85);
@@ -347,7 +349,8 @@ export function buildIsland(scene) {
   }
   // Los adornos se guardan aparte para quitar los que se metan en la zona de juego.
   let guard = null;
-  const add = (o) => { root.add(o); if (guard) guard.push(o); return o; };
+  let veg = -1; const VEG = new Map();   // las plantas y piedras de adorno, para poner más o menos según los gráficos
+  const add = (o) => { root.add(o); if (guard) guard.push(o); if (veg >= 0) VEG.set(o, veg); return o; };
   const out = { tops: [], labels: new THREE.Group(), smoke: [], shops: [], sea: null, moving: [] };
   out.bakeOne = (r) => { const ms = []; bake(r, { add: (m) => ms.push(m) }, (m) => vcOf(m)); return ms; };
   out.bakeWith = (r, to, f) => bake(r, to, f);
@@ -375,9 +378,9 @@ export function buildIsland(scene) {
   scene.add(out.labels);
 
   // ---------- agua ----------
-  const time = { value: 0 }, sea = seaMap();
+  const time = { value: 0 }, cal = { value: CAL.agua }, sea = seaMap();
   function waterMat(mode) {
-    const m = new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS, uniforms: { mode: { value: mode }, time, smap: { value: sea.tex }, sbox: { value: sea.box } }, transparent: true });   // el agua también tapa los contornos de lo que hay debajo
+    const m = new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS, uniforms: { mode: { value: mode }, cal, time, smap: { value: sea.tex }, sbox: { value: sea.box } }, transparent: true });   // el agua también tapa los contornos de lo que hay debajo
     m.userData.outlineParameters = { visible: false };
     return m;
   }
@@ -915,7 +918,7 @@ export function buildIsland(scene) {
       m.onBeforeCompile = (h) => { h.uniforms.time = time; h.vertexShader = 'attribute float w; uniform float time;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += sin(time * 5.5 + instanceMatrix[3].x * 0.02) * w * 0.42;'); };
       const N = 14, im = new THREE.InstancedMesh(g, m, N), M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P0 = V3(0, 0, 0), O1 = V3(1.15, 1.15, 1.15);
       const bs = Array.from({ length: N }, (_, i) => ({ cx: [30, -30, 58][i % 3], cz: [50, 52, -8][i % 3], r: rr(7, 17), y: rr(9, 15), v: rr(0.13, 0.22), p: rr(0, 6.28) }));
-      im.frustumCulled = false; scene.add(im);
+      im.frustumCulled = false; scene.add(im); out.aves = im;
       mv((t) => { bs.forEach((b, i) => { const a = t * b.v + b.p; im.setMatrixAt(i, M.compose(P0.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * 0.5 + b.p), b.cz + Math.sin(a) * b.r), Q.setFromEuler(E.set(0, -a, 0.3)), O1)); }); im.instanceMatrix.needsUpdate = true; });
     }
   }
@@ -936,6 +939,7 @@ export function buildIsland(scene) {
     if (rd < 1.6 || le < 1.05) continue;
     if (Math.hypot(x - C.x, z - C.z) < CR + 2.2) continue;
     if (Math.hypot(x - out.podium.x, z - out.podium.z) < 5.5) continue;
+    veg++;
     const p = rnd(), vh = volcanoBase(x, z), tall = pd > 3.7 && !blocksView(x, z);
     if ((rd < 3.4 || le < 1.6) && p < 0.5) { reeds(x, z); if (p < 0.15) rock(x, z, rr(0.3, 0.6), '#9aa0aa', true); continue; }
     if (vh > 1.4) {
@@ -959,7 +963,7 @@ export function buildIsland(scene) {
     } else if (p < 0.08) rock(x, z, rr(0.4, 1)); else if (p < 0.16) bush(x, z, ['#5aa85a', '#4c964c']); else if (p < 0.4) tuft(x, z, '#5bb05a');
   }
   for (const o of guard) if (hitsPlay(o)) root.remove(o);
-  guard = null;
+  guard = null; veg = -1;
   // Nenúfares y muelle pequeño del lago central
   for (const l of LAKES) for (let k = 0; k < 9; k++) {
     const a = rr(0, 6.28), r = rr(0.3, 0.85), x = l.x + Math.cos(a) * l.rx * r, z = l.z + Math.sin(a) * l.rz * r;
@@ -984,22 +988,34 @@ export function buildIsland(scene) {
   const rec = new Map();
   const baked = bake(root, scene, vcOf, rec);
   // Adornos altos (árboles, tiendas, postes…): se esconden si la cámara de los turnos tiene que pasar por ahí
-  out.props = [];
+  out.props = []; out.veg = [];
   for (const [ch, parts] of rec) {
-    const box = new THREE.Box3().setFromObject(ch), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
-    if (box.max.x - box.min.x > 9 || box.max.z - box.min.z > 9 || box.max.y - Math.max(ground(cx, cz), -9) < 1.05) continue;
-    out.props.push({ box, parts, off: false });
+    const box = new THREE.Box3().setFromObject(ch), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, alto = box.max.y - Math.max(ground(cx, cz), -9), o = { box, parts, off: false, no: false, ya: false, i: VEG.get(ch), alto };
+    if (o.i !== undefined) out.veg.push(o);
+    if (box.max.x - box.min.x > 9 || box.max.z - box.min.z > 9 || alto < 1.05) continue;
+    out.props.push(o);
   }
   if (out.arcs) out.props.push(...out.arcs);
-  out.hideProp = (p, off) => {
-    if (p.off === off) return;
-    p.off = off;
+  out.hideProp = (p, off) => { if (p.off !== off) { p.off = off; quita(p); } };
+  // Con menos gráficos se quitan plantas y piedras repartidas por toda la isla (los árboles, menos que la hierba) y se paran las gaviotas
+  let quieto = false;
+  out.setDetail = () => {
+    cal.value = CAL.agua; quieto = !CAL.viento;
+    if (out.aves) out.aves.visible = CAL.mod > 0.5;
+    const tocan = new Set();
+    for (const p of out.veg) { p.no = !cabe(p.i, p.alto > 1.4 ? Math.min(1, CAL.mod + 0.15) : CAL.mod); if (p.no !== p.ya || p.off) { quita(p); for (const q of p.parts) tocan.add(q.m.geometry.index); } }
+    for (const ix of tocan) ix.clearUpdateRanges();   // son muchas de golpe: se manda la lista entera una vez
+  };
+  function quita(p) {
+    const off = p.off || p.no;
+    if (p.ya === off) return;
+    p.ya = off;
     for (const q of p.parts) {
       const ix = q.m.geometry.index;
       if (off) { q.keep = q.keep || ix.array.slice(q.s, q.s + q.n); ix.array.fill(ix.array[q.s], q.s, q.s + q.n); } else ix.array.set(q.keep, q.s);
       ix.addUpdateRange(q.s, q.n); ix.needsUpdate = true;
     }
-  };
+  }
   out.verts = baked.verts;
   out.draws = baked.meshes.length;
 
@@ -1017,7 +1033,7 @@ export function buildIsland(scene) {
     const under = out.deep(t, cam);
     out.tide.update(t);
     fixedLava.update(t);
-    for (const f of out.moving) f(t);
+    if (!quieto) for (const f of out.moving) f(t);
     if (Math.abs(az - iconAz) > 1e-4) { iconAz = az; for (const set of iconSets.values()) iconLayout(set); }
     for (const s of out.smoke) {
       const u = (t * 0.12 + s.k / 7) % 1;

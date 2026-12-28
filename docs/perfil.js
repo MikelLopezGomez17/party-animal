@@ -1,9 +1,13 @@
 // CoCo Party: las tres ventanas de una cuenta (el Perfil con sus logros, las misiones y la tienda) y el resumen al acabar la partida.
 import { cocos, misDia, misSem, saldo, diasSeguidos, VALE } from './misiones.js';
 import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, compra, logros, hecho } from './cartera.js';
-import { COSAS, FIJAS, RAREZA, HUECO, cosa, partesPo, juntaPo } from './catalogo.js';
+import { COSAS, RAREZA, HUECO, cosa, partesPo, juntaPo } from './catalogo.js';
 import { titulo, loDa, LOGROS } from './logros.js';
 import { marco, pinta as pintaMarcos } from './marcos.js';
+import { MOVIL } from './calidad.js';
+import { icon } from './iconos.js';
+import { camara } from './movil.js';
+import { vistas, CSSM } from './perfilmovil.js';
 
 // El Cocotazo: un coco brillante con el borde dorado
 const DIB = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='a' cx='.36' cy='.28' r='.85'><stop offset='0' stop-color='#e0a063'/><stop offset='.45' stop-color='#a5642f'/><stop offset='1' stop-color='#5e3114'/></radialGradient><linearGradient id='b' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fff2a8'/><stop offset='.5' stop-color='#ffd23f'/><stop offset='1' stop-color='#f09a13'/></linearGradient></defs><circle cx='32' cy='33' r='28.5' fill='url(#b)' stroke='#1d1b3a' stroke-width='3'/><circle cx='32' cy='33' r='21.5' fill='url(#a)' stroke='#7a4319' stroke-width='1.6'/><g fill='none' stroke='#7b431b' stroke-width='1.7' stroke-linecap='round' opacity='.75'><path d='M15 40c5 7 12 11 20 11'/><path d='M13.500 32c2 3 4 5 7 7'/><path d='M50 41c-3 5-7 8-11 9'/><path d='M52 31c-1 3-3 6-6 8'/></g><g fill='#33180a'><ellipse cx='30' cy='30' rx='3.600' ry='4.300'/><ellipse cx='41' cy='30.500' rx='3.300' ry='4'/><ellipse cx='35.300' cy='39.500' rx='3.400' ry='4'/></g><path d='M17.500 27c2-6 6-10 12-11.500' fill='none' stroke='#fff' stroke-width='4.200' stroke-linecap='round' opacity='.92'/><path d='M53 3l2.300 6.700L62 12l-6.700 2.300L53 21l-2.300-6.700L44 12l6.700-2.300z' fill='#fff' stroke='#1d1b3a' stroke-width='1.800' stroke-linejoin='round'/><path d='M10 47l1.500 4.500L16 53l-4.500 1.500L10 59l-1.500-4.500L4 53l4.500-1.500z' fill='#fff' stroke='#1d1b3a' stroke-width='1.500' stroke-linejoin='round'/></svg>`;
@@ -63,9 +67,9 @@ const plural = (n, a, b) => (n === 1 ? a : b);
 
 /** g: { esc, sfx, retrato(p, encuadre), previa(lienzo), perfil(), ponte(p), usuario(), edita(vuelve) }. Devuelve { abre, linea, resumen, boton }. */
 export function monta(g) {
-  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS); document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(MOVIL ? CSS + CSSM : CSS); document.head.append(st);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'pfl';
-  ov.innerHTML = '<div class="wrap panel optbox pflb" role="dialog" aria-modal="true" aria-labelledby="pflt"><div class="hhead"><h2 id="pflt"></h2><span class="pfco" id="pflm" role="img"></span><button class="btn small" type="button" data-x>Cerrar</button></div><div id="pflc" style="display:grid;gap:12px"></div></div>';
+  ov.innerHTML = `<div class="wrap panel optbox pflb" role="dialog" aria-modal="true" aria-labelledby="pflt"><div class="hhead"><h2 id="pflt"></h2><span class="pfco" id="pflm" role="img"></span><button class="btn small" type="button" data-x>Cerrar</button>${MOVIL ? `<button class="btn small rojo volv" type="button" data-atras aria-label="Volver" hidden>${icon('atras')}</button>` : ''}</div><div id="pflc" style="display:grid;gap:12px"></div></div>`;
   document.body.append(ov);
   const caja = ov.querySelector('#pflc');
   const $m = ov.querySelector('#pflm');
@@ -75,15 +79,14 @@ export function monta(g) {
   let hoja = 'log';   // qué ventana es: el Perfil (con los logros), las misiones o la tienda
   let V = null;   // el probador: { x: lo que se mira, pide: falta confirmar, va: comprando, nuevo: recién comprado, mal: por qué no se ha podido }
   let previa = null, turno = 0;
+  let lo = false;   // en el móvil los logros van en su propia pantalla, dentro del Perfil
   const TIPO = (x) => `${RAREZA[x.r].nm} · ${HUECO[x.k]}`;
   const POD = ['pb', 'pa'];   // piezas del podio: van juntas en el perfil (po)
   const vestido = (x) => { const p = g.perfil(); return POD.includes(x.k) ? { ...p, po: juntaPo({ ...partesPo(p.po), [x.k]: x.id }) } : { ...p, [x.k]: x.id }; };
-  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
+  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : MOVIL && x.k === 'au' ? 'au' : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
   const puesto = (x) => (POD.includes(x.k) ? partesPo(g.perfil().po)[x.k] : g.perfil()[x.k]) === x.id;
   const tiendaHtml = (q) => `<div class="pfh"><h3>Tienda de la semana</h3><small>${q.dias === 1 ? 'Mañana cambia' : `Cambia en ${q.dias} días`}</small></div>
       ${rejilla(tienda(), 'sem')}
-      <div class="pfh"><h3>Bailes y podio</h3><small>Siempre a la venta</small></div>
-      ${rejilla(FIJAS, 'fij')}
       <p class="pfn">Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes ${COSAS.filter((x) => tiene(x.id)).length} de ${COSAS.length}; ${COSAS.filter((x) => x.r === 'g').length} solo salen de los logros.</p>`;
   const rejilla = (l, c) => `<div class="pfti ${c}">${l.map((x) => `<button class="pfit" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span><b>${g.esc(x.nm)}</b><span class="pfra">${TIPO(x)}</span><span class="pr${tiene(x.id) ? ' tuyo' : ''}">${puesto(x) ? 'Lo llevas puesto' : tiene(x.id) ? '✓ Ya es tuyo' : `${x.v.toLocaleString('es-ES')} ${COCO}`}</span></button>`).join('')}</div>`;
   const logrosHtml = () => {
@@ -92,15 +95,30 @@ export function monta(g) {
       <p class="pfn">Retos largos, sin prisa. Cada uno te da un título para poner bajo tu nombre y cinco, además, algo que no se vende. Cuenta también lo que ya habías jugado.</p>
       ${[...l].sort((a, b) => b.ok - a.ok).map((x) => `<div class="pflo${x.ok ? ' si' : ''}"><b>${x.ok ? '✓ ' : ''}${g.esc(x.nm)}</b><small>${g.esc(x.x)}${x.ok ? '' : `. Título: «${g.esc(x.ti)}»`}</small>${x.ok ? `<button class="po${ti === x.id ? ' on' : ''}" type="button" data-ti="${x.id}" aria-pressed="${ti === x.id}">${ti === x.id ? '✓ ' : ''}«${g.esc(x.ti)}»</button>` : `<span class="ba" role="img" aria-label="Llevas ${x.c} de ${x.n}"><i style="--p:${Math.round(100 * x.c / x.n)}%"></i>${x.c.toLocaleString('es-ES')} de ${x.n.toLocaleString('es-ES')}</span>`}${x.da ? `<button class="im" type="button" data-ver="${x.da.id}" aria-label="Ver el premio: ${g.esc(x.da.nm)}"><span></span><i>${g.esc(x.da.nm)}</i></button>` : ''}</div>`).join('')}`;
   };
+  const M = MOVIL ? vistas(g, { COCO, puesto, falta }) : null;
+  // La cabecera del móvil: «Cerrar» en la pantalla principal (rojo en la tienda) y una flecha roja para volver en las de dentro
+  function cabeza() {
+    if (!M) return;
+    const den = !!V || lo, x = ov.querySelector('[data-x]'), a = ov.querySelector('[data-atras]');
+    x.hidden = den; a.hidden = !den; x.classList.toggle('rojo', hoja === 'tie'); ov.dataset.s = lo && !V ? 'lo' : V ? 'v' : '';
+    ov.querySelector('#pflt').textContent = lo ? 'Logros' : TITULO[hoja];
+  }
   // Los dibujos, de uno en uno para no parar el móvil
   function rellena() {
     const yo = ++turno, l = [...caja.querySelectorAll('[data-ver]')];
     const paso = () => { if (yo !== turno || !l.length || !abierto()) return; const e = l.shift(), x = cosa(e.dataset.ver); if (x) e.querySelector('span').innerHTML = foto(x); requestAnimationFrame(paso); };
     requestAnimationFrame(paso);
   }
+  const VE = { h: [0.72, 0.42], e: [0.6, 0.3], n: [0.68, 0.05], ro: [0.84, -0.12], ma: [0.64, 0.14], au: [1.12, 0] };   // por dónde empieza la cámara según lo que se mira
   function mira(x) {
     V = { x }; turno++;
-    caja.dataset.h = 'probador'; caja.dataset.v = 1;
+    caja.dataset.h = 'probador'; caja.dataset.v = 1; delete caja.dataset.lo; cabeza();
+    if (M) {
+      caja.innerHTML = M.probador(x, vestido(x)); ov.firstElementChild.scrollTop = 0; sueltaPrevia();
+      try { previa = g.previa(caja.querySelector('canvas')).mano(); previa.setProfile(vestido(x)); previa.modo(x.k === 'ba' ? x.id : '', POD.includes(x.k)); previa.encuadra(VE[x.k] || [1, 0]); camara(caja.querySelector('.mvpv'), () => previa); }
+      catch (e) { console.warn(e); caja.querySelector('.mvpv').innerHTML = foto(x); }
+      pie(); return;
+    }
     caja.innerHTML = `<div class="pfpv" style="--r:${RAREZA[x.r].co}">${x.k === 'ma' ? foto(x).replace('--mg:9.5px', '') : `<canvas aria-label="${g.esc(`Tu animal con ${x.nm}`)}"></canvas>`}</div><div class="pfpi" style="--r:${RAREZA[x.r].co}"></div>`;
     ov.firstElementChild.scrollTop = 0;
     sueltaPrevia();
@@ -118,7 +136,7 @@ export function monta(g) {
       : falta > 0 ? `<button class="btn" type="button" disabled>Te faltan ${falta.toLocaleString('es-ES')} ${COCO}</button><p class="pfn">Cuesta ${cocos(x.v)}. Haz misiones para conseguir más.</p>`
         : `<button class="btn ${V.pide ? 'green' : 'pink'}" type="button" data-compra>${V.pide ? '¿Seguro? Toca otra vez' : `Comprar por ${x.v.toLocaleString('es-ES')} ${COCO}`}</button><p class="pfn">${V.pide ? `Te quedarán ${cocos(hay - x.v)}.` : `Tienes ${cocos(hay)}.`}</p>`}
       ${V.mal ? `<p class="pfn av" role="alert">${V.mal}</p>` : ''}
-      <button class="btn small" type="button" data-tienda>${V.nuevo ? 'Seguir mirando' : hoja === 'log' ? 'Volver al Perfil' : 'Volver a la tienda'}</button>`;
+      ${M ? '' : `<button class="btn small" type="button" data-tienda>${V.nuevo ? 'Seguir mirando' : hoja === 'log' ? 'Volver al Perfil' : 'Volver a la tienda'}</button>`}`;
     if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; }
   }
   async function paga() {
@@ -135,7 +153,14 @@ export function monta(g) {
   const fila = (m, o = {}) => `<li class="pfm${m.ok ? ' si' : ''}${o.nueva ? ' nu' : ''}"><b>${g.esc(m.x)}</b><span class="pr">${m.ok ? '✓ ' : ''}+${m.v} ${COCO}</span><span class="ba" role="img" aria-label="${m.ok ? 'Hecha' : `Llevas ${m.c} de ${m.n}`}"><i style="--p:${Math.round(100 * m.c / m.n)}%"></i>${m.ok ? '¡Hecha!' : `${m.c} de ${m.n}`}</span>${o.boton || ''}</li>`;
   function pinta() {
     const c = cartera(); if (!c) { cierra(true); return; }
-    if (V) { pie(); return; }
+    if (V) { if (M) { $m.innerHTML = `${COCO}${saldo(c).toLocaleString('es-ES')}`; } pie(); return; }
+    if (M) {
+      cabeza(); delete caja.dataset.v; if (lo) caja.dataset.lo = 1; else delete caja.dataset.lo; caja.className = hoja === 'mis' ? 'pmmis' : '';
+      $m.innerHTML = `${COCO}${saldo(c).toLocaleString('es-ES')}`; $m.setAttribute('aria-label', `Tienes ${cocos(saldo(c))}`);
+      const h = lo ? M.logros() : hoja === 'tie' ? M.tienda() : hoja === 'mis' ? M.misiones(c, seguro) : M.perfil(c);
+      if (caja.dataset.h !== h) { const fx = [...caja.querySelectorAll('.pmfr')].map((e) => e.scrollLeft); caja.dataset.h = h; caja.innerHTML = h; caja.querySelectorAll('.pmfr').forEach((e, i) => { e.scrollLeft = fx[i] || 0; }); if (lo || hoja === 'tie') rellena(); }
+      return;
+    }
     const p = g.perfil(), im = g.retrato(p), mk = marco(p), q = queda(), hoy = misDia(c), sem = misSem(c), hechas = hoy.filter((m) => m.ok).length, r = diasSeguidos(c), en = r ? ((r - 1) % 7) + 1 : 0;
     const cof = { x: 'Cofre del día: haz las tres', v: VALE.cofre, n: 3, c: hechas, ok: hechas === 3 };
     $m.innerHTML = `${COCO}${saldo(c).toLocaleString('es-ES')}`; $m.setAttribute('aria-label', `Tienes ${cocos(saldo(c))}`); delete caja.dataset.v;
@@ -151,22 +176,28 @@ export function monta(g) {
     if (caja.dataset.h !== h) { caja.dataset.h = h; caja.innerHTML = h; if (hoja !== 'mis') rellena(); }
   }
   const abierto = () => ov.classList.contains('on');
-  function cierra(calla) { if (!abierto()) return; if (calla !== true) g.sfx.close(); ov.classList.remove('on'); clearInterval(luego); seguro = -1; V = null; turno++; sueltaPrevia(); caja.dataset.h = ''; caja.innerHTML = ''; }
+  function cierra(calla) { if (!abierto()) return; if (calla !== true) g.sfx.close(); ov.classList.remove('on'); clearInterval(luego); seguro = -1; V = null; lo = false; turno++; sueltaPrevia(); caja.dataset.h = ''; caja.innerHTML = ''; }
   /** Abre una de las tres ventanas: 'log' (el Perfil), 'mis' o 'tie'. Sin cuenta no hay nada que enseñar y devuelve false. */
   function abre(q = 'log') {
     if (!cartera()) return false;
-    hoja = q; ov.dataset.q = q; ov.querySelector('#pflt').textContent = TITULO[q]; seguro = -1; V = null; caja.dataset.h = ''; pinta(); ov.classList.add('on'); ov.firstElementChild.scrollTop = 0;
+    hoja = q; ov.dataset.q = q; ov.querySelector('#pflt').textContent = TITULO[q]; seguro = -1; V = null; lo = false; M?.limpia(); caja.dataset.h = ''; pinta(); ov.classList.add('on'); ov.firstElementChild.scrollTop = 0;
     clearInterval(luego); luego = setInterval(pinta, 20e3);
     return true;
   }
   ov.onclick = (e) => {
     if (e.target === ov || e.target.closest('[data-x]')) return cierra();
     if (e.target.closest('[data-edita]')) { g.sfx.tap(); cierra(true); g.edita(() => abre()); return; }
+    if (M) {
+      if (e.target.closest('[data-logros]')) { g.sfx.open(); lo = true; pinta(); ov.firstElementChild.scrollTop = 0; return; }
+      if (e.target.closest('[data-atras]') && !V) { g.sfx.close(); lo = false; pinta(); ov.firstElementChild.scrollTop = 0; return; }
+      const f = e.target.closest('[data-fr],[data-fk],[data-sinf]');
+      if (f) { g.sfx.tap(); if (f.dataset.sinf != null) M.limpia(); else if (f.dataset.fr != null) M.filtra('r', f.dataset.fr); else M.filtra('k', f.dataset.fk); pinta(); return; }
+    }
     const it = e.target.closest('[data-ver]');
     if (it) { g.sfx.open(); mira(cosa(it.dataset.ver)); return; }
     const ti = e.target.closest('[data-ti]');
     if (ti) { const p = { ...g.perfil() }; if (p.ti === ti.dataset.ti) delete p.ti; else p.ti = ti.dataset.ti; g.sfx.good(); g.ponte(p); pinta(); return; }
-    if (e.target.closest('[data-tienda]')) { g.sfx.close(); const id = V?.x.id; V = null; sueltaPrevia(); caja.dataset.h = ''; pinta(); caja.querySelector(`[data-ver="${id}"]`)?.scrollIntoView({ block: 'center' }); return; }
+    if (e.target.closest('[data-tienda],[data-atras]')) { g.sfx.close(); const id = V?.x.id; V = null; sueltaPrevia(); caja.dataset.h = ''; pinta(); caja.querySelector(`[data-ver="${id}"]`)?.scrollIntoView({ block: 'center' }); return; }
     if (e.target.closest('[data-pon]')) { g.sfx.good(); g.ponte(vestido(V.x)); if (previa) previa.cheer = 1; V.nuevo = false; pie(); return; }
     if (e.target.closest('[data-compra]')) { if (V.va) return; if (V.pide) paga(); else { V.pide = true; V.mal = ''; g.sfx.tap(); pie(); } return; }
     const b = e.target.closest('[data-cambia]'); if (!b) return;
