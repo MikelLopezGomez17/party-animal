@@ -1,13 +1,12 @@
 {
- "v": 26,
- "dir": "v26",
- "juego": "3.3",
+ "v": 27,
+ "dir": "v27",
+ "juego": "3.4",
  "fecha": "2026-12-28",
  "app": 1,
  "notas": [
-  "La 3.3: siete minijuegos mejorados, la modalidad Por vueltas y las pantallas nuevas del móvil",
-  "Mecha corta con flechas, laberinto distinto cada vez, Vóley coco con dos botones, trileros más difícil, Camuflados más justo, Coco apisonadora sin salto y karts con la misma velocidad para todos",
-  "Los textos del juego, al día en los cinco idiomas"
+  "Dados nuevos en 3D, en el tablero y en el móvil",
+  "El mando del móvil con los cambios de la 3.4: objetos a lo ancho, clasificación más grande, reacciones por apartados y ayuda como la del menú"
  ],
  "cambian": []
 }
