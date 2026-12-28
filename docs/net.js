@@ -318,6 +318,7 @@ class Room {
       name, dueno,   // de quién es la sala (la pantalla que aloja)
       presence: (patch) => self.presence(patch),
       emit: (topic, data) => self.emit(topic, data),
+      directa: () => self.directa(),
       on: (topic, fn) => self.on(topic, fn),
       peers: () => self.peersNow(),
       onPeers: (fn, onError) => self.listen(self.hPeers, fn, () => { const p = self.peersNow(); return { peers: p, joined: p, left: Object.freeze([]), updated: Object.freeze([]) }; }),
@@ -425,6 +426,8 @@ class Room {
     this.hMsg.get(topic).add(fn);
     return () => { this.hMsg.get(topic)?.delete(fn); };
   }
+  // ¿Se llega a todos por la vía directa, sin pasar por la base de datos? Entonces no hay por qué contar los avisos
+  directa() { for (const p of this.peers.values()) if (this.dcState(p) !== 2) return false; return this.peers.size > 0; }
   ask(p) { p.askAt = now(); this.post({ t: 'q', to: p.id }, { relay: 'all', to: p }); }
 
   // ----- Llegada -----

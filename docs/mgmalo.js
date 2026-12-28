@@ -11,7 +11,9 @@ import { callado } from './sfx.js';
 export function vista(c, map, play) {
   let stage;
   try { stage = new Stage(`${c.mg.id}-malo`, map); } catch (e) { console.warn(e); return null; }
-  const E = { stage, aplica: null, frena: 0, yo: c.mine?.id }, info = setup({ id: c.mg.id, mg: c.mg, pl: c.s.pl.map((p) => ({ ...p })), onLive() {}, espejo: E });
+  // Los mismos y en el mismo orden que en la pantalla: en un reto entre dos no están los demás de la partida (y contarlos rompía la vista)
+  const pl0 = c.mg.tm.flat().map((id) => c.s.pl.find((p) => p.id === id)).filter(Boolean);
+  const E = { stage, aplica: null, frena: 0, yo: c.mine?.id }, info = setup({ id: c.mg.id, mg: c.mg, pl: pl0.map((p) => ({ ...p })), onLive() {}, espejo: E });
   // (mientras se monta no corre nada: play() llega hasta el espejo de un tirón)
   callado(() => play(stage, info).catch((e) => { console.error(e); E.roto = true; }));
   if (!E.aplica) { stage.dispose(); return null; }

@@ -48,7 +48,7 @@ export async function play(stage, info) {
     final: (rank) => { const em = rank.pos?.[1] === 1, r = byPid.get(info.teams[rank[0]].ids[0]); return { big: em ? '¡Empate arriba!' : `¡${r.p.nm} gana!`, sub: r.h >= META ? 'Ha llegado hasta el coco dorado' : `Ha subido ${r.h} pasos` }; },
     sim, pinta,
   };
-  info.input = (pid, mi) => { const r = byPid.get(pid); if (!r || r.p.bot || mi?.k !== 'cc' || fase !== 'elige' || Number(mi.r) !== ronda || !OP.includes(Number(mi.n))) return; const era = r.el; r.el = Number(mi.n); if (!era) { sfx.tap(); r.lt = 0; } J.envia(true); };
+  info.input = (pid, mi) => { const r = byPid.get(pid); if (!r || r.p.bot || mi?.k !== 'cc' || fase !== 'elige' || Number(mi.r) !== ronda || !OP.includes(Number(mi.n)) || r.el === Number(mi.n)) return; const era = r.el; r.el = Number(mi.n); if (!era) { sfx.tap(); r.lt = 0; } J.envia(true); };
   // El bot fuerte se fija en lo que más repite cada rival
   function elige(r) {
     const L = lv(r.p); if (Math.random() < [1, 0.75, 0.35][L]) { let s = Math.random() * 3.1; for (const [i, p] of [[2, 1.15], [1, 1.05], [0, 0.9]]) { s -= p; if (s <= 0) return OP[i]; } return OP[0]; }

@@ -54,10 +54,20 @@ export function playMinigame(opts) {
   let ult = null;
   const pc = stage.palco = palco(stage, info, () => { if (ult && !stopped) opts.onLive({ ...ult, fu: pc.ids }); });
   info.onLive = (o) => { ult = o; opts.onLive(pc.ids.length ? { ...o, fu: pc.ids } : o); };
-  let stopped = false, finish;
+  let stopped = false, finish, oye = null;
   const done = new Promise((res) => { finish = res; });
+  // Lo que manda cada móvil mientras el minijuego aún se está montando espera aquí y se le da en cuanto empieza a escuchar
+  const espera = new Map(), montado = new Map();
+  Object.defineProperty(info, 'input', { configurable: true, enumerable: true, get: () => oye, set: (f) => { oye = f; const l = [...espera]; espera.clear(); for (const [pid, mi] of l) api.input(pid, mi); } });
   const api = {
-    input: (pid, mi) => { try { info.input?.(pid, mi); } catch (e) { console.warn(e); } },
+    input: (pid, mi) => {
+      if (!oye) { espera.set(pid, mi); return; }
+      try {
+        // Otro montaje del mando en el mismo móvil (ha recargado la página): sus cuentas empiezan de cero, así que se olvidan las de antes
+        if (mi && typeof mi.mt === 'number' && mi.mt !== montado.get(pid)) { if (montado.has(pid)) info.onSeat?.(pid, false); montado.set(pid, mi.mt); }
+        oye(pid, mi);
+      } catch (e) { console.warn(e); }
+    },
     // «Saltar» del ensayo: cuando lo pulsan todos los que tienen móvil, el ensayo termina
     skip: (pid) => { try { info.skip?.(pid); } catch (e) { console.warn(e); } },
     // Un bot ocupa el sitio de quien se ha ido (bot = true) o lo deja libre porque ha vuelto (false): p.bot ya está cambiado
@@ -270,8 +280,11 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
     el.className = 'cmgc'; el.innerHTML = '';
     root.querySelector('#cmtt').innerHTML = `${esc(mg.vr && g.vr ? g.vr.nm : g.nm)}<small>${esc(teamTxt)}</small>`;
   }
-  const c = { mg, mine, lv, send, teamTxt, first, el, g: CM.g, s, nmOf, land: () => layoutNow() === 'h', onLeave: (f) => { const prev = CM.cleanup; CM.cleanup = () => { prev?.(); f(); }; } };
-  mod.ctrl(c);
+  // Cada montaje del mando firma lo que manda (mt); lo que quedara pendiente de uno anterior ya no sale
+  if (first) CM.mt = Math.max((CM.mt || 0) + 1, Date.now() % 1e10);
+  const mt = CM.mt, manda = (mi, now) => { if (mt === CM.mt && mi) send({ ...mi, mt }, now); };
+  const c = { mg, mine, lv, send: manda, teamTxt, first, el, g: CM.g, s, nmOf, land: () => layoutNow() === 'h', onLeave: (f) => { const prev = CM.cleanup; CM.cleanup = () => { prev?.(); f(); }; } };
+  try { mod.ctrl(c); } catch (e) { if (first) CM.key = ''; throw e; }   // si falla al montarse, se vuelve a montar con el siguiente aviso
   pintaMarca(root.querySelector('#cmgh'), lv?.mk, mg, mine, s, nmOf);
   mandoPalco(root.firstElementChild, el, !!sendRe && Array.isArray(lv?.fu) && lv.fu.includes(mine.id), sendRe);
   // El botón «Lado» solo tiene sentido en los mandos con flechas de movimiento

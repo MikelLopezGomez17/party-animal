@@ -771,6 +771,31 @@ export function cruceta(zone, onMove) {
   if (typeof ResizeObserver === 'function') new ResizeObserver(size).observe(zone);
   addEventListener('ctlside', size);
 }
+// Dedos que hay ahora mismo en la pantalla y quién los tiene. A veces el móvil se come el «soltar» (un aviso del sistema, cambiar
+// de aplicación, demasiados dedos a la vez…) y el botón o el joystick se quedaría pillado, sin responder, hasta el siguiente
+// minijuego: aquí se descubre ese dedo que ya no está y se suelta por él.
+const DEDOS = new Map();
+function sueltaDedo(id) {
+  const d = DEDOS.get(id); DEDOS.delete(id);
+  try { if (d && d.el.isConnected) d.el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: 'touch', bubbles: true, cancelable: true })); } catch { /* */ }
+}
+if (typeof document !== 'undefined' && typeof PointerEvent === 'function') {
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    // Un dedo que un botón o el joystick se quedó y que el navegador ya no le tiene apuntado, no está. De los demás se sabe
+    // cuando llega un dedo que es el primero de todos (isPrimary): entonces no había ningún otro
+    for (const [id, d] of [...DEDOS]) if (id !== e.pointerId && (d.cap ? !d.el.hasPointerCapture(id) : e.isPrimary && e.isTrusted)) sueltaDedo(id);
+    DEDOS.set(e.pointerId, { el: e.target, cap: false });
+  }, true);
+  addEventListener('pointerdown', (e) => {   // ya lo han atendido: ¿quién se lo ha quedado?
+    const d = DEDOS.get(e.pointerId); let n = e.target;
+    while (d && n && n.hasPointerCapture) { if (n.hasPointerCapture(e.pointerId)) { d.el = n; d.cap = true; return; } n = n.parentElement; }
+  });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (e.isTrusted) DEDOS.delete(e.pointerId); }, true);
+  const todos = () => { for (const id of [...DEDOS.keys()]) sueltaDedo(id); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) todos(); });
+  addEventListener('pagehide', todos);
+}
 // Botón que se mantiene pulsado (varios dedos a la vez): onDown al tocar, onUp al soltar.
 export function holdBtn(el, onDown, onUp) {
   const ids = new Set();
@@ -785,8 +810,7 @@ export function holdBtn(el, onDown, onUp) {
     if (!ids.delete(e.pointerId) || ids.size) return;
     el.classList.remove('dn'); onUp?.(e);
   };
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', up);
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, up);
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 // Dibujo de cómo coger el móvil.

@@ -659,17 +659,25 @@ async function openHostRoom() {
   renderHud();
 }
 // Una jugada de minijuego que llega de un móvil, por cualquiera de las dos vías. Cada una trae su número de orden (sq):
-// la que llega repetida se deja pasar (el minijuego ya las descarta) y la que llega vieja, detrás de otra más nueva, no.
-const miSeen = new Map();
+// la repetida y la que llega vieja, detrás de otra más nueva, no cuentan. (Repetida, menos aún: si el minijuego contesta
+// a la jugada, la respuesta la volvía a traer, y con varios móviles la pantalla se quedaba dando vueltas sin atender a nadie.)
+const miSeen = new Map(), miUlt = new Map();
 function hostMi(pc, mi) {
-  if (!MG || !S.st || S.st.ph !== 'mg' || !mi || typeof mi !== 'object' || mi.g !== S.st.mg.n) return;
+  if (!S.st || S.st.ph !== 'mg' || !mi || typeof mi !== 'object' || mi.g !== S.st.mg.n) return;
   if (typeof mi.sq === 'number') {
-    if (mi.sq < (miSeen.get(pc) || 0)) return;
+    if (mi.sq <= (miSeen.get(pc) || 0)) return;
     miSeen.set(pc, mi.sq);
   }
+  miUlt.set(pc, { mi, mg: S.st.mg });
   // Mientras un bot ocupa su sitio (hasta que acaba la cuenta atrás de la vuelta), lo que mande su móvil no cuenta
-  const p = (mgPl || []).find((q) => q.cid === pc);
+  const p = MG && (mgPl || []).find((q) => q.cid === pc);
   if (p && !p.bot) MG.input(p.id, mi);
+}
+// Lo último de un móvil que llegó antes de que el minijuego estuviera montado, o cuando aún jugaba el bot: se entrega ahora.
+// Sin esto se perdía el primer aviso, el minijuego empezaba a contar en la primera pulsación y esa no hacía nada.
+function daUlt(p) {
+  const u = p.cid && !p.bot && miUlt.get(p.cid);
+  if (u && MG && u.mg === S.st.mg) MG.input(p.id, u.mi);
 }
 // Lo mismo para una elección del tablero (tirar, camino, tienda…), una reacción y el «Saltar» de la guía
 function hostAct(pc, a) {
@@ -844,11 +852,14 @@ function showReact(pid, re) {
 // (el estado del minijuego y cada cambio de la partida) sale como aviso suelto y pequeño, y la presencia queda de copia segura.
 const HF = { ok: true, win: [], q: 0, at: 0, t: 0, ph: '', mk: null, mkAt: 0 };
 const stamp = () => (HF.q = Math.max(HF.q + 1, Date.now()));   // número de orden: el móvil se queda siempre con lo más nuevo
+// Avisos por segundo: la sala de Claude admite unos 40 entre todo y por la base de datos cuestan; si todos están enlazados en
+// directo, no hay por qué apretar (con cuatro móviles pulsando a la vez se llegaba al tope y los mandos respondían tarde).
+const cupo = (r) => (r && typeof r.directa === 'function' && r.directa() ? 70 : 24);
 function hostEmit(data) {
   if (!HF.ok || !hostRoom || typeof hostRoom.emit !== 'function') return false;
   const now = performance.now();
   HF.win = HF.win.filter((t) => now - t < 1000);
-  if (HF.win.length >= 24) return false;   // la sala admite unos 40 envíos por segundo entre todo
+  if (HF.win.length >= cupo(hostRoom)) return false;
   HF.win.push(now);
   hostRoom.emit('pe', data).catch((e) => { if (e && e.code === 'not_permitted') HF.ok = false; });
   return true;
@@ -1007,7 +1018,7 @@ function mgSeats() {
       if (p.back) { p.back = 0; ch = true; }
       if (p.bot) continue;
       if (!p.gone) p.gone = now;
-      if (byeC.has(p.cid) || now - p.gone > AWAY_MS) { p.gone = 0; p.bot = p.away = true; MG.seat(p.id, true); }
+      if (byeC.has(p.cid) || now - p.gone > AWAY_MS) { p.gone = 0; p.bot = p.away = true; miUlt.delete(p.cid); MG.seat(p.id, true); }
       continue;
     }
     p.gone = 0;
@@ -1016,7 +1027,7 @@ function mgSeats() {
       p.back = now + (S.mgl ? BACK_MS : 0); ch = true;
       if (S.mgl) toast(`${p.nm} ha vuelto: recupera el mando en 3 segundos`);
     }
-    if (now >= p.back) { p.back = 0; p.bot = p.away = false; ch = true; MG.seat(p.id, false); }
+    if (now >= p.back) { p.back = 0; p.bot = p.away = false; ch = true; MG.seat(p.id, false); daUlt(p); }
   }
   if (ch && S.mgl) pushLive(S.mgl);
 }
@@ -1055,6 +1066,7 @@ async function runMinigame() {
   try {
     MG = playMinigame({ id: mg.id, mg, pl, prizes, onLive: pushLive, leave: () => new Promise((r) => wipe(r)) });
     mgPl = pl;
+    pl.forEach(daUlt);
     stats = MG.stats;
     rank = await MG.done;
   } catch (e) { console.error(e); }
@@ -2491,18 +2503,20 @@ function fastEmit(topic, data) {
   if (!FAST.ok || !ctrlRoom || typeof ctrlRoom.emit !== 'function') return false;
   const now = performance.now();
   FAST.win = FAST.win.filter((t) => now - t < 1000);
-  if (FAST.win.length >= 24) return false;   // la sala admite unos 40 envíos por segundo entre todo: nos quedamos lejos
+  if (FAST.win.length >= cupo(ctrlRoom)) return false;   // la sala admite unos 40 envíos por segundo entre todo: nos quedamos lejos
   FAST.win.push(now);
   ctrlRoom.emit(topic, data).catch((e) => { if (e && e.code === 'not_permitted') FAST.ok = false; });
   return true;
 }
 function sendMi(mi, now) {
-  if (!ctrlRoom || !C.live || !mi || typeof mi !== 'object') return;
-  UP.m = { ...mi, sq: ++FAST.q };
+  if (!mi || typeof mi !== 'object') return;
+  UP.m = { ...mi, sq: ++FAST.q };   // aunque justo ahora no haya conexión: al volver sale lo último (que ya has soltado el joystick, por ejemplo)
+  if (!ctrlRoom || !C.live) return;
   const t = performance.now();
   // Aviso directo: al momento si es una pulsación o si hace un rato del último; si no, sale enseguida con lo último que haya
   clearTimeout(UP.et);
-  if (now || t - UP.ea >= 45) upEmit(); else UP.et = setTimeout(upEmit, 45 - (t - UP.ea));
+  const cada = cupo(ctrlRoom) > 24 ? 45 : 65;   // con el cupo justo, el joystick deja sitio a los botones
+  if (now || t - UP.ea >= cada) upEmit(); else UP.et = setTimeout(upEmit, cada - (t - UP.ea));
   // Copia segura por la presencia: unas 5 por segundo como mucho (antes salían 30, y sumadas a los avisos pasaban del límite de la sala)
   clearTimeout(UP.pt);
   if (!FAST.ok || t - UP.pa >= 200) upSafe(); else UP.pt = setTimeout(upSafe, 200 - (t - UP.pa));
@@ -2626,7 +2640,7 @@ setInterval(() => {
   if (S.mode === 'ctrl') {
     if (!C.live || now - (FAST.win[FAST.win.length - 1] || 0) < 115) return;
     const s = C.host && C.host.s;
-    if (document.body.classList.contains('inmg') || (s && s.pr && s.ph === 'ask' && (s.pl.find((q) => q && q.cid === cid) || {}).id === s.pr.p)) fastEmit('mi', { c: cid });
+    if (document.body.classList.contains('inmg') || (s && s.pr && s.ph === 'ask' && (s.pl.find((q) => q && q.cid === cid) || {}).id === s.pr.p)) fastEmit('mi', UP.m && s && s.ph === 'mg' && s.mg && UP.m.g === s.mg.n ? { c: cid, m: UP.m } : { c: cid });   // en un minijuego, con la última jugada: si se perdió, llega ahora
   } else if (S.mode === 'game' && S.st && online.size && (S.st.ph === 'mg' || S.st.ph === 'ask')) {
     if (now - (HF.win[HF.win.length - 1] || 0) >= 115) hostEmit({ k: 1 });
   }
