@@ -7,7 +7,7 @@ import { PAL } from './mg-mates.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, setMusic, musicCut } from './sfx.js';
-import { esc, wait, rand, clamp, lerp, podium, liveSender, vibrate, practice, holdBtn, nameTag, MGDBG } from './mgkit.js';
+import { esc, wait, rand, clamp, lerp, podium, liveSender, marcaMovil, vibrate, practice, holdBtn, nameTag, MGDBG } from './mgkit.js';
 import { Race, TRACK, LAPS, VMAX, HALF, EDGE, RAMPS, RAMP_IN, RAMP_BIG, PAD_W, PAD_L, FLAT_T, driftLevel, yAt, RAIL_GAP, DRIFT_CHARGE, MILK_T, MILK_FULL, OUT_T, ITEMS, END_AFTER, trackPoint, teamRank, PTS, wrapA } from './kartsim.js';
 import { performance, setTimeout, setInterval, clearInterval } from './reloj.js';
 
@@ -40,7 +40,7 @@ function css() {
   if (document.getElementById('ktcss')) return;
   const s = document.createElement('style');
   s.id = 'ktcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .mgx .ktv{position:absolute;overflow:hidden;pointer-events:none;font-family:"Lilita One",sans-serif;color:#fff;container-type:size;box-shadow:inset 0 0 0 2px #1d1b3a}
 .ktv .nm{position:absolute;left:1.6cqw;top:3cqh;display:flex;align-items:center;gap:.5em;font-size:clamp(11px,5cqh - 2px,24px);line-height:1.5;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;background:var(--c);border:3px solid #1d1b3a;border-radius:12px;padding:0 .6em;white-space:nowrap}
 /* El botón de pausa va en la esquina: el nombre de la primera vista se aparta */
@@ -164,6 +164,7 @@ body:not(.aqui) .ktv.v0 .nm{left:calc(max(10px,env(safe-area-inset-left)) + 60px
 #cmg .ktd{grid-area:drift;background:linear-gradient(#ffa64f,#ee6417)}
 #cmg .ktd{overflow:hidden}
 #cmg .ktd span,#cmg .ktd small{z-index:1}
+#cmg .ktd>span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;width:100%;padding:0 6px;box-sizing:border-box}
 #cmg .ktd i{position:absolute;left:0;right:0;bottom:0;height:100%;transform-origin:50% 100%;transform:scaleY(0);background:rgba(255,255,255,.34)}
 #cmg .ktd.lod i{animation:ktload var(--dt,3s) linear forwards}
 #cmg .ktd.chg i{display:none}
@@ -178,8 +179,8 @@ body:not(.aqui) .ktv.v0 .nm{left:calc(max(10px,env(safe-area-inset-left)) + 60px
 #cmg .kti .ic.two>:first-child{transform:rotate(-9deg)}
 #cmg .kti .ic.two>:last-child{transform:rotate(9deg)}
 #cmg .kti b{position:absolute;right:9%;bottom:7%}
-#cmg .kti small,#cmg .ktd small{position:absolute;left:0;right:0;bottom:7%;font:800 clamp(10px,3cqmin - 2px,12px) Nunito,sans-serif;-webkit-text-stroke:0;opacity:.92;text-align:center}
-#cmg .kti small{bottom:auto;top:7%}
+#cmg .kti small,#cmg .ktd small{position:absolute;left:0;right:0;bottom:7%;font:800 clamp(11px,3cqmin - 2px,12px) Nunito,sans-serif;-webkit-text-stroke:0;opacity:.92;text-align:center}
+#cmg .kti small{bottom:auto;top:7%}#cmg .ktd small{position:static;line-height:1.15}
 #cmg .ktw.off .ktb,#cmg .ktw.off .ktd,#cmg .ktw.off .kti{filter:grayscale(.85) brightness(.7)}
 @keyframes ktpulse{to{filter:brightness(1.25)}}
 @container cmg (min-aspect-ratio:1/1){
@@ -189,7 +190,7 @@ body:not(.aqui) .ktv.v0 .nm{left:calc(max(10px,env(safe-area-inset-left)) + 60px
   #cmg .ktb svg{width:min(76%,24cqh)}
   #cmg .ktinfo{flex-direction:column;gap:1.4cqh}
   #cmg .ktinfo .st{flex-basis:auto;font-size:clamp(11px,6.4cqh - 2px,22px);line-height:1.15}
-}`;
+}`);
   document.head.appendChild(s);
 }
 
@@ -2050,7 +2051,7 @@ export async function play(stage, info) {
     mapEl.className = 'ktmap' + (n === 3 ? ' cell' : '');
     if (n === 3) { const [x, y, w, h] = cells[3].map(Math.round); Object.assign(mapEl.style, { left: `${x}px`, top: `${y + top}px`, width: `${w}px`, height: `${h}px` }); }
     else {
-      const mw = Math.round(clamp(Math.min(W * 0.16, Hh * (n === 2 ? 0.2 : 0.3)), 96, 210)), mh = Math.round(mw * 0.8);
+      const mw = Math.round(clamp(Math.min(W * 0.16, Hh * (n === 2 ? 0.2 : 0.3)), 96, 210) * (self.PAz?.k || 1)), mh = Math.round(mw * 0.8);
       Object.assign(mapEl.style, { left: `${W - mw - 12}px`, top: `${Math.round(Hh - mh - 12 + top)}px`, width: `${mw}px`, height: `${mh}px` });
     }
     mapEl.hidden = n === 4;
@@ -2101,6 +2102,7 @@ export async function play(stage, info) {
       if ((parseInt(rdLS('pa.glvl'), 10) || 0) >= 3) start = Math.max(start, nViews > 1 ? 2 : 1);
     }
     applyQ(start);
+    stage.gfxAl = (q) => { Q.fixed = q === 'alta'; applyQ(q === 'baja' ? 3 : 0); };   // si cambian los gráficos en Opciones con la carrera en marcha
   }
   // Se miden los fps de reloj cada segundo. Si no llegan a 28 se baja un escalón (dos o tres si va muy lento) y se guarda.
   const quality = (dt) => {
@@ -2874,7 +2876,9 @@ export async function play(stage, info) {
   try { stage.renderer.compile(S, views[0].cam); } catch { /* */ }
 
   // Lo que queda desde que llega el primero, arriba en el centro
-  let finK = ''; const pintaFin = () => { const n = endLeft >= 0 && race.karts.some((k) => !k.fin) ? Math.ceil(endLeft) : -1, k = String(n); if (k === finK) return; finK = k; stage.hud.innerHTML = n >= 0 ? `<div class="sc clock hurry">${n} s</div>` : ''; };
+  let finK = ''; const pintaFin = () => { const n = endLeft >= 0 && race.karts.some((k) => !k.fin) ? Math.ceil(endLeft) : -1, k = String(n);
+    if (!race.free) marcaMovil(info, info.teams.map((t) => t.ids.map((id) => ord(race.karts[kartOf.get(id)].place)).join(' ')), n >= 0 ? `${n} s` : '', n >= 0);   // en el móvil, el puesto de cada uno
+    if (k === finK) return; finK = k; stage.hud.innerHTML = n >= 0 ? `<div class="sc clock hurry">${n} s</div>` : ''; };
 
   // ---------- Desarrollo ----------
   const movie = !MGDBG.nocine;   // nocine: solo para las pruebas
@@ -2883,7 +2887,7 @@ export async function play(stage, info) {
     : mg.mode === '1vN' ? `${info.nmOf(mg.tm[0][0])} va solo: gana si queda ${mg.tm[1].length >= 3 ? '1.º o 2.º' : '1.º'}`
       : 'gana quien llegue antes';
   stage.big('Gran Premio Animal', 'pop'); stage.sub(`${LAPS} vueltas · ${rule}`);
-  stage.help(`◀ ▶ giran · DERRAPE + un lado para derrapar: 1 s, turbo verde; 2 s, amarillo; 3 s, blanco · OBJETO usa lo que lleves`);
+  if (Math.min(innerWidth, innerHeight) > 520 && stage.helpEl.parentElement.clientWidth > 900) stage.help(`◀ ▶ giran · DERRAPE + un lado para derrapar: 1 s, turbo verde; 2 s, amarillo; 3 s, blanco · OBJETO usa lo que lleves`);   // (en un móvil, o con el mando al lado, taparía el puesto y el plano)
   sendLive(true);
   if (movie) {
     // Vuelo de presentación sobre el circuito: una pasada si después hay ensayo y dos si no

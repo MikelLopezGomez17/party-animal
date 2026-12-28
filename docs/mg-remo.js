@@ -23,7 +23,7 @@ function css() {
   if (document.getElementById('rmcss')) return;
   const s = document.createElement('style');
   s.id = 'rmcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .mgx .rmv{position:absolute;pointer-events:none;overflow:hidden}.mgx .rmv+.rmv{border-left:6px solid #1d1b3a}
 @media (orientation:portrait){.mgx .rmv+.rmv{border-left:0;border-top:6px solid #1d1b3a}}
 .mgx .rmc{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);white-space:nowrap;font:400 clamp(18px,3.6vw - 2px,44px)/1.05 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;text-align:center;opacity:0}
@@ -43,7 +43,7 @@ function css() {
 #cmg .rmb small{font:400 clamp(14px,5cqmin - 2px,26px) "Lilita One",sans-serif;-webkit-text-stroke:2px #1d1b3a}
 #cmg .rmb svg{width:min(34cqmin,190px);height:auto}
 #cmg .rmr{position:absolute;left:50%;top:50%;width:62cqmin;aspect-ratio:1;border-radius:50%;border:8px solid rgba(255,255,255,.75);transform:translate(-50%,-50%) scale(1);pointer-events:none;opacity:0}
-`;
+`);
   document.head.appendChild(s);
 }
 const OAR = (k) => `<svg viewBox="0 0 100 60" aria-hidden="true" ${k ? 'style="transform:scaleX(-1)"' : ''}><g stroke="#1d1b3a" stroke-width="4" stroke-linejoin="round"><path d="M92 8L38 38" stroke-width="13" stroke-linecap="round"/><path d="M92 8L38 38" stroke="#ffcf8f" stroke-width="6" stroke-linecap="round"/><path d="M42 30l8 13C38 58 16 58 6 52c4-10 20-22 36-22z" fill="#ff8a4a"/></g></svg>`;

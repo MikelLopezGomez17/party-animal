@@ -63,7 +63,7 @@ const plural = (n, a, b) => (n === 1 ? a : b);
 
 /** g: { esc, sfx, retrato(p, encuadre), previa(lienzo), perfil(), ponte(p), usuario(), edita(vuelve) }. Devuelve { abre, linea, resumen, boton }. */
 export function monta(g) {
-  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS); document.head.append(st);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'pfl';
   ov.innerHTML = '<div class="wrap panel optbox pflb" role="dialog" aria-modal="true" aria-labelledby="pflt"><div class="hhead"><h2 id="pflt"></h2><span class="pfco" id="pflm" role="img"></span><button class="btn small" type="button" data-x>Cerrar</button></div><div id="pflc" style="display:grid;gap:12px"></div></div>';
   document.body.append(ov);
@@ -78,7 +78,7 @@ export function monta(g) {
   const TIPO = (x) => `${RAREZA[x.r].nm} · ${HUECO[x.k]}`;
   const POD = ['pb', 'pa'];   // piezas del podio: van juntas en el perfil (po)
   const vestido = (x) => { const p = g.perfil(); return POD.includes(x.k) ? { ...p, po: juntaPo({ ...partesPo(p.po), [x.k]: x.id }) } : { ...p, [x.k]: x.id }; };
-  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:11px" src="${g.retrato(p)}" alt="">`; };
+  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
   const puesto = (x) => (POD.includes(x.k) ? partesPo(g.perfil().po)[x.k] : g.perfil()[x.k]) === x.id;
   const tiendaHtml = (q) => `<div class="pfh"><h3>Tienda de la semana</h3><small>${q.dias === 1 ? 'Mañana cambia' : `Cambia en ${q.dias} días`}</small></div>
       ${rejilla(tienda(), 'sem')}
@@ -101,7 +101,7 @@ export function monta(g) {
   function mira(x) {
     V = { x }; turno++;
     caja.dataset.h = 'probador'; caja.dataset.v = 1;
-    caja.innerHTML = `<div class="pfpv" style="--r:${RAREZA[x.r].co}">${x.k === 'ma' ? foto(x).replace('--mg:11px', '') : `<canvas aria-label="${g.esc(`Tu animal con ${x.nm}`)}"></canvas>`}</div><div class="pfpi" style="--r:${RAREZA[x.r].co}"></div>`;
+    caja.innerHTML = `<div class="pfpv" style="--r:${RAREZA[x.r].co}">${x.k === 'ma' ? foto(x).replace('--mg:9.5px', '') : `<canvas aria-label="${g.esc(`Tu animal con ${x.nm}`)}"></canvas>`}</div><div class="pfpi" style="--r:${RAREZA[x.r].co}"></div>`;
     ov.firstElementChild.scrollTop = 0;
     sueltaPrevia();
     if (x.k !== 'ma') { try { previa = g.previa(caja.querySelector('canvas')); previa.setProfile(vestido(x)); previa.modo(x.k === 'ba' ? x.id : '', POD.includes(x.k)); } catch (e) { console.warn(e); caja.querySelector('.pfpv').innerHTML = foto(x); } }

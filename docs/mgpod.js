@@ -17,7 +17,7 @@ function css() {
   if (document.getElementById('pdcss')) return;
   const s = document.createElement('style');
   s.id = 'pdcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .mgx .pod.pd{left:0;right:0;top:0;transform:none;display:flex;justify-content:center;align-items:center;padding:0 4vw;box-sizing:border-box}
 .mgx .pod.pd h2{white-space:normal;text-align:center;text-wrap:balance;line-height:1.02;max-width:100%;opacity:0;transform:scale(.4)}
 .mgx .pod.pd h2.on{opacity:1;transform:none;transition:transform .5s cubic-bezier(.3,1.7,.5,1),opacity .15s}
@@ -41,7 +41,7 @@ function css() {
 @keyframes pdpop{40%{transform:scale(1.35)}}
 .mgx .pdcoin{width:.95em;height:.95em;flex:none}
 .mgx .pdflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-`;
+`);
   document.head.appendChild(s);
 }
 
@@ -201,7 +201,7 @@ export async function podium(stage, info, rank, animals) {
   const title = tied ? (ffa ? (firsts.length > 2 ? `¡Empate a ${firsts.length}! Se reparten el premio` : `¡Empate! ${list(firsts)} se reparten el premio`) : '¡Empate!') : w0.length === 1 ? `¡Gana ${nmOf(w0[0])}!` : `¡Gana el ${teamName(mg, rank[0], nmOf).replace(/^Equipo/, 'equipo')}!`;
   stage.pod.className = 'pod pd';
   stage.pod.innerHTML = '<h2 class="ask">¿Quién ha ganado?</h2>';
-  const padH = () => Math.round(clamp(innerHeight * 0.15, 54, 120));
+  const padH = () => Math.round(clamp(innerHeight * 0.15, 54, 120) * (self.PAz?.k || 1));
   stage.topPad = padH();
   stage.pod.style.height = `${stage.topPad}px`;
   const TOP = H[0] + 3.5;
@@ -326,7 +326,7 @@ export async function podium(stage, info, rank, animals) {
         confetti(stage, new THREE.Vector3(O.x + q.x, gy + 1.5, 0.4), Math.round(60 / win.length), 1.2);
         rain(q, clamp(Math.round((pz[q.id] || 0) * 1.6), 0, Math.round(22 / win.length)));
         const h = stage.pod.querySelector('h2');
-        if (h.classList.contains('ask')) { h.className = ''; h.textContent = title; h.style.fontSize = `clamp(22px, min(5.4vw, ${(155 / title.length).toFixed(2)}vw), 60px)`; void h.offsetWidth; h.className = 'on'; }
+        if (h.classList.contains('ask')) { h.className = ''; h.textContent = title; h.style.fontSize = (self.PAz?.v || String)(`clamp(22px, min(5.4vw, ${(155 / title.length).toFixed(2)}vw), 60px)`); void h.offsetWidth; h.className = 'on'; }
       }
       const j = t - q.land;
       dances[q.dance](a, t + q.ph);

@@ -117,7 +117,7 @@ function css() {
   if (document.getElementById('cbcss')) return;
   const s = document.createElement('style');
   s.id = 'cbcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 #cmg .cbwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5cqh;flex:1;min-height:0;width:100%}
 #cmg .cbside{display:flex;flex-direction:column;align-items:center;gap:1.5cqh;min-width:0}
 #cmg .cbring{width:min(64cqw,54cqh,270px);aspect-ratio:1;border-radius:50%;border:6px solid #fff;position:relative;display:grid;place-items:center;background:radial-gradient(circle,#ff9a9a,#e8202f 60%,#a5101c);box-shadow:0 10px 0 #0e0c24;touch-action:none;flex:none;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -133,12 +133,13 @@ function css() {
 #cmg .cbwrap.two .cbring{background:linear-gradient(100deg,#ff4b5c 0 49%,#2b8cff 51%)}
 #cmg .cbhp{font:400 clamp(20px,7cqmin - 2px,28px) "Lilita One",sans-serif;letter-spacing:4px;color:#ff5d7a;flex:none}
 #cmg .cbhp s{color:rgba(255,255,255,.25);text-decoration:none}
+.mgx .sc small s{opacity:.28;text-decoration:none}
 @container cmg (min-aspect-ratio:1/1){
   #cmg .cbwrap{flex-direction:row;gap:6cqw}
   #cmg .cbside{flex:1}
   #cmg .cbring{width:min(40cqw,78cqh,270px)}
 }
-`;
+`);
   document.head.appendChild(s);
 }
 const hearts = (n) => '♥'.repeat(Math.max(0, n)) + `<s>${'♥'.repeat(Math.max(0, LIVES - n))}</s>`;
@@ -487,8 +488,8 @@ export async function play(stage, info) {
   const teamVal = () => teamAvg(teams, (id) => byPid.get(id).score);
   const drawHud = () => {
     const v = teamVal(), mx = Math.max(...v);
-    const vals = teams.map((tm, i) => (tm.ids.length === 1 ? `${byPid.get(tm.ids[0]).score} <small>${hearts(byPid.get(tm.ids[0]).lives).replace(/<\/?s>/g, '')}</small>` : `${Math.round(v[i] * 10) / 10}`));
-    scoreHud(stage, info, vals, `<div class="sc clock">${prac ? 'Ensayo' : `Ronda ${round || 1}`}</div>`, v.map((x, i) => (x > 0 && x === mx ? i : -1)));
+    const vals = teams.map((tm, i) => (tm.ids.length === 1 ? `${byPid.get(tm.ids[0]).score} <small>${hearts(byPid.get(tm.ids[0]).lives)}</small>` : `${Math.round(v[i] * 10) / 10}`));
+    scoreHud(stage, info, vals, `<div class="sc clock">${prac ? 'Ensayo' : `Ronda ${round || 1}`}</div>`, v.map((x, i) => (x > 0 && x === mx ? i : -1)), teams.map((tm, i) => (tm.ids.length === 1 ? `${byPid.get(tm.ids[0]).score} ~${Math.max(0, byPid.get(tm.ids[0]).lives)}/${LIVES}` : vals[i])));
   };
   function setHp(r) {
     const txt = '♥'.repeat(r.lives) || '✕';

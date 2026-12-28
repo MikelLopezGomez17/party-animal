@@ -28,7 +28,7 @@ function css() {
   if (document.getElementById('sccss')) return;
   const s = document.createElement('style');
   s.id = 'sccss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .mgx .sclab{position:absolute;left:0;top:0;display:grid;justify-items:center;pointer-events:none;will-change:transform;transform-origin:50% 100%}
 .mgx .sclab b{font:400 clamp(28px,5.2vw - 2px,64px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:6px #1d1b3a;paint-order:stroke fill;text-shadow:0 4px 0 #1d1b3a}
 .mgx .sclab span{font:400 clamp(11px,1.7vw - 2px,18px)/1.25 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;background:var(--c);border:3px solid #1d1b3a;border-radius:10px;padding:0 9px;margin-top:3px;white-space:nowrap}
@@ -68,7 +68,7 @@ function css() {
 @container cmg (min-aspect-ratio:1/1){
   #cmg .scw{grid-template:"l m r" 1fr / 1fr minmax(0,.86fr) 1fr}
 }
-`;
+`);
   document.head.appendChild(s);
 }
 const GLOVE = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-24 32 34)" stroke="#1d1b3a" stroke-linejoin="round" stroke-linecap="round"><path d="M24 47h20v10a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3z" fill="#ffd23f" stroke-width="4"/><path d="M24 47c-9-4-14-13-13-23C12 13 20 6 31 6c9 0 17 4 20 11 3 8 1 17-3 23-2 3-3 5-4 7z" fill="#fff" stroke-width="4"/><path d="M48 25c6 1 9 6 8 11-1 6-7 8-13 5" fill="#fff" stroke-width="4"/><path d="M19 22c6-5 16-6 24-2M24 53h20" fill="none" stroke-width="3"/></g></svg>';
@@ -699,7 +699,7 @@ export function ctrl(c) {
         return;
       }
       if (g.ep === 1) {
-        st.textContent = left <= 5 ? `¡${left}!` : `Quedan ${left} s`;
+        st.textContent = left <= 5 ? `¡${left}!` : '¡Dale al saco!';
         st.classList.toggle('go', left <= 5);
         if (left <= 5 && left !== g.beep) { g.beep = left; sfx.count(); vibrate(35); }
       } else if (g.ep === 0) st.textContent = 'Prueba: ¡pega!';

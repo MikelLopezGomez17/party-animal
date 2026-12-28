@@ -748,7 +748,7 @@ function css() {
   if (document.getElementById('blcss')) return;
   const s = document.createElement('style');
   s.id = 'blcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 #cmg .blrap[hidden]{display:none}
 #cmg .blw{display:flex;flex:1;min-height:0;width:100%;align-self:stretch}
 #cmg .blpad{position:relative;flex:1;min-width:0;border-radius:22px;border:3px dashed rgba(255,255,255,.6);background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.16),rgba(255,255,255,.03) 72%);touch-action:none;overflow:hidden;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:background-color .25s}
@@ -772,7 +772,7 @@ function css() {
 .mgx .blsong b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mgx .blsong i{font-style:normal;color:#ff3d7f}
 .mgx .blfast b{font-weight:400}.mgx .blfast i{display:block;font-style:normal;color:#ffe14a;font-size:.8em}
 #cmg .blst{position:absolute;bottom:1.6cqh;left:0;right:0;padding:0 3cqw;text-align:center;font:400 clamp(14px,5cqmin - 2px,22px) "Lilita One",sans-serif;pointer-events:none}
-`;
+`);
   document.head.appendChild(s);
 }
 const PTS = (res) => { let n = 0; for (let i = 0; i < res.length; i++) n += Number(res[i]) || 0; return n; };

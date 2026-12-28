@@ -29,7 +29,7 @@ let hecho = false;
  * Devuelve { pon(color) } para moverla desde fuera.
  */
 export function paleta(caja, o) {
-  if (!hecho) { hecho = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
+  if (!hecho) { hecho = true; const s = document.createElement('style'); s.textContent = (self.PAz || String)(CSS); document.head.append(s); }
   const e = document.createElement('div'); e.className = 'pal';
   e.innerHTML = `<div class="palg" role="slider" tabindex="0" aria-label="Color. Flechas a los lados: tono. Arriba y abajo: más claro o más oscuro" aria-valuemin="0" aria-valuemax="360"><i></i></div><div class="palv" role="slider" tabindex="0" aria-label="Viveza del color" aria-valuemin="0" aria-valuemax="100"><i></i></div><small><span>Apagado</span><span>Vivo</span></small><div class="palr">${o.vivos.map(([c, n]) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${n}"></button>`).join('')}</div>`;
   caja.append(e);

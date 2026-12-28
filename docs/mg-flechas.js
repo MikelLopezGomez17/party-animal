@@ -316,7 +316,7 @@ function css() {
   if (document.getElementById('fzcss')) return;
   const s = document.createElement('style');
   s.id = 'fzcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .mgx .fzx{position:absolute;inset:0;pointer-events:none;z-index:2;--k:1}
 .mgx .fztop{position:absolute;left:50%;top:var(--top,58px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap}
 .mgx .fztop.low{top:calc(var(--top,58px) + 64px)}
@@ -402,7 +402,7 @@ function css() {
   #cmg .fzpad{width:min(46cqw,72cqh)}
   #cmg .fzbar{width:min(40cqw,420px)}
 }
-`;
+`);
   document.head.appendChild(s);
 }
 

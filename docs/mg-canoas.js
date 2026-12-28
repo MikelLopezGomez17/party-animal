@@ -43,7 +43,7 @@ function css() {
   if (document.getElementById('cncss')) return;
   const s = document.createElement('style');
   s.id = 'cncss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .cnbd{position:relative;appearance:none;border:0;padding:0;margin:0;background:#1d1b3a;clip-path:var(--sh);color:#fff;font:400 clamp(17px,7cqmin - 2px,34px)/1 "Lilita One",sans-serif;display:grid;place-items:center;touch-action:none;transition:transform .06s,filter .2s;-webkit-tap-highlight-color:transparent;min-width:0;min-height:0}
 .cnbd::before{content:"";position:absolute;inset:5px;clip-path:var(--sh);background:repeating-linear-gradient(90deg,rgba(29,27,58,.1) 0 2px,transparent 2px 27px),linear-gradient(var(--c1),var(--c2))}
 .cnbd>span{position:relative;display:flex;align-items:center;justify-content:center;gap:.35em;-webkit-text-stroke:2px #1d1b3a;paint-order:stroke fill;pointer-events:none}
@@ -104,7 +104,7 @@ function css() {
   #cmg .cnbd.l>span{padding-left:13%}#cmg .cnbd.r>span{padding-right:13%}#cmg .cnbd.m>span{padding-top:16%}
   #cmg .cnpost{top:30%}
 }
-`;
+`);
   document.head.appendChild(s);
 }
 
@@ -786,7 +786,7 @@ export async function play(stage, info) {
     const key = vals.join() + clock;
     if (key === hudKey) return;
     hudKey = key;
-    scoreHud(stage, info, vals, clock, lead);
+    scoreHud(stage, info, vals, clock, lead, teams.map((t) => { const v = t.ids.map((id) => Math.max(0, shown.lives[id])), n = v.reduce((a, x) => a + x, 0); return `~${n}/${Math.max(n, t.ids.length)}`; }));
     placeSign();
   };
 

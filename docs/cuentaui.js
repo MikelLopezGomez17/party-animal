@@ -27,6 +27,7 @@ const CSS = `
 .ctab form,.ctab .cdent{display:grid;gap:13px}
 .ctab .hhead{position:sticky;top:calc(var(--op)*-1);z-index:2;background:var(--paper);margin:-12px 0 -6px;padding:12px 0 6px}
 @media (max-height:560px){.cdent img{width:84px!important;height:84px!important}}
+@media (max-height:420px){.ctab form,.ctab .cdent{gap:8px}.ctab .hhead{margin-bottom:-4px;padding-bottom:2px}.ctab .cf input{min-height:42px;padding-block:6px}}
 .ctab p{margin:0}
 .ctab .seg .chip.on{background:var(--yellow);color:var(--ink)}
 .cf{display:grid;gap:4px;border:0;margin:0;padding:0}
@@ -65,7 +66,7 @@ const CSS = `
 /** Prepara el botón del inicio y la ventana. `g` es lo que presta el juego: { esc, sfx, toast, retrato, perfil(), nuevo(usuario), adopta(p), entra(sala) }. */
 export function monta(g) {
   if (!Q.hayCuentas()) return null;
-  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS); document.head.append(st);
   const bt = document.createElement('button'); bt.className = 'btn small'; bt.id = 'bCta'; bt.type = 'button';
   // Arriba a la derecha del inicio: misiones, tienda y cuenta
   const top = document.createElement('div'); top.id = 'hTop';

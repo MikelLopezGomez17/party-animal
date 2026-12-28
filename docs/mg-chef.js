@@ -31,7 +31,7 @@ function css() {
   if (document.getElementById('cfcss')) return;
   const s = document.createElement('style');
   s.id = 'cfcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .mgx .cfen{display:inline-block;width:clamp(70px,13vw,170px);height:16px;border:3px solid #1d1b3a;border-radius:9px;background:#3a3560;overflow:hidden;pointer-events:none}
 .mgx .cfen i{display:block;height:100%;background:linear-gradient(90deg,#ff8a1f,#ffd23f)}
 .mgx .cfwarn{position:absolute;left:50%;top:19%;transform:translateX(-50%);padding:4px 20px 7px;border:4px solid #1d1b3a;border-radius:16px;background:#ff3d7f;color:#fff;font:400 clamp(16px,3.2vw - 2px,38px) "Lilita One",sans-serif;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;white-space:nowrap;pointer-events:none;animation:cfw .28s infinite alternate}
@@ -57,13 +57,13 @@ function css() {
 #cmg .cfh{position:absolute;left:50%;top:19%;transform:translateX(-50%);width:max-content;max-width:88%;padding:4px 13px 5px;border:3px solid #1d1b3a;border-radius:16px;background:#ffd23f;color:#1d1b3a;font:400 clamp(11px,4cqmin - 2px,18px)/1.1 "Lilita One",sans-serif;text-align:center;pointer-events:none}#cmg .cfh.up{top:auto;bottom:3%}#cmg .cfh[hidden]{display:none}
 #cmg .cff{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8cqw;flex:none}
 #cmg .cff button{position:relative;display:grid;justify-items:center;gap:0;padding:.7cqh 2px;border:4px solid #fff;border-radius:16px;background:#4b4380;color:#fff;font:400 clamp(11px,3.4cqmin - 2px,16px) "Lilita One",sans-serif;touch-action:none}
-#cmg .cff svg{width:clamp(38px,13cqmin,74px);height:auto;pointer-events:none}#cmg .cff small{font:800 clamp(10px,2.6cqmin - 2px,11px) Nunito,sans-serif;pointer-events:none}#cmg .cff b{font-weight:400;pointer-events:none}
+#cmg .cff svg{width:clamp(38px,13cqmin,74px);height:auto;pointer-events:none}#cmg .cff small{font:800 clamp(11px,2.6cqmin - 2px,11px) Nunito,sans-serif;pointer-events:none}#cmg .cff b{font-weight:400;pointer-events:none}
 #cmg .cff .on{background:#ffd23f;color:#1d1b3a;border-color:#1d1b3a;box-shadow:0 0 0 3px #fff}#cmg .cff .dr svg{opacity:.25}
 #cmg .cff .lk{filter:grayscale(1) brightness(.6)}#cmg .cff .po svg{opacity:.45}
 #cmg .cfm.v3{background:#3a2130}#cmg .cfm.v3 .cfh{top:2.5%}#cmg .cfm.v3 .bl,#cmg .cfm.v3 .ol{visibility:hidden}
 #cmg .cfg{position:absolute;left:0;top:0;width:clamp(58px,20cqmin,110px);pointer-events:none;z-index:9;margin:0;filter:drop-shadow(0 8px 5px #0007);transform:translate(-50%,-62%) rotate(-8deg)}#cmg .cfg[hidden]{display:none}#cmg .cfg svg{display:block;width:100%}
 @container cmg (min-aspect-ratio:1/1){#cmg .cfk{display:grid;grid-template:"b b" auto "m f" minmax(0,1fr) / 1fr minmax(110px,24cqw)}#cmg .cfb{grid-area:b}#cmg .cfm{grid-area:m}#cmg .cff{grid-area:f;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);min-height:0}#cmg .cff button{align-content:center;overflow:hidden}#cmg .cff svg{width:min(50%,11.5cqh)}}
-`;
+`);
   document.head.appendChild(s);
 }
 const INK = 'stroke="#1d1b3a" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"';
@@ -522,7 +522,7 @@ export function ctrl(c) {
     el.querySelector('#cfm').classList.toggle('rev', lv.sg === -1); g.comidas(Array.isArray(lv.fo) ? lv.fo : []); g.v3?.pon(lv); g.paint(); return;
   }
   const st = el.querySelector('#cfst'), me = Array.isArray(lv.ru) ? lv.ru.find((q) => q[0] === mine.id) : null, has = (k) => Array.isArray(lv[k]) && lv[k].includes(mine.id), dead = me && !me[3];
-  const txt = lv.ph === 'end' ? 'Mira el podio en la tablet' : dead ? '¡A la olla! Anima a los demás' : has('stn') ? '¡Te ha dado!' : has('slw') ? '¡Nata! Vas más lento' : me && Math.abs(me[2]) > 55 && (me[2] > 0 || mg.vr === 1) && lv.ph === 'go' ? (me[2] > 0 ? '¡Corre hacia abajo!' : '¡Corre hacia arriba!') : lv.ph === 'go' ? `¡Aguanta! ${Number(lv.left) || 0} s` : lv.ph === 'prac' ? 'Prueba a correr y a saltar' : '¡Preparados!';
+  const txt = lv.ph === 'end' ? 'Mira el podio en la tablet' : dead ? '¡A la olla! Anima a los demás' : has('stn') ? '¡Te ha dado!' : has('slw') ? '¡Nata! Vas más lento' : me && Math.abs(me[2]) > 55 && (me[2] > 0 || mg.vr === 1) && lv.ph === 'go' ? (me[2] > 0 ? '¡Corre hacia abajo!' : '¡Corre hacia arriba!') : lv.ph === 'go' ? '¡Aguanta!' : lv.ph === 'prac' ? 'Prueba a correr y a saltar' : '¡Preparados!';
   if (st.textContent !== txt) st.textContent = txt;
   st.classList.toggle('mal', !!(dead || has('stn') || (me && (me[2] > 55 || (mg.vr === 1 && me[2] < -55)))));
   el.querySelector('#cfjump').classList.toggle('off', !!dead && lv.ph !== 'end');

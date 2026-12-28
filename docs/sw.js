@@ -18,6 +18,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const v = await activa();
     if (v) { const r = await (await caches.open('pa-v' + v)).match(path); if (r) return r; }
-    return fetch(e.request);
+    // La web (web/) no se guarda: si al abrirla no hay internet, se abre el juego, que sí está
+    try { return await fetch(e.request); } catch (x) { if (v && e.request.mode === 'navigate' && path.startsWith('web/')) return Response.redirect(base + 'index.html'); throw x; }
   })());
 });

@@ -10,7 +10,9 @@ En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunt
 |---|---|
 | **Android** | Descarga [CoCoParty.apk](https://mikellopezgomez17.github.io/party-animal/CoCoParty.apk), ábrelo y acepta instalar apps de tu navegador |
 | **iPhone y iPad** | Abre [la web del juego](https://mikellopezgomez17.github.io/party-animal/) en Safari, toca Compartir y luego «Añadir a pantalla de inicio» |
-| **Ordenador** | Abre [la web del juego](https://mikellopezgomez17.github.io/party-animal/) |
+| **Ordenador** | Abre [la web del juego](https://mikellopezgomez17.github.io/party-animal/) y toca «Jugar» |
+
+La dirección a secas enseña primero la web (`docs/web/`). Con el QR, instalado, en una tele o en [`index.html`](https://mikellopezgomez17.github.io/party-animal/index.html) se entra directo al juego.
 
 ## Actualizaciones
 
@@ -29,7 +31,9 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `android/` y `apps/ios/`: las apps de Android y de iPhone, que llevan el juego dentro. Cómo se construyen: [`apps/LEEME.md`](apps/LEEME.md).
 - `servidor/`: Cocotazos, compras, el pack y las cuentas, en Google Cloud. Cómo se monta: [`servidor/LEEME.md`](servidor/LEEME.md).
 - `docs/pack.js`: el pack «Sin anuncios y todos los minijuegos».
-- `docs/mudanza.js`: lleva a la gente de la web de GitHub a la nuestra.
+- `docs/mudanza.js`: decide si al abrir la dirección sale la web o el juego, y llevará a la gente de la web de GitHub a la nuestra.
+- `docs/web/`: la web, con sus apartados. Sus textos están en `herramientas/web/`.
+- `docs/escala.js`: el tamaño de toda la interfaz: un número para los móviles y otro para las pantallas grandes. Los estilos se escriben en su medida de diseño y pasan por `PAz`.
 - `docs/legal.js` y `docs/privacidad.html`: privacidad, condiciones y licencias. El correo de contacto se pone en `CONTACTO`, en `docs/legal.js`.
 - `docs/anteriores/`: copias jugables de las dos versiones anteriores. Están en [la web del juego, en `anteriores/`](https://mikellopezgomez17.github.io/party-animal/anteriores/).
 - `herramientas/version.mjs`: prepara una versión nueva.

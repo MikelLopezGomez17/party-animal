@@ -3,7 +3,7 @@
 (function () {
   var q = location.search.slice(1), v = document.getElementById('v');
   history.replaceState(null, '', location.pathname);   // el código de Google no se queda en la dirección
-  if (!q) { location.replace('./'); return; }
+  if (!q) { location.replace('./index.html'); return; }
   var a = /Android/.test(navigator.userAgent) ? 'intent://google?' + q + '#Intent;scheme=cocoparty;package=com.cocoparty.juego;end' : 'cocoparty://google?' + q;
   v.href = a;
   location.replace(a);

@@ -20,7 +20,7 @@ function css() {
   if (document.getElementById('pkcss')) return;
   const st = document.createElement('style');
   st.id = 'pkcss';
-  st.textContent = `
+  st.textContent = (self.PAz || String)(`
 #cmg .pkst{font:400 clamp(18px,7cqmin - 2px,30px) "Lilita One",sans-serif;min-height:1.25em;flex:none}
 .mgx .pkh{font-size:.78em;color:#e8264f;letter-spacing:1px}
 #cmg .pktop{flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:4cqmin}#cmg .pkvi{font:400 clamp(22px,8cqmin - 2px,36px)/1 "Lilita One",sans-serif;color:#ff4b6e;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;letter-spacing:2px}#cmg .pkvi s{text-decoration:none;color:rgba(255,255,255,.28)}
@@ -32,7 +32,7 @@ function css() {
 @container cmg (max-aspect-ratio:1/1){
   #cmg .pkrow{flex:1}
 }
-`;
+`);
   document.head.appendChild(st);
 }
 
@@ -192,7 +192,7 @@ export async function play(stage, info) {
     const txt = teams.map((tm) => { const q = byPid.get(tm.ids[0]).q; return q.top ? '¡Arriba!' : q.alive ? `${Math.max(0, Math.round(q.y))} m <small class="pkh">${'♥'.repeat(q.vidas)}</small>` : 'a la lava'; });
     const left = Math.max(0, Math.ceil(P.T - g.t));
     const extra = `<div class="sc clock${phase === 'run' && left <= 10 ? ' hurry' : ''}">${phase === 'run' || phase === 'end' ? `${left} s` : 'Parkour'}</div>`;
-    scoreHud(stage, info, txt, extra, teams.map((tm, i) => (al(tm) ? i : -1)));
+    scoreHud(stage, info, txt, extra, teams.map((tm, i) => (al(tm) ? i : -1)), teams.map((tm) => { const q = byPid.get(tm.ids[0]).q; return q.top ? '¡Arriba!' : q.alive ? `${Math.max(0, Math.round(q.y))} m ~${q.vidas}/${P.VIDAS}` : `~0/${P.VIDAS}`; }));
   };
 
   // Mando del móvil: joystick (x, y) y contador de saltos (j)
@@ -481,7 +481,7 @@ export function ctrl(c) {
   else if (L.ph === 'intro' || L.ph === 'count') txt = '¡Preparados!';
   else if (has('hot')) { txt = '¡Corre, que sube la lava!'; cls += ' hot'; }
   else if (has('fan')) { txt = '¡Viento! No te pares'; cls += ' hot'; }
-  else if (L.ph === 'run') txt = `¡Sube! La lava llega en ${Number(L.left) || 0} s`;
+  else if (L.ph === 'run') txt = '¡Sube, que viene la lava!';
   if (st.textContent !== txt) st.textContent = txt;
   st.className = cls;
   el.querySelector('#pkjump').classList.toggle('off', dead && L.ph !== 'end');

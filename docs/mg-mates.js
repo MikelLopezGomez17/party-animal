@@ -15,7 +15,7 @@ function css() {
   if (document.getElementById('mtcss')) return;
   const st = document.createElement('style');
   st.id = 'mtcss';
-  st.textContent = `
+  st.textContent = (self.PAz || String)(`
 #cmg .mtst{font:400 clamp(18px,7cqmin - 2px,30px) "Lilita One",sans-serif;min-height:1.25em;flex:none;text-align:center}
 #cmg .mtst.hot{color:#ffd23f}
 #cmg .mtst.good{color:#5df08f}
@@ -46,7 +46,7 @@ function css() {
 @keyframes mtp{to{transform:scale(1.07)}}
 @container cmg (max-aspect-ratio:1/1){#cmg .mtrow{flex:1}#cmg .mtbs:has(.mtps){flex-direction:column}#cmg .mtbs .rnd{flex:none}#cmg .mtps{align-self:center;width:min(25cqw,18cqh)}}
 @media (prefers-reduced-motion:reduce){#cmg .mtj.dunk{animation:none}}
-`;
+`);
   document.head.appendChild(st);
 }
 

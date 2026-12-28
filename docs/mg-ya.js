@@ -24,7 +24,7 @@ function yaCss() {
   if (document.getElementById('yacss')) return;
   const st = document.createElement('style');
   st.id = 'yacss';
-  st.textContent = `
+  st.textContent = (self.PAz || String)(`
 .mgx.ya .prac{top:auto;bottom:50px}
 .mgx.ya .sub{top:auto;bottom:44px}
 .mgx.ya.yr .big{top:62%}
@@ -52,7 +52,7 @@ function yaCss() {
 #cmg .yadk.on~#cmres b{color:#ffd23f;font-size:1.5em}
 #cmg .yadk.on~.yab:not(.off){background:radial-gradient(circle at 35% 30%,#8a2430,#4d0a12 62%,#2a0509);border-color:#6a2a38;box-shadow:0 12px 0 #000,0 0 7cqmin 1cqmin rgba(255,40,60,.35)}
 #cmg .yafx{position:absolute;inset:0;pointer-events:none;opacity:0}
-`;
+`);
   document.head.appendChild(st);
 }
 function flashEl(el, a, ms) {

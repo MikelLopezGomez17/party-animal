@@ -12,7 +12,7 @@ const SEP = 1.75, ALTO = 3.7, CALMA = 1300, PAUSA = 900;   // hueco por animal, 
 function css() {
   if (document.getElementById('plcss')) return;
   const s = document.createElement('style'); s.id = 'plcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .mgx .pal{position:absolute;pointer-events:none;z-index:4}
 .mgx .pal u{position:absolute;bottom:3%;transform:translateX(-50%);text-decoration:none;max-width:98%;box-sizing:border-box;padding:0 .5em;border:2.5px solid #1d1b3a;border-radius:.6em;color:#fff;font:400 1em/1.35 "Lilita One",sans-serif;-webkit-text-stroke:.2em #1d1b3a;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mgx .pal b{position:absolute;transform:translate(-50%,-100%);display:block;white-space:nowrap;background:#fff;color:#1d1b3a;border:3px solid #1d1b3a;border-radius:.9em;padding:.15em .6em;font:400 1.25em/1.2 "Lilita One",sans-serif;box-shadow:0 3px 0 #1d1b3a;transform-origin:50% 100%;animation:palb 2.2s both}
@@ -30,7 +30,7 @@ function css() {
 #cmg .cmani.ya button{opacity:.55}#cmg .cmani button.pop{opacity:1;animation:cmanb .4s}
 @keyframes cmanb{40%{transform:scale(1.14)}}
 @media (max-width:359px){#cmg .cmani button{font-size:11.5px}}
-@container cmg (min-aspect-ratio:1.2/1){#cmg .cmani{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;column-gap:16px}#cmg .cmani h2,#cmg .cmani p{grid-column:1/-1}#cmg .cmani p{display:none}#cmg .cmani .ba{grid-column:1;grid-row:3}#cmg .cmani .em{grid-column:1;grid-row:4}#cmg .cmani .fr{grid-column:2;grid-row:3/5;grid-template-columns:repeat(3,1fr)}#cmg .cmani button{min-height:40px}}`;
+@container cmg (min-aspect-ratio:1.2/1){#cmg .cmani{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;column-gap:16px}#cmg .cmani h2,#cmg .cmani p{grid-column:1/-1}#cmg .cmani p{display:none}#cmg .cmani .ba{grid-column:1;grid-row:3}#cmg .cmani .em{grid-column:1;grid-row:4}#cmg .cmani .fr{grid-column:2;grid-row:3/5;grid-template-columns:repeat(3,1fr)}#cmg .cmani button{min-height:40px}}`);
   document.head.appendChild(s);
 }
 

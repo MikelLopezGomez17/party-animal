@@ -207,7 +207,7 @@ export const MINIGAMES = [
     id: 'cangrejo', nm: 'El cangrejo manda', pose: 'any', md: ['todos', '1v1'],
     br: 'Pulsa el color de la pinza que levante.',
     vr: { nm: 'Al revés', txt: 'Hay que pulsar el color contrario al que levanta el cangrejo.' },
-    txt: 'Un cangrejo capitán levanta la pinza roja o la azul, y tenéis que pulsar ese color. Hay 3 segundos como mucho, y en cuanto contestáis todos saca la siguiente. Cada vez va más rápido y hace amagos: una pinza sube a medias y tiembla, y luego sale la buena del tirón. Si levanta las dos, no hay que tocar nada. Cada fallo quita una vida. Tenéis 3. Sin vidas, al agua. Gana quien quede en pie.',
+    txt: 'Un cangrejo capitán levanta la pinza roja o la azul, y tenéis que pulsar ese color. Hay 2 segundos como mucho, y en cuanto contestáis todos saca la siguiente. Cada vez va más rápido y hace amagos: una pinza sube a medias y tiembla, y luego sale la buena del tirón. Si levanta las dos, no hay que tocar nada. Cada fallo quita una vida. Tenéis 3. Sin vidas, al agua. Gana quien quede en pie.',
     ph: 'Dos botones, rojo y azul. Solo vale la primera pulsación de cada orden: si la pinza tiembla, espera.',
   },
   {

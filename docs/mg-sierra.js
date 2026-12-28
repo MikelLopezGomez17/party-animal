@@ -18,7 +18,7 @@ import { performance, setTimeout, setInterval, clearInterval, sello } from './re
 const TIME = 60, TX = 4.3, TH = 0.74, RT = 0.92, LY = 1.3, NV = 6;                     // duración, sitio de cada pareja, largo y radio de un trozo, altura del queso, trozos a la vista
 const GEN = 0.15, BIEN = 0.47, CORTE = [0, 0.1, 0.2], SW = 1150, VMAX = 2.5, MAX = 6500;   // media anchura de cada zona (0 a 1), lo que corta cada una, ms que tarda la flecha en cruzar al empezar, velocidad máxima (la inicial, que es la mínima, es 1) y tope por turno
 const estilo = () => {
-  if (document.getElementById('sicss')) return; const s = document.createElement('style'); s.id = 'sicss'; s.textContent = `
+  if (document.getElementById('sicss')) return; const s = document.createElement('style'); s.id = 'sicss'; s.textContent = (self.PAz || String)(`
 .mgx .srb{position:absolute;left:0;top:0;width:var(--w,200px);pointer-events:none;opacity:0;transition:opacity .12s}.mgx .srb.on{opacity:1}
 .mgx .srb .z{position:relative;height:clamp(24px,4.4vmin,44px);border:4px solid #1d1b3a;border-radius:14px;overflow:hidden;box-shadow:0 5px 0 rgba(29,27,58,.55);background:linear-gradient(90deg,#ff4b5c 0 ${50 - BIEN * 50}%,#ffc52e ${50 - BIEN * 50}% ${50 - GEN * 50}%,#3ddc84 ${50 - GEN * 50}% ${50 + GEN * 50}%,#ffc52e ${50 + GEN * 50}% ${50 + BIEN * 50}%,#ff4b5c ${50 + BIEN * 50}%)}
 .mgx .srb .z::before{content:"";position:absolute;inset:0 0 55%;background:rgba(255,255,255,.3)}.mgx .srb .z::after{content:"★";position:absolute;left:50%;top:50%;transform:translate(-50%,-54%);color:#fff;font:400 clamp(11px,2.2vmin - 2px,20px)/1 sans-serif;text-shadow:0 1px 2px #0a5a2c}
@@ -32,7 +32,7 @@ const estilo = () => {
 .mgx .srt em{position:relative;width:clamp(44px,8.2vmin,86px);aspect-ratio:1;border-radius:50%;border:4px solid #1d1b3a;display:grid;place-items:center;font:400 clamp(11px,2.5vmin - 2px,25px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;background:conic-gradient(var(--c) var(--p),#8a7a92 0)}.mgx .srt em.o{box-shadow:0 0 0 3px #ffd23f,0 0 16px #ffc21f}
 .mgx .srt.pop em{animation:srp .32s cubic-bezier(.3,1.8,.5,1)}
 @media (max-width:620px){.mgx .srt i:nth-of-type(n+4){display:none}}
-#cmg .sibt.my{animation:sib .5s infinite alternate}@keyframes sib{to{box-shadow:0 11px 0 #0e0c24,0 0 0 7px #ffd23f,0 0 34px #ffd23f}}`; document.head.appendChild(s);
+#cmg .sibt.my{animation:sib .5s infinite alternate}@keyframes sib{to{box-shadow:0 11px 0 #0e0c24,0 0 0 7px #ffd23f,0 0 34px #ffd23f}}`); document.head.appendChild(s);
 };
 
 // ---------- Feria del queso en la plaza del pueblo ----------
@@ -188,7 +188,7 @@ export async function play(stage, info) {
   const limpia = () => saws.forEach((T) => { for (const m of [...T.segs, ...T.pile]) m.removeFromParent(); Object.assign(T, { n: 0, done: 0, p: 0, shown: 0, segs: [], falls: [], pile: [], tx: 0, sx: 0, gen: 0, bien: 0, mal: 0, slide: 0, caer: 0, hold: null, dz: 0 }); T.bar.className = 'srb'; T.row.forEach((r) => { r.stun = r.joy = r.niv = r.rg = 0; r.pre = -1; }); T.dust.scale.set(0.01, 0.01, 0.01); monta(T); });
   // ---------- Dibujo ----------
   let lastR = 0; const V = new THREE.Vector3(), cam0 = new THREE.Vector3();
-  const coloca = (T) => { const w = stage.w || 1, h = stage.h || 1, r = T.row[T.k], bw = clamp(w * 0.21, 142, 330); if (VW !== bw) { VW = bw; for (const q of saws) q.bar.style.setProperty('--w', `${bw}px`); } V.set(T.cx + r.s * 2.7, 2.72, 0.1).project(stage.camera); const px = ((V.x + 1) / 2) * w, py = ((1 - V.y) / 2) * h, a = T.ti ? w / 2 : 0, x = clamp(px, a + bw / 2 + 6, a + w / 2 - bw / 2 - 6); T.bar.style.transform = `translate(${(x - bw / 2).toFixed(1)}px,${(py - clamp(h * 0.082, 42, 84)).toFixed(1)}px)`; T.arr.style.left = `${clamp(px - x + bw / 2, 14, bw - 14).toFixed(1)}px`; return bw; };
+  const coloca = (T) => { const w = stage.w || 1, h = stage.h || 1, r = T.row[T.k], bw = clamp(w * 0.21, 142, 330) * (self.PAz?.k || 1); if (VW !== bw) { VW = bw; for (const q of saws) q.bar.style.setProperty('--w', `${bw}px`); } V.set(T.cx + r.s * 2.7, 2.72, 0.1).project(stage.camera); const px = ((V.x + 1) / 2) * w, py = ((1 - V.y) / 2) * h, a = T.ti ? w / 2 : 0, x = clamp(px, a + bw / 2 + 6, a + w / 2 - bw / 2 - 6); T.bar.style.transform = `translate(${(x - bw / 2).toFixed(1)}px,${(py - clamp(h * 0.082, 42, 84)).toFixed(1)}px)`; T.arr.style.left = `${clamp(px - x + bw / 2, 14, bw - 14).toFixed(1)}px`; return bw; };
   stage.frame = (dt, t) => {
     const now = performance.now(); if (lastR) dt = clamp((now - lastR) / 1000, 0.001, 0.25); lastR = now; set.step(t); set.hop.value = Math.max(phase === 'end' ? 1 : 0.22, set.hop.value - dt * 0.5); const n = nowMs();
     shake = Math.max(0, shake - dt); world.position.set(shake ? Math.sin(t * 70) * shake * 0.12 : 0, shake ? Math.cos(t * 57) * shake * 0.1 : 0, 0);

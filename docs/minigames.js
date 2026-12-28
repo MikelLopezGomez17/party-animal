@@ -164,6 +164,26 @@ const EXIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const PING_SVG = '<svg viewBox="0 0 14 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5.5" y="4" width="3" height="8" rx="1"/><rect x="11" y="0" width="3" height="12" rx="1"/></svg>';
 const POSE_TXT = { h: 'Mejor con el móvil tumbado', v: 'Mejor con el móvil de pie', any: 'Como prefieras: de pie o tumbado' };
 
+// El marcador de la pantalla grande, en pequeño: el tiempo (o la ronda) y lo que lleva cada uno. En el entrenamiento con un solo
+// aparato no sale, porque el de verdad está en la misma pantalla.
+function pintaMarca(el, mk, mg, mine, s, nmOf) {
+  const ok = !CM.aqui && Array.isArray(mk) && Array.isArray(mk[2]), k = ok ? JSON.stringify(mk) : '';
+  if (el.dataset.k === k) return;
+  el.dataset.k = k; el.hidden = !ok; if (!ok) return;
+  const lead = Array.isArray(mk[3]) ? mk[3] : [], pl = s.pl.map((p) => ({ ...p })), teams = setup({ mg, pl }).teams;
+  // Un valor es texto, puntos de vida (~2/3) o las dos cosas
+  const val = (v) => String(v).split(/(~\d+\/\d+)/).map((t) => { const m = /^~(\d+)\/(\d+)$/.exec(t); return m ? `<span class="pt">${Array.from({ length: Math.min(12, +m[2]) }, (_, i) => `<i class="${i < +m[1] ? 'on' : ''}"></i>`).join('')}</span>` : t.trim() ? `<b>${esc(t.trim())}</b>` : ''; }).join('');
+  const rj = /^Ronda (\d.*)$/.exec(String(mk[0]));   // «Ronda» se quita si va todo muy justo
+  el.innerHTML = (mk[0] ? `<span class="rj${mk[1] ? ' pr' : ''}">${rj ? `<span class="rd">Ronda</span>${esc(rj[1])}` : esc(String(mk[0]))}</span>` : '') + teams.map((t, i) => {
+    const v = mk[2][i]; if (v === undefined || v === '') return '';
+    const yo = t.ids.includes(mine.id), nm = yo && t.ids.length === 1 ? 'Tú' : t.nm;
+    return `<span class="${yo ? 'yo ' : ''}${lead.includes(i) ? 'va' : ''}"><i class="d" data-i="${esc([...String(t.nm)][0] || '?')}" style="background:${/^#[0-9a-f]{3,8}$/i.test(t.col) ? t.col : '#fff'}"></i><em>${esc(nm)}</em>${val(v)}</span>`;
+  }).join('');
+  // Si no caben los nombres, se queda la inicial dentro del punto de color. Se vuelve a mirar al girar el móvil, al cambiar de juego o si cambian las palabras (los números no cuentan: así no baila)
+  const forma = `${mg.n}|${CM.el.firstElementChild.clientWidth}|${el.textContent.replace(/\d+/g, '#')}`; if (el.dataset.w !== forma) { el.dataset.w = forma; el.classList.remove('ini'); }
+  if (!el.classList.contains('ini')) { const justo = [...el.querySelectorAll('em')].some((e) => e.scrollWidth > e.clientWidth + 1) || el.scrollWidth > el.clientWidth + 1; el.classList.toggle('ini', justo); }
+}
+
 // s: estado público; mine: mi jugador; live: estado en directo del minijuego (viene de la tablet);
 // send(mi) manda la jugada, sendSkip(n) avisa de que quiero saltar la guía y sendRe(re) manda un gesto desde el palco.
 // Devuelve true si el minijuego ocupa la pantalla del móvil.
@@ -177,13 +197,15 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   if (!CM.el) {
     CM.el = document.createElement('div');
     CM.el.id = 'cmg';
-    CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><button class="rotb" id="cmsal" aria-label="Salir de la partida">${EXIT_ICON}<span>Salir</span></button><div class="tt" id="cmtt"></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span></div>
+    CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><button class="rotb" id="cmsal" aria-label="Salir de la partida">${EXIT_ICON}<span>Salir</span></button><div class="tt" id="cmtt"></div><div class="cmgh" id="cmgh" hidden></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span></div>
       <div class="cmgc" id="cmgc"></div></div>`;
     document.body.appendChild(CM.el);
     CM.el.querySelector('#cmrot').addEventListener('click', toggleRot);
     CM.el.querySelector('#cmside').addEventListener('click', () => { setCtlSide(ctlSide() === 'r' ? 'l' : 'r'); haptic(15); sfx.tap(); });
     CM.el.querySelector('#cmsal').hidden = !!CM.aqui;   // (en el entrenamiento con un solo aparato se sale desde la pausa)
     CM.el.querySelector('#cmsal').addEventListener('click', () => dispatchEvent(new Event('pa-salir')));
+    // Al girar el móvil o el mando, el marcador vuelve a mirar si caben los nombres
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const m = CM.el?.querySelector('#cmgh'); if (m) m.dataset.k = ''; }).observe(CM.el.firstElementChild);
     // Postura recomendada del juego: si la última vez hizo falta girar el mando a mano, se vuelve a girar solo
     CM.pose = g.pose || 'any';
     CM.rot = !CM.aqui && CM.pose !== 'any' && !!rotPref()[CM.pose] && natural() !== CM.pose;
@@ -207,6 +229,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   };
   if (s.ph === 'mgintro') {
     const key = 'i' + mg.n;
+    root.querySelector('#cmgh').hidden = true; root.querySelector('#cmgh').dataset.k = '';
     if (CM.key !== key) {
       cmReset();
       CM.key = key;
@@ -249,6 +272,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   }
   const c = { mg, mine, lv, send, teamTxt, first, el, g: CM.g, s, nmOf, land: () => layoutNow() === 'h', onLeave: (f) => { const prev = CM.cleanup; CM.cleanup = () => { prev?.(); f(); }; } };
   mod.ctrl(c);
+  pintaMarca(root.querySelector('#cmgh'), lv?.mk, mg, mine, s, nmOf);
   mandoPalco(root.firstElementChild, el, !!sendRe && Array.isArray(lv?.fu) && lv.fu.includes(mine.id), sendRe);
   // El botón «Lado» solo tiene sentido en los mandos con flechas de movimiento
   const sb = root.querySelector('#cmside');

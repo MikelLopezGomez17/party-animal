@@ -130,7 +130,7 @@ export const actual = () => (visto ? cur : null), lleva = (e) => { despierta(); 
 /** g.sfx = sonidos del juego. */
 export function monta(g) {
   H = { tap: () => { const t = performance.now(); if (t - sonó > 70) { sonó = t; g.sfx.tap(); } } };
-  const st = document.createElement('style'); st.textContent = CSS_T; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS_T); document.head.appendChild(st);
   marca = document.createElement('i'); marca.id = 'tfoc'; marca.setAttribute('aria-hidden', 'true'); document.body.appendChild(marca);
   addEventListener('keydown', llega, true);
   // Con el puntero (o el ratón) se quita el recuadro: se pulsa lo que se señala

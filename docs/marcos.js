@@ -31,6 +31,6 @@ const MUEVE = `${['m0', 'm1', 'm2'].map((k) => `@property --${k}{syntax:"<number
 @media (prefers-reduced-motion:reduce){.mk{animation:none!important}}`;
 const CSS = `.mk{--m0:0;--m1:0;--m2:0;border-style:solid!important;border-width:var(--mg,8px)!important;border-color:transparent!important;background:linear-gradient(var(--mc),var(--mc)) padding-box,var(--ml)!important;outline:3px solid ${T};outline-offset:-1.5px;box-shadow:inset 0 0 0 2px ${T} var(--mz,)!important}`;
 let puesto = false;
-export function pinta() { if (puesto) return; puesto = true; const s = document.createElement('style'); s.textContent = MUEVE + MARCOS.map((m) => `.mk-${m}{${VIVO[m] || `--ml:${svg(D[m])} 0 0/100% 100% border-box`}}`).join('') + CSS; document.head.append(s); }
+export function pinta() { if (puesto) return; puesto = true; const s = document.createElement('style'); s.textContent = (self.PAz || String)(MUEVE + MARCOS.map((m) => `.mk-${m}{${VIVO[m] || `--ml:${svg(D[m])} 0 0/100% 100% border-box`}}`).join('') + CSS); document.head.append(s); }
 /** Clase y estilo del marco de un jugador para su retrato: { c: clases, s: estilo }. Sin marco, solo el fondo de su color. */
 export function marco(p, color = p.co) { const m = MARCOS.includes(p.ma) ? p.ma : ''; return m ? { c: ` mk mk-${m}`, s: `--mc:${color};` } : { c: '', s: `background:${color};` }; }

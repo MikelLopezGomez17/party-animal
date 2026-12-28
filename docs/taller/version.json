@@ -1,12 +1,12 @@
 {
- "v": 23,
- "dir": "v23",
- "juego": "3.1",
- "fecha": "2026-12-27",
+ "v": 24,
+ "dir": "v24",
+ "juego": "3.2",
+ "fecha": "2026-12-28",
  "app": 1,
  "notas": [
-  "La 3.1 ya está en el juego: Mecha corta, Los trileros y El laberinto, y los cambios de vóley, camuflados, globos, Coquito inglés, cangrejo y Coco bomba",
-  "Para comparar, la 3.0 y la 2.13 se pueden abrir en mikellopezgomez17.github.io/party-animal/anteriores/"
+  "La 3.2 ya está en el juego: el tiempo y los marcadores también en el móvil, gráficos por aparato, interfaces más pequeñas y El cangrejo manda en 2 segundos",
+  "Para comparar, la 3.1 y la 3.0 se pueden abrir en mikellopezgomez17.github.io/party-animal/anteriores/"
  ],
  "cambian": []
 }

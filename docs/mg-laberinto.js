@@ -127,11 +127,11 @@ export async function play(stage, info) {
 }
 function estilo() {
   if (document.getElementById('lbcss')) return; const e = document.createElement('style'); e.id = 'lbcss';
-  e.textContent = `.mgx .lbv{position:absolute;box-sizing:border-box;border:2px solid #1d1b3a;pointer-events:none;overflow:hidden}.mgx .lbv::after{content:"";position:absolute;inset:0;border:clamp(3px,.42vmin,6px) solid var(--c)}
+  e.textContent = (self.PAz || String)(`.mgx .lbv{position:absolute;box-sizing:border-box;border:2px solid #1d1b3a;pointer-events:none;overflow:hidden}.mgx .lbv::after{content:"";position:absolute;inset:0;border:clamp(3px,.42vmin,6px) solid var(--c)}
 .mgx .lbv b{position:absolute;left:clamp(8px,1vw,18px);bottom:clamp(8px,1vw,18px);font:400 clamp(13px,1.7vmin,26px)/1 "Lilita One",sans-serif;color:#fff;background:var(--c);border:3px solid #1d1b3a;border-radius:99px;padding:.34em .8em;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mgx .lbv[data-de] b{left:auto;right:clamp(8px,1vw,18px)}.mgx .lbv span{position:absolute;left:0;right:0;top:30%;text-align:center;font:400 clamp(24px,6.4vmin,76px)/1 "Lilita One",sans-serif;color:#ffd23f;-webkit-text-stroke:7px #1d1b3a;paint-order:stroke fill;opacity:0;transform:scale(.5);transition:transform .3s cubic-bezier(.3,1.7,.5,1),opacity .2s}.mgx .lbv.si span,.mgx .lbv.no span{opacity:1;transform:none}.mgx .lbv.pa b{opacity:0}.mgx .lbv.pa span{top:20%}.mgx .lbv.no span{color:#fff;font-size:clamp(18px,4.4vmin,52px)}
 .mgx .lbv i{position:absolute;inset:0;background:#1d1b3a;opacity:0}.mgx .lbv.ne i{animation:lbn .74s ease-in-out}@keyframes lbn{0%{opacity:0}38%,54%{opacity:.94}100%{opacity:0}}
-#cmg .lbm{flex:1.3;min-width:0;min-height:0;position:relative}#cmg .lbm canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:clamp(12px,3cqmin,22px);background:rgba(14,12,40,.42);box-shadow:inset 0 0 0 3px rgba(255,255,255,.18)}@container (orientation:portrait){body #cmg .lbz.pqrow{flex-direction:column-reverse}#cmg .lbz .dpz{flex:1.1}#cmg .lbm{flex:1}}`; document.head.appendChild(e);
+#cmg .lbm{flex:1.3;min-width:0;min-height:0;position:relative}#cmg .lbm canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:clamp(12px,3cqmin,22px);background:rgba(14,12,40,.42);box-shadow:inset 0 0 0 3px rgba(255,255,255,.18)}@container (orientation:portrait){body #cmg .lbz.pqrow{flex-direction:column-reverse}#cmg .lbz .dpz{flex:1.1}#cmg .lbm{flex:1}}`); document.head.appendChild(e);
 }
 
 // ---------- Mando: palanca y el mapa de lo que ya has recorrido ----------

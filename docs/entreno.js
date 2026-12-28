@@ -43,7 +43,6 @@ body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font
   body.aqui #cmg{top:0;left:auto;width:var(--mdo);border-top:0;border-left:4px solid #1d1b3a}
   body.aqui #trsal{top:7px;left:auto;right:calc(var(--mdo) - 98px)}
 }
-@media (max-width:760px),(max-height:520px){body.entre .mgx .hud{zoom:.74}}
 /* Solo el juego en un móvil de pie: «Pausa» va abajo para no tapar el marcador */
 @media (max-width:760px) and (orientation:portrait){
   body.entre:not(.aqui) #trsal{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
@@ -61,7 +60,7 @@ const LV = ['Fáciles', 'Normales', 'Difíciles'];
 
 export function monta(g) {
   const { $, esc, S, sfx, store } = g;
-  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS); document.head.append(st);
   const sec = document.createElement('section'); sec.id = 'train'; sec.className = 'screen';
   sec.innerHTML = `<div class="trbox panel" id="trbox"><div class="trh"><button class="btn small" id="trx" aria-label="Volver">← Volver</button><h2>Entrenamiento</h2></div>
     <div class="trmo" id="trmo"><button class="btn pink" data-us="aqui">Utilizar este dispositivo como juego y mando juntos<span class="sub">Todo en la misma pantalla</span></button>

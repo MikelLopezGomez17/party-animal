@@ -244,7 +244,7 @@ const CSS = `
 .gmb button{flex:none;font:400 clamp(13px,2.3vmin - 2px,36px)/1 "Lilita One",sans-serif;border:3px solid #1d1b3a;border-radius:13px;background:#fff;color:#1d1b3a;padding:.42em 1em .5em;box-shadow:0 3px 0 #1d1b3a;cursor:pointer;min-width:6.500em}
 .gmb button.ok{background:#2fcf76;color:#fff}
 .pausado .gmb u{animation-play-state:paused}`;
-export function guiaCss() { if (document.getElementById('gmcss')) return; const s = document.createElement('style'); s.id = 'gmcss'; s.textContent = CSS; document.head.appendChild(s); }
+export function guiaCss() { if (document.getElementById('gmcss')) return; const s = document.createElement('style'); s.id = 'gmcss'; s.textContent = (self.PAz || String)(CSS); document.head.appendChild(s); }
 const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Las tarjetas de un minijuego (g = su ficha de rules.js). rol: 0 el malo, 1 los demás; sin rol salen las de los dos bandos
 export function guiaCartas(g, rol) {

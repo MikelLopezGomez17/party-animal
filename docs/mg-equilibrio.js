@@ -29,7 +29,7 @@ function css() {
   if (document.getElementById('eqcss')) return;
   const s = document.createElement('style');
   s.id = 'eqcss';
-  s.textContent = `
+  s.textContent = (self.PAz || String)(`
 .mgx .eqlab{position:absolute;left:0;top:0;display:grid;justify-items:center;pointer-events:none;will-change:transform;transform-origin:50% 100%}
 .mgx .eqlab b{font:400 clamp(22px,3.8vw - 2px,48px)/1 "Lilita One",sans-serif;color:#7dff9a;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;text-shadow:0 3px 0 #1d1b3a}
 .mgx .eqlab.warn b{color:#ffd23f}
@@ -83,7 +83,7 @@ function css() {
 @container cmg (min-aspect-ratio:1/1){
   #cmg .eqw{grid-template:"l m r" 1fr / 1fr minmax(0,1.1fr) 1fr}
 }
-`;
+`);
   document.head.appendChild(s);
 }
 // Pesa con una flecha hacia el lado del botón

@@ -514,7 +514,7 @@ function css() {
   if (document.getElementById('lvcss')) return;
   const st = document.createElement('style');
   st.id = 'lvcss';
-  st.textContent = `
+  st.textContent = (self.PAz || String)(`
 #cmg .lvst{font:400 clamp(18px,7cqmin - 2px,30px) "Lilita One",sans-serif;min-height:1.25em;flex:none}
 #cmg .lvst.hot{color:#ffd23f}
 #cmg .lvst.dead{color:#ff7a5a}
@@ -524,7 +524,7 @@ function css() {
 @container cmg (max-aspect-ratio:1/1){
   #cmg .lvrow{flex:1}
 }
-`;
+`);
   document.head.appendChild(st);
 }
 
@@ -964,7 +964,7 @@ export async function play(stage, info) {
     const vals = teams.map((tm) => tm.ids.filter((id) => byPid.get(id)?.alive).length);
     const txt = vals.map((v, i) => (teams[i].ids.length === 1 ? (v ? 'en pie' : 'fuera') : `${v} en pie`));
     const extra = `<div class="sc clock${phase === 'stop' && left <= 2 ? ' hurry' : ''}">${round ? `Ronda ${round}` : 'Lava'}${phase === 'stop' ? ` · <b>${Math.ceil(left)}</b>` : ''}</div>`;
-    scoreHud(stage, info, txt, extra, vals.map((v, i) => (v ? i : -1)));
+    scoreHud(stage, info, txt, extra, vals.map((v, i) => (v ? i : -1)), vals.map((v, i) => `~${v}/${teams[i].ids.length}`));
   };
   const canMove = () => phase === 'prac' || phase === 'music' || phase === 'stop' || phase === 'intro';
 

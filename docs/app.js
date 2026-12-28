@@ -65,14 +65,14 @@ async function descarga(j, local, avance) {
 
 // ---------- Aviso ----------
 const css = document.createElement('style');
-css.textContent = `
+css.textContent = (self.PAz || String)(`
 #pact{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(29,27,58,.55);overflow:auto}
 #pact .caja{width:min(430px,100%);padding:20px;display:grid;gap:12px;text-align:center;max-height:calc(100dvh - 32px);overflow:auto}
 #pact h2{font-size:26px}#pact p{margin:0}
 #pact ul,#pact ol{margin:0;padding:0 0 0 22px;text-align:left;font-size:13px;display:grid;gap:6px}
 #pact .barra{height:20px;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}#pact .barra i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
 #pact img{width:84px;height:84px;border-radius:20px;border:3px solid var(--ink);justify-self:center}
-#pver{margin:0;font-size:11px;font-weight:800;opacity:.75}`;
+#pver{margin:0;font-size:11px;font-weight:800;opacity:.75}`);
 const enInicio = () => $('home')?.classList.contains('on');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function caja(html) {

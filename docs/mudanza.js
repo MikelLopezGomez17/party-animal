@@ -1,4 +1,4 @@
-// CoCo Party: la mudanza de la web de GitHub a la nuestra. Va antes que todo lo demás.
+// CoCo Party: la portada y la mudanza de la web de GitHub a la nuestra. Va antes que todo lo demás.
 // En la web de antes: lleva a la nueva con el perfil y las opciones de este aparato (la cuenta no viaja: se vuelve a entrar).
 // En la nueva: si aquí aún no hay perfil, se queda con lo que llega. Se puede quitar cuando ya nadie use la dirección vieja.
 (function () {
@@ -17,6 +17,21 @@
       d.querySelector('a').href = a; document.body.appendChild(d);
     }); else { document.documentElement.style.visibility = 'hidden'; location.replace(a); }
     return;
+  }
+  // La portada: quien abre la dirección a secas en un navegador ve primero la web (web/), y de ahí entra a jugar.
+  // «index.html» es siempre el juego. También se va directo al juego con el QR, si está instalado, en una tele, sin internet o al recargar.
+  var CON = window.PA_PORTADA || /(^|\.)github\.io$|^cocoparty\.app$|^party-animal-23df5\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
+  if (CON && /\/$/.test(location.pathname)) {
+    var DIRECTO = location.hash.indexOf('#m=') === 0 || /[?&](sala|app|dbg|jugar|tele|faltan)\b/.test(location.search);
+    var F = window.performance || {}, N = F.getEntriesByType ? F.getEntriesByType('navigation')[0] : null, LLEGA = N ? N.type === 'navigate' : !(F.navigation && F.navigation.type);
+    var PUESTO = navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some(function (m) { return matchMedia('(display-mode: ' + m + ')').matches; });
+    var TELE = /SMART-?TV|Smart ?TV|Tizen(?!.*Mobile)|Web0S|webOS|NetCast|HbbTV|BRAVIA|Google ?TV|Android ?TV|\bAFT[A-Z]+\b|CrKey|VIDAA|Hisense|\bTV Bro\b/i.test(navigator.userAgent);   // la misma lista que tele.js
+    if (!DIRECTO && LLEGA && !document.wasDiscarded && !PUESTO && !TELE && navigator.onLine !== false) {
+      var s = document.createElement('style'); s.textContent = 'html{background:#58bdfb}body{display:none!important}'; document.head.appendChild(s);
+      location.replace('./web/' + location.search + location.hash);
+      return;
+    }
+    history.replaceState(null, '', './index.html' + location.search + location.hash);   // ya está en el juego: si el navegador vuelve a abrir la página (a mitad de una partida, por ejemplo), que siga en él
   }
   if (location.hash.indexOf('#m=') !== 0) return;
   try {

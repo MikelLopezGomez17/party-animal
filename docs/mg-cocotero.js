@@ -95,14 +95,14 @@ export async function play(stage, info) {
 }
 
 // ---------- Mando ----------
-const estilo = () => { if (document.getElementById('cccss')) return; const e = document.createElement('style'); e.id = 'cccss'; e.textContent = `
+const estilo = () => { if (document.getElementById('cccss')) return; const e = document.createElement('style'); e.id = 'cccss'; e.textContent = (self.PAz || String)(`
 #cmg .ccw{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:3cqw;align-items:stretch}#cmg .ccw button{position:relative;border:6px solid #fff;border-radius:28px;background:var(--c);color:#fff;font:400 clamp(58px,30cqmin - 2px,168px)/1 "Lilita One",sans-serif;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;box-shadow:0 10px 0 #0e0c24;display:grid;place-content:center;justify-items:center;touch-action:none}
 #cmg .ccw button small{font:400 clamp(13px,5cqmin - 2px,24px) "Lilita One",sans-serif;-webkit-text-stroke:2px #1d1b3a}#cmg .ccw button.on{transform:translateY(7px);box-shadow:0 3px 0 #0e0c24,0 0 0 6px #ffd23f;border-color:#ffd23f}#cmg .ccw.ya button:not(.on){filter:saturate(.4) brightness(.55)}#cmg .ccw.no button{filter:saturate(.3) brightness(.5)}#cmg .ccw.no button.on{filter:none}
-#cmg .cch{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font:800 clamp(11px,3.6cqmin - 2px,16px) Nunito,sans-serif}#cmg .cch i{display:inline-block;width:.8em;height:.8em;border-radius:50%;border:2px solid #fff;margin-right:5px;vertical-align:-1px}`; document.head.appendChild(e); };
+`); document.head.appendChild(e); };
 export function ctrl(c) {
   const { el, g, mg, mine, lv, send, s } = c; css(); estilo();
   if (c.first) {
-    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div><div class="ccw no" id="ccw">${OPS(mg.vr).map((n, i) => `<button data-n="${n}" style="--c:${['#2fa8e8', '#ff9a1f', '#f0468f'][i]}" aria-label="Subir ${n}">${n}<small>${n === 1 ? 'paso' : 'pasos'}</small></button>`).join('')}</div><div class="cch" id="cch"></div>`;
+    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div><div class="ccw no" id="ccw">${OPS(mg.vr).map((n, i) => `<button data-n="${n}" style="--c:${['#2fa8e8', '#ff9a1f', '#f0468f'][i]}" aria-label="Subir ${n}">${n}<small>${n === 1 ? 'paso' : 'pasos'}</small></button>`).join('')}</div>`;
     el.querySelector('#ccw').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-n]'); if (!b) return; e.preventDefault(); if (g.f !== 'elige') { vibrate(20); return; } g.el = +b.dataset.n; g.er = g.r; vibrate(35); sfx.tap(); send({ g: mg.n, k: 'cc', n: g.el, r: g.r }, true); g.pinta(); });
     g.pinta = () => { const w = el.querySelector('#ccw'), el2 = g.er === g.r ? g.el : 0; w.classList.toggle('no', g.f !== 'elige'); w.classList.toggle('ya', g.f === 'elige' && !!el2); w.querySelectorAll('[data-n]').forEach((b) => { b.classList.toggle('on', +b.dataset.n === el2); }); };
   }
@@ -112,5 +112,4 @@ export function ctrl(c) {
   const re = (lv.re || []).find((x) => x[0] === mine.id), st = el.querySelector('#pqst'); let tx = '¡Preparados!', cl = '';
   if (lv.ph === 'end') tx = 'Mira la tablet'; else if (lv.f === 'elige') { tx = g.er === g.r && g.el ? `Has elegido ${g.el}. Puedes cambiar · ${lv.tq} s` : `${lv.do ? '¡Vale doble! ' : ''}¿Cuántos pasos? ${lv.tq} s`; cl = lv.do ? 's' : ''; } else if (re) { tx = !re[1] ? 'No has elegido' : re[2] === 1 ? `¡Subes ${re[1] * (lv.do ? 2 : 1)}!` : mg.vr === 1 ? '¡Habéis elegido lo mismo! El coco te baja 2' : '¡Habéis elegido lo mismo!'; cl = re[2] === 1 ? 's' : 'mal'; if (g.rv !== lv.r) { g.rv = lv.r; vibrate(re[2] === 1 ? [40, 40, 40, 40, 120] : [200]); } } else if (lv.r) tx = 'Siguiente ronda…';
   if (st.textContent !== tx) st.textContent = tx; st.className = `pqst ${cl}`;
-  const h = (lv.me || []).map(([id, n]) => { const p = s.pl.find((q) => q.id === id) || {}; return `<span><i style="background:${/^#[0-9a-f]{3,8}$/i.test(p.co) ? p.co : '#fff'}"></i>${id === mine.id ? 'Tú' : String(p.nm || '?').replace(/[<>&"]/g, '')}: ${Number(n) || 0}</span>`; }).join(''); if (g.hh !== h) { g.hh = h; el.querySelector('#cch').innerHTML = h; }
 }

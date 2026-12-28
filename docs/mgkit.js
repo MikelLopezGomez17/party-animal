@@ -37,7 +37,7 @@ export function injectCss() {
   if (document.getElementById('mgcss')) return;
   const st = document.createElement('style');
   st.id = 'mgcss';
-  st.textContent = `
+  st.textContent = (self.PAz || String)(`
 .mgx{position:fixed;inset:0;z-index:15;background:#1d1b3a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 .mgx.esp{position:absolute;z-index:0;border-radius:inherit}.mgx.esp>div:not(.ve){display:none!important}
 .mgx>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
@@ -60,6 +60,18 @@ export function injectCss() {
 .mgx .sc .pips{display:flex;gap:3px}.mgx .sc .pips i{width:14px;height:14px;border-radius:50%;border:2px solid #1d1b3a;background:#fff}.mgx .sc .pips i.on{background:#2fcf76}
 .mgx .sc.clock{background:#1d1b3a;color:#fff;border-color:#fff;border-width:4px;border-radius:18px;box-shadow:0 0 0 3px #1d1b3a,0 6px 0 2px rgba(29,27,58,.55);padding:3px 20px 5px;font-size:clamp(24px,3.9vw - 2px,44px);line-height:1.1;white-space:nowrap}.mgx .sc.clock b{font-size:1em}
 .mgx .sc.clock.hurry{background:#ff3d7f;animation:mghur .5s infinite alternate}@keyframes mghur{to{transform:scale(1.08)}}
+/* Pantalla pequeña (un móvil que aloja, o el entrenamiento en un solo móvil): marcador fino que no tapa el juego, con el tiempo en medio y los jugadores a los lados */
+@media (max-width:760px),(max-height:520px){
+  .mgx .hud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 6px;padding:6px}
+  .mgx .hud .clock{grid-column:2;grid-row:1;justify-self:center}
+  .mgx .hud .hl,.mgx .hud .hr{grid-row:1;gap:4px;min-width:0}.mgx .hud .hl{grid-column:1}.mgx .hud .hr{grid-column:3}
+  .mgx .sc{font-size:11px;line-height:1.25;padding:1px 7px;gap:4px;border-width:2px;border-radius:9px;box-shadow:0 2px 0 #1d1b3a;max-width:100%;box-sizing:border-box;white-space:nowrap}
+  .mgx .sc .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .mgx .sc b{font-size:15px;flex:none}
+  .mgx .sc .d{width:12px;height:12px;flex:none}
+  .mgx .sc .pips{gap:2px}.mgx .sc .pips i{width:10px;height:10px}
+  .mgx .sc.clock{font-size:18px;padding:1px 11px 2px;border-width:3px;border-radius:12px;box-shadow:0 0 0 2px #1d1b3a,0 4px 0 1px rgba(29,27,58,.55)}
+}
 .mgx .big{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);font:400 clamp(42px,9vw - 2px,126px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;text-shadow:0 7px 0 #1d1b3a;text-align:center;pointer-events:none;white-space:nowrap;line-height:1}
 .mgx .big.pop{animation:mgpop .45s cubic-bezier(.2,1.6,.4,1)}
 .mgx .big.go{color:#ffd23f;font-size:clamp(68px,16vw - 2px,218px)}
@@ -92,6 +104,9 @@ export function injectCss() {
 @keyframes barin{from{opacity:0;transform:translateY(10px)}}
 .mgx .help{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:800 12px Nunito,sans-serif;color:#fff;background:rgba(29,27,58,.75);border-radius:12px;padding:4px 12px;pointer-events:none;width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;text-align:center}
 .mgx .pads:not(:empty)~.help{bottom:auto;top:62px}
+/* En un móvil, la ayuda de abajo se quita sola: ya está en la guía y en el mando */
+@media (max-width:760px),(max-height:520px){.mgx .help{animation:mghelp .5s 7s both}}
+@keyframes mghelp{to{opacity:0}}
 .mgx .pod{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;pointer-events:none}
 .mgx .pod h2{font:400 clamp(28px,5vw - 2px,54px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:4px #1d1b3a;paint-order:stroke fill;text-shadow:0 5px 0 #1d1b3a;margin:0;white-space:nowrap}
 /* Ensayo (tablet) */
@@ -110,6 +125,19 @@ export function injectCss() {
 #cmg:not(.rot) .cmgt{padding-top:max(4px,env(safe-area-inset-top))}
 #cmg .cmgt .tt{flex:1;min-width:0;text-align:left;font:400 14px "Lilita One",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cmg .cmgt .tt small{font:800 11px Nunito,sans-serif;opacity:.85;margin-left:8px}
+#cmg .cmgt{flex-wrap:wrap;gap:4px 8px}
+#cmg .cmgh{order:9;flex:1 0 100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;font:800 11px/18px Nunito,sans-serif;pointer-events:none}
+#cmg .cmgh[hidden]{display:none}
+#cmg .cmgh>*{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:18px;padding:0 6px;border-radius:9px;background:rgba(255,255,255,.16);white-space:nowrap}
+#cmg .cmgh .rj{flex:none;background:#fff;color:#1d1b3a;font-variant-numeric:tabular-nums}#cmg .cmgh .rj.pr{background:#ff3d7f;color:#fff}
+#cmg .cmgh .yo{background:rgba(255,255,255,.34);box-shadow:inset 0 0 0 1.5px #fff}#cmg .cmgh .va b{color:#ffd23f}
+#cmg .cmgh .d{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;font:900 11px/13px Nunito,sans-serif;text-align:center;text-shadow:0 0 2px #1d1b3a,0 1px 1px #1d1b3a}
+#cmg .cmgh.ini em{display:none}#cmg .cmgh.ini .d{width:13px;height:13px;margin-left:-3px}#cmg .cmgh.ini .d::before{content:attr(data-i)}#cmg .cmgh.ini .rd{display:none}
+#cmg .cmgh em{flex:0 1 auto;min-width:0;overflow:hidden;font-style:normal}#cmg .cmgh b{flex:none;font:400 13px/18px "Lilita One",sans-serif;font-variant-numeric:tabular-nums}
+#cmg .cmgh .pt{display:flex;gap:2px}#cmg .cmgh .pt i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28)}#cmg .cmgh .pt i.on{background:#4be38f}
+@container cmg (min-aspect-ratio:1/1){#cmg .cmgt{flex-wrap:nowrap}#cmg .cmgh{order:0;flex:0 1 auto;max-width:64cqw}#cmg .cmgt .tt{flex:1 1 60px}}
+@container cmg (max-width:520px){#cmg .cmgt:has(.cmgh:not([hidden])) .rotb span{display:none}}
+@container cmg (min-aspect-ratio:1/1) and (max-width:900px){#cmg .cmgt:has(.cmgh:not([hidden])) .rotb span{display:none}#cmg .cmgt:has(.cmgh:not([hidden])) .tt small{display:none}}
 #cmg .rotb{flex:none;display:flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:10px;border:2px solid rgba(255,255,255,.8);background:rgba(255,255,255,.14);color:#fff;font:800 11px Nunito,sans-serif}
 #cmg .rotb:active{background:rgba(255,255,255,.35)}
 #cmg .rotb[hidden]{display:none}
@@ -176,7 +204,7 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 #cmg .rnd{border-radius:50%;aspect-ratio:1;border:5px solid #fff;box-shadow:0 9px 0 #0e0c24;font:400 clamp(14px,5cqmin - 2px,24px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:1.5px #1d1b3a;paint-order:stroke fill;touch-action:none;transition:transform .04s,box-shadow .04s;flex:none;display:grid;place-items:center;padding:0}
 #cmg .rnd.dn{transform:translateY(7px);box-shadow:0 2px 0 #0e0c24}
 #cmg .rnd.off{filter:grayscale(.9) brightness(.75)}
-`;
+`);
   document.head.appendChild(st);
 }
 
@@ -264,6 +292,9 @@ export class Stage {
     if (gopt === 'baja') q0 = 3;
     else if (Q.auto) { try { q0 = clamp(Math.round(Number(localStorage.getItem(qKey) ?? q0) || 0), 0, 4); } catch { /* */ } }
     if (q0) setQ(q0);
+    // Si cambian los gráficos en Opciones con el juego en marcha, se nota al momento
+    const alGfx = (e) => { if (this.gfxAl) { this.gfxAl(e.detail); return; } Q.auto = e.detail === 'auto'; Q.warm = 1.5; Q.bad = 0; setQ(e.detail === 'baja' ? 3 : e.detail === 'auto' && document.body.classList.contains('entele') ? 1 : 0); };
+    addEventListener('pa-gfx', alGfx); this.offGfx = () => removeEventListener('pa-gfx', alGfx);
     let last = null;
     // El dibujo no se para con la pausa (por si cambia el tamaño de la pantalla), pero no avanza nada
     const loop = (t) => {
@@ -331,7 +362,7 @@ export class Stage {
     const n = (txt || '').length;
     // (los de «go», que son enormes, solo se quedan enormes si son cortos, como ¡YA! o ¡STOP!)
     const go = /\bgo\b/.test(cls);
-    b.style.fontSize = n > 12 || (go && n > 7) ? `clamp(26px, ${((go ? 132 : 108) / n).toFixed(2)}vw, 128px)` : '';
+    b.style.fontSize = n > 12 || (go && n > 7) ? (self.PAz?.v || String)(`clamp(26px, ${((go ? 132 : 108) / n).toFixed(2)}vw, 128px)`) : '';
     // En pantallas bajas el marcador puede ocupar dos filas: el cartel empieza por debajo
     b.style.top = '';
     if (txt && this.hud.childElementCount) {
@@ -355,7 +386,7 @@ export class Stage {
   }
   dispose() {
     if (!this.alive) return;
-    this.alive = false;
+    this.alive = false; this.offGfx();
     // Si ha ido muy sobrado toda la partida, la próxima vez prueba un nivel mejor
     const Q = this.q;
     if (Q && Q.auto && Q.lvl > 0 && Q.cnt >= 5 && Q.sum / Q.cnt > 50) { try { localStorage.setItem(Q.key, String(Q.lvl - 1)); } catch { /* */ } }
@@ -426,11 +457,21 @@ export function stepFx(stage, dt) {
   });
 }
 
-// Marcador de arriba. vals: un texto (HTML) por equipo; lead: índices que van ganando.
-export function scoreHud(stage, info, vals, extra = '', lead = []) {
-  const t0 = info.teams.map((t, i) => `<div class="sc${lead.includes(i) ? ' lead' : ''}"><span class="d" style="background:${esc(t.col)}"></span>${esc(t.nm)} <b>${vals[i]}</b></div>`), m = Math.ceil(t0.length / 2);
+// El marcador en corto, para los móviles (mk en el aviso en directo): [reloj, prisa, un valor por equipo, los que van ganando].
+// Los puntos de vida viajan como «~2/3» y en el móvil se vuelven a pintar como puntos. Un valor vacío no se enseña.
+const sinHtml = (h) => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const enCorto = (h) => (/class="pips"/.test(h) ? String(h).split('class="pips"').slice(1).map((x) => { const l = x.split('</span>')[0].match(/<i[^>]*>/g) || []; return `~${l.filter((i) => /\bon\b/.test(i)).length}/${l.length}`; }).join(' ') : sinHtml(h));
+export function marcaMovil(info, vals, reloj = '', prisa = false, lead = []) {
+  const mk = [sinHtml(reloj), prisa ? 1 : 0, vals.map(enCorto), lead.filter((i) => i >= 0)], k = JSON.stringify(mk);
+  if (k === info.mkK) return;
+  info.mkK = k; info.mk = mk; info.mkAvisa?.();
+}
+// Marcador de arriba. vals: un texto (HTML) por equipo; lead: índices que van ganando; corto: lo mismo para los móviles, si hace falta más breve («~2/3» son puntos de vida).
+export function scoreHud(stage, info, vals, extra = '', lead = [], corto = vals) {
+  const t0 = info.teams.map((t, i) => `<div class="sc${lead.includes(i) ? ' lead' : ''}"><span class="d" style="background:${esc(t.col)}"></span><span class="nm">${esc(t.nm)}</span> <b>${vals[i]}</b></div>`), m = Math.ceil(t0.length / 2);
   // La cuenta atrás (o la ronda) va siempre en el centro, con los marcadores a los lados
   stage.hud.innerHTML = `<div class="hl">${t0.slice(0, m).join('')}</div>${extra}<div class="hr">${t0.slice(m).join('')}</div>`;
+  marcaMovil(info, corto, extra, /\bhurry\b/.test(extra), lead);
 }
 
 // Podio final con las monedas de cada uno: en su propio archivo
@@ -513,14 +554,16 @@ export function seeded(seed) {
 // Envía el estado en directo a los móviles como mucho cada `ms`, salvo si cambia la fase.
 // Durante el ensayo añade pr: [segundos que quedan, cuántos han pulsado Saltar, cuántos hay].
 export function liveSender(info, g, ms = 66) {
-  let last = 0, lastPh = '', timer = 0, pend = null;
-  const flush = () => { timer = 0; if (pend) { last = performance.now(); info.onLive(pend); pend = null; } };
-  return (o, force = false) => {
-    pend = { n: info.mg.n, g, ...o };
+  let last = 0, lastPh = '', timer = 0, pend = null, ult = null;
+  const flush = () => { timer = 0; if (pend) { last = performance.now(); if (info.mk) pend.mk = info.mk; info.onLive(pend); pend = null; } };
+  const manda = (o, force = false) => {
+    ult = o; pend = { n: info.mg.n, g, ...o };
     if (info.prac) pend.pr = [info.prac.left, info.prac.sk, info.prac.of];
     if (force || o.ph !== lastPh || performance.now() - last >= ms) { lastPh = o.ph; clearTimeout(timer); flush(); }
     else if (!timer) timer = setTimeout(flush, ms - (performance.now() - last));
   };
+  info.mkAvisa = () => { if (ult && !pend) manda(ult); };   // ha cambiado el marcador y el juego no tenía nada más que contar
+  return manda;
 }
 
 // Ensayo: 10 s para probar los mandos la primera vez que sale cada minijuego en la partida.
@@ -605,7 +648,8 @@ export function dpad(zone, onMove, label = '') {
   const size = () => {
     const W = zone.clientWidth, H = zone.clientHeight, lab = zone.querySelector('.lab')?.offsetHeight ? 24 : 6, m = Math.min(W, H - lab);
     if (!(m > 0)) return;
-    S = clamp(m * 0.98, 110, 300);
+    const k = self.PAz?.k || 1;   // el tamaño general de la interfaz (escala.js); con un botón al lado, un pelín menos
+    S = clamp(m * 0.98 * k * (area.querySelector('button') ? 0.91 : 1), 104, 300 * k);
     const tall = H > S * 1.5, side = document.body.classList.contains('ctl-r') ? 1 : -1;
     qx = side * Math.max(0, W / 2 - S / 2 - 6);
     qy = Math.max(0, Math.min(H / 2 - S / 2 - lab, tall ? H * 0.22 : H));

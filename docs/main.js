@@ -543,7 +543,7 @@ $('bStart').onclick = () => {
   $('bStart').dataset.go = 1;
   sfx.start();
   wipe(() => {
-    delete $('bStart').dataset.go;
+    delete $('bStart').dataset.go; $('toast').classList.remove('on');
     S.st = newGame(S.lob.map((p) => ({ ...p })), S.goal, PACK.conPack(S.op, S.lob.length));
     lastA.clear();
     startGameView();
@@ -796,7 +796,7 @@ function showReact(pid, re) {
 // Vía rápida de la tablet a los móviles. La presencia viaja siempre entera (partida incluida) y agrupada, unas 30 veces por
 // segundo: mandando por ahí cada cambio de un minijuego, los envíos hacen cola y todo llega tarde. Ahora lo que corre prisa
 // (el estado del minijuego y cada cambio de la partida) sale como aviso suelto y pequeño, y la presencia queda de copia segura.
-const HF = { ok: true, win: [], q: 0, at: 0, t: 0, ph: '' };
+const HF = { ok: true, win: [], q: 0, at: 0, t: 0, ph: '', mk: null, mkAt: 0 };
 const stamp = () => (HF.q = Math.max(HF.q + 1, Date.now()));   // número de orden: el móvil se queda siempre con lo más nuevo
 function hostEmit(data) {
   if (!HF.ok || !hostRoom || typeof hostRoom.emit !== 'function') return false;
@@ -811,7 +811,8 @@ function pushLive(l) {
   const bk = backList();
   S.mgl = { ...l, zq: stamp() };
   if (bk) S.mgl.bk = bk; else delete S.mgl.bk;
-  const now = performance.now(), sent = hostEmit({ l: S.mgl });
+  const now = performance.now(), { mk, ...sinMk } = S.mgl, igual = mk && HF.mk === mk && now - HF.mkAt < 1000, sent = hostEmit({ l: igual ? sinMk : S.mgl });   // el marcador solo viaja cuando cambia, o cada segundo
+  if (sent && !igual) { HF.mk = mk; HF.mkAt = now; }
   clearTimeout(HF.t);
   // La copia segura: al momento si el aviso no ha podido salir o cambia la fase, y si no, unas 3 veces por segundo
   if (!sent || l.ph !== HF.ph || now - HF.at >= 330) { HF.ph = l.ph; HF.at = now; pushPresence(); }
@@ -1238,7 +1239,7 @@ function toast(txt, ms = 2600) {
 }
 
 // Clasificación de final de ronda: cada fila sale en su puesto anterior y se recoloca en el nuevo.
-const RH = 58;
+const RH = Math.round(58 * (self.PAz?.k || 1));   // alto de cada fila (50 px de tarjeta y 8 de hueco), al tamaño de la interfaz
 function rankHtml(st, meId) {
   const rows = (st.rk?.rows || []).filter((r) => r && byId(st, r.id)).slice(0, 4);
   const num = (x) => Math.round(Number(x)) || 0;
@@ -1482,9 +1483,9 @@ function spinWheel(ro) {
 
 // Botones de la partida
 // Opciones de la tablet: código grande, sonidos, música, gráficos y ayuda
+const gfxSync = () => { const q = store.get('pa.gfx') || 'auto'; document.querySelectorAll('.gfx [data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === q)); };
 const optSync = () => {
-  const q = store.get('pa.gfx') || 'auto';
-  $('ogfx').querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
+  gfxSync();
   $('ocode').textContent = S.code || '····';
   $('ocode').parentElement.hidden = !S.code;
   drawQr($('oqr'), S.code);
@@ -1554,7 +1555,8 @@ if (CCi) {
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== CCi.lang) { sfx.tap(); haptic(20); CCi.cambia(b.dataset.lang); } });
 }
 sizeSync();
-$('ogfx').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; store.set('pa.gfx', b.dataset.q); for (let i = 1; i <= 4; i++) store.del('pa.ktq' + i); for (const g of MINIGAMES) store.del('pa.mgq.' + g.id); board?.setQuality?.(b.dataset.q, true); sfx.tap(); optSync(); };
+// Gráficos: cada aparato tiene los suyos. Se eligen en Opciones y, en el móvil, también en las de la partida; lo que esté abierto cambia al momento
+document.querySelectorAll('.gfx').forEach((s) => { s.onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; store.set('pa.gfx', b.dataset.q); for (let i = 1; i <= 4; i++) store.del('pa.ktq' + i); for (const g of MINIGAMES) store.del('pa.mgq.' + g.id); board?.setQuality?.(b.dataset.q, true); dispatchEvent(new CustomEvent('pa-gfx', { detail: b.dataset.q })); sfx.tap(); haptic(20); gfxSync(); diagSync(); }; });
 function openOpts() { sfx.open(); $('bPriv').hidden = !PACK.permiso.hay(); $('opts').dataset.w = S.mode; optSync(); sizeSync(); if (!MU.work) musSay('MP3 de hasta 30 MB o WAV de hasta 80 MB'); MU.pg = 0; musSync(); $('opts').classList.add('on'); $('optbody').scrollTop = 0; }
 // ---------- Música del juego: original o personalizada (canciones guardadas en este aparato) ----------
 const MU = { work: null, ask: '', askT: 0, l: [], pg: 0 }, MU_PG = 5;   // pg: página de la lista (5 canciones en cada una)
@@ -2111,7 +2113,7 @@ function renderCtrl() {
   }
   // Mientras eliges otra cosa (tienda, camino, rival…) el dado apagado no pinta nada: deja sitio a las opciones
   const choosing = s && mine && s.ph === 'ask' && s.pr && s.pr.p === mine.id && s.pr.k !== 'turn';
-  if (s && mine && !ending && !choosing && !mira) ctrlDice(s, mine); else diceOff();
+  if (s && mine && !ending && !choosing && !mira && s.ph !== 'round') ctrlDice(s, mine); else diceOff();   // (al acabar la ronda, el hueco es para la clasificación)
   // Minijuego a pantalla completa en el móvil
   let inMg = false;
   try {
@@ -2239,7 +2241,7 @@ $('ctab').addEventListener('click', (e) => {
 });
 $('cview').onclick = () => { sfx.tap(); toggleView(); };
 // Ajustes del móvil: sonidos, vibración y salir de la partida
-$('cme').addEventListener('click', (e) => { if (e.target.closest('#cexit')) { unlockAudio(); pideSalir(); } else if (e.target.closest('#cgear')) { unlockAudio(); sfx.open(); audioSync(); sizeSync(); $('cset').classList.add('on'); } });
+$('cme').addEventListener('click', (e) => { if (e.target.closest('#cexit')) { unlockAudio(); pideSalir(); } else if (e.target.closest('#cgear')) { unlockAudio(); sfx.open(); audioSync(); sizeSync(); gfxSync(); $('cset').classList.add('on'); } });
 $('csetX').onclick = () => { sfx.close(); $('cset').classList.remove('on'); };
 $('cset').onclick = (e) => { if (e.target === $('cset')) $('cset').classList.remove('on'); };
 $('ctest').onclick = () => { unlockAudio(); sfx.mine(); haptic([90, 60, 90, 60, 160], true); };
@@ -2646,6 +2648,7 @@ async function joinCtrlRoom() {
     if (!h) return;
     if (d.pau && typeof d.pau === 'object' && d.pau.z > (h.pau?.z || 0)) { C.host = { ...h, pau: d.pau, pz: d.pau.a ? 1 : 0 }; ctrlPausa(); renderCtrl(); }
     if (d.l && typeof d.l === 'object' && typeof d.l.zq === 'number' && !(h.mgl && h.mgl.zq >= d.l.zq && h.mgl.zq - d.l.zq < 15000)) {
+      if (!d.l.mk && h.mgl?.mk && h.mgl.n === d.l.n) d.l.mk = h.mgl.mk;   // el marcador no ha cambiado
       C.host = { ...C.host, mgl: d.l };
       if (document.body.classList.contains('inmg')) ctrlLive(); else renderCtrl();
     }

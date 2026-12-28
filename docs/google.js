@@ -5,10 +5,10 @@ const $ = (i) => document.getElementById(i), url = location.href, q = new URLSea
 const di = (t, p, no = 'Volver al juego') => { $('t').textContent = t; $('p').textContent = p; $('no').hidden = !no; $('no').textContent = no; $('num').hidden = $('si').hidden = true; };
 history.replaceState(null, '', location.pathname);   // el código de Google no se queda en la dirección
 (async () => {
-  if (!st || !Q.hayCuentas()) return location.replace('./');
+  if (!st || !Q.hayCuentas()) return location.replace('./index.html');
   const p = Q.googlePend();
   if (p && p.st === st) {
-    try { const r = await Q.googleFin(url); Q.vengo({ sala: p.sala || '', vin: r?.vin || '' }); location.replace('./'); } catch (e) { di(p.vin ? 'No se ha podido vincular' : 'No se ha podido entrar', Q.texto(e)); }
+    try { const r = await Q.googleFin(url); Q.vengo({ sala: p.sala || '', vin: r?.vin || '' }); location.replace('./index.html'); } catch (e) { di(p.vin ? 'No se ha podido vincular' : 'No se ha podido entrar', Q.texto(e)); }
     return;
   }
   if (q.has('error') || !q.get('code')) return di('No has entrado', 'No has terminado de entrar con Google. Vuelve a CoCo Party y prueba otra vez.');
