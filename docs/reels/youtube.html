@@ -11,7 +11,7 @@ img{width:min(46vw,190px);aspect-ratio:9/16;object-fit:cover;border:3px solid #1
    - CLIENTE: el «ID de cliente» de Google Cloud (se explica en el README). No es secreto: solo vale desde esta dirección.
    - Solo publica sin preguntar si el enlace trae la llave del Taller que ya se aceptó una vez. Así, un enlace que te mande otra persona no puede publicar nada. */
 import { textosYT } from './textos.js';
-const CLIENTE = '';
+const CLIENTE = '554031356793-a64k7019ihg6mdm35tvvipk55llisogg.apps.googleusercontent.com';
 const RAMA = 'https://raw.githubusercontent.com/MikelLopezGomez17/party-animal/reels/', API = 'https://www.googleapis.com/youtube/v3/', SUBE = 'https://www.googleapis.com/upload/youtube/v3/';
 const PERMISO = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly', AQUI = location.origin + location.pathname;
 const $ = (i) => document.getElementById(i), espera = (s) => new Promise((r) => setTimeout(r, s * 1000)), di = (t) => { $('av').textContent = t; };
