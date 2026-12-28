@@ -221,8 +221,8 @@ export const MINIGAMES = [
     id: 'voley', nm: 'Vóley coco', pose: 'h', md: ['2v2', '1v1'],
     br: 'Vóley playa: recibe, coloca y remata.',
     vr: { nm: 'Coco caliente', txt: 'El coco está ardiendo: si tarda más de 6 segundos en pasar la red, explota y el punto es para el otro equipo.' },
-    txt: 'Partido de vóley playa con un coco y un solo botón. Cuando el coco está cerca sale un círculo que va de rojo a verde: si pulsas en verde, sale fuerte y justo hacia donde apunta el joystick; en naranja sale más flojo y puede fallar, y en rojo casi nunca pasa la red. Si no llegas, palanca y botón: te tiras a por él. Si pulsas sin mover la palanca, saltas, y pegado a la red bloqueas el remate. Si estás debajo y no pulsas, lo recibes y vuelve a subir. Cada equipo tiene tres toques, y por parejas nadie puede tocarlo dos veces seguidas. Gana quien llegue antes a 5 puntos.',
-    ph: 'Joystick para moverte y apuntar, y un botón que cambia solo: SALTA, TÍRATE o ¡DALE! Se pone del color del círculo, y tu móvil vibra cuando está en verde.',
+    txt: 'Partido de vóley playa con un coco y dos botones. GOLPE lo manda al otro campo: cuando el coco está cerca sale un círculo que va de rojo a verde y, si pulsas en verde, sale fuerte y justo hacia donde apunta el joystick; en naranja sale más flojo y en rojo a veces no pasa la red. SALTA sirve para rematar desde arriba y, pegado a la red, para bloquear; con la palanca hacia un lado, te tiras a por el coco. Si el coco choca contigo, sube: lo has salvado y puedes pegarle después. Gana quien llegue antes a 5 puntos.',
+    ph: 'Joystick para moverte y apuntar, y dos botones: SALTA (con la palanca, te tiras) y GOLPE, que se pone del color del círculo. Tu móvil vibra cuando está en verde.',
   },
   {
     id: 'globos', nm: 'Guerra de globos de agua', pose: 'h', md: ['1v1'],
@@ -242,21 +242,21 @@ export const MINIGAMES = [
     id: 'trileros', nm: 'Los trileros', pose: 'any', md: ['todos', '1v1'],
     br: 'No pierdas de vista el vaso del coco.',
     vr: { nm: 'Doble coco', txt: 'Hay dos cocos: el dorado vale 2 puntos y el otro, 1.' },
-    txt: 'Un zorro esconde un coco debajo de uno de sus tres vasos y los baraja. Cuando para, cada uno elige un vaso en su móvil: acertar vale 1 punto. Son 8 rondas y cada dos va más deprisa. Desde la quinta, además, el coco salta de un vaso a otro mientras barajan. Gana quien más acierte; si hay empate, quien haya elegido antes.',
+    txt: 'Un zorro esconde un coco debajo de uno de sus tres vasos y los baraja. Cuando para, cada uno elige un vaso en su móvil: acertar vale 1 punto. Son 8 rondas, y en cada una baraja un poco más deprisa. Desde la tercera, además, el coco salta de un vaso a otro mientras baraja. Gana quien más acierte; si hay empate, quien haya elegido antes.',
     ph: 'Mira la pantalla grande mientras baraja. Cuando pare, toca en tu móvil el vaso de la izquierda, el del centro o el de la derecha: solo puedes elegir una vez.',
   },
   {
     id: 'laberinto', nm: 'El laberinto', pose: 'any', md: ['todos', '1v1'],
     br: 'Encuentra la salida antes que nadie.',
     vr: { nm: 'Madrigueras', txt: 'En los callejones hay madrigueras: entras por una y sales por la otra del mismo color.' },
-    txt: 'La pantalla se parte y cada uno tiene su propio laberinto, con el mismo dibujo para todos. Hay 90 segundos para encontrar la salida, que está en un borde y se reconoce por el arco del coco dorado. Se gana por orden de llegada. Quien no la encuentra pierde y, si son varios, se reparten los premios que quedan. A los 60 segundos sale una flecha que señala la salida.',
-    ph: 'Mueve la palanca y mira tu trozo de la pantalla grande. Tus huellas se quedan marcadas y en el móvil se va dibujando el mapa de lo que ya has recorrido.',
+    txt: 'La pantalla se parte y cada uno tiene su propio laberinto, con el mismo dibujo para todos. Cada vez que toca, el laberinto es nuevo. Hay 2 minutos para encontrar la salida, que está en un borde y se reconoce por el arco del coco dorado. Se gana por orden de llegada. Quien no la encuentra pierde y, si son varios, se reparten los premios que quedan. A los 80 segundos sale una flecha que señala la salida.',
+    ph: 'Mueve la palanca y mira tu trozo de la pantalla grande. No quedan huellas: fíjate bien por dónde pasas para no dar vueltas.',
   },
   {
     id: 'camuflados', nm: 'Camuflados', ro: ['el buscador', 'capibara'], pose: 'h', md: ['1vN'],
     br: 'Haz lo mismo que la manada o te descubrirán.',
     vr: { nm: 'De noche', txt: 'Se apaga la luz y solo se ve lo que alumbra la linterna de quien busca.' },
-    txt: 'Los que se esconden son capibaras en medio de una manada de capibaras iguales. Cada pocos segundos toda la manada hace lo mismo: salta, da una vuelta, se tumba o se va corriendo a una de las dos charcas. Hay que imitarla enseguida: a quien se equivoca o llega tarde le sale un «¿?» encima, aunque a veces también se despista un capibara cualquiera. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos. Gana quien busca si los pilla a todos antes de que se acabe el tiempo; si queda alguno, ganan los escondidos.',
+    txt: 'Los que se esconden son capibaras en medio de una manada de capibaras iguales. Cada pocos segundos toda la manada hace lo mismo: salta, da una vuelta, se tumba o se va corriendo a una de las dos charcas. Hay que imitarla enseguida: a quien se equivoca o llega tarde le sale un «¿?» encima. Ese aviso nunca engaña: solo les sale a los jugadores. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos. Gana quien busca si los pilla a todos antes de que se acabe el tiempo; si queda alguno, ganan los escondidos.',
     ph: 'Si te escondes, tu móvil te enseña cuál eres: muévete con el joystick y pulsa SALTA, GIRA o TÚMBATE cuando lo haga la manada. Si buscas, arrastra la lupa por el prado y pulsa ATRAPA.',
   },
   {
@@ -270,8 +270,8 @@ export const MINIGAMES = [
     id: 'apisona', nm: 'Coco apisonadora', ro: ['el coco', 'corredor'], pose: 'h', md: ['1vN'],
     br: 'Un coco gigante contra todos: aguantad 1 minuto.',
     vr: { nm: 'El coco se parte', txt: 'A los 18 segundos el coco se parte en dos, y la otra mitad rueda al otro lado como en un espejo.' },
-    txt: 'Uno va subido a un coco gigante y tiene que aplastar a los demás. Coge mucha velocidad y va hacia donde apunta su flecha, pero choca con las rocas, que salen en sitios distintos cada vez, y con la valla. Los demás corren y saltan: si caes encima del coco, rebotas y te libras. Cada uno aguanta dos aplastamientos (tres si corren dos y cuatro si corre uno solo). Si queda alguien en pie al cabo de 1 minuto, ganan los que corren.',
-    ph: 'Quien rueda: joystick y TURBO para el acelerón. Los demás: joystick y SALTA en el último momento.',
+    txt: 'Uno va subido a un coco gigante y tiene que aplastar a los demás. Coge mucha velocidad y va hacia donde apunta su flecha, pero choca con las rocas, que salen en sitios distintos cada vez, y con la valla. Los demás solo pueden correr: esquiva el coco y usa las rocas para frenarlo. Cada uno aguanta dos aplastamientos (tres si corren dos y cuatro si corre uno solo). Si queda alguien en pie al cabo de 1 minuto, ganan los que corren.',
+    ph: 'Quien rueda: joystick y TURBO para el acelerón. Los demás: el joystick para correr y esquivar.',
   },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).

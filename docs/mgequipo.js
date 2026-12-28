@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { D } from './mg-mates.js';
 import { flat, mesh } from './scene.js';
 import { sfx } from './sfx.js';
-import { wait, rand, clamp, vibrate, dpad, holdBtn, relXY, MGDBG } from './mgkit.js';
+import { wait, rand, clamp, vibrate, dpad, cruceta, holdBtn, relXY, MGDBG } from './mgkit.js';
 import { performance, setTimeout, clearTimeout } from './reloj.js';
 
 export function css() {
@@ -25,6 +25,8 @@ export function css() {
 #cmg .pqrow{flex:1;min-height:0;width:100%;display:flex;gap:3cqw;align-items:stretch}#cmg .pqrow .dpz{flex:1.5;min-width:0}
 #cmg .pqj{position:relative;align-self:center;width:min(34cqw,62cqh,200px);background:var(--g,radial-gradient(circle at 35% 30%,#9affc0,#2fcf76 58%,#13804a))}
 #cmg .pqj.vac{filter:grayscale(.8) brightness(.7)}
+#cmg .pq2{position:relative;z-index:2;flex:1.15;min-width:0;display:flex;align-items:center;justify-content:center;gap:clamp(10px,3cqmin,24px);margin-top:calc(var(--jy,0px)*2)}#cmg .pq2 .pqj{width:min(23cqw,56cqh,180px)}#cmg .pq2 #pqbt{transform:translateY(16%)}#cmg .pq2 #pqb2{transform:translateY(-16%)}#cmg .pq2 #pqbt.dn{transform:translateY(calc(16% + 6px))}#cmg .pq2 #pqb2.dn{transform:translateY(calc(-16% + 6px))}
+@container cmg (max-aspect-ratio:1/1){#cmg .pq2{flex-direction:column-reverse;align-self:flex-end;margin-top:0;padding-bottom:12px}#cmg .pq2 .pqj{width:min(35cqw,24cqh,180px)}#cmg .pq2 #pqbt,#cmg .pq2 #pqb2{transform:none}#cmg .pq2 #pqbt.dn,#cmg .pq2 #pqb2.dn{transform:translateY(6px)}}
 #cmg .pqk{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:1.4cqh;justify-content:center}
 #cmg .pqb{position:relative;display:grid;align-items:center;height:clamp(26px,4cqh,32px);border:3px solid #fff;border-radius:14px;background:#2d2752;overflow:hidden;flex:none}
 #cmg .pqb i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#ff8a1f,#ffd23f);transition:width .12s linear}#cmg .pqb b{position:relative;display:block;text-align:center;font:800 clamp(11px,2.6cqh - 2px,14px)/18px Nunito,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
@@ -88,15 +90,16 @@ export function partida(stage, S, vs, before) {
 }
 
 // ---------- Mandos ----------
-// Joystick y, si hace falta, un botón. Manda {k, x, y, j: pulsaciones, h: pulsado}
-export function mandoCorre(c, k, btn, lab, extra = '') {
+// Joystick (o cruceta de cuatro flechas, con cruz) y, si hace falta, un botón. Manda {k, x, y, j: pulsaciones, h: pulsado, i: pulsaciones del segundo botón}
+export function mandoCorre(c, k, btn, lab, extra = '', cruz = false, btn2 = '') {
   const { el, g, mg, send } = c;
-  el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div>${extra}<div class="swaprow pqrow"><div id="pqjoy"></div>${btn ? `<button class="rnd pqj" id="pqbt">${btn}</button>` : ''}</div>`;
-  Object.assign(g, { x: 0, y: 0, j: 1, h: 0, sent: 0, tm: 0, sx: 0, sy: 0 });
-  const out = (fast) => { g.sent = performance.now(); g.sx = g.x; g.sy = g.y; send({ g: mg.n, k, x: Math.round(g.x * 100) / 100, y: Math.round(g.y * 100) / 100, j: g.j, h: g.h }, fast); };
+  el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div>${extra}<div class="swaprow pqrow"><div id="pqjoy"></div>${btn2 ? `<div class="pq2"><button class="rnd pqj" id="pqbt">${btn}</button><button class="rnd pqj" id="pqb2">${btn2}</button></div>` : btn ? `<button class="rnd pqj" id="pqbt">${btn}</button>` : ''}</div>`;
+  Object.assign(g, { x: 0, y: 0, j: 1, i: 1, h: 0, sent: 0, tm: 0, sx: 0, sy: 0 });
+  const out = (fast) => { g.sent = performance.now(); g.sx = g.x; g.sy = g.y; send({ g: mg.n, k, x: Math.round(g.x * 100) / 100, y: Math.round(g.y * 100) / 100, j: g.j, h: g.h, ...(btn2 ? { i: g.i } : {}) }, fast); };
   const push = (now) => { clearTimeout(g.tm); const w = 33 - (performance.now() - g.sent); if (now) out(true); else if (w <= 0) out(false); else g.tm = setTimeout(() => out(false), w); };
-  dpad(el.querySelector('#pqjoy'), (x, y) => { const sharp = (x === 0 && y === 0) || (g.sx === 0 && g.sy === 0) || Math.hypot(x - g.sx, y - g.sy) > 0.7; g.x = x; g.y = y; push(sharp); }, lab);
+  (cruz ? cruceta : dpad)(el.querySelector('#pqjoy'), (x, y) => { const sharp = (x === 0 && y === 0) || (g.sx === 0 && g.sy === 0) || Math.hypot(x - g.sx, y - g.sy) > 0.7; g.x = x; g.y = y; push(sharp); }, lab);
   if (btn) holdBtn(el.querySelector('#pqbt'), () => { g.j++; g.h = 1; push(true); vibrate(12); }, () => { g.h = 0; push(true); });
+  if (btn2) holdBtn(el.querySelector('#pqb2'), () => { g.i++; push(true); vibrate(12); }, () => {});
   c.onLeave(() => clearTimeout(g.tm)); out(false);
 }
 export const estado = (el, txt, cls = '') => { const st = el.querySelector('#pqst'); if (st.textContent !== txt) st.textContent = txt; st.className = `pqst ${cls}`; };

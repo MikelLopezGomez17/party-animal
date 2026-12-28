@@ -1,6 +1,7 @@
 // Camuflados (1 contra todos): los que se esconden son capibaras en medio de una manada de capibaras iguales (solo su móvil les dice cuál son).
 // Cada pocos segundos la manada entera hace lo mismo: salta, da una vuelta, se tumba o se va a una charca. Hay que imitarla a la vez que los demás:
-// a quien se equivoca o llega tarde le sale un «¿?» encima. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos.
+// a quien se equivoca o llega tarde le sale un «¿?» encima. Ese aviso no engaña nunca: solo le sale a un jugador. De vez en cuando también se despista
+// un capibara cualquiera, pero sin aviso. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos.
 // Los dos móviles ven el prado en 3D y del mismo lado que la pantalla grande. Versión sorpresa «De noche» (mg.vr = 1): solo se ve lo que alumbra la linterna.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, palmTree, turned, motes, paint, skin, D } from './mg-mates.js';
@@ -45,7 +46,7 @@ export async function play(stage, info) {
   const vivos = () => esc3.filter((r) => r.alive).length;
   camara(stage, 1.62, 9.6, 11.8, [0, 0.95, -0.75], 1, 1.9);
   const J = {
-    id: 'camuflados', world, rig, O, L, esc3, capi, T: TOPE, clock, titulo: NOCHE ? '¡De noche!' : 'Camuflados', sub: `¿Cuál es ${NE > 1 ? `cada uno de los ${NE} que se esconden` : esc3[0].p.nm}?`, ayuda: 'Escondidos: haced lo mismo que la manada · Quien busca: mira quién se equivoca o llega tarde', ya: '¡A esconderse!',
+    id: 'camuflados', world, rig, O, L, esc3, capi, T: TOPE, clock, titulo: NOCHE ? '¡De noche!' : 'Camuflados', sub: `¿Cuál es ${NE > 1 ? `cada uno de los ${NE} que se esconden` : esc3[0].p.nm}?`, ayuda: 'Escondidos: haced lo mismo que la manada · Quien busca: el «¿?» solo le sale a un jugador', ya: '¡A esconderse!',
     prepara() {
       finT = 0; Object.assign(L, { x: 0, z: 0, tx: 0, tz: 0, cd: 0, tiro: null, nt: 1.4, ob: null, pac: 0 }); Object.assign(O, { k: 0, t: 9, prox: rand(2.4, 3.2), ult: 0 }); L.sus.clear(); red.visible = false;
       capi.forEach((c) => { let k = 0; do { c.x = rand(-HX, HX); c.z = rand(-HZ, HZ); } while (++k < 40 && capi.some((o) => o.i < c.i && Math.hypot(o.x - c.x, o.z - c.z) < 1.1)); Object.assign(c, { a: rand(0, 6.28), v: 0, r: null, nue: 1, ys: 0, fuera: 0, f: 'para', t: rand(0.2, 2.2), y: 0, vy: 0, come: 0, ob: null, sal: 0, ge: 0, gt: 0, pg: 0, pt: 0, du: 0, cor: 0, mo: 0 }); });
@@ -75,7 +76,7 @@ export async function play(stage, info) {
   }
   function hace(c, k) { if (c.ge || !k) return; c.ge = k; c.gt = 0; c.come = 0; if (k === 1) sfx.kpop(); }
   // ¿?: se ha equivocado o ha llegado tarde
-  function delata(c) { c.du = 1.3; let3.pon('¿?', c.x, 1.55, c.z, '#ffd23f', 1.25); tone(330, 0.12, 'square', 0.07, 0, 250); nota(c, 1.3, [0.38, 0.56, 0.76]); }
+  function delata(c) { c.du = 1.3; let3.pon('¿?', c.x, 1.55, c.z, '#ffd23f', 1.25); tone(330, 0.12, 'square', 0.07, 0, 250); nota(c, 1.3, [0.3, 0.46, 0.66]); }
   function gesto(r, k) { if (!r.alive || !k || !J.E.go || r.c.ge) return; hace(r.c, k); if (r.deb && r.deb < 4 && O.t < LIM) { r.nr++; if (k === r.deb) { r.res = 1; r.bie++; nota(r.c, Math.max(0, (O.t - 0.55) * 1.4), [0.14, 0.28, 0.45]); } else { r.res = 3; r.mal++; delata(r.c); } r.deb = 0; J.envia?.(true); } }
   // ---------- Quien busca, si es un bot: se fija en quien falla y en quien va el último ----------
   function nota(c, v, ps) { if (ESP || !jefe.p.bot || v <= 0 || (NOCHE && Math.hypot(c.x - L.x, c.z - L.z) > 4.2)) return; if (Math.random() < ps[lv(jefe.p)]) L.sus.set(c, (L.sus.get(c) || 0) + v); }
@@ -87,13 +88,13 @@ export async function play(stage, info) {
   function sim(dt, t) {
     L.cd = Math.max(0, L.cd - dt); if (jefe.p.bot && !finT) busca(dt); { const dx = L.tx - L.x, dz = L.tz - L.z, d = Math.hypot(dx, dz), m = Math.min(1, ((jefe.p.bot ? 5 : 13) * dt) / (d || 1)); L.x += dx * m; L.z += dz * m; } if (L.tiro) { L.tiro.t += dt; if (L.tiro.t > VUELO) cae(); }
     const t0 = O.t; O.t += dt; O.prox -= dt; if (O.prox <= 0 && !finT) orden(); const cha = O.k > 3 ? CHARCA[O.k - 4] : null, lim = cha ? LIMP : LIM, corre = cha && O.t < LIMP ? TROTE : 1;
-    if (t0 <= lim && O.t > lim) { for (const r of esc3) if (r.alive && r.deb) { r.nr++; if (cha && enCharca(r.c.x, r.c.z) === O.k - 4) { r.res = 1; r.bie++; } else { r.res = 2; r.mal++; delata(r.c); } r.deb = 0; } for (const c of capi) if (c.er && !c.r) { c.er = 0; if (cha) delata(c); } J.envia?.(true); }
+    if (t0 <= lim && O.t > lim) { for (const r of esc3) if (r.alive && r.deb) { r.nr++; if (cha && enCharca(r.c.x, r.c.z) === O.k - 4) { r.res = 1; r.bie++; } else { r.res = 2; r.mal++; delata(r.c); } r.deb = 0; } for (const c of capi) if (c.er && !c.r) c.er = 0; J.envia?.(true); }
     for (const c of capi) {
       if (c.vy || c.y > 0) { c.vy -= 16 * dt; c.y = Math.max(0, c.y + c.vy * dt); if (!c.y) c.vy = 0; } if (c.fuera) { c.sal += dt; continue; } let mx = 0, mz = 0; const r = c.r; c.du = Math.max(0, c.du - dt); if (c.ge) { c.gt += dt; if (c.gt >= DUR[c.ge]) c.ge = c.gt = 0; }
       if (r) { // Un jugador (o un bot que se esconde)
         if (r.p.bot) finge(r, c, dt); const h = Math.hypot(r.ix, r.iz); if (h > 0.25) { mx = r.ix / h; mz = r.iz / h; c.qu = 0; } else { c.qu = (c.qu || 0) + dt; if (c.qu > 0.7) c.come = 0.2; }
       } else {
-        if (c.pg || c.er) { c.pt -= dt; if (c.pt <= 0) { if (c.pg > 3) { const [a, b] = CHARCA[c.pg - 4], g = rand(0, 6.28), q = Math.sqrt(Math.random()) * 0.86; c.f = 'anda'; c.fin = 0; c.t = 6; c.ob = { x: a + Math.cos(g) * CX * q, z: b + Math.sin(g) * CZ * q, ch: 1 }; } else if (c.pg && !c.ge) { hace(c, c.pg); if (c.er) { c.er = 0; delata(c); } else nota(c, Math.max(0, (O.t - 0.55) * 1.4), [0.14, 0.28, 0.45]); } c.pg = 0; } }
+        if (c.pg || c.er) { c.pt -= dt; if (c.pt <= 0) { if (c.pg > 3) { const [a, b] = CHARCA[c.pg - 4], g = rand(0, 6.28), q = Math.sqrt(Math.random()) * 0.86; c.f = 'anda'; c.fin = 0; c.t = 6; c.ob = { x: a + Math.cos(g) * CX * q, z: b + Math.sin(g) * CZ * q, ch: 1 }; } else if (c.pg && !c.ge) { hace(c, c.pg); if (c.er) { c.er = 0; nota(c, 0.8, [0.3, 0.2, 0.1]); } else nota(c, Math.max(0, (O.t - 0.55) * 1.4), [0.14, 0.28, 0.45]); } c.pg = 0; } }
         c.t -= dt; if (c.f === 'anda') { const dx = c.ob.x - c.x, dz = c.ob.z - c.z, d = Math.hypot(dx, dz); if (d < 0.15 || c.t <= 0) { c.f = 'para'; c.t = c.ob.ch ? rand(0.8, 2.6) : rand(0.5, 2.6); c.fin = Math.random() < 0.6; } else { mx = dx / d; mz = dz / d; } } else { if (c.fin) c.come = 0.2; if (c.t <= 0) { c.f = 'anda'; c.fin = 0; c.t = 7; c.ob = destino(c); } }
       }
       if (c.ge) mx = mz = 0; const q = mx || mz, ac = 1 - Math.exp(-dt * 10); c.v += ((q ? VC * corre : 0) - c.v) * ac; if (q) { c.a = giro(c.a, Math.atan2(mx, mz), dt * 9); c.x += mx * c.v * dt; c.z += mz * c.v * dt; } c.come = Math.max(0, (c.come || 0) - dt); c.x = clamp(c.x, -HX, HX); c.z = clamp(c.z, -HZ, HZ);
@@ -164,8 +165,8 @@ export function ctrl(c) {
   if (!lv) return; g.v3?.pon(lv); const jug = lv.ph === 'go' || lv.ph === 'prac', ca = lv.ca || [], viv = ca.filter((x) => x[2]).length;
   if (solo) { if (lv.cd > 0 && !g.cd) g.li = performance.now() + (ESPERA + VUELO) * 1000; else if (!lv.cd) g.li = 0; g.cd = lv.cd > 0; if (viv < (g.vi ?? viv)) { vibrate([50, 40, 150]); sfx.good(); } g.vi = viv; estado(el, lv.ph === 'end' ? 'Mira la tablet' : jug ? (viv === 1 ? 'Queda una escondida' : `Quedan ${viv} escondidas`) : 'Fíjate en quién no hace lo mismo'); return; }
   const y = ca.find((x) => x[0] === mine.id); if (!y) return; const [, i, vi, res, nr] = y, [on, ok] = lv.or || [0, 0], sg = el.querySelector('#cmo'), dice = (k, txt, cl, ms) => { sg.hidden = true; sg.innerHTML = `${DIB[Math.min(4, k)]}<span>${txt}</span>`; sg.className = `cmo ${cl}`; void sg.offsetWidth; sg.hidden = false; clearTimeout(g.to); g.to = setTimeout(() => { sg.hidden = true; }, ms); };
-  if (on !== g.on) { if (g.on !== undefined && ok && vi && jug) { g.ok = ok; dice(ok, DICE[ok], '', ok > 3 ? LIMP * 1000 : LIM * 1000 + 100); vibrate(35); } g.on = on; } if (nr !== g.nr) { if (g.nr !== undefined && nr && vi) { dice(g.ok || 1, res === 1 ? '¡Bien!' : res === 2 ? '¡Tarde!' : '¡Eso no era!', res === 1 ? 'bien' : 'mal', 800); if (res > 1) vibrate([60, 40, 60]); } g.nr = nr; }
+  if (on !== g.on) { if (g.on !== undefined && ok && vi && jug) { g.ok = ok; dice(ok, DICE[ok], '', ok > 3 ? LIMP * 1000 : LIM * 1000 + 100); vibrate(35); } g.on = on; } if (nr !== g.nr) { if (g.nr !== undefined && nr && vi) { dice(g.ok || 1, res === 1 ? '¡Bien!' : res === 2 ? '¡Tarde!' : '¡Eso no era!', res === 1 ? 'bien' : 'mal', 800); if (res > 1) { vibrate([60, 40, 60]); g.vis = performance.now() + 2400; } } g.nr = nr; }
   if (!g.v3) { const cp = lv.cp || [], yo = el.querySelector('#yo'); yo.style.left = `${50 + (cp[i * 3] || 0) / 8}%`; yo.style.top = `${50 + (cp[i * 3 + 1] || 0) / 8}%`; yo.hidden = !vi; }
   if (!vi && g.v1) { vibrate(300); sg.hidden = true; } g.v1 = vi; const lu = lv.lu || [999, 999], cp = lv.cp || [], cer = vi && Math.hypot(((lu[0] * 4 - (cp[i * 3] || 0)) / 400) * HX, ((lu[1] * 4 - (cp[i * 3 + 1] || 0)) / 400) * HZ) < 1.2; if (cer && !g.cer && jug) vibrate(25); g.cer = cer;
-  estado(el, lv.ph === 'end' ? 'Mira la tablet' : !jug ? 'La de la flecha eres tú' : !vi ? '¡Te han pillado!' : cer ? 'Te están mirando. ¡Disimula!' : 'Haz lo mismo que la manada', !vi && jug ? 'mal' : cer ? 's' : '');
+  estado(el, lv.ph === 'end' ? 'Mira la tablet' : !jug ? 'La de la flecha eres tú' : !vi ? '¡Te han pillado!' : performance.now() < (g.vis || 0) ? 'Te ha salido el «¿?». ¡Muévete!' : cer ? 'Te están mirando. ¡Disimula!' : 'Haz lo mismo que la manada', !vi && jug ? 'mal' : cer ? 's' : '');
 }

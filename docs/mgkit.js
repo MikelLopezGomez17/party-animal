@@ -199,6 +199,14 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 #cmg .dp .r{right:4%;top:43.5%}#cmg .dp .r svg{transform:rotate(90deg)}
 #cmg .dp .nub{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#dfe5ff 42%,#a9b6ee);border:4px solid #1d1b3a;box-shadow:0 7px 0 rgba(0,0,0,.4);transition:transform .12s cubic-bezier(.3,1.5,.6,1)}
 #cmg .dp.act .nub{background:radial-gradient(circle at 35% 28%,#fff7d0,#ffd23f 50%,#e8a600);transition:none}
+#cmg .cru{position:absolute;z-index:1;left:50%;top:50%;width:var(--s,200px);height:var(--s,200px);margin:calc(var(--s,200px) / -2) 0 0 calc(var(--s,200px) / -2);pointer-events:none}
+#cmg .cru s{position:absolute;left:31%;top:31%;width:38%;height:38%;background:#1d1b3a;border-radius:12%}
+#cmg .cru i{position:absolute;box-sizing:border-box;width:35%;height:35.5%;display:grid;place-items:center;border:4px solid #1d1b3a;border-radius:20%;background:linear-gradient(#fff,#dfe5ff 60%,#b9c4f2);box-shadow:0 6px 0 rgba(0,0,0,.42);transition:transform .05s,box-shadow .05s}
+#cmg .cru i svg{width:56%;height:56%;display:block}
+#cmg .cru .u{left:32.5%;top:0}#cmg .cru .d{left:32.5%;bottom:0}#cmg .cru .d svg{transform:rotate(180deg)}
+#cmg .cru .l{left:0;top:32.25%}#cmg .cru .l svg{transform:rotate(-90deg)}
+#cmg .cru .r{right:0;top:32.25%}#cmg .cru .r svg{transform:rotate(90deg)}
+#cmg .cru i.on{background:linear-gradient(#fff3c0,#ffd23f 55%,#f0a800);transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.42)}
 #cmg .dpz .lab{position:absolute;left:0;right:0;bottom:5px;font:800 11px Nunito,sans-serif;opacity:.75;pointer-events:none;text-align:center}
 @container cmg (min-aspect-ratio:1/1){#cmg .dpz .lab{display:none}}
 #cmg .rnd{border-radius:50%;aspect-ratio:1;border:5px solid #fff;box-shadow:0 9px 0 #0e0c24;font:400 clamp(14px,5cqmin - 2px,24px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:1.5px #1d1b3a;paint-order:stroke fill;touch-action:none;transition:transform .04s,box-shadow .04s;flex:none;display:grid;place-items:center;padding:0}
@@ -700,6 +708,58 @@ export function dpad(zone, onMove, label = '') {
     base(); emit(0, 0);
   };
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) area.addEventListener(ev, end);
+  area.addEventListener('contextmenu', (e) => e.preventDefault());
+  requestAnimationFrame(size);
+  if (typeof ResizeObserver === 'function') new ResizeObserver(size).observe(zone);
+  addEventListener('ctlside', size);
+}
+// Cruceta: cuatro flechas grandes para los juegos en cuadrícula. Se mantiene pulsada, se puede pasar de una flecha a otra sin
+// levantar el dedo y, con dos dedos, manda la última que se tocó. Tocar cerca también vale: cuenta la flecha más próxima.
+// onMove(x, y): (0, −1) arriba, (0, 1) abajo, (−1, 0) izquierda, (1, 0) derecha y (0, 0) al soltar.
+const CRUZ = { u: [0, -1], r: [1, 0], d: [0, 1], l: [-1, 0] }, CRU_FL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 20.5 17h-17z" fill="#1d1b3a" stroke="#1d1b3a" stroke-width="2.6" stroke-linejoin="round"/></svg>';
+export function cruceta(zone, onMove) {
+  zone.classList.add('dpz', 'crz');
+  zone.innerHTML = `<div class="cru"><s></s>${Object.keys(CRUZ).map((k) => `<i class="${k}">${CRU_FL}</i>`).join('')}</div>`;
+  const row = zone.parentElement, area = row && row.matches('.lvrow,.swaprow') ? row : zone;
+  area.classList.add('dpa');
+  const pad = zone.firstElementChild, dedos = new Map();
+  let S = 200, qx = 0, qy = 0, ult = '';
+  const size = () => {
+    const W = zone.clientWidth, H = zone.clientHeight;
+    if (!(Math.min(W, H) > 0)) return;
+    const k = self.PAz?.k || 1;
+    S = clamp(Math.min(W, H) * 0.98 * k, 132, 320 * k);
+    const side = document.body.classList.contains('ctl-r') ? 1 : -1;
+    qx = side * Math.max(0, Math.min(W / 2 - S / 2 - 4, W * 0.16));
+    qy = Math.max(0, Math.min(H / 2 - S / 2 - 6, H > S * 1.5 ? H * 0.2 : H));
+    pad.style.setProperty('--s', `${S.toFixed(1)}px`);
+    pad.style.left = `calc(50% + ${qx.toFixed(1)}px)`; pad.style.top = `calc(50% + ${qy.toFixed(1)}px)`;
+    area.style.setProperty('--jy', `${qy.toFixed(1)}px`);
+  };
+  const cual = (e) => {
+    const [u, v, W, H] = relXY(area, e), own = area === zone;
+    const x = u * W - (own ? 0 : zone.offsetLeft) - zone.offsetWidth / 2 - qx, y = v * H - (own ? 0 : zone.offsetTop) - zone.offsetHeight / 2 - qy, d = Math.hypot(x, y);
+    if (d < S * 0.07) return dedos.get(e.pointerId) || '';
+    // Al deslizar, la flecha en la que ya está el dedo aguanta un poco: así no salta sola en las esquinas
+    const a = Math.abs(x) * (/[lr]/.test(dedos.get(e.pointerId) || '-') ? 1.25 : 1), b = Math.abs(y) * (/[ud]/.test(dedos.get(e.pointerId) || '-') ? 1.25 : 1);
+    return a > b ? (x > 0 ? 'r' : 'l') : y > 0 ? 'd' : 'u';
+  };
+  const di = () => {
+    const k = [...dedos.values()].filter(Boolean).pop() || '';
+    if (k === ult) return;
+    ult = k;
+    for (const b of pad.querySelectorAll('i')) b.classList.toggle('on', b.className.split(' ')[0] === k);
+    if (k) vibrate(7);
+    onMove(...(CRUZ[k] || [0, 0]));
+  };
+  area.addEventListener('pointerdown', (e) => {
+    if (e.target.closest && e.target.closest('button')) return;
+    e.preventDefault(); size();
+    try { area.setPointerCapture(e.pointerId); } catch { /* */ }
+    dedos.delete(e.pointerId); dedos.set(e.pointerId, cual(e)); di();
+  });
+  area.addEventListener('pointermove', (e) => { if (!dedos.has(e.pointerId)) return; const k = cual(e); if (k !== dedos.get(e.pointerId)) { dedos.delete(e.pointerId); dedos.set(e.pointerId, k); di(); } });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) area.addEventListener(ev, (e) => { if (dedos.delete(e.pointerId)) di(); });
   area.addEventListener('contextmenu', (e) => e.preventDefault());
   requestAnimationFrame(size);
   if (typeof ResizeObserver === 'function') new ResizeObserver(size).observe(zone);
