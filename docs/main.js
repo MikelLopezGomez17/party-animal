@@ -23,7 +23,7 @@ import { icon } from './iconos.js';
 import { caja } from './mandomovil.js';
 import { monta as montaTablet } from './tablet.js';
 import { Tapete } from './dados.js';
-import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
+import { juega as cuentaMis, cartera, alMover, alMirar, ojea, tiene, logros } from './cartera.js';
 import { cocos } from './misiones.js';
 import { cosa, deHueco, lleva, LIBRES, DE_PODIO, partesPo, juntaPo } from './catalogo.js';
 import { paleta, esColor, parecido, colorAzar } from './paleta.js';
@@ -168,7 +168,7 @@ function ensureBoard() {
 }
 
 function show(mode) {
-  S.mode = mode;
+  S.mode = mode; if (mode === 'home') cuentaAlDia();
   for (const id of ['home', 'setup', 'game', 'ctrl', 'train']) $(id).classList.toggle('on', id === mode);
   const inGame = mode === 'game';
   $('ginfo').hidden = !inGame;
@@ -299,11 +299,15 @@ function renderHomeProf() {
     ? `<span class="pl"><span class="pdot" style="background:${esc(myProf.co)}"></span>Perfil</span><span class="sub">${PF.linea() || `${esc(myProf.nm)} · ${esc(nombreAn(myProf.an))}`}</span>`
     : 'Perfil<span class="sub">Pon tu nombre y elige tu animal</span>';
 }
+function cuentaAlDia() { ojea(500); CTA?.repasa?.(); }
 /** Abre las misiones o la tienda. Si no hay cuenta, devuelve false. */
-const ventana = (q) => { unlockAudio(); const si = PF.abre(q); if (si) sfx.open(); return si; };
+const ventana = (q) => { unlockAudio(); const si = PF.abre(q); if (si) { sfx.open(); CTA?.repasa?.(); } return si; };
 $('bProf').onclick = () => { unlockAudio(); if (hasProf() && PF.abre()) { sfx.open(); return; } sfx.tap(); quienSoy({ t: 'Perfil de invitado' }); };
 document.addEventListener('click', (e) => { if (e.target.closest?.('[data-mis]')) ventana('mis'); });
 alMover(() => { renderHomeProf(); if (S.mode === 'ctrl') renderCtrl(); });
+// La misma cuenta en dos aparatos (la tablet y el móvil): al volver al inicio se trae lo que se haya hecho con el otro
+alMirar(() => ($('pfl')?.classList.contains('on') ? 2 : S.mode === 'home' || (S.mode === 'game' && S.st?.ph === 'over') ? 1 : 0));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.mode === 'home') cuentaAlDia(); });
 // Volver a entrar de un toque: la sala abierta que haya ahora mismo o, si no se ve ninguna, la última en la que estuvo este móvil
 function lastRoom() {
   const c = store.get('pa.ctrl');

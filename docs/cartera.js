@@ -15,7 +15,7 @@ export const alMover = (f) => { oyen.add(f); return () => oyen.delete(f); };
 
 // b: lo último que hay seguro en la cuenta (v = número de versión) · ops: lo apuntado desde entonces · c: las dos cosas juntas
 let ult = null, clave = '';   // la partida que se está jugando y lo que ha dado
-let uid = '', b = null, ops = [], c = null, sube = null, reloj = 0, falla = false, traido = false;
+let uid = '', b = null, ops = [], c = null, sube = null, reloj = 0, toca = 0, falla = false, traido = false;
 let desfase = Number(lee('pa.desf')) || 0;   // por si el móvil no lleva bien la hora
 const ahora = () => Date.now() + desfase;
 export const hoy = () => M.diaDe(ahora());
@@ -36,7 +36,7 @@ export const enCuenta = () => !falla;   // false: de momento solo está en este 
 function empieza() {
   const s = sesion(), u = hayCuentas() && s && !s.falta ? s.uid : '';
   if (u === uid) return;
-  clearTimeout(reloj); uid = u; falla = false; traido = false; ops = []; b = null; c = null; ult = null; clave = '';
+  clearTimeout(reloj); reloj = 0; uid = u; falla = false; traido = false; ops = []; b = null; c = null; ult = null; clave = '';
   if (u) {
     const g = lee(llave(u));
     b = { v: Number(g?.b?.v) || 0, ...M.limpiaCartera(g?.b), inv: inventario(g?.b?.inv) };
@@ -60,14 +60,15 @@ export async function trae() {
     if (ops.length) sincroniza();
   } catch (e) { if (u === uid && e.c === 'denegado') { falla = true; avisa(); } }
 }
-function luego(ms) { clearTimeout(reloj); reloj = setTimeout(sincroniza, ms); }
+/** Sube lo apuntado dentro de ms. Si ya había una subida pedida para antes, se queda esa: así en una partida larga no se va dejando para luego. */
+function luego(ms) { const t = Date.now() + ms; if (reloj && toca <= t) return; clearTimeout(reloj); toca = t; reloj = setTimeout(sincroniza, ms); }
 /** Lo que contesta el servidor es lo bueno: encima se vuelve a apuntar lo que haya pasado mientras tanto. */
 function llega(r) {
   const t = Number(r.t); if (t > 1e12) { const d = t - Date.now(), nd = Math.abs(d) > 9e4 ? Math.round(d) : 0; if (nd !== desfase) { desfase = nd; pon('pa.desf', nd); } }
   b = deLaCuenta(r, Number(r.v) || 0); traido = true; falla = false; rehaz(); guarda();
 }
 export function sincroniza() {
-  clearTimeout(reloj);
+  clearTimeout(reloj); reloj = 0;
   if (!uid || sube || !ops.length) return sube;
   return sube = (async () => {
     const u = uid;
@@ -114,7 +115,7 @@ function mete(op, prisa) {
   if (op.o === 'lleva' && z && z.o === 'lleva' && z.g === op.g && z.d === op.d) ops[ops.length - 1] = op; else ops.push(op);   // lo nuevo ya incluye lo de antes
   const g = M.apunta(cartera(), op);
   guarda(); avisa();
-  if (g.length || prisa) sincroniza(); else luego(40e3);
+  if (g.length || prisa) sincroniza(); else luego(falla ? 3e5 : 15e3);
   return g;
 }
 export const cambia = (i) => { mete({ o: 'cambia', i }, true); };
@@ -127,13 +128,31 @@ export function juega(s, yo) {
   if (!uid || !s || !yo || s.tr || typeof s.gid !== 'string' || !/^[a-z0-9]{1,12}$/.test(s.gid)) return [];
   if (!ult || ult.g !== s.gid) { ult = { g: s.gid, gana: [], antes: foto() }; if (s.rd === 1 && !cartera().p.g[s.gid]) mete({ o: 'entra', g: s.gid }); }
   const a = s.cu && s.cu[yo.id]; if (!a) return [];
-  const k = s.gid + JSON.stringify(a); if (k === clave) return [];
-  clave = k;
-  const g = mete({ o: 'lleva', g: s.gid, a }, s.ph === 'over');
+  const k = s.gid + JSON.stringify(a), fin = s.ph === 'over';
+  if (k === clave) { if (fin && !ult.fin) { ult.fin = 1; guarda(); sincroniza(); } return []; }   // se acabó sin nada nuevo: lo que quedara por subir, ya
+  clave = k; if (fin) ult.fin = 1;
+  const g = mete({ o: 'lleva', g: s.gid, a }, fin);
   if (g.length) { ult.gana.push(...g); guarda(); }
   return g;
 }
 const foto = () => { const x = cartera(); return { d: x.p.d, w: x.p.w, s: x.p.s, di: [...x.p.di], se: [...x.p.se] }; };
+
+// ---------- La misma cuenta en dos aparatos ----------
+// Cada uno sube lo suyo enseguida y, de vez en cuando, mira qué versión hay en la cuenta (un numerito): si ha cambiado, se baja la cartera.
+// Con el perfil, la tienda o las misiones a la vista mira más a menudo; si no cambia nada va espaciando, y en mitad de una partida no mira.
+let cerca = () => 0, vistazo = 0, veces = 0, era = 0;
+/** f() dice si hay que mirar: 2 con las misiones, la tienda o el perfil abiertos, 1 en los menús o con la partida acabada, y 0 si no. */
+export const alMirar = (f) => { cerca = f; ojea(3e3); };
+/** Mira ya (al volver al inicio o al abrir las misiones) y sigue un rato deprisa. */
+export function ojea(ms = 0) { if (!hayCuentas()) return; veces = 0; clearTimeout(vistazo); vistazo = setTimeout(mira, ms); }
+async function mira() {
+  const n = document.hidden || !uid ? 0 : Number(cerca()) || 0; if (n > era) veces = 0; era = n;
+  if (n && b && !sube && !falla) {
+    const u = uid;
+    try { const v = Number(await carteraLee(u + '/v')) || 0; if (u === uid && v > b.v) { veces = 0; await trae(); } } catch { veces += 6; }
+  }
+  veces++; clearTimeout(vistazo); vistazo = setTimeout(mira, !n ? 5e3 : n > 1 ? (veces < 24 ? 5e3 : 20e3) : veces < 10 ? 9e3 : 45e3);
+}
 
 /** Al borrar la cuenta no se deja nada aquí. */
 export function olvida(u) { try { localStorage.removeItem(llave(u)); } catch { /* */ } }

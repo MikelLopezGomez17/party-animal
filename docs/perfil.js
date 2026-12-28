@@ -1,6 +1,6 @@
 // CoCo Party: las tres ventanas de una cuenta (el Perfil con sus logros, las misiones y la tienda) y el resumen al acabar la partida.
 import { cocos, misDia, misSem, saldo, diasSeguidos, VALE } from './misiones.js';
-import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, compra, logros, hecho } from './cartera.js';
+import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, compra, logros, hecho, ojea } from './cartera.js';
 import { COSAS, RAREZA, HUECO, cosa, partesPo, juntaPo } from './catalogo.js';
 import { titulo, loDa, LOGROS } from './logros.js';
 import { marco, pinta as pintaMarcos } from './marcos.js';
@@ -181,7 +181,7 @@ export function monta(g) {
   function abre(q = 'log') {
     if (!cartera()) return false;
     hoja = q; ov.dataset.q = q; ov.querySelector('#pflt').textContent = TITULO[q]; seguro = -1; V = null; lo = false; M?.limpia(); caja.dataset.h = ''; pinta(); ov.classList.add('on'); ov.firstElementChild.scrollTop = 0;
-    clearInterval(luego); luego = setInterval(pinta, 20e3);
+    clearInterval(luego); luego = setInterval(pinta, 20e3); ojea();   // por si se ha ganado o comprado algo con el otro aparato
     return true;
   }
   ov.onclick = (e) => {

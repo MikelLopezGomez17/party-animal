@@ -380,7 +380,8 @@ export function monta(g) {
   function fin(t) { ocupado = false; g.sfx.good(); quita(); g.toast(t); const f = inv?.ok; inv = null; f?.(null); }
 
   // Al abrir el juego se comprueba la sesión y se trae el animal por si se cambió en otro móvil
-  const repasa = () => { if (Q.sesion()) Q.repasa(g.perfil()).then((p) => { if (p) g.adopta(p); }, (e) => { if (e.c === 'sesion' || e.c === 'cerrada') g.toast(Q.texto(e)); }); };
+  let nPerf = 0, vez = 0;   // nPerf: cambios hechos aquí; si llega lo de la cuenta después de cambiar algo, vale lo de aquí
+  const repasa = () => { if (!Q.sesion()) return; const n = nPerf; vez = Date.now(); Q.repasa(g.perfil()).then((p) => { if (p && n === nPerf) g.adopta(p); }, (e) => { if (e.c === 'sesion' || e.c === 'cerrada') g.toast(Q.texto(e)); }); };
   const de = Q.deVuelta(), pend = Q.googlePend();
   if (de?.vin) vinculada();   // Google ya está vinculado a su cuenta
   else if (de && Q.borraVuelve()) { pinta('borra'); ov.classList.add('on'); }   // ha vuelto de Google para borrar la cuenta
@@ -398,5 +399,7 @@ export function monta(g) {
   addEventListener('online', repasa);
   /** Pregunta quién va a jugar. o = { t: título, b: texto del botón, nm: nombre, solo: sin cuentas, sala, ok(nombre | null si ha entrado con su cuenta), no() }. */
   const invitado = (o) => { inv = o; abre('invitado'); };
-  return { abre, invitado, perfil: (p) => Q.guardaPerfil(p).catch(() => {}) };
+  return { abre, invitado, perfil: (p) => { nPerf++; return Q.guardaPerfil(p).catch(() => {}); },
+    /** Al volver al inicio: por si se ha cambiado el animal con el otro aparato. */
+    repasa: () => { if (Date.now() - vez > 8e3 && navigator.onLine !== false) repasa(); } };
 }
