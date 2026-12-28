@@ -9,7 +9,7 @@ const CSS = `.icn{display:inline-grid;place-items:center;flex:none;width:24px;he
 .mvpv canvas{width:100%;height:100%;display:block;touch-action:none}
 .mvcam{position:absolute;right:9px;bottom:9px;display:grid;gap:7px}.mvcam button{width:46px;height:46px;padding:0;display:grid;place-items:center;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
 .mvcam button:active{transform:translateY(3px);box-shadow:none}.mvcam .icn{width:22px;height:22px}
-.mvay{position:absolute;left:11px;right:66px;bottom:11px;font:900 12px/1.3 Nunito,sans-serif;color:var(--ink);text-align:left;pointer-events:none;transition:opacity .35s}.mvpv.ya .mvay{opacity:0}
+.mvay{position:absolute;left:9px;max-width:calc(100% - 76px);box-sizing:border-box;bottom:9px;padding:3px 8px;background:rgba(255,255,255,.76);border-radius:10px;font:900 12px/1.3 Nunito,sans-serif;color:var(--ink);text-align:left;pointer-events:none;transition:opacity .35s}.mvpv.ya .mvay{opacity:0}
 @media (max-height:480px){.mvcam{gap:5px}.mvcam button{width:42px;height:42px}}`;
 if (MOVIL) { const s = document.createElement('style'); s.textContent = (self.PAz || String)(CSS); document.head.append(s); }
 

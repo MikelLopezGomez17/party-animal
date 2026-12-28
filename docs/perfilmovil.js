@@ -96,7 +96,7 @@ export function vistas(g, u) {
     const l = logros(), ti = g.perfil().ti, n = l.filter((x) => x.ok).length;
     return `<div class="pmre"><b>${n} de ${l.length} conseguidos</b><span class="pmba" style="--p:${pc(n, l.length)}%"></span><small>Cada logro te da un título para poner bajo tu nombre. Cinco dan, además, un premio que no se vende.</small></div>
       ${[...l].sort((a, b) => b.ok - a.ok || b.c / b.n - a.c / a.n).map((x) => `<div class="pmlg${x.ok ? ' si' : ''}"><span class="pmti">${icon(deQue(x.k))}${x.ok ? `<span class="pmtk">${icon('tick')}</span>` : ''}</span><span><b>${g.esc(x.nm)}</b><small>${g.esc(x.x)}</small>${x.ok
-    ? `<button class="po${ti === x.id ? ' on' : ''}" type="button" data-ti="${x.id}" aria-pressed="${ti === x.id}">«${g.esc(x.ti)}»</button>`
+    ? `<button class="po${ti === x.id ? ' on' : ''}" type="button" data-ti="${x.id}" aria-pressed="${ti === x.id}">«<span>${g.esc(x.ti)}</span>»</button>`
     : `<small>Título: «${g.esc(x.ti)}»</small><span class="av" role="img" aria-label="Llevas ${num(x.c)} de ${num(x.n)}"><span class="pmba" style="--p:${pc(x.c, x.n)}%"></span>${num(x.c)} de ${num(x.n)}</span>`}</span>${x.da ? `<button class="im" type="button" data-ver="${x.da.id}" aria-label="${g.esc(x.da.nm)}"><span></span><i>${x.ok ? 'Tuyo' : 'Premio'}</i></button>` : ''}</div>`).join('')}`;
   }
 

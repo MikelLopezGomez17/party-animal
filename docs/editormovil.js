@@ -11,7 +11,7 @@ const CSS = `
 #edm{padding:8px}#edm .edmb{display:grid;grid-template-rows:auto minmax(150px,42%) minmax(0,1fr) auto;gap:10px;width:min(620px,100%);height:100%;padding:12px 14px 14px;box-sizing:border-box;overflow:hidden;text-align:left}
 #edm .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}#edm .hhead h2{margin:0;font-size:24px}
 #edm .mvpv{min-height:0;background:radial-gradient(circle at 50% 42%,#fff 5%,#cdeeff)}
-.edhu{position:absolute;left:9px;top:9px;display:flex;align-items:center;gap:9px;max-width:calc(100% - 18px);pointer-events:none}.edhu span{min-width:0;display:grid;gap:2px}.edhu b{font:400 17px/1.05 "Lilita One",sans-serif;overflow-wrap:anywhere}.edhu small{font:900 12px/1.1 Nunito,sans-serif;color:#a8321a}
+.edhu{position:absolute;left:9px;top:9px;display:flex;align-items:center;gap:9px;max-width:calc(100% - 18px);pointer-events:none}.edhu span{min-width:0;display:grid;gap:2px;background:rgba(255,255,255,.76);border-radius:10px;padding:4px 9px}.edhu b{font:400 17px/1.05 "Lilita One",sans-serif;overflow-wrap:anywhere}.edhu small{font:900 12px/1.1 Nunito,sans-serif;color:#a8321a}
 .edhu>img{flex:none;width:62px;height:62px;box-sizing:border-box;border:3px solid var(--ink);border-radius:16px;object-fit:cover;--mg:5px;transition:width .25s,height .25s,border-radius .25s}
 .mvpv.fr .edhu{inset:0;max-width:none;justify-content:center}.mvpv.fr .edhu span{display:none}.mvpv.fr .edhu>img{width:auto;height:78%;aspect-ratio:1;border-radius:38px;--mg:clamp(13px,2.6vmin,20px)}.mvpv.fr canvas,.mvpv.fr .mvcam,.mvpv.fr .mvay{visibility:hidden}
 .edli{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;margin:0 -14px;padding:2px 14px 12px;-webkit-overflow-scrolling:touch}
@@ -44,6 +44,7 @@ export function monta(g) {
     <div class="edli"></div><div class="edpie"><button class="btn" type="button" data-azar>${icon('azar')}Al azar</button><button class="btn pink" type="button" data-ok>Guardar</button></div></div>`;
   document.body.append(ov);
   const li = ov.querySelector('.edli'), pv = ov.querySelector('.mvpv'), hu = ov.querySelector('.edhu');
+  let otro = false;   // se edita a otro jugador (un bot), no el animal propio
   let P = null, si = null, no = null, k1 = 'an', abierta = '', previa = null, tr = 0, tc = 0;
   camara(pv, () => previa);
 
@@ -64,7 +65,7 @@ export function monta(g) {
   }
   function pinta() {
     const cu = g.cuenta();
-    li.innerHTML = GRUPOS.map(([t, ks]) => { const l = cu ? ks : ks.filter((k) => SIN.includes(k)); return l.length ? `<h3>${t}</h3>${l.map(fila).join('')}` : ''; }).join('') + (cu ? '<p>Consigue más cosas en la tienda y con los logros de tu Perfil.</p>' : '<p>Con una cuenta también tienes ropa, auras, marcos, bailes y tu propio podio.</p>');
+    li.innerHTML = GRUPOS.map(([t, ks]) => { const l = cu ? ks : ks.filter((k) => SIN.includes(k)); return l.length ? `<h3>${otro && t === 'Tu animal' ? 'Animal' : t}</h3>${l.map(fila).join('')}` : ''; }).join('') + (cu ? '<p>Consigue más cosas en la tienda y con los logros de tu Perfil.</p>' : '<p>Con una cuenta también tienes ropa, auras, marcos, bailes y tu propio podio.</p>');
     abierta = '';
   }
   /** Cambia solo la fila k, con el texto entrando por el lado que toca. */
@@ -130,7 +131,7 @@ export function monta(g) {
     g.sfx.pop(); g.toca(); const y = li.scrollTop; pinta(); li.scrollTop = y; mira(); if (previa) previa.cheer = 1;
   };
   return {
-    abre(p, t, ok, nope) {
+    abre(p, t, ok, nope) { otro = t === 'Editar jugador';
       P = g.limpia(p); si = ok; no = nope; k1 = 'an'; ov.querySelector('#edmt').textContent = t; pv.classList.remove('ya', 'fr'); ov.classList.add('on'); pinta(); li.scrollTop = 0;
       try { previa = new g.Preview(pv.querySelector('canvas')).mano(); } catch (e) { console.error(e); }
       mira(true);

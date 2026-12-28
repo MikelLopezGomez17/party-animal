@@ -2183,6 +2183,7 @@ const ICONS = {
   exit: SV('<path d="M10 4H5.5v16H10"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
 };
 document.querySelectorAll('[data-ic]').forEach((e) => { e.innerHTML = ICONS[e.dataset.ic] || ''; });
+for (const [b, k] of [['mjCrea', 'mas'], ['mjUne', 'mando'], ['mcTab', 'dado'], ['mcEnt', 'diana']]) $(b).querySelector('.ic').innerHTML = icon(k).replace(/^<span[^>]*>|<\/span>$/g, '');
 C.tab = 'home'; C.fxTab = 'anim';
 function renderTab(s, mine) {
   const el = $('ctab');
