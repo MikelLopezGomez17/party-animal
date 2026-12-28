@@ -2,7 +2,7 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":24,"dir":"v24","juego":"3.2","fecha":"2026-12-28","app":1,"notas":["La 3.2 ya está en el juego: el tiempo y los marcadores también en el móvil, gráficos por aparato, interfaces más pequeñas y El cangrejo manda en 2 segundos","Para comparar, la 3.1 y la 3.0 se pueden abrir en mikellopezgomez17.github.io/party-animal/anteriores/"],"cambian":[]};
+export const VER = {"v":25,"dir":"v25","juego":"3.2","fecha":"2026-12-28","app":1,"notas":["Los reels se publican en YouTube con un toque: «Me gusta, publicar en YouTube»","Antes de publicar se ven y se corrigen el título, la descripción y las etiquetas"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 const EMOTES = [{ k: 'baile', nm: 'Bailar' }, { k: 'saludo', nm: 'Saludar' }, { k: 'salto', nm: 'Saltar' }, { k: 'giro', nm: 'Girar' }];
