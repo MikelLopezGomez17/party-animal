@@ -3,6 +3,7 @@
 //  · Las letras nunca bajan de 11 px y los bordes de 3 px o menos se quedan como están.
 //  · No cambia las condiciones de @media y @container, ni los porcentajes, ni las medidas de pantalla que sirven para colocar
 //    (80vw o más, o sueltas). Lo que lleve la marca /*fijo*/ se queda tal cual (el QR en grande, por ejemplo).
+//  · En los móviles, además, cada tamaño de letra suma lo que diga --mas. La partida (el mando y sus ventanas) pone 1 px; los menús, nada.
 // Va justo detrás de los estilos de index.html; los de cada módulo pasan por (self.PAz || String)(`…`).
 // También dice aquí qué clase de aparato es (PA_AP y <html data-ap>), porque cada clase tiene sus pantallas.
 (function () {
@@ -70,8 +71,27 @@
       return antes + r(n * Z) + u;
     });
   }
+  // 'font:400 17px/1.1 …' → 'font:400 calc(17px + var(--mas,0px))/1.1 …'. Los tamaños en em o % ya van detrás del de su caja
+  var LETRA = /^(?:(?:clamp|min|max|calc)\(|-?(?:\d+\.?\d*|\.\d+)(?:px|[dsl]?v[wh]|vmin|vmax|cqw|cqh|cqmin|cqmax))/;
+  function mas(v) {
+    for (var i = 0, n = v.length, ini, p, c; i < n; i++) {
+      while (v.charAt(i) === ' ') i++;
+      for (ini = i, p = 0; i < n; i++) {
+        c = v.charAt(i);
+        if (c === '(') p++;
+        else if (c === ')') p--;
+        else if (!p && /[\s\/!,]/.test(c)) break;
+      }
+      if (LETRA.test(v.slice(ini, i))) return v.slice(0, ini) + 'calc(' + v.slice(ini, i) + ' + var(--mas,0px))' + v.slice(i);
+    }
+    return v;
+  }
   // Una declaración: «propiedad:valor». Lo que va entre comillas no se toca
   function decl(d) {
+    var x = gradua(d);
+    return AP === 'movil' && /^\s*(?:\/\*[\s\S]*?\*\/\s*)*font(?:-size)?\s*:/.test(x) ? x.slice(0, x.indexOf(':') + 1) + mas(x.slice(x.indexOf(':') + 1)) : x;
+  }
+  function gradua(d) {
     var i = d.indexOf(':');
     if (i < 0) return d;
     var prop = d.slice(0, i).replace(/\/\*[\s\S]*?\*\//g, '').trim(), v = d.slice(i + 1);

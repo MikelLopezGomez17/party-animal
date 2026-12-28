@@ -3,7 +3,7 @@
 // El móvil es el mando: girar a izquierda y derecha, derrapar y usar el objeto. Los karts aceleran solos.
 // La pista va elevada: quien se sale se cae, su vista se funde a negro y reaparece parado junto a donde se salió.
 // En el puente y por fuera de las dos curvas más cerradas hay quitamiedos: ahí el kart roza la barrera y sigue.
-import { MOVIL, CAL, calMano, calBaja, pide } from './calidad.js';
+import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
 import { PAL } from './mg-mates.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
@@ -2067,11 +2067,11 @@ export async function play(stage, info) {
   // gráficos del juego mandan: «alta» fija el 0 y «ahorro» empieza en el 3.
   const rdLS = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const gopt = (rdLS('pa.gfx') || '').replace(/"/g, '') || 'auto', qKey = 'pa.ktq' + nViews, QMAX = 4;
-  const Q = { lvl: -1, n: 0, acc: 0, bad: 0, skip: 1, fps: 0, fixed: MOVIL ? calMano() : gopt === 'alta' };
+  const Q = { lvl: -1, n: 0, acc: 0, bad: 0, skip: 1, fps: 0, fixed: MANO ? calMano() : gopt === 'alta' };
   const fogB = [80, 330];
   const applyQ = (lvl, save) => {
     Q.lvl = lvl;
-    const pr = Math.min(stage.dpr, MOVIL ? CAL.dpr * (Q.menos || 1) : [9, 1.25, 1, 0.75, 0.6][lvl]);
+    const pr = Math.min(stage.dpr, MANO ? CAL.dpr * (Q.menos || 1) : [9, 1.25, 1, 0.75, 0.6][lvl]);
     if (pr !== stage.renderer.getPixelRatio()) { stage.renderer.setPixelRatio(pr); if (stage.w) stage.renderer.setSize(stage.w, stage.h, false); }
     Q.n = 0; Q.acc = 0; Q.bad = 0; Q.skip = 1;
     // Con menos calidad, menos partículas; desde el 3, solo las de los golpes y los objetos
@@ -2095,15 +2095,15 @@ export async function play(stage, info) {
     if (save) { try { localStorage.setItem(qKey, String(lvl)); } catch { /* */ } }
   };
   {
-    let start = MOVIL ? CAL.kt : gopt === 'baja' ? 3 : 0;
-    if (!MOVIL && gopt === 'auto') {
+    let start = MANO ? CAL.kt : gopt === 'baja' ? 3 : 0;
+    if (!MANO && gopt === 'auto') {
       // Lo que hizo falta con estas vistas o con menos (con más vistas nunca cuesta menos)
       for (let n = 1; n <= nViews; n++) start = Math.max(start, clamp(parseInt(rdLS('pa.ktq' + n), 10) || 0, 0, QMAX));
       // Si en este dispositivo al tablero ya le cuesta, la carrera empieza sin contornos
       if ((parseInt(rdLS('pa.glvl'), 10) || 0) >= 3) start = Math.max(start, nViews > 1 ? 2 : 1);
     }
     applyQ(start);
-    stage.gfxAl = (q) => { if (MOVIL) { stage.dpr = Math.min(devicePixelRatio || 1, CAL.dpr); Q.fixed = calMano(); applyQ(CAL.kt); return; } Q.fixed = q === 'alta'; applyQ(q === 'baja' ? 3 : 0); };   // si cambian los gráficos en Opciones con la carrera en marcha
+    stage.gfxAl = (q) => { if (MANO) { stage.dpr = Math.min(devicePixelRatio || 1, CAL.dpr); Q.fixed = calMano(); applyQ(CAL.kt); return; } Q.fixed = q === 'alta'; applyQ(q === 'baja' ? 3 : 0); };   // si cambian los gráficos en Opciones con la carrera en marcha
   }
   // Se miden los fps de reloj cada segundo. Si no llegan a 28 se baja un escalón (dos o tres si va muy lento) y se guarda.
   const quality = (dt) => {
@@ -2118,7 +2118,7 @@ export async function play(stage, info) {
     if (fps >= pide(28)) { Q.bad = 0; return; }
     // En las cinemáticas (una sola vista y recién cargado) y cuando va algo justo (24–28) se confirma con otra medida; por debajo se baja ya
     if ((cine.on || fps >= 24) && ++Q.bad < 2) return;
-    if (MOVIL) { Q.bad = 0; Q.skip = 1; if (!calBaja()) { Q.menos = (Q.menos || 1) * 0.85; applyQ(QMAX); } return; }
+    if (MANO) { Q.bad = 0; Q.skip = 1; if (!calBaja()) { Q.menos = (Q.menos || 1) * 0.85; applyQ(QMAX); } return; }
     applyQ(Math.min(QMAX, Q.lvl + (cine.on ? 1 : fps < 10 ? 3 : fps < 17 ? 2 : 1)), true);
   };
   stage.draw = () => {

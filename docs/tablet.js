@@ -121,7 +121,8 @@ body #cmg .cmgt{min-height:50px;padding:5px 12px}body #cmg .cmgt .tt{font-size:1
 @container cmg (min-width:341px){body.aqui #cmg .cmgt{min-height:52px;padding-left:124px!important}}
 @media (orientation:portrait),(min-width:860px){body.aqui #trsal{min-height:38px;padding:3px 14px;font-size:15px}}
 @media (orientation:portrait){body.aqui #trsal{top:calc(100% - var(--mdo) + 9px)}}
-@media (orientation:landscape){#trd .trdb{width:min(1120px,100%);grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px 26px}#trd .hhead,#trd .trres{grid-column:1/-1}#trd .tra{display:grid;gap:14px;align-content:start}}
+@media (orientation:landscape){#trd .trdb{width:min(1120px,100%);grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px 26px}#trd .hhead{grid-column:1/-1}#trd .tra{display:grid;gap:14px;align-content:start}#trd .trres:not([hidden]){grid-column:1}#trd .trres:not([hidden])+.tra{grid-column:1;grid-row:3}#trd .trres:not([hidden])~.tra:last-child{grid-column:2;grid-row:2/span 2}}
+#trd .trr .modes:not(.uno){grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 @media (orientation:landscape) and (min-width:860px){body.aqui #trsal{right:calc(var(--mdo) - 118px)}}
 @container cmg (max-aspect-ratio:1/1){body #cmg .cbwrap{gap:clamp(12px,6cqh,46px)}}
 /* La guía en el mando y las frases de ayuda: los dibujos y la letra, más grandes */

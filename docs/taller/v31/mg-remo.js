@@ -6,7 +6,7 @@
 //   · Un bot con un compañero humano rema cuando rema él; si hay que girar, para o rema solo según haga falta.
 // Versión sorpresa «Batalla naval» (mg.vr = 1): hay cajas de cocos flotando. Cada caja carga el cañón y cualquiera de los dos
 // dispara al otro equipo con el botón ¡FUEGO! En el agua se ve dónde va a caer el coco; si acierta, la barca da vueltas y se para.
-import { MOVIL, CAL, calMano, pide } from './calidad.js';
+import { MANO, CAL, calMano, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, AGUA, FUR, grupo, franja, tejado, LD, D, PAL, LUZ } from './mg-mates.js';
 import { splats } from './mgequipo.js';
@@ -259,10 +259,10 @@ export async function play(stage, info) {
   };
   stage.onResize = layout; if (stage.w) layout();
   // Calidad: si no llega a 30 imágenes por segundo, primero se quitan los contornos y luego se baja la resolución
-  const q = { n: 0, t: 0, l: MOVIL && !CAL.tinta ? 1 : 0 };
+  const q = { n: 0, t: 0, l: MANO && !CAL.tinta ? 1 : 0 };
   stage.draw = (dt) => {
     if (!boats[0].rect) return;
-    q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MOVIL && calMano())) { q.l++; if (q.l > 1) stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7), stage.renderer.setSize(stage.w, stage.h, false); } }
+    q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MANO && calMano())) { q.l++; if (q.l > 1) stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7), stage.renderer.setSize(stage.w, stage.h, false); } }
     const r = stage.renderer; r.setScissorTest(true);
     for (const b of boats) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); set.view(b.cam, b.cam.position.z - 6); if (q.l) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
   };

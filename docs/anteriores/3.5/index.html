@@ -347,7 +347,13 @@ input[type=range]:disabled{opacity:.4}
 .gopt{width:min(640px,100%);max-height:calc(100dvh - 24px);overflow:auto;gap:8px}
 .gopt .orow{padding:8px 4px}
 /* Pausa: por encima del minijuego y de su mando; Opciones, Ayuda y «¿Salir?» se abren encima de ella */
-#pausa,#cpau{z-index:46}#quit,#opts,#help,#csal{z-index:47}#pausa.cta,#cpau.cta{background:rgba(29,27,58,.28)}.pbox .btn{width:100%}
+#pausa,#cpau,#cfue{z-index:46}#quit,#opts,#help,#csal{z-index:47}#pausa.cta,#cpau.cta{background:rgba(29,27,58,.28)}.pbox .btn{width:100%}
+/* Quien aloja ha cerrado la partida: el mando se queda a media luz, esperando a que vuelva */
+#cfue{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:#fff;text-align:center}#cfue .wrap{display:grid;justify-items:center;gap:10px;width:min(560px,100%)}
+#cfue h2{margin:0;text-wrap:balance;font:400 clamp(27px,7.4vmin,44px)/1.12 "Lilita One",sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+#cfue p{margin:0;font:400 clamp(20px,5.4vmin,30px)/1.15 "Lilita One",sans-serif;color:var(--yellow);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink)}
+#cfue .btn{margin-top:12px;min-height:54px;padding:0 26px}
+.puntos{display:flex;gap:9px;margin-bottom:4px}.puntos i{width:15px;height:15px;border-radius:50%;border:3px solid var(--ink);background:#fff;animation:puntos 1.2s ease-in-out infinite}.puntos i:nth-child(2){animation-delay:.16s}.puntos i:nth-child(3){animation-delay:.32s}@keyframes puntos{0%,60%,100%{transform:none}30%{transform:translateY(-11px)}}
 .pnum{font:400 min(44vh,60vw)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;text-shadow:0 10px 0 var(--ink)}.pnum[hidden],.pbox[hidden]{display:none}.pnum.pop{animation:pnum .9s cubic-bezier(.3,1.5,.5,1)}@keyframes pnum{0%{transform:scale(1.7);opacity:0}25%{transform:none;opacity:1}}
 #mpau{position:fixed;z-index:16;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:46px;height:46px;padding:0;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--ink);display:grid;place-items:center}#mpau[hidden]{display:none}@media (max-width:700px){#mpau:not([hidden])~.mgx .hud:not(:has(.clock)){padding-left:66px}}#mpau i{width:18px;height:20px;border:solid var(--ink);border-width:0 6px}#mpau:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .pbox{padding:26px 30px;display:grid;justify-items:center;gap:12px;text-align:center;width:min(440px,100%)}.pbox>.ic{width:84px;height:84px;padding:16px;border-radius:50%;border:4px solid var(--ink);background:var(--yellow)}.pbox p{margin:0}.pbox h2{font-size:32px}
@@ -747,6 +753,8 @@ body.view #board{touch-action:none}
 .d3 .f{position:absolute;inset:0;background:#fff;border:4px solid var(--ink);border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;gap:5%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .d3 .f i{border-radius:50%;background:var(--ink)}
 .d3 .f1 i{background:var(--pink);transform:scale(1.5)}
+/* Con 3D, los dados se pintan en un lienzo encima del tapete (dados.js) y estos se quedan debajo, sin verse, para tocarlos */
+.dwrap.gl{position:relative;overflow:visible!important}.dwrap.gl .d3>*{visibility:hidden}.dgl{position:absolute;inset:-34px -13px -6px;width:calc(100% + 26px);height:calc(100% + 40px);pointer-events:none}
 .d3 .f1{transform:translateZ(calc(var(--s)/2))}
 .d3 .f6{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
 .d3 .f3{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}
@@ -972,6 +980,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <button id="mpau" type="button" aria-label="Pausa" hidden><i></i></button>
 <div class="over" id="pausa"><div class="wrap panel pbox" id="pausm"><span class="ic" data-ic="pausa"></span><h2 id="paut">Partida en pausa</h2><p class="muted" id="paux">Todo se queda quieto. Al reanudar hay 3 segundos para prepararse.</p><button class="btn pink" id="bResume">Reanudar</button><button class="btn" id="pauOp">Opciones</button><button class="btn" id="pauSal">Salir de la partida</button></div><b class="pnum" id="pausn" hidden></b></div>
 <div class="over" id="cpau"><div class="wrap panel pbox" id="cpaut"><span class="ic" data-ic="pausa"></span><h2>Partida en pausa</h2><p class="muted">Se reanuda desde la pantalla del juego.</p></div><b class="pnum" id="cpaun" hidden></b></div>
+<div class="over" id="cfue"><div class="wrap" role="alertdialog" aria-labelledby="cfuet"><span class="puntos" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="cfuet">La partida no está disponible en este momento</h2><p>Espera o salte.</p><button class="btn pink" id="cfues">Salir de la partida</button></div></div>
 <div class="over" id="csal"><div class="wrap panel pbox"><h2>¿Salir de la partida?</h2><p class="muted" id="csalt"></p><button class="btn pink" id="csalno">Seguir jugando</button><button class="btn" id="csalsi">Salir</button></div></div>
 <div class="over" id="gopt"><div class="wrap panel optbox gopt">
   <div class="hhead stk"><h2>Ajustes de la partida</h2><button class="btn small" id="goptX">Hecho</button></div>
@@ -1027,6 +1036,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   <div class="orow szrow apil"><span class="olab2"><b>Tamaño de los botones</b><small>De este móvil cuando hace de mando</small></span><div class="seg"><button class="chip" data-bsz="n">Normal</button><button class="chip" data-bsz="g">Grande</button></div></div>
   <div class="orow apil solo-movil"><span class="olab2"><b>Gráficos</b><small>Solo de este móvil: la pantalla grande tiene los suyos</small></span><div class="seg cal"><button class="chip" data-cal="bajo">Bajo</button><button class="chip" data-cal="medio">Medio</button><button class="chip" data-cal="alto">Alto</button></div></div>
   <div class="orow apil solo-movil"><span class="olab2"><b>FPS</b><small>Más FPS se ve más fluido, pero gasta más batería</small></span><div class="seg cal"><button class="chip" data-fps="30">30</button><button class="chip" data-fps="60">60</button><button class="chip" data-fps="120">120</button></div></div>
+  <div class="orow solo-movil"><span class="olab2"><b>Conexión</b><small id="cnetms">Midiendo la conexión</small></span><button class="btn small" id="cnetV">Ver consejos</button></div>
   <div class="orow apil no-movil"><span class="olab2"><b>Gráficos</b><small>Solo de este móvil: la pantalla grande tiene los suyos</small></span><div class="seg gfx"><button class="chip" data-q="auto">Automático</button><button class="chip" data-q="alta">Alta</button><button class="chip" data-q="baja">Ahorro</button></div></div>
   <div class="orow idrow"><span class="olab2"><b>Idioma</b></span><div class="seg" data-idioma></div></div>
   <button class="btn small" id="ctest">Probar aviso</button>
