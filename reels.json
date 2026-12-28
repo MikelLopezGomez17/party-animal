@@ -1,6 +1,155 @@
 {
  "reels": [
   {
+   "id": "robo",
+   "nm": "Le robo el balón a 3 segundos",
+   "sub": "Corto · Paco gana de milagro",
+   "es": {
+    "v": 1,
+    "texto": "Quedaban 3 segundos y Karen ya lo estaba celebrando 🏀😭 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #baloncesto #juegosconamigos #humor #gaming",
+    "peso": 11928395,
+    "yt": {
+     "titulo": "Quedaban 3 segundos 🏀",
+     "descripcion": "Karen ya lo estaba celebrando. A Paco nadie se lo dijo.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #baloncesto",
+     "etiquetas": [
+      "coco party",
+      "baloncesto",
+      "último segundo",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A qué amigo le harías esto?"
+    }
+   },
+   "en": {
+    "v": 1,
+    "texto": "3 seconds left and Karen was already celebrating 🏀😭 Out mid-January. Follow us to play it first 🥥 #cocoparty #basketball #partygame #funny #gaming",
+    "peso": 12533891,
+    "yt": {
+     "titulo": "3 seconds left 🏀",
+     "descripcion": "Karen was already celebrating. Nobody told Paco.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #basketball",
+     "etiquetas": [
+      "coco party",
+      "basketball",
+      "buzzer beater",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which friend would you do this to?"
+    }
+   }
+  },
+  {
+   "id": "mando",
+   "nm": "Tu móvil es el mando",
+   "sub": "Corto · respuesta a «¿Estará en PlayStation?»",
+   "es": {
+    "v": 1,
+    "texto": "No te hace falta consola 📱🎮 Guárdalo para la próxima quedada. Sale a mediados de enero, síguenos 🥥 #cocoparty #juegosconamigos #juegosmoviles #humor #gaming",
+    "peso": 9720667,
+    "yt": {
+     "titulo": "¿Estará en PlayStation? 🎮",
+     "descripcion": "Mejor todavía: el mando ya lo llevas en el bolsillo.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #juegosconamigos",
+     "etiquetas": [
+      "coco party",
+      "móvil como mando",
+      "jugar en la tele",
+      "jugar sin consola",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Con quién lo estrenas: con el que siempre gana o con el que se enfada?"
+    }
+   },
+   "en": {
+    "v": 1,
+    "texto": "No console needed 📱🎮 Save this for your next game night. Out mid-January, follow us 🥥 #cocoparty #partygame #gamenight #funny #gaming",
+    "peso": 9582342,
+    "yt": {
+     "titulo": "Is it coming to PlayStation? 🎮",
+     "descripcion": "Even better: the controller is already in your pocket.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #partygame",
+     "etiquetas": [
+      "coco party",
+      "play on tv",
+      "no console needed",
+      "game night",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who are you playing with first: the one who always wins or the one who rage-quits?"
+    }
+   }
+  },
+  {
+   "id": "grupo",
+   "nm": "En todos los grupos hay un Kevin",
+   "sub": "Corto · ¿tú cuál eres?",
+   "es": {
+    "v": 1,
+    "texto": "Etiqueta a tu Kevin. Él sabe lo que hizo 🦝 ¿Y tú cuál eres? 👇 Sale a mediados de enero, síguenos 🥥 #cocoparty #amigos #juegosconamigos #humor #gaming",
+    "peso": 9737794,
+    "yt": {
+     "titulo": "Siempre hay un Kevin 🦝",
+     "descripcion": "El que hace trampas, la que se queja, el que pierde y el que se cree el protagonista.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #amigos",
+     "etiquetas": [
+      "coco party",
+      "amigos",
+      "mapache",
+      "capibara",
+      "elige personaje",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú cuál eres: Nugget, Kevin, Karen o Paco?"
+    }
+   },
+   "en": {
+    "v": 1,
+    "texto": "Tag your Kevin. He knows what he did 🦝 And which one are you? 👇 Out mid-January, follow us 🥥 #cocoparty #friends #partygame #funny #gaming",
+    "peso": 9624507,
+    "yt": {
+     "titulo": "There's always a Kevin 🦝",
+     "descripcion": "The cheater, the complainer, the loser and the main character.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #friends",
+     "etiquetas": [
+      "coco party",
+      "friends",
+      "raccoon",
+      "capybara",
+      "choose your character",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which one are you: Nugget, Kevin, Karen or Paco?"
+    }
+   }
+  },
+  {
    "id": "cabra",
    "nm": "Había una cabra en mi sopa",
    "sub": "Pesadilla en la cocina · corto",
