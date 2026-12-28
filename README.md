@@ -103,6 +103,15 @@ node herramientas/taller.mjs "Qué hay de nuevo" --cambia ma:lava,mg:saco
 
 La pestaña **Reels** (`taller/pagina/reels.js`) enseña los vídeos de TikTok y Shorts para darles el visto bueno y compartirlos. Los vídeos y su lista, `reels.json`, están en la rama `reels`: para añadir uno se sube ahí y sale solo, sin rehacer el Taller. `docs/reels/` es la página del navegador que se los pasa a TikTok, porque la app no puede.
 
+**Publicar en YouTube.** El botón «Me gusta, publicar en YouTube» abre `docs/reels/youtube.html`, que sube el vídeo al canal con su título, descripción, etiquetas y miniatura. Va del navegador a YouTube, sin servidor. Los textos salen del apartado `yt` de cada reel en `reels.json`; si falta, se sacan de su texto (`docs/reels/textos.js`). La primera vez pregunta el canal; después publica solo, pero únicamente desde ese Taller. Para conectar el canal, una sola vez, en [Google Cloud](https://console.cloud.google.com/):
+
+1. Crear un proyecto aparte del juego y activar **YouTube Data API v3**.
+2. En Google Auth Platform, configurar la app como **Externa** y publicarla «En producción» (en pruebas, el permiso caduca cada semana).
+3. En Clientes, crear uno de tipo **Aplicación web** con este URI de redireccionamiento: `https://mikellopezgomez17.github.io/party-animal/reels/youtube.html`
+4. Copiar el **ID de cliente** en `CLIENTE`, en `docs/reels/youtube.html`. No es secreto; el «secreto de cliente» no hace falta y no se pone en ningún sitio.
+
+Cómo se hace un Short entero está en `.claude/skills/shorts/SKILL.md`.
+
 Para quitarla basta con borrar `taller/`, `docs/taller/`, `docs/reels/` y `herramientas/taller.mjs`.
 
 ## Derechos
