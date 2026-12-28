@@ -8,6 +8,7 @@ img{width:min(46vw,190px);aspect-ratio:9/16;object-fit:cover;border:3px solid #1
 <script>
 // Aquí llega el botón «Compartir en TikTok» del Taller. Se abre en el navegador porque es quien sabe pasarle un vídeo a otra app.
 const RAMA = 'https://raw.githubusercontent.com/MikelLopezGomez17/party-animal/reels/', $ = (i) => document.getElementById(i), q = (new URLSearchParams(location.search).get('r') || '').match(/^([a-z0-9]+)-(es|en)$/);
+const SOLO = new URLSearchParams(location.search).get('b');   // «b»: solo guardar en el móvil el vídeo (mp4) o la miniatura (jpg)
 let texto = '', fich = null;
 const copia = async () => { try { await navigator.clipboard.writeText(texto); return true; } catch { return false; } };
 $('cop').onclick = async () => { $('av').textContent = await copia() ? 'Texto copiado.' : 'No se ha podido copiar: mantén pulsado el texto.'; };
@@ -20,13 +21,14 @@ async function va() {
   const j = await (await fetch(RAMA + 'reels.json?t=' + Math.floor(Date.now() / 6e4))).json(), r = j.reels.find((x) => x.id === q[1]), d = r && r[q[2]];
   if (!d) throw new Error('Ese vídeo ya no está. Vuelve al Taller.');
   texto = new URLSearchParams(location.search).get('t') || d.texto;
-  $('nm').textContent = `${r.nm} · ${q[2] === 'es' ? 'español' : 'inglés'}`; $('im').src = `${RAMA}${q[0]}.jpg?v=${d.v}`; $('im').hidden = false; $('tx').textContent = texto; $('tx').hidden = $('cop').hidden = false; $('av').textContent = 'Preparando el vídeo…';
-  const x = await fetch(`${RAMA}${q[0]}.mp4?v=${d.v}`); if (!x.ok) throw new Error('No se ha podido descargar el vídeo.');
-  const tot = +x.headers.get('content-length') || d.peso || 3e7, l = x.body.getReader(), tr = []; let n = 0;
+  $('nm').textContent = `${r.nm} · ${q[2] === 'es' ? 'español' : 'inglés'}`; $('im').src = `${RAMA}${q[0]}.jpg?v=${d.v}`; $('im').hidden = false; $('tx').textContent = texto; $('tx').hidden = $('cop').hidden = false; $('av').textContent = SOLO === 'jpg' ? 'Preparando la miniatura…' : 'Preparando el vídeo…';
+  const foto = SOLO === 'jpg', x = await fetch(`${RAMA}${q[0]}.${foto ? 'jpg' : 'mp4'}?v=${d.v}`); if (!x.ok) throw new Error(`No se ha podido descargar ${foto ? 'la miniatura' : 'el vídeo'}.`);
+  const tot = +x.headers.get('content-length') || (foto ? 4e5 : d.peso) || 3e7, l = x.body.getReader(), tr = []; let n = 0;
   for (;;) { const { done, value } = await l.read(); if (done) break; tr.push(value); n += value.length; $('barra').firstChild.style.width = Math.min(100, n / tot * 100) + '%'; }
-  fich = new File(tr, `cocoparty-${q[0]}.mp4`, { type: 'video/mp4' }); $('barra').hidden = true;
+  fich = new File(tr, `cocoparty-${q[0]}.${foto ? 'jpg' : 'mp4'}`, { type: foto ? 'image/jpeg' : 'video/mp4' }); $('barra').hidden = true;
   $('baja').href = URL.createObjectURL(fich); $('baja').download = fich.name;
-  if (navigator.canShare && navigator.canShare({ files: [fich] })) { $('com').hidden = false; $('av').textContent = 'Listo. Toca, elige TikTok y pega el texto.'; }
+  if (SOLO) { $('baja').textContent = foto ? 'Guardar la miniatura' : 'Guardar el vídeo'; $('baja').hidden = false; $('baja').classList.add('p'); $('baja').click(); $('av').textContent = 'Guardado en tus descargas. Si no ha salido, toca el botón. Ya puedes volver al Taller.'; }
+  else if (navigator.canShare && navigator.canShare({ files: [fich] })) { $('com').hidden = false; $('av').textContent = 'Listo. Toca, elige TikTok y pega el texto.'; }
   else { $('baja').hidden = false; $('baja').classList.add('p'); $('av').textContent = 'Aquí no se puede pasar directamente. Guárdalo y súbelo en tiktok.com/upload.'; }
 }
 va().catch((e) => { $('barra').hidden = true; $('nm').textContent = 'No ha salido bien'; $('av').textContent = e.message && !/fetch|JSON/i.test(e.message) ? e.message : 'Mira si tienes internet y prueba otra vez.'; });

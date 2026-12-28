@@ -1,12 +1,13 @@
 {
- "v": 27,
- "dir": "v27",
+ "v": 28,
+ "dir": "v28",
  "juego": "3.4",
  "fecha": "2026-12-28",
  "app": 1,
  "notas": [
-  "Dados nuevos en 3D, en el tablero y en el móvil",
-  "El mando del móvil con los cambios de la 3.4: objetos a lo ancho, clasificación más grande, reacciones por apartados y ayuda como la del menú"
+  "Pestaña Reels nueva: Hoy, Calendario, TikTok y Resultados",
+  "Los vídeos aprobados se suben a YouTube con su hora, en español e inglés",
+  "Visitas de YouTube en directo"
  ],
  "cambian": []
 }

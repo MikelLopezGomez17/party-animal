@@ -54,7 +54,7 @@ function copia(p) {   // un módulo y todo lo que carga
   for (const [, q] of t.replace(/^\s*\/\/.*$/gm, '').matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+\.js)['"]/g)) copia(join(dirname(p), q));
 }
 copia('taller.js'); copia('vendor/three.module.min.js');
-for (const f of ['index.html', 'taller.css']) cpSync(join(PAG, f), join(D, f));
+for (const f of ['index.html', 'taller.css', 'reels.css']) cpSync(join(PAG, f), join(D, f));
 for (const f of ['img', 'fuentes']) cpSync(join(JUEGO, f), join(D, f), { recursive: true });
 cpSync(join(PAG, 'portada.html'), join(SAL, 'index.html'));
 writeFileSync(F, JSON.stringify(ver, null, 1) + '\n');
