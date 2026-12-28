@@ -3514,5 +3514,12 @@ CCi.pon('it', {
 "La partida no está disponible en este momento": "La partita non è disponibile in questo momento",
 "Espera o salte.": "Aspetta o esci.",
 "Si la partida vuelve, puedes entrar otra vez con el código {0}.": "Se la partita torna, puoi rientrare con il codice {0}.",
-"Logro": "Obiettivo"
+"Logro": "Obiettivo",
+"De esta tablet cuando hace de mando": "Di questo tablet quando fa da controller",
+"Solo de esta tablet: la pantalla grande tiene los suyos": "Solo per questo tablet: lo schermo grande ha la sua",
+"Esta tablet no deja vibrar desde el navegador. Los avisos te llegarán con sonido.": "Questo tablet non permette di vibrare dal browser. Gli avvisi ti arriveranno con un suono.",
+"De momento esto se guarda solo en esta tablet. Pasará a tu cuenta en cuanto se pueda.": "Per ora tutto questo si salva solo su questo tablet. Passerà al tuo account appena possibile.",
+"Esta tablet no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.": "Questo tablet non può connettersi alla stanza. Controlla la connessione a internet e rientra.",
+"Esta tablet es el mando": "Questo tablet è il controller",
+"Mira la pantalla grande. El mando te avisa cuando te vuelva a tocar.": "Guarda lo schermo grande. Il controller ti avvisa quando tocca di nuovo a te."
 });

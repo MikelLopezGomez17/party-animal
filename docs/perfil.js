@@ -4,7 +4,7 @@ import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, co
 import { COSAS, RAREZA, HUECO, cosa, partesPo, juntaPo } from './catalogo.js';
 import { titulo, loDa, LOGROS } from './logros.js';
 import { marco, pinta as pintaMarcos } from './marcos.js';
-import { MOVIL } from './calidad.js';
+import { MANO } from './calidad.js';
 import { icon } from './iconos.js';
 import { camara } from './movil.js';
 import { vistas, CSSM } from './perfilmovil.js';
@@ -67,9 +67,9 @@ const plural = (n, a, b) => (n === 1 ? a : b);
 
 /** g: { esc, sfx, retrato(p, encuadre), previa(lienzo), perfil(), ponte(p), usuario(), edita(vuelve) }. Devuelve { abre, linea, resumen, boton }. */
 export function monta(g) {
-  const st = document.createElement('style'); st.textContent = (self.PAz || String)(MOVIL ? CSS + CSSM : CSS); document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(MANO ? CSS + CSSM : CSS, 1); document.head.append(st);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'pfl';
-  ov.innerHTML = `<div class="wrap panel optbox pflb" role="dialog" aria-modal="true" aria-labelledby="pflt"><div class="hhead"><h2 id="pflt"></h2><span class="pfco" id="pflm" role="img"></span><button class="btn small" type="button" data-x>Cerrar</button>${MOVIL ? `<button class="btn small rojo volv" type="button" data-atras aria-label="Volver" hidden>${icon('atras')}</button>` : ''}</div><div id="pflc" style="display:grid;gap:12px"></div></div>`;
+  ov.innerHTML = `<div class="wrap panel optbox pflb" role="dialog" aria-modal="true" aria-labelledby="pflt"><div class="hhead"><h2 id="pflt"></h2><span class="pfco" id="pflm" role="img"></span><button class="btn small" type="button" data-x>Cerrar</button>${MANO ? `<button class="btn small rojo volv" type="button" data-atras aria-label="Volver" hidden>${icon('atras')}</button>` : ''}</div><div id="pflc" style="display:grid;gap:12px"></div></div>`;
   document.body.append(ov);
   const caja = ov.querySelector('#pflc');
   const $m = ov.querySelector('#pflm');
@@ -83,7 +83,7 @@ export function monta(g) {
   const TIPO = (x) => `${RAREZA[x.r].nm} · ${HUECO[x.k]}`;
   const POD = ['pb', 'pa'];   // piezas del podio: van juntas en el perfil (po)
   const vestido = (x) => { const p = g.perfil(); return POD.includes(x.k) ? { ...p, po: juntaPo({ ...partesPo(p.po), [x.k]: x.id }) } : { ...p, [x.k]: x.id }; };
-  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : MOVIL && x.k === 'au' ? 'au' : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
+  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : MANO && x.k === 'au' ? 'au' : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
   const puesto = (x) => (POD.includes(x.k) ? partesPo(g.perfil().po)[x.k] : g.perfil()[x.k]) === x.id;
   const tiendaHtml = (q) => `<div class="pfh"><h3>Tienda de la semana</h3><small>${q.dias === 1 ? 'Mañana cambia' : `Cambia en ${q.dias} días`}</small></div>
       ${rejilla(tienda(), 'sem')}
@@ -95,7 +95,7 @@ export function monta(g) {
       <p class="pfn">Retos largos, sin prisa. Cada uno te da un título para poner bajo tu nombre y cinco, además, algo que no se vende. Cuenta también lo que ya habías jugado.</p>
       ${[...l].sort((a, b) => b.ok - a.ok).map((x) => `<div class="pflo${x.ok ? ' si' : ''}"><b>${x.ok ? '✓ ' : ''}${g.esc(x.nm)}</b><small>${g.esc(x.x)}${x.ok ? '' : `. Título: «${g.esc(x.ti)}»`}</small>${x.ok ? `<button class="po${ti === x.id ? ' on' : ''}" type="button" data-ti="${x.id}" aria-pressed="${ti === x.id}">${ti === x.id ? '✓ ' : ''}«<span>${g.esc(x.ti)}</span>»</button>` : `<span class="ba" role="img" aria-label="Llevas ${x.c} de ${x.n}"><i style="--p:${Math.round(100 * x.c / x.n)}%"></i>${x.c.toLocaleString('es-ES')} de ${x.n.toLocaleString('es-ES')}</span>`}${x.da ? `<button class="im" type="button" data-ver="${x.da.id}" aria-label="Ver el premio: ${g.esc(x.da.nm)}"><span></span><i>${g.esc(x.da.nm)}</i></button>` : ''}</div>`).join('')}`;
   };
-  const M = MOVIL ? vistas(g, { COCO, puesto, falta }) : null;
+  const M = MANO ? vistas(g, { COCO, puesto, falta }) : null;
   // La cabecera del móvil: «Cerrar» en la pantalla principal (rojo en la tienda) y una flecha roja para volver en las de dentro
   function cabeza() {
     if (!M) return;

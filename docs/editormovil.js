@@ -37,7 +37,7 @@ const VE = { h: [0.68, 0.45], e: [0.56, 0.32], n: [0.62, 0.08], ro: [0.8, -0.14]
 
 /** g: { esc, sfx, toca(), Preview, retrato(p, w), mini(p, k, id), limpia(p), lista(k), faltan(k), cuenta(), colores, nombres, azar(lista), colorAzar() } → { abre(p, título, ok, no) } */
 export function monta(g) {
-  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS); document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS, 1); document.head.append(st);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'edm';
   ov.innerHTML = `<div class="wrap panel edmb" role="dialog" aria-modal="true" aria-labelledby="edmt"><div class="hhead"><h2 id="edmt"></h2><button class="btn small" type="button" data-no>Cancelar</button></div>
     <div class="mvpv"><canvas aria-label="Vista previa del animal"></canvas><div class="edhu"><img alt=""><span><b translate="no"></b><small></small></span></div>${CAMARA}</div>

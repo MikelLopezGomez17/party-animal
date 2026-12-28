@@ -6,6 +6,7 @@ import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { icon, deQue } from './iconos.js';
 import { CAMARA } from './movil.js';
+import { TABLET } from './calidad.js';
 
 export const CSSM = `
 #pfl{padding:8px}#pfl .pflb{--op:14px;width:min(620px,100%);max-height:100%;padding:var(--op) 14px 16px}
@@ -82,7 +83,7 @@ const CORTO = { ...HUECO, pa: 'Adorno' };
 export function vistas(g, u) {
   const F = { r: '', k: '' };   // los filtros de la tienda
   const precio = (x) => (tiene(x.id) ? `<span class="pmpr tuyo">${icon('tick')}${u.puesto(x) ? 'Puesto' : 'Tuyo'}</span>` : `<span class="pmpr">${u.COCO}${num(x.v)}</span>`);
-  const aviso = () => (enCuenta() ? '' : '<p class="pfn av">De momento esto se guarda solo en este móvil. Pasará a tu cuenta en cuanto se pueda.</p>');
+  const aviso = () => (enCuenta() ? '' : `<p class="pfn av">${TABLET ? 'De momento esto se guarda solo en esta tablet. Pasará a tu cuenta en cuanto se pueda.' : 'De momento esto se guarda solo en este móvil. Pasará a tu cuenta en cuanto se pueda.'}</p>`);
 
   function perfil(c) {
     const p = g.perfil(), im = g.retrato(p), mk = marco(p), l = logros(), n = l.filter((x) => x.ok).length, ju = c.p.h?.parti || 0, ga = Math.min(ju, c.p.h?.victo || 0);

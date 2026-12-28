@@ -3514,5 +3514,12 @@ CCi.pon('en', {
 "La partida no está disponible en este momento": "The game isn’t available right now",
 "Espera o salte.": "Wait or leave.",
 "Si la partida vuelve, puedes entrar otra vez con el código {0}.": "If the game comes back, you can join again with the code {0}.",
-"Logro": "Achievement"
+"Logro": "Achievement",
+"De esta tablet cuando hace de mando": "On this tablet when it’s the controller",
+"Solo de esta tablet: la pantalla grande tiene los suyos": "Only on this tablet: the big screen has its own",
+"Esta tablet no deja vibrar desde el navegador. Los avisos te llegarán con sonido.": "This tablet doesn’t allow vibration from the browser. You’ll get alerts with sound instead.",
+"De momento esto se guarda solo en esta tablet. Pasará a tu cuenta en cuanto se pueda.": "For now this is only saved on this tablet. It’ll move to your account as soon as possible.",
+"Esta tablet no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.": "This tablet can’t connect to the room. Check your internet connection and join again.",
+"Esta tablet es el mando": "This tablet is the controller",
+"Mira la pantalla grande. El mando te avisa cuando te vuelva a tocar.": "Watch the big screen. The controller will let you know when it’s your turn again."
 });

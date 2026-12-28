@@ -1,11 +1,13 @@
 // CoCo Party: el tamaño de toda la interfaz se gradúa aquí. Los estilos se escriben en su medida de diseño y PAz los encoge
-// antes de usarlos: botones, letras, cajas, iconos e imágenes. Hay un número para los móviles y otro para las pantallas grandes.
-//  · Las letras nunca bajan de 11 px y los bordes de 3 px o menos se quedan como están.
+// antes de usarlos: botones, letras, cajas, iconos e imágenes. Hay un número para los móviles, otro para las pantallas grandes y otro,
+// algo mayor, para los menús y el mando de las tablets: llevan las mismas pantallas que el móvil y ahí hay más sitio.
+//  · Las letras nunca bajan de 11 px (12,5 en los menús y el mando de las tablets) y los bordes de 3 px o menos se quedan como están.
 //  · No cambia las condiciones de @media y @container, ni los porcentajes, ni las medidas de pantalla que sirven para colocar
 //    (80vw o más, o sueltas). Lo que lleve la marca /*fijo*/ se queda tal cual (el QR en grande, por ejemplo).
-//  · En los móviles, además, cada tamaño de letra suma lo que diga --mas. La partida (el mando y sus ventanas) pone 1 px; los menús, nada.
-// Va justo detrás de los estilos de index.html; los de cada módulo pasan por (self.PAz || String)(`…`).
-// También dice aquí qué clase de aparato es (PA_AP y <html data-ap>), porque cada clase tiene sus pantallas.
+//  · En los móviles y las tablets, además, cada tamaño de letra suma lo que diga --mas. La partida (el mando y sus ventanas) pone 1 px; los menús, nada.
+// Va justo detrás de los estilos de index.html; los de cada módulo pasan por (self.PAz || String)(`…`), y los de los menús, por (…)(`…`, 1).
+// También dice aquí qué clase de aparato es (PA_AP y <html data-ap>), porque cada clase tiene sus pantallas. Las que se manejan con el dedo
+// (móvil y tablet) comparten las mismas: <html data-mano>.
 (function () {
   var D = window.screen || {}, W = window, LADO = Math.min(D.width || W.innerWidth, D.height || W.innerHeight), LARGO = Math.max(D.width || W.innerWidth, D.height || W.innerHeight);
 
@@ -19,12 +21,14 @@
   if (!AP) AP = /[?&]tele\b/.test(Q) || TELE.test(UA) ? 'tele' : LADO < 600 ? 'movil' : es('(pointer:coarse)') || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'tablet' : LARGO <= 1680 ? 'portatil' : 'monitor';
   W.PA_AP = AP;
   document.documentElement.setAttribute('data-ap', AP);
+  var DEDO = AP === 'movil' || AP === 'tablet';
+  if (DEDO) document.documentElement.setAttribute('data-mano', '');
 
   // ---------- Fotogramas por segundo ----------
-  // En los móviles se eligen en Opciones (30, 60 o 120). Todo lo que se dibuja pide su turno con requestAnimationFrame: aquí se le da
+  // En los móviles y las tablets se eligen en Opciones (30, 60 o 120). Todo lo que se dibuja pide su turno con requestAnimationFrame: aquí se le da
   // como mucho esas veces por segundo. Con 120, lo que dé la pantalla.
   W.PA_FPS = 0;
-  if (AP === 'movil' && W.requestAnimationFrame) (function () {
+  if (DEDO && W.requestAnimationFrame) (function () {
     var pide = W.requestAnimationFrame.bind(W), quita = W.cancelAnimationFrame.bind(W), cola = [], van = [], n = 0, puesto = 0, ult = 0, v = 0;
     try { v = Number(W.localStorage.getItem('pa.fps')); } catch (e) { /* sin almacenamiento */ }
     W.PA_FPS = v === 30 || v === 120 ? v : 60;
@@ -43,6 +47,9 @@
   })();
 
   var Z = W.PA_Z || (LADO < 600 ? 0.86 : 0.9);   // móviles · tabletas, ordenadores y teles
+  var M = W.PA_Z || (AP === 'tablet' ? 1.06 : Z), K = Z;   // M: los menús y el mando. K: el que toca en cada regla
+  // En los estilos de index.html: lo que se ve en la pantalla que aloja mientras se juega (marcadores, ruletas, carteles, el final) va con Z
+  var JUEGO = /#(cine|cineord|turnfx|fly|mgi|mggu|mghow|msg|dicepop|roul|roulv|wheel|overs|rnd|awd|prompt|game|mpau|toast|rside|ginfo|gcorner)\b|\.(ocard|vs|vcard|vteam|rside|corner|info|pin|rank|rk|pchip|ptag|evt|w(row|pos|face|mid|bar|aws|med|mo|rank|btn|crown|head)|gm[a-z]+)\b/;
   var NUM = /(^|[^\w.#-])(-?(?:\d+\.?\d*|\.\d+))(px|[dsl]?vh|[dsl]?vw|vmin|vmax|cqw|cqh|cqmin|cqmax)\b/g;
   var SUELTAS = /^(font|font-size|gap|row-gap|column-gap|border-radius)$|^(padding|margin)/, FUERA = /^(stroke|grid-area|content)/;
   function r(n) { return Math.round(n * 100) / 100; }
@@ -63,12 +70,12 @@
       var n = +num, a = Math.abs(n), q;
       if (u === 'px') {
         if (a <= 3) return todo;
-        q = Math.round(a * Z * 4) / 4;
-        if (letra) q = Math.max(q, Math.min(a, 11));
+        q = Math.round(a * K * 4) / 4;
+        if (letra) q = Math.max(q, K > 1 ? 12.5 : Math.min(a, 11));
         return antes + (n < 0 ? -q : q) + 'px';
       }
       if (a >= 80 || !(suelta || dentro(v, i))) return todo;
-      return antes + r(n * Z) + u;
+      return antes + r(n * K) + u;
     });
   }
   // 'font:400 17px/1.1 …' → 'font:400 calc(17px + var(--mas,0px))/1.1 …'. Los tamaños en em o % ya van detrás del de su caja
@@ -89,7 +96,7 @@
   // Una declaración: «propiedad:valor». Lo que va entre comillas no se toca
   function decl(d) {
     var x = gradua(d);
-    return AP === 'movil' && /^\s*(?:\/\*[\s\S]*?\*\/\s*)*font(?:-size)?\s*:/.test(x) ? x.slice(0, x.indexOf(':') + 1) + mas(x.slice(x.indexOf(':') + 1)) : x;
+    return DEDO && /^\s*(?:\/\*[\s\S]*?\*\/\s*)*font(?:-size)?\s*:/.test(x) ? x.slice(0, x.indexOf(':') + 1) + mas(x.slice(x.indexOf(':') + 1)) : x;
   }
   function gradua(d) {
     var i = d.indexOf(':');
@@ -99,24 +106,30 @@
     if (v.indexOf('"') < 0 && v.indexOf("'") < 0) return d.slice(0, i + 1) + valor(prop, v);
     return d.slice(0, i + 1) + v.split(/("[^"]*"|'[^']*')/).map(function (t) { return /^["']/.test(t) ? t : valor(prop, t); }).join('');
   }
-  W.PAz = function (css) {
-    if (Z === 1) return css;
-    var out = '', ini = 0, par = 0, q = 0, i = 0, n = css.length, c;
+  // q: 1 si son estilos de los menús. Dentro de los minijuegos, lo del mando (#cmg) lleva también la medida de los menús
+  W.PAz = function (css, q) {
+    if (Z === 1 && M === 1) return css;
+    K = q ? M : Z;
+    var out = '', ini = 0, par = 0, com = 0, i = 0, n = css.length, c, sel;
     for (; i < n; i++) {
       c = css.charCodeAt(i);
-      if (q) { if (c === q) q = 0; continue; }
-      if (c === 34 || c === 39) q = c;                                                          // comillas
+      if (com) { if (c === com) com = 0; continue; }
+      if (c === 34 || c === 39) com = c;                                                          // comillas
       else if (c === 47 && css.charCodeAt(i + 1) === 42) { i = css.indexOf('*/', i + 2) + 1; if (!i) break; }   // comentario
       else if (c === 40) par++;
       else if (c === 41) { if (par) par--; }
       else if (par) continue;
-      else if (c === 123) { out += css.slice(ini, i + 1); ini = i + 1; }                         // { : lo de antes era un selector o una condición
+      else if (c === 123) {                                                                     // { : lo de antes era un selector o una condición
+        sel = css.slice(ini, i); out += sel + '{'; ini = i + 1;
+        if (M !== Z && (sel = sel.replace(/\/\*[\s\S]*?\*\//g, '')).indexOf('@') < 0) K = sel.indexOf('#cmg') >= 0 ? M : q && !JUEGO.test(sel) ? M : Z;
+      }
       else if (c === 59 || c === 125) { out += decl(css.slice(ini, i)) + css.charAt(i); ini = i + 1; }   // ; o } : una declaración
     }
     return out + css.slice(ini);
   };
-  W.PAz.k = Z;                                                       // para las medidas que calcula el código
-  W.PAz.v = function (v) { return Z === 1 ? v : valor('font-size', v); };   // para un tamaño suelto: 'clamp(26px,4vw,60px)'
+  W.PAz.k = Z;                                                       // para las medidas que calcula el código en la pantalla que aloja
+  W.PAz.m = M;                                                       // … y en los menús y el mando
+  W.PAz.v = function (v) { K = Z; return Z === 1 ? v : valor('font-size', v); };   // para un tamaño suelto: 'clamp(26px,4vw,60px)'
   var e = document.querySelector('style');
-  if (e) e.textContent = W.PAz(e.textContent);
+  if (e) e.textContent = W.PAz(e.textContent, 1);
 })();

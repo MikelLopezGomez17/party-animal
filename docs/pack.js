@@ -139,7 +139,7 @@ export function abre() { if (!g) return; dice = ''; ov.classList.add('on'); pint
 /** g: { esc, sfx, toast } */
 export function monta(q) {
   g = q;
-  const st = document.createElement('style'); st.textContent = (self.PAz || String)(css); document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(css, 1); document.head.append(st);
   ov = document.createElement('div'); ov.className = 'over'; ov.id = 'pack'; ov.innerHTML = '<div class="wrap panel optbox pkb" role="dialog" aria-modal="true"></div>'; document.body.append(ov);
   ov.onclick = (e) => {
     const b = e.target.closest('[data-pk]'), k = b?.dataset.pk;

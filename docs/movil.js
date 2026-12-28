@@ -1,6 +1,6 @@
 // CoCo Party: piezas que comparten las pantallas del móvil (el Perfil, la tienda y el editor del animal): iconos, el botón rojo y los
 // mandos de la cámara de la vista previa. En los demás aparatos no se usa.
-import { MOVIL } from './calidad.js';
+import { MANO } from './calidad.js';
 import { icon } from './iconos.js';
 
 const CSS = `.icn{display:inline-grid;place-items:center;flex:none;width:24px;height:24px}.icn svg{width:100%;height:100%;display:block}
@@ -11,7 +11,7 @@ const CSS = `.icn{display:inline-grid;place-items:center;flex:none;width:24px;he
 .mvcam button:active{transform:translateY(3px);box-shadow:none}.mvcam .icn{width:22px;height:22px}
 .mvay{position:absolute;left:9px;max-width:calc(100% - 76px);box-sizing:border-box;bottom:9px;padding:3px 8px;background:rgba(255,255,255,.76);border-radius:10px;font:900 12px/1.3 Nunito,sans-serif;color:var(--ink);text-align:left;pointer-events:none;transition:opacity .35s}.mvpv.ya .mvay{opacity:0}
 @media (max-height:480px){.mvcam{gap:5px}.mvcam button{width:42px;height:42px}}`;
-if (MOVIL) { const s = document.createElement('style'); s.textContent = (self.PAz || String)(CSS); document.head.append(s); }
+if (MANO) { const s = document.createElement('style'); s.textContent = (self.PAz || String)(CSS, 1); document.head.append(s); }
 
 /** Los botones de acercar, alejar y volver al principio, y la ayuda que se quita al tocar. Van dentro de una caja .mvpv junto al lienzo. */
 export const CAMARA = `<div class="mvcam"><button type="button" data-cam="1" aria-label="Acercar">${icon('mas')}</button><button type="button" data-cam="-1" aria-label="Alejar">${icon('menos')}</button><button type="button" data-cam="0" aria-label="Centrar">${icon('centra')}</button></div><span class="mvay">Arrastra para girar<br>Pellizca para acercar</span>`;

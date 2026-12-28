@@ -1,7 +1,7 @@
 // CoCo Party: los dados. Un solo modelo para todo el juego: cubo de cantos redondos con los puntos hundidos de verdad y el 1 grande y rosa.
 // El tablero lo pone en su escena (scene.js) y el mando del móvil lo dibuja en un lienzo pequeño encima del tapete (Tapete).
 import * as THREE from './vendor/three.module.min.js';
-import { MOVIL, CAL } from './calidad.js';
+import { MANO, CAL } from './calidad.js';
 
 // ---------- El modelo ----------
 const H = 0.5, R = 0.155, F = H - R;   // medio lado, radio de los cantos y medio lado de la parte plana
@@ -98,7 +98,7 @@ export class Tapete {
     this.caja = caja; this.l = []; this.t = 0; this.rueda = false;
     const cv = this.cv = document.createElement('canvas'); cv.className = 'dgl'; cv.setAttribute('aria-hidden', 'true');
     this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, MOVIL ? Math.max(1.5, CAL.dpr) : 2));
+    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, MANO ? Math.max(1.5, CAL.dpr) : 2));
     this.e = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(VISTA, 1, 10, 9000);
     this.e.add(new THREE.HemisphereLight('#ffffff', '#b9c4e6', 1.55));
     const sol = new THREE.DirectionalLight('#fff4da', 2.3); sol.position.set(-0.55, 0.75, 1); this.e.add(sol);
