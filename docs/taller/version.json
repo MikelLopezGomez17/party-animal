@@ -1,12 +1,11 @@
 {
- "v": 29,
- "dir": "v29",
+ "v": 30,
+ "dir": "v30",
  "juego": "3.5",
  "fecha": "2026-12-28",
  "app": 1,
  "notas": [
-  "En el Probador, el podio va siempre del color del animal",
-  "Al día con la 3.5 del juego"
+  "Reels: «Que aprenda solo», para que los vídeos nuevos tengan en cuenta lo que apruebas y descartas"
  ],
  "cambian": []
 }
