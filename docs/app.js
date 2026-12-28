@@ -162,7 +162,7 @@ function botonApp() {
   b.innerHTML = esIOS ? 'Poner en mi iPhone<span class="sub">Como una app, con su icono</span>' : esAndroid ? 'Descargar la app<span class="sub">Para móviles y tablets Android</span>' : 'Instalar en este aparato<span class="sub">Como una app, con su icono</span>';
   b.onclick = async () => {
     if (esIOS) {
-      const d = caja(`<img src="./img/icon-180.png" alt=""><h2>Poner en mi iPhone</h2><ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (un cuadrado con una flecha hacia arriba).</li><li>Baja y toca <b>Añadir a pantalla de inicio</b>.</li><li>Toca <b>Añadir</b> y abre el juego desde su icono.</li></ol><button class="btn green" id="pactno">Entendido</button>`);
+      const d = caja(`<img src="./img/icon-180.png" alt=""><h2>Poner en mi iPhone</h2><ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (un cuadrado con una flecha hacia arriba).<br>¿No lo ves? Está en el menú que hay junto a la dirección.</li><li>Baja y toca <b>Añadir a pantalla de inicio</b>.<br>¿No sale? Toca «Editar acciones», al final de la lista.</li><li>Activa «Abrir como app web» y toca <b>Añadir</b>.</li><li>Abre el juego desde su icono.</li></ol><button class="btn green" id="pactno">Entendido</button>`);
       $('pactno').onclick = () => d.remove();
     } else if (esAndroid) location.href = './CoCoParty.apk';
     else if (invita) { invita.prompt(); await invita.userChoice.catch(() => {}); invita = null; botonApp(); }

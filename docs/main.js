@@ -20,6 +20,8 @@ import * as PACK from './pack.js';
 import { monta as montaPerfil, COCO } from './perfil.js';
 import { monta as montaEditor } from './editormovil.js';
 import { icon } from './iconos.js';
+import { caja } from './mandomovil.js';
+import { Tapete } from './dados.js';
 import { juega as cuentaMis, cartera, alMover, tiene, logros } from './cartera.js';
 import { cocos } from './misiones.js';
 import { cosa, deHueco, lleva, LIBRES, DE_PODIO, partesPo, juntaPo } from './catalogo.js';
@@ -1862,7 +1864,15 @@ const dieHtml = (tap) => `<button class="d3${tap ? ' idle" data-roll aria-label=
 const DIE = { key: '', t: 0 };
 // Reacciones que se mandan desde el móvil y salen en grande encima del animal.
 function diceOff() { clearTimeout(DIE.t); DIE.key = ''; $('cdice').hidden = true; }
-function ctrlDice(s, mine) {
+// Encima de los dados de CSS se dibujan los de verdad (dados.js). Si el aparato no puede con el 3D, se quedan los sencillos
+let tapete = null, sin3d = 0;
+function dados3d() {
+  if (sin3d > 2) return;
+  try { if (!tapete || tapete.fin) { if (tapete) sin3d++; tapete = new Tapete($('cdwrap')); } tapete.mira(); } catch (e) { sin3d = 9; console.warn(e); $('cdwrap').classList.remove('gl'); }
+}
+function dadosFuera() { tapete?.quita(); tapete = null; sin3d = 0; $('cdwrap').innerHTML = ''; DIE.key = ''; }
+function ctrlDice(s, mine) { dadosMando(s, mine); $('cdice').classList.toggle('conres', MOVIL && !!$('cdres').textContent); }
+function dadosMando(s, mine) {
   const box = $('cdice'), wrap = $('cdwrap'), lab = $('cdlabel'), res = $('cdres');
   const myTurn = s.ph === 'ask' && s.pr && s.pr.k === 'turn' && mine && s.pr.p === mine.id;
   const rolled = (s.ph === 'dice' || s.ph === 'move') && s.dice && Array.isArray(s.dice.v);
@@ -1872,8 +1882,9 @@ function ctrlDice(s, mine) {
     // No es tu turno: el dado se ve, pero apagado
     if (DIE.key !== 'w' && !(DIE.key.startsWith('r') && s.ph !== 'ask')) {
       clearTimeout(DIE.t); DIE.key = 'w';
-      wrap.innerHTML = dieHtml(false); res.textContent = '';
+      wrap.innerHTML = dieHtml(false).repeat(MOVIL ? DICE : 1); res.textContent = '';
     }
+    dados3d();
     if (DIE.key === 'w') lab.textContent = s.ph === 'ask' && s.pr?.p === mine.id ? 'Elige abajo' : s.ph === 'tcin' && s.tn?.p === mine.id ? '¡Te toca! Prepárate…' : 'Espera tu turno';
     return;
   }
@@ -1887,20 +1898,22 @@ function ctrlDice(s, mine) {
     }
     lab.textContent = C.host?.pz ? 'Partida en pausa' : waiting ? '¡Allá va!' : s.pr.x ? '¡Dado extra por los dobles! Tócalo' : n > 1 ? '¡Te toca! Toca los dados' : '¡Te toca! Toca el dado';
     wrap.querySelectorAll('.d3').forEach((d) => { d.disabled = waiting || !C.live; });
+    dados3d();
     return;
   }
   const v = s.dice.v.map(Number).filter((x) => FACE_ROT[x]).slice(0, 3);
   const key = 'r' + s.dice.n;
-  if (DIE.key === key || !v.length) return;
+  if (DIE.key === key || !v.length) { dados3d(); return; }
   const fresh = s.ph === 'dice';      // si llegamos cuando ya se mueve, se enseña el resultado sin animación
-  const keepDice = DIE.key.startsWith('i') && wrap.children.length === v.length;
+  const keepDice = DIE.key.startsWith('i') && wrap.querySelectorAll('.d3').length === v.length;
   clearTimeout(DIE.t); DIE.key = key;
   const who = s.pl.find((q) => q.id === s.dice.p);
   const isMine = !!(mine && who && who.id === mine.id);
   lab.textContent = isMine ? 'Tu tirada' : `Tira ${who ? who.nm : ''}`;
   if (!keepDice) wrap.innerHTML = dieHtml(false).repeat(v.length);
   const txt = diceTxt(s.dice);
-  [...wrap.children].forEach((d, i) => {
+  wrap.querySelectorAll('.d3').forEach((d, i) => {
+    d.dataset.v = v[i];
     const cube = d.querySelector('.cube'), [ax, ay] = FACE_ROT[v[i]], rz = Math.round((Math.random() - 0.5) * 30);
     d.disabled = true; d.removeAttribute('data-roll');
     d.classList.remove('idle', 'hit', 'pre');
@@ -1912,10 +1925,11 @@ function ctrlDice(s, mine) {
     cube.style.transition = '';
     cube.style.transform = `rotateZ(${rz + 360}deg) rotateX(${ax + 720}deg) rotateY(${ay + 1080 + i * 360}deg)`;
   });
+  dados3d();
   res.textContent = fresh ? '' : txt;
   if (!fresh) return;
   sfx.dice();
-  DIE.t = setTimeout(() => { res.textContent = txt; sfx.pop(); if (isMine) { haptic(40); } }, 1750);
+  DIE.t = setTimeout(() => { res.textContent = txt; box.classList.toggle('conres', MOVIL); sfx.pop(); if (isMine) { haptic(40); } }, 1750);
 }
 
 // Sala de espera en el móvil: tu animal, quién más hay, a qué se va a jugar, «¡Listo!» y saludos para la pantalla grande
@@ -2009,8 +2023,8 @@ function renderCtrl() {
   if (!C.joined) {
     jb.hidden = false; me.hidden = true; main.hidden = true; conn.hidden = true;
     for (const id of ['cturn', 'cview', 'ctab', 'ctabs', 'cmis']) $(id).hidden = true;
-    $('ctrl').classList.remove('cgame');
-    diceOff();
+    $('ctrl').classList.remove('cgame', 'conver', 'enayuda'); document.body.classList.remove('enpart');
+    diceOff(); dadosFuera();
     if (!jb.dataset.built) {
       jb.dataset.built = 1;
       jb.innerHTML = `<h2 id="cjt"></h2>
@@ -2050,12 +2064,13 @@ function renderCtrl() {
   const mine = s ? s.pl.find((q) => q && q.cid === cid) : null;
   const prof = mine || myProf;
   const place = mine ? puesto(s, mine) : 0, vuC = s?.goal?.k === 'vu';
-  $('ctrl').classList.toggle('cgame', !!mine);
+  $('ctrl').classList.toggle('cgame', !!mine); document.body.classList.toggle('enpart', !!mine);
   // Barra de arriba: tu animal, tu nombre, tus monedas y tu puesto
   const pic = portrait(prof);
   const meH = `${pic ? `<img class="pic${marco(prof).c}" src="${pic}" alt="" style="${esc(marco(prof).s)}">` : `<span class="dot" style="background:${esc(prof.co)}"></span>`}
-    <span class="nmb"><span class="nm">${esc(prof.nm)}</span>${mine ? `<span class="rkb">${place}.º de ${s.pl.length}${vuC ? ` · vuelta ${vueltas(s.goal, mine)}` : ''}</span>` : ''}</span>
-    ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button><button class="gearb" id="cexit" aria-label="Salir de la partida"><span class="ic">${ICONS.salir}</span></button>`;
+    ${MOVIL && mine ? `<span class="nm">${esc(prof.nm)}</span><span class="mfil"><span class="rkb">${place}.º de ${s.pl.length}</span>${vuC ? `<span class="rkb">Vuelta ${vueltas(s.goal, mine)}</span>` : ''}<span class="mo">${Number(mine.mo) || 0} ${COIN}</span></span>`
+    : `<span class="nmb"><span class="nm">${esc(prof.nm)}</span>${mine ? `<span class="rkb">${place}.º de ${s.pl.length}${vuC ? ` · vuelta ${vueltas(s.goal, mine)}` : ''}</span>` : ''}</span>
+    ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}`}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button><button class="gearb" id="cexit" aria-label="Salir de la partida"><span class="ic">${ICONS.salir}</span></button>`;
   if (me.dataset.h !== meH) { me.dataset.h = meH; me.innerHTML = meH; }
   // Aviso de conexión: el móvil vuelve a entrar solo, sin tocar nada.
   const lostHost = !!h && !C.live;
@@ -2144,6 +2159,9 @@ function renderCtrl() {
   $('ctabs').querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (mine ? C.tab : 'home')));
   if (!home) renderTab(s, mine);
   if (mira) for (const id of ['cturn', 'cview', 'cdice', 'ctab', 'ctabs', 'cmis']) $(id).hidden = true;
+  $('ctrl').classList.toggle('conver', MOVIL && !!mine && !$('cview').hidden);   // «Ver tablero» se queda fijo encima de Inicio
+  $('ctrl').classList.toggle('ancha', MOVIL && !!mine && $('cdice').hidden && (!home || !!choosing || ending));
+  $('ctrl').classList.toggle('enayuda', MOVIL && !!mine && !mira && C.tab === 'help');
   guiaMovil($('cguia'), { s: s && mine ? s : null, yo: mine, sala: !!h && !s && C.inLob, mision: !$('cmis').hidden, casa: home && !lostHost && !pz, mini: inMg, toca: () => { sfx.tap(); haptic(12); } });
   if (C.view) {
     const ct = $('cvturn');
@@ -2195,26 +2213,30 @@ function renderTab(s, mine) {
     const slots = Array.from({ length: MAX_CARDS }, (_, i) => (cd[i]
       ? `<div class="icard own">${cardIcon(cd[i], 'big')}<b>${esc(CARDS[cd[i]].nm)}</b><span>${esc(CARDS[cd[i]].txt)}</span></div>`
       : '<div class="icard empty"><i class="cic big">+</i><b>Hueco libre</b><span>Compra en una tienda del camino</span></div>')).join('');
-    html = `<h2>Objetos</h2><div class="muted" style="font-size:11px">Tienes ${cd.length} de ${MAX_CARDS}. Se usan en tu turno, antes de tirar los dados (en Inicio).</div>
+    const cab = `<h2>Objetos</h2><div class="muted" style="font-size:calc(11px + var(--mas,0px))">Tienes ${cd.length} de ${MAX_CARDS}. Se usan en tu turno, antes de tirar los dados (en Inicio).</div>`;
+    // En el móvil, solo los tres huecos, uno por fila; en los demás aparatos, también lo que vende la tienda
+    html = MOVIL ? `${cab}<div class="inv filas">${slots}</div>` : `${cab}
       <div class="inv">${slots}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${chest !== null ? `<span class="tag" style="font-size:12px">Cofre del tesoro: ${chest} ${COIN}</span>` : ''}${pot !== null ? `<span class="tag" style="font-size:12px">Botín: ${pot} ${COIN}</span>` : ''}</div>
       <h3>Todos los objetos de la tienda</h3><div class="inv cat">` + Object.entries(CARDS).map(([k, c]) => `<div class="icard">${cardIcon(k)}<b>${esc(c.nm)}</b><em class="cpr">${priceOf(s, k) < c.price ? `<s>${c.price}</s> ` : ''}${priceOf(s, k)} ${COIN}</em><span>${esc(c.txt)}</span></div>`).join('') + '</div>';
   } else if (C.tab === 'rk') {
     const rk = clasif(s), g = s.goal || {};
-    html = `<h2>Clasificación</h2><div class="muted" style="font-size:12px">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : g.k === 'vu' ? `Ronda ${Number(s.rd) || 1} · gana quien complete antes ${Number(g.v) || 0} vueltas` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
-      const pos = puesto(s, p), nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p);
-      return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img class="${marco(p).c}" src="${pic}" alt="" style="${esc(marco(p).s)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${esc(p.nm)}<br><small>${g.k === 'vu' ? `Vuelta ${vueltas(g, p)} · ` : ''}${nc} ${nc === 1 ? 'objeto' : 'objetos'}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
+    html = `<h2>Clasificación</h2><div class="muted" style="font-size:calc(12px + var(--mas,0px))">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : g.k === 'vu' ? `Ronda ${Number(s.rd) || 1} · gana quien complete antes ${Number(g.v) || 0} vueltas` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
+      const pos = puesto(s, p), nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p), lin = `${g.k === 'vu' ? `Vuelta ${vueltas(g, p)} · ` : ''}${nc} ${nc === 1 ? 'objeto' : 'objetos'}`;
+      return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img class="${marco(p).c}" src="${pic}" alt="" style="${esc(marco(p).s)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${MOVIL ? `<b>${esc(p.nm)}</b>` : `${esc(p.nm)}<br>`}<small>${lin}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
     }).join('')}</div>${PF.boton()}`;
   } else if (C.tab === 'fx') {
-    const sub = C.fxTab;
-    const body = sub === 'emo' ? `<div class="emo">${REACTS.map((e, i) => `<button data-re="${i}" aria-label="Reacción ${i + 1}">${e}</button>`).join('')}</div>`
-      : sub === 'chat' ? `<div class="phr">${PHRASES.map((t, i) => `<button data-ph="${i}">${esc(t)}</button>`).join('')}</div>`
-        : `<div class="emo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>`;
-    html = `<h2>Reacciones</h2><div class="sub2"><button data-sub="anim" class="${sub === 'anim' ? 'on' : ''}">Animaciones</button><button data-sub="emo" class="${sub === 'emo' ? 'on' : ''}">Emojis</button><button data-sub="chat" class="${sub === 'chat' ? 'on' : ''}">Chat rápido</button></div>
+    const sub = C.fxTab, emo = `<div class="emo">${REACTS.map((e, i) => `<button data-re="${i}" aria-label="Reacción ${i + 1}">${e}</button>`).join('')}</div>`;
+    const chat = `<div class="phr">${PHRASES.map((t, i) => `<button data-ph="${i}">${esc(t)}</button>`).join('')}</div>`;
+    const anim = `<div class="emo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>`;
+    const body = sub === 'emo' ? emo : sub === 'chat' ? chat : anim;
+    // En el móvil van las tres cosas seguidas, cada una en su apartado
+    html = MOVIL ? caja('Animaciones', anim) + caja('Emojis', emo) + caja('Chat rápido', chat) : `<h2>Reacciones</h2><div class="sub2"><button data-sub="anim" class="${sub === 'anim' ? 'on' : ''}">Animaciones</button><button data-sub="emo" class="${sub === 'emo' ? 'on' : ''}">Emojis</button><button data-sub="chat" class="${sub === 'chat' ? 'on' : ''}">Chat rápido</button></div>
       ${body}<div class="muted" style="font-size:11px">Tu animal lo hace en la tablet para que lo vean todos.</div>`;
   } else {
     html = `<div class="helpin"><h2>Ayuda</h2>${helpHtml()}</div>`;
   }
+  el.classList.toggle('sueltas', MOVIL && C.tab === 'fx');
   if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
 }
 $('ctabs').addEventListener('click', (e) => {
@@ -2391,7 +2413,8 @@ $('cmain').addEventListener('click', (e) => {
 $('cdice').addEventListener('pointerdown', (e) => {
   const d = e.target.closest('[data-roll]');
   if (!d || d.disabled || !C.live) return;
-  d.classList.remove('idle'); d.classList.add('pre');
+  for (const x of $('cdwrap').querySelectorAll('.d3')) { x.classList.remove('idle'); x.classList.add('pre'); }
+  dados3d();
   sendChoice('roll');
 });
 $('cdice').addEventListener('click', (e) => { const d = e.target.closest('[data-roll]'); if (d && !d.disabled && !d.classList.contains('pre')) sendChoice('roll'); });
@@ -2425,6 +2448,7 @@ function openNet() {
 }
 $('cping').onclick = openNet;
 $('cconn').onclick = () => { if (C.slow) openNet(); };
+$('cnetV').onclick = () => { $('cset').classList.remove('on'); openNet(); };   // en el móvil los MS no se tocan (estorbaban): los consejos están en Opciones
 $('cnetX').onclick = () => { sfx.close(); $('cnet').classList.remove('on'); };
 $('cnet').onclick = (e) => { if (e.target === $('cnet')) $('cnet').classList.remove('on'); };
 function drawPing() {
@@ -2438,9 +2462,10 @@ function drawPing() {
   const dead = !ctrlRoom || !C.live || C.bad || (PING.at && performance.now() - Math.max(PING.okAt, PING.t0 || 0) > 3000);
   const ms = PING.ms;
   const lvl = dead ? 0 : ms === null ? 0 : ms <= PING_OK ? 3 : ms <= PING_BAD ? 2 : 1;
-  const txt = dead ? 'sin conexión' : ms === null ? '…' : `${ms} ms · ${PING_NM[lvl]}`;
+  const txt = dead ? 'sin conexión' : ms === null ? '…' : MOVIL ? `${ms} ms` : `${ms} ms · ${PING_NM[lvl]}`;   // en el móvil, lo justo: el color ya dice si va bien
   const label = dead ? 'Sin conexión con la tablet' : ms === null ? 'Midiendo la conexión' : `Conexión con la tablet: ${PING_NM[lvl]}, ${ms} milisegundos`;
   const cls = dead ? 'off' : ['', 'r', 'y', 'g'][lvl];
+  if ($('cset').classList.contains('on')) $('cnetms').textContent = dead || ms === null ? label : `${ms} ms · ${PING_NM[lvl]}`;
   for (const [e, base] of [[el, ''], [mgp, 'pingv ']]) {
     if (!e) continue;
     e.className = base + cls;

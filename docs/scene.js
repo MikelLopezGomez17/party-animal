@@ -9,6 +9,7 @@ import { TileFx } from './efectos.js';
 import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
 import { viste, gorro, gafas, cuello, aura, quieta, manga, destello, ribete, tira, cremallera, TORSO, osc, DESCALZO } from './ropa.js';
 import { pedestal, baila, quieto, esBaile, DURA } from './podio.js';
+import { dado, CARA } from './dados.js';
 
 // ---------- Catálogo de personajes ----------
 export const ANIMALS = [
@@ -425,6 +426,7 @@ export function textSprite(txt, color = '#ffffff', size = 1, coin = false) {
 
 // Insignia redonda con las casillas que quedan (se redibuja solo si cambia).
 const ZIP_HANG = 2.45;
+const SEPARA = 1.56;   // de dado a dado: girando no se tocan ni las esquinas
 // Colores de las opciones en los cruces (mismos en el tablero y en los botones).
 export const ROUTE_COL = ['#36c9ff', '#ffb020', '#ff5fa2'];
 // Orden final: el ganador primero y luego por monedas.
@@ -524,24 +526,6 @@ function stepBadge() {
   };
   return o;
 }
-
-function diceTex(n) {
-  return canvasTex(128, 128, (ctx, w) => {
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, w);
-    ctx.fillStyle = n === 1 ? '#ff3d7f' : '#1d1b3a';
-    const P = { 1: [[64, 64]], 2: [[34, 34], [94, 94]], 3: [[30, 30], [64, 64], [98, 98]], 4: [[34, 34], [94, 34], [34, 94], [94, 94]], 5: [[30, 30], [98, 30], [64, 64], [30, 98], [98, 98]], 6: [[34, 28], [94, 28], [34, 64], [94, 64], [34, 100], [94, 100]] }[n];
-    for (const [x, y] of P) { ctx.beginPath(); ctx.arc(x, y, n === 1 ? 20 : 13, 0, Math.PI * 2); ctx.fill(); }
-  });
-}
-let diceMats = null;
-function makeDie() {
-  if (!diceMats) diceMats = [3, 4, 1, 6, 2, 5].map((n) => { const m = new THREE.MeshToonMaterial({ map: diceTex(n), gradientMap: gradient }); m.userData.outlineParameters = { thickness: 0.006, color: [0.11, 0.1, 0.23], alpha: 1, visible: true }; return m; });
-  return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), diceMats);
-}
-const FACE_Q = {
-  1: new THREE.Euler(0, 0, 0), 6: new THREE.Euler(Math.PI, 0, 0), 2: new THREE.Euler(-Math.PI / 2, 0, 0),
-  5: new THREE.Euler(Math.PI / 2, 0, 0), 3: new THREE.Euler(0, 0, Math.PI / 2), 4: new THREE.Euler(0, 0, -Math.PI / 2),
-};
 
 export function coinMesh(s = 0.22) {
   const g = new THREE.Group();
@@ -1347,10 +1331,11 @@ export class BoardView {
   }
 
   addDie(off = 0) {
-    const m = makeDie();
-    m.scale.setScalar(0.95);
+    const m = dado(gradient), k = this.dice.length;
+    m.scale.setScalar(0);
+    m.rotation.y = 0.5 + k * 2.3;   // cada dado, por una cara distinta
     this.scene.add(m);
-    const d = { m, off, spin: new THREE.Vector3(9 + Math.random() * 6, 7 + Math.random() * 6, 5 + Math.random() * 6), target: null, grow: 0 };
+    const d = { m, off, giro: k % 2 ? Math.PI / 2 : 0, fase: k * 1.7, spin: new THREE.Vector3(9 + Math.random() * 6, 7 + Math.random() * 6, 5 + Math.random() * 6), target: null, grow: 0 };
     this.dice.push(d);
     return d;
   }
@@ -1367,7 +1352,7 @@ export class BoardView {
       const n = st.pr.k === 'truc' || st.pr.x ? 1 : 2;
       while (this.dice.length > n) this.scene.remove(this.dice.pop().m);
       while (this.dice.length < n) this.addDie();
-      this.dice.forEach((d, i) => { d.off = n > 1 ? (i - (n - 1) / 2) * 1.5 : 0; });
+      this.dice.forEach((d, i) => { d.off = (i - (n - 1) / 2) * SEPARA * (this.tapDie ? 1.3 : 1); });
     } else if (!this.dice.length) this.addDie();
     const base = tk.obj.position, H = 3.15;
     if (rolling) {
@@ -1378,16 +1363,18 @@ export class BoardView {
         const n = r.v.length;
         while (this.dice.length < n) this.addDie();
         this.dice.forEach((d, i) => {
-          d.off = n > 1 ? (i - (n - 1) / 2) * 1.25 : 0;
-          d.target = new THREE.Quaternion().setFromEuler(FACE_Q[r.v[i]]).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.camAz + (Math.random() - 0.5) * 0.5));
+          d.off = (i - (n - 1) / 2) * SEPARA;
+          // Se queda con su número hacia arriba y un poco volcado hacia la cámara, para que se lea a la primera
+          d.target = new THREE.Quaternion().setFromEuler(CARA[r.v[i]]).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.camAz + (Math.random() - 0.5) * 0.5))
+            .premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(this.camAz), 0, -Math.sin(this.camAz)), 0.46));
         });
       }
     }
     const right = new THREE.Vector3(Math.cos(this.camAz), 0, -Math.sin(this.camAz));
     for (const d of this.dice) {
       d.grow = Math.min(1, d.grow + dt * 6);
-      d.m.scale.setScalar(0.95 * d.grow);
-      let y = H + Math.sin(t * 2.4) * 0.08;
+      d.m.scale.setScalar(d.grow);
+      let y = H + Math.sin(t * 2.4 + d.fase) * 0.08;
       if (rolling && this.roll.hit) {
         const u = (this.roll.t - 0.24) / 1.2;
         if (u < 1) {
@@ -1401,12 +1388,12 @@ export class BoardView {
           d.m.quaternion.slerp(d.target, Math.min(1, dt * 16));
         }
       } else {
-        d.m.rotation.y += dt * 1.2; d.m.rotation.x = 0.35; d.m.rotation.z = Math.sin(t * 1.3) * 0.2;
+        d.m.rotation.y += dt * 1.2; d.m.rotation.x = 0.35; d.m.rotation.z = d.giro + Math.sin(t * 1.3 + d.fase) * 0.2;
         if (this.poke > 0) {   // tocado en el móvil: brinco y giro rápido mientras llega la tirada
           this.poke = Math.max(0, this.poke - dt);
           d.m.rotation.y += dt * 16;
           y += Math.sin((1 - this.poke / 0.6) * Math.PI) * 0.8;
-        } else if (this.tapDie) d.m.scale.setScalar(0.95 * d.grow * (1.3 + Math.sin(t * 7) * 0.1));
+        } else if (this.tapDie) d.m.scale.setScalar(d.grow * (1.25 + Math.sin(t * 7) * 0.1));
       }
       d.m.position.set(base.x + right.x * d.off, base.y + y, base.z + right.z * d.off);
     }

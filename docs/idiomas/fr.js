@@ -3499,5 +3499,10 @@ CCi.pon('fr', {
 "Medio": "Moyen",
 "Alto": "Haut",
 "FPS": "FPS",
-"Más FPS se ve más fluido, pero gasta más batería": "Plus de FPS, c’est plus fluide, mais ça use plus de batterie"
+"Más FPS se ve más fluido, pero gasta más batería": "Plus de FPS, c’est plus fluide, mais ça use plus de batterie",
+"¿No lo ves? Está en el menú que hay junto a la dirección.": "Tu ne le vois pas ? Il est dans le menu à côté de l’adresse.",
+"¿No sale? Toca «Editar acciones», al final de la lista.": "Elle n’y est pas ? Touche « Modifier les actions », tout en bas de la liste.",
+"Activa «Abrir como app web» y toca": "Active « Ouvrir comme app web » et touche",
+"Abre el juego desde su icono.": "Ouvre le jeu depuis son icône.",
+"Ver consejos": "Voir les conseils"
 });

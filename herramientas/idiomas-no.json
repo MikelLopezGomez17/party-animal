@@ -2,6 +2,7 @@
 "\"Lilita One\", sans-serif",
 "(display-mode: standalone), (display-mode: fullscreen)",
 "(display-mode: {0})",
+"(pointer:coarse)",
 "(prefers-reduced-motion: reduce)",
 "0 0/100% 100% border-box,conic-gradient(from calc(var(--m0)*360deg),#ff2fb4,#ffe3f7 5%,#ff2fb4 11%,#8a4dff 30%,#23e4ff 46%,#e9fdff 51%,#23e4ff 57%,#38ffb0 72%,#8a4dff 88%,#ff2fb4) border-box;--mz:,0 0 calc(var(--mg,8px)*(.5 + .9*var(--m1))) #b45cffd0;animation:mkgira 4s steps(80) infinite,mklate 2.2s steps(12) infinite",
 "0 0/100% 100% border-box,{0} calc(var(--m0)*var(--mt)*-2) calc(var(--m0)*var(--mt)*1)/var(--mt) var(--mt) border-box,{1} calc(var(--m0)*var(--mt)*1) calc(var(--m0)*var(--mt)*2)/var(--mt) var(--mt) border-box;animation:mkgira 9s steps(180) infinite",
@@ -113,6 +114,5 @@
 "{0}accounts:",
 "{0}accounts:signUp{1}",
 "{0}api/",
-"|ropa|{0}",
-"(pointer:coarse)"
-]
+"{0}calc({1} + var(--mas,0px)){2}",
+"|ropa|{0}"]
