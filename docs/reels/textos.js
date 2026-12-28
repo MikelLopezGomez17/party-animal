@@ -5,6 +5,8 @@ const FIN = {
   es: 'CoCo Party: el juego de fiesta donde tu móvil es el mando.\nLlega a mediados de enero. Suscríbete para no perdértelo.',
   en: 'CoCo Party: the party game where your phone is the controller.\nComing mid-January. Subscribe so you don’t miss it.',
 };
+// La lista de reproducción de cada idioma. Si no existe en el canal, se crea.
+export const LISTA = { es: 'CoCo Party en español', en: 'CoCo Party in English' };
 const COMUNES = { es: ['coco party', 'juego de fiesta', 'juegos con amigos', 'minijuegos'], en: ['coco party', 'party game', 'games with friends', 'minigames'] };
 const limpia = (t) => String(t || '').replace(/[<>]/g, '').trim();   // YouTube no deja < ni > en los textos
 const corta = (t, n) => { const l = [...t]; return l.length > n ? l.slice(0, n - 1).join('').trim() + '…' : t; };
@@ -18,6 +20,6 @@ export function textosYT(d, i, cambios = {}) {
   return {
     titulo: corta(limpia(cambios.titulo ?? y.titulo ?? frase), 100),
     descripcion: limpia(cambios.descripcion ?? y.descripcion ?? `${FIN[i]}\n\n${al.slice(0, 2).map((x) => '#' + x).join(' ')}`).slice(0, 4500),
-    etiquetas, comentario: limpia(y.comentario),
+    etiquetas, comentario: limpia(cambios.comentario ?? y.comentario),
   };
 }

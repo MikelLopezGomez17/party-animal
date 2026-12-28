@@ -2,7 +2,7 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST, falta } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":27,"dir":"v27","juego":"3.4","fecha":"2026-12-28","app":1,"notas":["Dados nuevos en 3D, en el tablero y en el móvil","El mando del móvil con los cambios de la 3.4: objetos a lo ancho, clasificación más grande, reacciones por apartados y ayuda como la del menú"],"cambian":[]};
+export const VER = {"v":28,"dir":"v28","juego":"3.4","fecha":"2026-12-28","app":1,"notas":["Pestaña Reels nueva: Hoy, Calendario, TikTok y Resultados","Los vídeos aprobados se suben a YouTube con su hora, en español e inglés","Visitas de YouTube en directo"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 const EMOTES = [{ k: 'baile', nm: 'Bailar' }, { k: 'saludo', nm: 'Saludar' }, { k: 'salto', nm: 'Saltar' }, { k: 'giro', nm: 'Girar' }];

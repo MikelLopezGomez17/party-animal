@@ -1,6 +1,6 @@
 ---
 name: shorts
-description: Crea un Short de CoCo Party completo (vídeo, título, descripción, etiquetas, comentario y miniatura) y lo deja en el Taller para que se apruebe y se publique con un toque. Úsala cuando se pida «hazme un Short», «otro reel», «más vídeos para YouTube» o ideas de Shorts.
+description: Crea un Short de CoCo Party completo (vídeo, título, descripción, etiquetas, comentario y miniatura) y lo deja en el Taller para que se apruebe y se mande a YouTube. Úsala cuando se pida «hazme un Short», «otro reel», «más vídeos para YouTube» o ideas de Shorts.
 ---
 
 # Un Short de CoCo Party, de la idea al Taller
@@ -56,4 +56,6 @@ Con NexLev conectado (`youtube_video_details`), vuelve a mirarlo una vez al mes:
 - No cambies la `v` de un reel que ya está: borra el visto bueno que se le dio. Solo sube si cambia su vídeo.
 - Mira antes si la rama ha cambiado: puede haber otro chat subiendo.
 - En la descripción, nada de «enlace en el perfil» ni direcciones: en los Shorts no se pueden tocar. Hasta que salga el juego: «Llega a mediados de enero. Suscríbete para no perdértelo».
+- Si el formato no es «Situación de la vida real», ponlo en el reel con `"fmt"` (los que hay están en `FMT`, en `taller/pagina/reels.js`), y el personaje con `"pj"` si no se le nombra en la descripción. Con eso se compara qué gusta más.
+- Si en el chat hay un resumen de «Mis cambios» con «CÓMO VAN», manda ese: repite lo que está por encima de la media con 3 vídeos o más, deja lo que está por debajo y no repitas lo descartado.
 - Español primero; en inglés, cuando se pida.
