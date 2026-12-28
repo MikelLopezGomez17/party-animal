@@ -102,7 +102,7 @@ const estilo = () => { if (document.getElementById('cccss')) return; const e = d
 export function ctrl(c) {
   const { el, g, mg, mine, lv, send, s } = c; css(); estilo();
   if (c.first) {
-    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div><div class="ccw no" id="ccw">${OPS(mg.vr).map((n, i) => `<button data-n="${n}" style="--c:${['#2fa8e8', '#ff9a1f', '#f0468f'][i]}" aria-label="Subir ${n}">${n}<small>${n === 1 ? 'paso' : 'pasos'}</small></button>`).join('')}</div>`;
+    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div><div class="ccw no" id="ccw">${OPS(mg.vr).map((n, i) => `<button data-n="${n}" style="--c:${['#2fa8e8', '#ff9a1f', '#f0468f'][i]}" aria-label="Subir ${n}">${n}<small>${n === 1 ? 'paso' : 'pasos'}</small></button>`).join('')}</div>`;
     el.querySelector('#ccw').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-n]'); if (!b) return; e.preventDefault(); if (g.f !== 'elige') { vibrate(20); return; } g.el = +b.dataset.n; g.er = g.r; vibrate(35); sfx.tap(); send({ g: mg.n, k: 'cc', n: g.el, r: g.r }, true); g.pinta(); });
     g.pinta = () => { const w = el.querySelector('#ccw'), el2 = g.er === g.r ? g.el : 0; w.classList.toggle('no', g.f !== 'elige'); w.classList.toggle('ya', g.f === 'elige' && !!el2); w.querySelectorAll('[data-n]').forEach((b) => { b.classList.toggle('on', +b.dataset.n === el2); }); };
   }
@@ -110,6 +110,6 @@ export function ctrl(c) {
   // Si el toque se perdió por el camino, se vuelve a mandar
   const yo = (lv.me || []).find((x) => x[0] === mine.id) || [0, 0, 0]; if (lv.f === 'elige' && g.er === g.r && g.el && !yo[2] && performance.now() - (g.rs || 0) > 400) { g.rs = performance.now(); send({ g: mg.n, k: 'cc', n: g.el, r: g.r }, true); }
   const re = (lv.re || []).find((x) => x[0] === mine.id), st = el.querySelector('#pqst'); let tx = '¡Preparados!', cl = '';
-  if (lv.ph === 'end') tx = 'Mira la tablet'; else if (lv.f === 'elige') { tx = g.er === g.r && g.el ? `Has elegido ${g.el}. Puedes cambiar · ${lv.tq} s` : `${lv.do ? '¡Vale doble! ' : ''}¿Cuántos pasos? ${lv.tq} s`; cl = lv.do ? 's' : ''; } else if (re) { tx = !re[1] ? 'No has elegido' : re[2] === 1 ? `¡Subes ${re[1] * (lv.do ? 2 : 1)}!` : mg.vr === 1 ? '¡Habéis elegido lo mismo! El coco te baja 2' : '¡Habéis elegido lo mismo!'; cl = re[2] === 1 ? 's' : 'mal'; if (g.rv !== lv.r) { g.rv = lv.r; vibrate(re[2] === 1 ? [40, 40, 40, 40, 120] : [200]); } } else if (lv.r) tx = 'Siguiente ronda…';
+  if (lv.ph === 'end') tx = 'Mira la pantalla'; else if (lv.f === 'elige') { tx = g.er === g.r && g.el ? `Has elegido ${g.el}. Puedes cambiar · ${lv.tq} s` : `${lv.do ? '¡Vale doble! ' : ''}¿Cuántos pasos? ${lv.tq} s`; cl = lv.do ? 's' : ''; } else if (re) { tx = !re[1] ? 'No has elegido' : re[2] === 1 ? `¡Subes ${re[1] * (lv.do ? 2 : 1)}!` : mg.vr === 1 ? '¡Habéis elegido lo mismo! El coco te baja 2' : '¡Habéis elegido lo mismo!'; cl = re[2] === 1 ? 's' : 'mal'; if (g.rv !== lv.r) { g.rv = lv.r; vibrate(re[2] === 1 ? [40, 40, 40, 40, 120] : [200]); } } else if (lv.r) tx = 'Siguiente ronda…';
   if (st.textContent !== tx) st.textContent = tx; st.className = `pqst ${cl}`;
 }

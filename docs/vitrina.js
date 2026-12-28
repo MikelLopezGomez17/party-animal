@@ -38,7 +38,7 @@ const CSS = `
  * Devuelve { abre, cierra, foto(u) }.
  */
 export function monta(g) {
-  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS); document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS, 1); document.head.append(st);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'edv';
   ov.innerHTML = '<div class="wrap panel edvb" role="dialog" aria-modal="true" aria-labelledby="edvt"><div class="hhead"><h2 id="edvt"></h2><button class="btn small rojo" type="button" data-x>Cerrar</button></div><div class="edvl"></div></div>';
   document.body.append(ov);

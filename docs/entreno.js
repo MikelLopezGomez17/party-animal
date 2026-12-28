@@ -2,7 +2,7 @@
 // la dificultad de los bots y la versión. Lo primero es decir para qué se usa este dispositivo: juego y mando juntos, solo
 // mando, o solo juego con el mando en otro. En este último caso sale un QR y un código, y en cuanto hay un mando dentro se
 // pasa a elegir minijuego.
-import { MOVIL } from './calidad.js';
+import { MANO } from './calidad.js';
 import { MINIGAMES, trainGame, modoNm } from './rules.js';
 import { ctrlMinigame, ponAqui } from './minigames.js';
 import { guiaCartas } from './guiamg.js';
@@ -20,7 +20,7 @@ const CSS = `
 .trti b{font:400 16px/1.15 "Lilita One",sans-serif;overflow:hidden;text-overflow:ellipsis}.trti small{font:800 11px/1.3 Nunito,sans-serif;color:#4a4870}
 .trl{display:grid;gap:14px}
 #train .mgc i{display:none}
-#trd .trdb{width:min(620px,100%);display:grid;gap:12px;align-content:start}
+#trd .trdb{width:min(620px,100%);display:grid;gap:12px;align-content:start}.tra{display:contents}
 .trt{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:12px;align-items:center}.trt img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border:3px solid var(--ink);border-radius:14px;display:block}
 .trt p{margin:0;font:700 clamp(13px,1.8vmin - 2px,17px)/1.35 Nunito,sans-serif}
 .trbox .gmc p{font-size:clamp(11px,1.7vmin - 2px,16px)}
@@ -63,14 +63,14 @@ const LV = ['Fáciles', 'Normales', 'Difíciles'];
 
 export function monta(g) {
   const { $, esc, S, sfx, store } = g;
-  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS); document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS, 1); document.head.append(st);
   const sec = document.createElement('section'); sec.id = 'train'; sec.className = 'screen';
   sec.innerHTML = `<div class="trbox panel" id="trbox"><div class="trh"><button class="btn small" id="trx" aria-label="Volver">← Volver</button><h2>Entrenamiento</h2></div>
     <div class="trmo" id="trmo"><button class="btn pink" data-us="aqui">Utilizar este dispositivo como juego y mando juntos<span class="sub">Todo en la misma pantalla</span></button>
       <button class="btn blue" data-us="mando">Utilizar este dispositivo como mando<span class="sub">Escanea el QR o escribe el código del otro dispositivo</span></button>
       <button class="btn yellow" data-us="juego">Utilizar este dispositivo como juego<span class="sub">(Mando: otro dispositivo)</span></button></div>
     <div class="trsa" id="trsa"><button class="qrbox" id="trqr" aria-label="Ver el código QR en grande" hidden></button>
-      <div><p>En el otro dispositivo entra en <b>Jugar</b> y toca <b>«Unirse a una partida»</b>. ${g.conQr() ? 'Allí escanea este QR o escribe el código:' : 'Allí escribe este código:'}</p><b id="trcod"></b><div class="status" id="trst"><i></i><span></span></div>${MOVIL ? '<button class="btn small" data-us="aqui" id="trsolo">Entrenar solo en este dispositivo</button>' : ''}</div></div>
+      <div><p>En el otro dispositivo entra en <b>Jugar</b> y toca <b>«Unirse a una partida»</b>. ${g.conQr() ? 'Allí escanea este QR o escribe el código:' : 'Allí escribe este código:'}</p><b id="trcod"></b><div class="status" id="trst"><i></i><span></span></div>${MANO ? '<button class="btn small" data-us="aqui" id="trsolo">Entrenar solo en este dispositivo</button>' : ''}</div></div>
     <div class="trl" id="trli"><div class="trti" id="trti"><div><b id="trquien"></b><small id="trcomo"></small></div><button class="btn small" id="trmas">Ver QR</button></div>
       <h3>Elige un minijuego</h3><div class="mgcards" id="trl"></div></div></div>`;
   document.body.append(sec);
@@ -127,23 +127,23 @@ export function monta(g) {
     if (!l.some((x) => x[0] === T.rol)) T.rol = l[0][0];
     box.innerHTML = `<div class="hhead"><h2 id="trnm">${esc(m.nm)}</h2><button class="btn small" data-x>Cerrar</button></div>
       <div class="trres${r?.si ? ' si' : ''}"${r ? '' : ' hidden'}><b>${esc(r?.t)}</b><small>${esc(r?.s)}</small></div>
-      <div class="trt"><img src="./img/mini/${m.id}.png" alt=""><p>${esc(m.br)}</p></div>${guiaCartas(m)}
-      <div class="trr"><h3>Tu papel</h3><div class="modes${l.length < 2 ? ' uno' : ''}">${l.map(([k, a, b]) => `<button class="mode${k === T.rol ? ' on' : ''}" data-rol="${esc(k)}" aria-pressed="${k === T.rol}"><b>${esc(a)}</b><small>${esc(b)}</small></button>`).join('')}</div></div>
+      <div class="tra"><div class="trt"><img src="./img/mini/${m.id}.png" alt=""><p>${esc(m.br)}</p></div>${guiaCartas(m)}</div>
+      <div class="tra"><div class="trr"><h3>Tu papel</h3><div class="modes${l.length < 2 ? ' uno' : ''}">${l.map(([k, a, b]) => `<button class="mode${k === T.rol ? ' on' : ''}" data-rol="${esc(k)}" aria-pressed="${k === T.rol}"><b>${esc(a)}</b><small>${esc(b)}</small></button>`).join('')}</div></div>
       <div class="trr"><h3>Bots</h3><div class="seg">${LV.map((x, i) => `<button class="chip${i === T.lv ? ' on' : ''}" data-lv="${i}" aria-pressed="${i === T.lv}">${x}</button>`).join('')}</div></div>
       ${m.vr ? `<div class="trr"><h3>Versión</h3><div class="seg"><button class="chip${T.vr ? '' : ' on'}" data-vr="0" aria-pressed="${!T.vr}">Normal</button><button class="chip${T.vr ? ' on' : ''}" data-vr="1" aria-pressed="${!!T.vr}">Sorpresa: ${esc(m.vr.nm)}</button></div></div>` : ''}
       <button class="btn pink" id="trgo"${h.length ? '' : ' disabled'}>${h.length ? (r ? 'Jugar otra vez' : '¡Empezar!') : 'Une tu móvil para empezar'}</button>
-      ${r ? '<div class="trdos"><button class="btn" data-x>Elegir otro</button><button class="btn" data-sig>Siguiente</button></div>' : ''}`;
+      ${r ? '<div class="trdos"><button class="btn" data-x>Elegir otro</button><button class="btn" data-sig>Siguiente</button></div>' : ''}</div>`;
   }
   const elige = (id) => { T.id = id; T.rol = ''; T.vr = 0; T.res = null; T.ab = true; ficha(); capa(); box.scrollTop = 0; };
 
   function abre() {
     S.lob = []; S.st = null; Object.assign(T, { res: null, ab: false, paso: 'modo', mv: 0, cod: '' });
     g.show('train'); g.setMusic('sala'); g.keepAwake();
-    if (MOVIL) { espera(); return; }   // en los móviles se va directo al QR y el código
+    if (MANO) { espera(); return; }   // en los móviles y las tablets se va directo al QR y el código
     pinta(); sec.scrollTop = 0;
   }
   const espera = () => { T.mv = 1; T.paso = 'sala'; T.ab = false; T.res = null; g.abreSala(T.cod); T.cod = S.code; pinta(); sec.scrollTop = 0; };
-  function cierra() { T.ab = false; capa(); g.cierraSala(); g.renderHome(MOVIL ? 'crear' : true); }
+  function cierra() { T.ab = false; capa(); g.cierraSala(); g.renderHome(MANO ? 'crear' : true); }
   // Para qué se usa este dispositivo. Si se vuelve atrás y se elige otra vez «juego», se conserva el código: el mando entra solo.
   function usa(us) {
     if (us === 'mando') { sfx.tap(); g.mando(); return; }
@@ -153,8 +153,8 @@ export function monta(g) {
     pinta(); sec.scrollTop = 0;
   }
   function atras() {
-    sfx.close(); if (T.paso === 'modo' || (MOVIL && T.mv)) { cierra(); return; }
-    if (MOVIL) { espera(); return; }
+    sfx.close(); if (T.paso === 'modo' || (MANO && T.mv)) { cierra(); return; }
+    if (MANO) { espera(); return; }
     if (T.mv) g.cierraSala();
     T.mv = 0; T.paso = 'modo'; T.ab = false; T.res = null; pinta(); sec.scrollTop = 0;
   }

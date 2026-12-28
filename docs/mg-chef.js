@@ -504,7 +504,7 @@ export function ctrl(c) {
   if (c.first) {
     g.boss = boss;
     if (boss) mandoChef(c); else {
-      el.innerHTML = `<div class="cfst" id="cfst">¡Mira la tablet!</div><div class="swaprow cfrow"><div id="cfjoy"></div><button class="rnd cfj" id="cfjump" aria-label="Saltar">SALTA</button></div>`;
+      el.innerHTML = `<div class="cfst" id="cfst">¡Mira la pantalla!</div><div class="swaprow cfrow"><div id="cfjoy"></div><button class="rnd cfj" id="cfjump" aria-label="Saltar">SALTA</button></div>`;
       Object.assign(g, { x: 0, y: 0, j: 1, sent: 0, tm: 0, sx: 0, sy: 0 });
       const out = (fast) => { g.sent = performance.now(); g.sx = g.x; g.sy = g.y; send({ g: mg.n, k: 'cr', x: Math.round(g.x * 100) / 100, y: Math.round(g.y * 100) / 100, j: g.j }, fast); };
       const push = (now) => { clearTimeout(g.tm); const w = 33 - (performance.now() - g.sent); if (now) out(true); else if (w <= 0) out(false); else g.tm = setTimeout(() => out(false), w); };
@@ -517,12 +517,12 @@ export function ctrl(c) {
   if (g.boss) {
     g.on = lv.ph === 'go' || lv.ph === 'prac'; g.un = Number(lv.un) || 0; g.left = Number(lv.left) || 0;
     if (!g.hold || performance.now() > g.hold || Number(lv.en) < g.en) g.en = Number(lv.en) || 0;
-    const ru = Array.isArray(lv.ru) ? lv.ru : [], b = el.querySelector('#cfb'), t = lv.ph === 'end' ? 'Mira el podio en la tablet' : g.on ? `Energía · quedan ${ru.filter((q) => q[3]).length} en la cinta` : '¡Preparado, chef!'; b.firstChild.style.width = `${g.en}%`; if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
+    const ru = Array.isArray(lv.ru) ? lv.ru : [], b = el.querySelector('#cfb'), t = lv.ph === 'end' ? 'Mira el podio en la pantalla' : g.on ? `Energía · quedan ${ru.filter((q) => q[3]).length} en la cinta` : '¡Preparado, chef!'; b.firstChild.style.width = `${g.en}%`; if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     for (const [id, x, z, al] of ru) { const u = [...el.querySelectorAll('[data-r]')].find((q) => q.dataset.r === id); if (u) { u.style.left = `${50 - (Number(x) || 0) / 2}%`; u.style.top = `${50 - (Number(z) || 0) / 2}%`; u.classList.toggle('out', !al); } }
     el.querySelector('#cfm').classList.toggle('rev', lv.sg === -1); g.comidas(Array.isArray(lv.fo) ? lv.fo : []); g.v3?.pon(lv); g.paint(); return;
   }
   const st = el.querySelector('#cfst'), me = Array.isArray(lv.ru) ? lv.ru.find((q) => q[0] === mine.id) : null, has = (k) => Array.isArray(lv[k]) && lv[k].includes(mine.id), dead = me && !me[3];
-  const txt = lv.ph === 'end' ? 'Mira el podio en la tablet' : dead ? '¡A la olla! Anima a los demás' : has('stn') ? '¡Te ha dado!' : has('slw') ? '¡Nata! Vas más lento' : me && Math.abs(me[2]) > 55 && (me[2] > 0 || mg.vr === 1) && lv.ph === 'go' ? (me[2] > 0 ? '¡Corre hacia abajo!' : '¡Corre hacia arriba!') : lv.ph === 'go' ? '¡Aguanta!' : lv.ph === 'prac' ? 'Prueba a correr y a saltar' : '¡Preparados!';
+  const txt = lv.ph === 'end' ? 'Mira el podio en la pantalla' : dead ? '¡A la olla! Anima a los demás' : has('stn') ? '¡Te ha dado!' : has('slw') ? '¡Nata! Vas más lento' : me && Math.abs(me[2]) > 55 && (me[2] > 0 || mg.vr === 1) && lv.ph === 'go' ? (me[2] > 0 ? '¡Corre hacia abajo!' : '¡Corre hacia arriba!') : lv.ph === 'go' ? '¡Aguanta!' : lv.ph === 'prac' ? 'Prueba a correr y a saltar' : '¡Preparados!';
   if (st.textContent !== txt) st.textContent = txt;
   st.classList.toggle('mal', !!(dead || has('stn') || (me && (me[2] > 55 || (mg.vr === 1 && me[2] < -55)))));
   el.querySelector('#cfjump').classList.toggle('off', !!dead && lv.ph !== 'end');

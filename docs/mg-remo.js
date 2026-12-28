@@ -6,7 +6,7 @@
 //   · Un bot con un compañero humano rema cuando rema él; si hay que girar, para o rema solo según haga falta.
 // Versión sorpresa «Batalla naval» (mg.vr = 1): hay cajas de cocos flotando. Cada caja carga el cañón y cualquiera de los dos
 // dispara al otro equipo con el botón ¡FUEGO! En el agua se ve dónde va a caer el coco; si acierta, la barca da vueltas y se para.
-import { MOVIL, CAL, calMano, pide } from './calidad.js';
+import { MANO, CAL, calMano, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, AGUA, FUR, grupo, franja, tejado, LD, D, PAL, LUZ } from './mg-mates.js';
 import { splats } from './mgequipo.js';
@@ -259,10 +259,10 @@ export async function play(stage, info) {
   };
   stage.onResize = layout; if (stage.w) layout();
   // Calidad: si no llega a 30 imágenes por segundo, primero se quitan los contornos y luego se baja la resolución
-  const q = { n: 0, t: 0, l: MOVIL && !CAL.tinta ? 1 : 0 };
+  const q = { n: 0, t: 0, l: MANO && !CAL.tinta ? 1 : 0 };
   stage.draw = (dt) => {
     if (!boats[0].rect) return;
-    q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MOVIL && calMano())) { q.l++; if (q.l > 1) stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7), stage.renderer.setSize(stage.w, stage.h, false); } }
+    q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MANO && calMano())) { q.l++; if (q.l > 1) stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7), stage.renderer.setSize(stage.w, stage.h, false); } }
     const r = stage.renderer; r.setScissorTest(true);
     for (const b of boats) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); set.view(b.cam, b.cam.position.z - 6); if (q.l) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
   };
@@ -422,7 +422,7 @@ export function ctrl(c) {
   css();
   if (c.first) {
     const [a, b] = ti ? ['#ff8fb4', '#e0246a'] : ['#8cc0ff', '#2468e0'];
-    el.innerHTML = `<div class="rmw${mg.vr === 1 ? ` war k${k}` : ''}"><div class="rmst" id="rmst">¡Mira la tablet!</div><button class="rmb" id="rmb" style="--a:${a};--b:${b}"><i class="rmr" id="rmr"></i>${OAR(k)}<span>¡REMA!</span><small>Remo ${k ? 'derecho' : 'izquierdo'}</small></button>${mg.vr === 1 ? `<button class="rmf no" id="rmf">¡FUEGO!<span>${COCO.repeat(CARGA)}</span></button>` : ''}</div>`;
+    el.innerHTML = `<div class="rmw${mg.vr === 1 ? ` war k${k}` : ''}"><div class="rmst" id="rmst">¡Mira la pantalla!</div><button class="rmb" id="rmb" style="--a:${a};--b:${b}"><i class="rmr" id="rmr"></i>${OAR(k)}<span>¡REMA!</span><small>Remo ${k ? 'derecho' : 'izquierdo'}</small></button>${mg.vr === 1 ? `<button class="rmf no" id="rmf">¡FUEGO!<span>${COCO.repeat(CARGA)}</span></button>` : ''}</div>`;
     Object.assign(g, { seq: Date.now() % 1e9, syn: 0, solo: 0, base: 0, last: 0 });
     const btn = el.querySelector('#rmb'), ring = el.querySelector('#rmr');
     holdBtn(btn, (e) => {
@@ -437,7 +437,7 @@ export function ctrl(c) {
   if (!lv) return;
   const m = Array.isArray(lv.tm) ? lv.tm[ti] : null, st = el.querySelector('#rmst'), btn = el.querySelector('#rmb'), on = lv.ph === 'go' || lv.ph === 'prac';
   g.base = on && Number(lv.t0) > 0 && clockOk() ? toLocal(Number(lv.t0)) : 0;
-  let txt = on ? 'Remad a la vez, con el aro' : lv.ph === 'end' ? 'Mira el podio en la tablet' : `Vas con ${mate}. ¡Preparados!`, cls = 'rmst';
+  let txt = on ? 'Remad a la vez, con el aro' : lv.ph === 'end' ? 'Mira el podio en la pantalla' : `Vas con ${mate}. ¡Preparados!`, cls = 'rmst';
   if (m && on) {
     const n = nowMs(); if (m[2] > g.syn) { g.kind = 1; g.last = n; btn.classList.remove('syn'); void btn.offsetWidth; btn.classList.add('syn'); vibrate(30); } else if (m[3] > g.solo) { g.kind = 0; g.last = n; }
     g.syn = m[2]; g.solo = m[3];

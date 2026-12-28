@@ -66,7 +66,7 @@ const CSS = `
 /** Prepara el botón del inicio y la ventana. `g` es lo que presta el juego: { esc, sfx, toast, retrato, perfil(), nuevo(usuario), adopta(p), entra(sala) }. */
 export function monta(g) {
   if (!Q.hayCuentas()) return null;
-  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS); document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)(CSS, 1); document.head.append(st);
   const bt = document.createElement('button'); bt.className = 'btn small'; bt.id = 'bCta'; bt.type = 'button';
   // Arriba a la derecha del inicio: misiones, tienda y cuenta
   const top = document.createElement('div'); top.id = 'hTop';

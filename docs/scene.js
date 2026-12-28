@@ -1,5 +1,5 @@
 // Escena 3D de CoCo Party: animales chibi, dado, cámara y fichas sobre la isla.
-import { MOVIL, CAL, calMano, calBaja, pide } from './calidad.js';
+import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
@@ -576,12 +576,12 @@ export class BoardView {
       this.sun.shadow.map = null;   // el mapa de sombras se fue con el motor perdido
       // Si el dispositivo le ha quitado el motor al tablero es que va justo de memoria gráfica: vuelve en modo ligero
       // (sin sombras y con menos resolución; a la segunda, al mínimo) y lo recuerda, para que no se repita.
-      if (MOVIL) { this.menos = this.losses > 1 ? 0.6 : 0.8; if (!calBaja()) this.setQuality(); } else this.applyLevel(Math.max(this.q.lvl, this.losses > 1 ? 4 : 2), true);
+      if (MANO) { this.menos = this.losses > 1 ? 0.6 : 0.8; if (!calBaja()) this.setQuality(); } else this.applyLevel(Math.max(this.q.lvl, this.losses > 1 ? 4 : 2), true);
       this.renderer.shadowMap.needsUpdate = true;
       this.vw = this.vh = 0; this.needResize = true;
     });
     // Resolución: como mucho 1,5 puntos por píxel (con 2 una tablet dibujaba casi el doble de píxeles sin que se notase)
-    this.dpr = Math.min(devicePixelRatio || 1, MOVIL ? CAL.dpr : 1.5);
+    this.dpr = Math.min(devicePixelRatio || 1, MANO ? CAL.dpr : 1.5);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -673,9 +673,9 @@ export class BoardView {
   // 3: decorado sin contornos y un píxel por punto · 4: resolución reducida.
   applyLevel(lvl, save) {
     const q = this.q;
-    if (MOVIL) { lvl = this.menos ? 4 : CAL.sombra ? 0 : CAL.tinta ? 2 : 4; this.dpr = Math.min(devicePixelRatio || 1, CAL.dpr) * (this.menos || 1); }   // bajo, medio o alto (calidad.js)
+    if (MANO) { lvl = this.menos ? 4 : CAL.sombra ? 0 : CAL.tinta ? 2 : 4; this.dpr = Math.min(devicePixelRatio || 1, CAL.dpr) * (this.menos || 1); }   // bajo, medio o alto (calidad.js)
     q.lvl = lvl;
-    const pr = MOVIL ? this.dpr : [this.dpr, Math.min(this.dpr, 1.25), Math.min(this.dpr, 1.25), Math.min(this.dpr, 1), Math.min(this.dpr, 0.8)][lvl];
+    const pr = MANO ? this.dpr : [this.dpr, Math.min(this.dpr, 1.25), Math.min(this.dpr, 1.25), Math.min(this.dpr, 1), Math.min(this.dpr, 0.8)][lvl];
     if (pr !== this.renderer.getPixelRatio()) { this.renderer.setPixelRatio(pr); this.needResize = true; }
     const sh = lvl < 2;
     if (this.sun.castShadow !== sh) {
@@ -683,15 +683,15 @@ export class BoardView {
       if (sh) this.renderer.shadowMap.needsUpdate = true;
       else if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }   // suelta la memoria del mapa de sombras
     }
-    this.island.setOutline(MOVIL ? CAL.tinta : lvl < 3);
+    this.island.setOutline(MANO ? CAL.tinta : lvl < 3);
     q.acc = 0; q.n = 0; q.bad = 0; q.skip = 1;
-    if (save && !MOVIL) { try { localStorage.setItem('pa.glvl', String(lvl)); } catch { /* */ } }
+    if (save && !MANO) { try { localStorage.setItem('pa.glvl', String(lvl)); } catch { /* */ } }
   }
 
   // Calidad elegida en Opciones: automática, alta (fija) o ahorro (fija). fresh: la acaba de elegir el jugador.
   setQuality(mode, fresh) {
     const q = this.q;
-    if (MOVIL) { q.fixed = calMano(); q.auto = !q.fixed; this.island.setDetail(); this.applyLevel(0); if (this.sun.castShadow) this.renderer.shadowMap.needsUpdate = true; return; }
+    if (MANO) { q.fixed = calMano(); q.auto = !q.fixed; this.island.setDetail(); this.applyLevel(0); if (this.sun.castShadow) this.renderer.shadowMap.needsUpdate = true; return; }
     if (fresh) { try { localStorage.removeItem('pa.glvl'); } catch { /* */ } }
     q.auto = mode !== 'alta' && mode !== 'baja';
     if (mode === 'alta') { q.fixed = true; this.applyLevel(0); }
@@ -714,10 +714,10 @@ export class BoardView {
     if (q.acc < 1.5) return;
     const fps = q.n / q.acc;
     q.acc = 0; q.n = 0; q.fps = fps;
-    if (q.fixed || (MOVIL ? this.menos : q.lvl >= 4)) return;
+    if (q.fixed || (MANO ? this.menos : q.lvl >= 4)) return;
     if (q.skip > 0) { q.skip--; q.bad = 0; return; }
     if (fps >= pide(28)) { q.bad = 0; return; }
-    if (MOVIL) { if (++q.bad >= 2) { q.bad = 0; if (!calBaja()) { this.menos = 0.8; this.applyLevel(4); } } return; }
+    if (MANO) { if (++q.bad >= 2) { q.bad = 0; if (!calBaja()) { this.menos = 0.8; this.applyLevel(4); } } return; }
     // Flojo pero jugable: se confirma con otra medida antes de bajar. Muy lento: se baja ya, y de dos en dos.
     if (fps >= 16 && ++q.bad < 2) return;
     this.applyLevel(Math.min(4, q.lvl + (fps < 12 ? 2 : 1)), true);
@@ -1826,7 +1826,7 @@ export class Preview {
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOVIL ? Math.max(1.5, CAL.dpr) : 1.5));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MANO ? Math.max(1.5, CAL.dpr) : 1.5));
     this.effect = new OutlineEffect(this.renderer, { defaultThickness: 0.005, defaultColor: [0.11, 0.1, 0.23] });
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);

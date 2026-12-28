@@ -1,6 +1,6 @@
-// CoCo Party: cómo se ve el mando en el móvil durante la partida: la tarjeta de arriba, los MS en su esquina, «Ver tablero» siempre fijo,
+// CoCo Party: cómo se ve el mando en el móvil y en la tablet durante la partida (lo que la tablet tiene distinto está en tablet.js): la tarjeta de arriba, los MS en su esquina, «Ver tablero» siempre fijo,
 // los tres huecos de objetos, la clasificación, las reacciones y la ayuda. En los demás aparatos no se usa.
-import { MOVIL } from './calidad.js';
+import { MANO } from './calidad.js';
 
 const CSS = `
 /* Dentro de la partida cada texto lleva 1 px más que en los menús (lo suma escala.js) */
@@ -92,7 +92,7 @@ body.enpart,#cmg{--mas:1px}
 @media (min-height:481px){body.bigb #ctrl.conver #cview{bottom:calc(106px + max(4px,env(safe-area-inset-bottom)))}body.bigb #ctrl.conver .inner{padding-bottom:calc(192px + max(4px,env(safe-area-inset-bottom)))}body.bigb #ctabs::before{height:134px}}
 @media (max-height:480px){body.bigb #ctrl.conver .inner{padding-bottom:128px}body.bigb #ctabs::before{height:74px}body.bigb #ctrl.cgame #cdice{height:calc(100dvh - 152px)}}
 `;
-if (MOVIL) { const s = document.createElement('style'); s.textContent = (self.PAz || String)(CSS); document.head.append(s); }
+if (MANO) { const s = document.createElement('style'); s.textContent = (self.PAz || String)(CSS, 1); document.head.append(s); }
 
 /** Un apartado con su título (Reacciones). */
 export const caja = (t, h) => `<section class="panel caja"><h3>${t}</h3>${h}</section>`;

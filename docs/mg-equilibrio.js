@@ -585,7 +585,7 @@ export function ctrl(c) {
   css();
   if (c.first) {
     el.innerHTML = `<div class="eqw${mg.vr === 1 ? ' snow' : ''}">${mg.vr === 1 ? '<div class="eqsn"></div>' : ''}<div class="eqm">${mg.vr === 1 ? '<div class="eqvt">¡Ventisca!</div>' : ''}<div class="eqwind" id="eqwind"></div><div class="eqn" id="eqn">100<i>%</i></div>
-      <div class="eqg"><s></s><u id="eqdot"></u><i class="l" id="eqbl">${BIRD}</i><i class="r" id="eqbr">${BIRD}</i></div><div class="st" id="eqst">Mira la tablet…</div></div>
+      <div class="eqg"><s></s><u id="eqdot"></u><i class="l" id="eqbl">${BIRD}</i><i class="r" id="eqbr">${BIRD}</i></div><div class="st" id="eqst">Mira la pantalla…</div></div>
       <button class="eqb l off" id="eql" aria-label="Peso a la izquierda">${WEIGHT(-1)}<b>IZQ</b></button>
       <button class="eqb r off" id="eqr" aria-label="Peso a la derecha">${WEIGHT(1)}<b>DER</b></button></div>`;
     Object.assign(g, { L: false, R: false, ep: -1, on: false, base: 0, b: null, gusts: null, t: 0, seq: 0, sent: 0, fell: 0, easy: false, key: '', shown: -1, warnK: '', birdK: '', bi: 0, buzz: 0, reset: 0, idx: Math.max(0, mg.tm.flat().indexOf(mine.id)), seed: 0 });

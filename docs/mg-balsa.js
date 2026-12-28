@@ -115,5 +115,5 @@ export function ctrl(c) {
   if (!lv) return; const y = (lv.ba || []).find((x) => x[0] === mine.id); if (!y) return; const [, viv, st, re, tir] = y, jug = lv.ph === 'go' || lv.ph === 'prac';
   if (st && !g.st) vibrate([80, 40, 80]); if (!viv && g.viv) vibrate([200, 60, 250]); if (tir > (g.tir || 0)) { vibrate([40, 30, 90]); sfx.good(); } g.st = st; g.viv = viv; g.tir = tir;
   el.querySelector('#pqbt').classList.toggle('vac', !!re || !viv);
-  estado(el, lv.ph === 'end' ? 'Mira la tablet' : !viv ? 'Al agua. ¡Anima a los demás!' : st ? '¡Te han dado!' : lv.ol === 1 ? '¡Ola! Agárrate al centro' : lv.ol ? '¡Se inclina! Corre cuesta arriba' : jug ? (tir ? `Has tirado a ${tir}` : 'Empuja hacia fuera') : '¡Preparados!', !viv || st ? 'mal' : tir ? 's' : '');
+  estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !viv ? 'Al agua. ¡Anima a los demás!' : st ? '¡Te han dado!' : lv.ol === 1 ? '¡Ola! Agárrate al centro' : lv.ol ? '¡Se inclina! Corre cuesta arriba' : jug ? (tir ? `Has tirado a ${tir}` : 'Empuja hacia fuera') : '¡Preparados!', !viv || st ? 'mal' : tir ? 's' : '');
 }

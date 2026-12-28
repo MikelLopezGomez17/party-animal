@@ -1,5 +1,5 @@
 // Piezas comunes de los minijuegos: escenario 3D, textos, botones de la tablet, confeti y podio.
-import { MOVIL, CAL, calMano, calBaja, pide } from './calidad.js';
+import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat } from './scene.js';
@@ -267,7 +267,7 @@ export class Stage {
     this.canvas.style.cssText = '';
     el.prepend(this.canvas);
     this.renderer = gl.renderer;
-    this.dpr = Math.min(devicePixelRatio || 1, MOVIL ? nitido() : en && document.body.classList.contains('aqui') ? 1 : 1.5);   // (con el juego y la vista del malo a la vez en un solo móvil, 1) con 2 se dibujaba casi el doble de píxeles sin que se notase
+    this.dpr = Math.min(devicePixelRatio || 1, MANO ? nitido() : en && document.body.classList.contains('aqui') ? 1 : 1.5);   // (con el juego y la vista del malo a la vez en un solo móvil, 1) con 2 se dibujaba casi el doble de píxeles sin que se notase
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setScissorTest(false);
     this.renderer.autoClear = true;
@@ -290,21 +290,21 @@ export class Stage {
     // contornos: por debajo de 20 el juego iría a cámara lenta y los botones llegarían con retraso. Cada minijuego
     // recuerda en este aparato el nivel con el que fue bien. Los juegos con dibujo propio (draw) se apañan solos.
     const gopt = gfxOpt(), qKey = 'pa.mgq.' + (id || 'x');
-    const Q = this.q = { lvl: 0, n: 0, acc: 0, warm: 1.5, sum: 0, cnt: 0, key: qKey, auto: (MOVIL ? !calMano() : gopt === 'auto') && (!MGDBG.dbg || /[?&]autoq\b/.test(location.search)) };
+    const Q = this.q = { lvl: 0, n: 0, acc: 0, warm: 1.5, sum: 0, cnt: 0, key: qKey, auto: (MANO ? !calMano() : gopt === 'auto') && (!MGDBG.dbg || /[?&]autoq\b/.test(location.search)) };
     if (MGDBG.dbg && !en) MGDBG.stage = this;   // solo para las pruebas
     const setQ = (lvl) => {
       Q.lvl = lvl; Q.n = 0; Q.acc = 0;
-      if (MOVIL) this.dpr = Math.min(devicePixelRatio || 1, nitido());
-      const pr = Math.min(this.dpr, MOVIL ? 9 : QDPR[lvl]);
+      if (MANO) this.dpr = Math.min(devicePixelRatio || 1, nitido());
+      const pr = Math.min(this.dpr, MANO ? 9 : QDPR[lvl]);
       if (pr !== this.renderer.getPixelRatio()) { this.renderer.setPixelRatio(pr); if (this.w) this.renderer.setSize(this.w, this.h, false); }
     };
     let q0 = document.body.classList.contains('entele') ? 1 : 0;   // en una tele se empieza un punto por debajo
-    if (MOVIL) q0 = CAL.tinta ? 0 : 3;   // en los móviles manda lo elegido en Opciones: bajo, medio o alto (calidad.js)
+    if (MANO) q0 = CAL.tinta ? 0 : 3;   // en los móviles y las tablets manda lo elegido en Opciones: bajo, medio o alto (calidad.js)
     else if (gopt === 'baja') q0 = 3;
     else if (Q.auto) { try { q0 = clamp(Math.round(Number(localStorage.getItem(qKey) ?? q0) || 0), 0, 4); } catch { /* */ } }
     if (q0) setQ(q0);
     // Si cambian los gráficos en Opciones con el juego en marcha, se nota al momento
-    const alGfx = (e) => { if (this.gfxAl) { this.gfxAl(e.detail); return; } if (MOVIL) { Q.auto = Q.auto && !calMano(); Q.warm = 1.5; Q.bad = 0; setQ(CAL.tinta ? 0 : 3); return; } Q.auto = e.detail === 'auto'; Q.warm = 1.5; Q.bad = 0; setQ(e.detail === 'baja' ? 3 : e.detail === 'auto' && document.body.classList.contains('entele') ? 1 : 0); };
+    const alGfx = (e) => { if (this.gfxAl) { this.gfxAl(e.detail); return; } if (MANO) { Q.auto = Q.auto && !calMano(); Q.warm = 1.5; Q.bad = 0; setQ(CAL.tinta ? 0 : 3); return; } Q.auto = e.detail === 'auto'; Q.warm = 1.5; Q.bad = 0; setQ(e.detail === 'baja' ? 3 : e.detail === 'auto' && document.body.classList.contains('entele') ? 1 : 0); };
     addEventListener('pa-gfx', alGfx); this.offGfx = () => removeEventListener('pa-gfx', alGfx);
     let last = null;
     // El dibujo no se para con la pausa (por si cambia el tamaño de la pantalla), pero no avanza nada
@@ -328,8 +328,8 @@ export class Stage {
             // Hacen falta dos medidas malas seguidas: un tirón suelto (al montar el podio, por ejemplo) no cuenta
             // Bajar solo la resolución (niveles 1 y 2) casi no se nota y cada fotograma de menos es retraso al pulsar:
             // ahí se pide ir por encima de 38. Quitar los contornos (nivel 3) solo si no se llega a 26.
-            Q.bad = fps < (MOVIL ? pide(28) : Q.lvl < 2 ? 38 : 26) ? (Q.bad || 0) + 1 : 0;
-            if (MOVIL) { if (Q.bad >= 3) { Q.bad = 0; Q.warm = 1.5; calBaja(); } } else if (Q.bad >= 2 && Q.lvl < 4) {
+            Q.bad = fps < (MANO ? pide(28) : Q.lvl < 2 ? 38 : 26) ? (Q.bad || 0) + 1 : 0;
+            if (MANO) { if (Q.bad >= 3) { Q.bad = 0; Q.warm = 1.5; calBaja(); } } else if (Q.bad >= 2 && Q.lvl < 4) {
               setQ(Math.min(4, Q.lvl + (fps < 17 ? 2 : 1))); Q.warm = 0.6; Q.bad = 0;
               try { localStorage.setItem(qKey, String(Q.lvl)); } catch { /* */ }
             }
@@ -662,8 +662,8 @@ export function dpad(zone, onMove, label = '') {
   const size = () => {
     const W = zone.clientWidth, H = zone.clientHeight, fr = zone.querySelector('.lab')?.offsetHeight, lab = fr ? fr + 11 : 6, m = Math.min(W, H - lab);   // la frase de abajo puede ocupar dos líneas: el joystick no la pisa
     if (!(m > 0)) return;
-    const k = self.PAz?.k || 1;   // el tamaño general de la interfaz (escala.js); con un botón al lado, un pelín menos
-    S = clamp(m * 0.98 * k * (area.querySelector('button') ? 0.91 : 1), 104, 300 * k);
+    const k = self.PAz?.m || 1;   // el tamaño del mando (escala.js); con un botón al lado, un pelín menos
+    S = clamp(m * 0.98 * Math.min(1, k) * (area.querySelector('button') ? 0.91 : 1), 104, 300 * k);
     const tall = H > S * 1.5, side = document.body.classList.contains('ctl-r') ? 1 : -1;
     qx = side * Math.max(0, W / 2 - S / 2 - 6);
     qy = Math.max(0, Math.min(H / 2 - S / 2 - lab, tall ? H * 0.22 : H));
@@ -733,8 +733,8 @@ export function cruceta(zone, onMove) {
   const size = () => {
     const W = zone.clientWidth, H = zone.clientHeight;
     if (!(Math.min(W, H) > 0)) return;
-    const k = self.PAz?.k || 1;
-    S = clamp(Math.min(W, H) * 0.98 * k, 132, 320 * k);
+    const k = self.PAz?.m || 1;
+    S = clamp(Math.min(W, H) * 0.98 * Math.min(1, k), 132, 320 * k);
     const side = document.body.classList.contains('ctl-r') ? 1 : -1;
     qx = side * Math.max(0, Math.min(W / 2 - S / 2 - 4, W * 0.16));
     qy = Math.max(0, Math.min(H / 2 - S / 2 - 6, H > S * 1.5 ? H * 0.2 : H));

@@ -1,6 +1,6 @@
 // Piezas comunes de los minijuegos de «uno contra tres» (museo, pulpo) y de pareja (sierra, tarta): mandos del móvil,
 // salpicaduras, animación de correr, cuenta atrás y pantalla partida.
-import { MOVIL, CAL, calMano, pide } from './calidad.js';
+import { MANO, CAL, calMano, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { D } from './mg-mates.js';
 import { flat, mesh } from './scene.js';
@@ -80,10 +80,10 @@ export function partida(stage, S, vs, before) {
   };
   stage.onResize = layout; if (stage.w) layout();
   // Si no llega a 30 imágenes por segundo, primero se quitan los contornos y luego se baja la resolución
-  const q = { n: 0, t: 0, l: MOVIL && !CAL.tinta ? 1 : 0 };
+  const q = { n: 0, t: 0, l: MANO && !CAL.tinta ? 1 : 0 };
   stage.draw = (dt) => {
     if (!vs[0].rect) return;
-    q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MOVIL && calMano())) { q.l++; if (q.l > 1) { stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7); stage.renderer.setSize(stage.w, stage.h, false); } } }
+    q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MANO && calMano())) { q.l++; if (q.l > 1) { stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7); stage.renderer.setSize(stage.w, stage.h, false); } } }
     const r = stage.renderer; r.setScissorTest(true);
     for (const b of vs) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); before(b); if (q.l) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
   };
@@ -94,7 +94,7 @@ export function partida(stage, S, vs, before) {
 // Joystick (o cruceta de cuatro flechas, con cruz) y, si hace falta, un botón. Manda {k, x, y, j: pulsaciones, h: pulsado, i: pulsaciones del segundo botón}
 export function mandoCorre(c, k, btn, lab, extra = '', cruz = false, btn2 = '') {
   const { el, g, mg, send } = c;
-  el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div>${extra}<div class="swaprow pqrow"><div id="pqjoy"></div>${btn2 ? `<div class="pq2"><button class="rnd pqj" id="pqbt">${btn}</button><button class="rnd pqj" id="pqb2">${btn2}</button></div>` : btn ? `<button class="rnd pqj" id="pqbt">${btn}</button>` : ''}</div>`;
+  el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div>${extra}<div class="swaprow pqrow"><div id="pqjoy"></div>${btn2 ? `<div class="pq2"><button class="rnd pqj" id="pqbt">${btn}</button><button class="rnd pqj" id="pqb2">${btn2}</button></div>` : btn ? `<button class="rnd pqj" id="pqbt">${btn}</button>` : ''}</div>`;
   Object.assign(g, { x: 0, y: 0, j: 1, i: 1, h: 0, sent: 0, tm: 0, sx: 0, sy: 0 });
   const out = (fast) => { g.sent = performance.now(); g.sx = g.x; g.sy = g.y; send({ g: mg.n, k, x: Math.round(g.x * 100) / 100, y: Math.round(g.y * 100) / 100, j: g.j, h: g.h, ...(btn2 ? { i: g.i } : {}) }, fast); };
   const push = (now) => { clearTimeout(g.tm); const w = 33 - (performance.now() - g.sent); if (now) out(true); else if (w <= 0) out(false); else g.tm = setTimeout(() => out(false), w); };

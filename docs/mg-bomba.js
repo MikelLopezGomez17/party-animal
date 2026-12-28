@@ -149,5 +149,5 @@ export function ctrl(c) {
   { const b = el.querySelector('#bon'), s = g.mio ? String(mio[2] || '') : ''; if (b.textContent !== s) { b.textContent = s; b.classList.toggle('ya', Number(s) <= 3); } }
   const k = `${vid}|${tot}`; if (g.pk !== k) { g.pk = k; el.querySelector('#bovi').innerHTML = Array.from({ length: tot }, (_, i) => `<i class="${i < vid ? 'on' : ''}"></i>`).join(''); }
   el.querySelector('#pqbt').classList.toggle('vac', (lv.re || []).includes(mine.id) || (vid <= 0 && lv.ph === 'go'));
-  estado(el, fin ? 'Mira la tablet' : vid <= 0 && lv.ph === 'go' ? 'Al agua. ¡Anima a los demás!' : g.mio ? (mio[3] ? `Podrás pasarlo en ${mio[3]}` : '¡TIENES EL COCO! Acércate a alguien') : (lv.st || []).includes(mine.id) ? '¡Ay!' : jug ? 'Huye de quien lleve el coco' : '¡Preparados!', vid <= 0 && lv.ph === 'go' ? 'mal' : g.mio ? 's' : '');
+  estado(el, fin ? 'Mira la pantalla' : vid <= 0 && lv.ph === 'go' ? 'Al agua. ¡Anima a los demás!' : g.mio ? (mio[3] ? `Podrás pasarlo en ${mio[3]}` : '¡TIENES EL COCO! Acércate a alguien') : (lv.st || []).includes(mine.id) ? '¡Ay!' : jug ? 'Huye de quien lleve el coco' : '¡Preparados!', vid <= 0 && lv.ph === 'go' ? 'mal' : g.mio ? 's' : '');
 }

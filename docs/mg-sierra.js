@@ -226,12 +226,12 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send, s } = c, ti = mg.tm.findIndex((t) => t.includes(mine.id)), k = mg.tm[ti].indexOf(mine.id), mate = s.pl.find((q) => q.id === mg.tm[ti][1 - k])?.nm || 'tu pareja'; css(); estilo();
   if (c.first) {
     const [a, b] = ti ? ['#ff8fb4', '#e0246a'] : ['#8cc0ff', '#2468e0'];
-    el.innerHTML = `<div class="pqw"><div class="pqst" id="pqst">¡Mira la tablet!</div><button class="pqbig wt sibt" id="pqbig" style="--a:${a};--b:${b}">${SAW}<span id="sitx">¡CORTA!</span><small>Estás a la ${k ? 'derecha' : 'izquierda'}</small></button></div>`;
+    el.innerHTML = `<div class="pqw"><div class="pqst" id="pqst">¡Mira la pantalla!</div><button class="pqbig wt sibt" id="pqbig" style="--a:${a};--b:${b}">${SAW}<span id="sitx">¡CORTA!</span><small>Estás a la ${k ? 'derecha' : 'izquierda'}</small></button></div>`;
     Object.assign(g, { seq: Date.now() % 1e9, ev: 0, last: 0, q: -1, my: false });
     holdBtn(el.querySelector('#pqbig'), (e) => { const pn = performance.now(), ago = e && sello(e) > 0 && pn - sello(e) >= 0 && pn - sello(e) < 250 ? pn - sello(e) : 0; send({ g: mg.n, k: 'si', s: ++g.seq, t: clockOk() ? Math.round(hostNow() - ago) : 0 }, true); vibrate(14); });
   }
   if (!lv) return; const m = Array.isArray(lv.tm) ? lv.tm[ti] : null, on = lv.ph === 'go' || lv.ph === 'prac', bt = el.querySelector('#pqbig'), tx = el.querySelector('#sitx'), n = nowMs();
   if (m && on) { if (m[2] > g.ev && m[4] === k) { g.q = m[3]; g.last = n; vibrate([[60, 40, 60], 25, [20, 30, 50]][m[3]] || 20); } g.ev = m[2]; }
   const my = !!(on && m && m[1] === k), hot = on && n - g.last < 1100; if (my && !g.my) vibrate(18); g.my = my; bt.classList.toggle('wt', on && !my); bt.classList.toggle('my', my); const t2 = on && !my ? 'Espera' : '¡CORTA!'; if (tx.textContent !== t2) tx.textContent = t2;
-  const txt = !on ? (lv.ph === 'end' ? 'Mira el podio en la tablet' : `Vas con ${mate}. ¡Preparados!`) : hot ? ['¡Mal! No cortas nada', 'Bien: cortas un 10 %', '¡Genial! Cortas un 20 %'][g.q] : my ? 'Para la flecha en el verde' : `Le toca a ${mate}`, st = el.querySelector('#pqst'); if (st.textContent !== txt) st.textContent = txt; st.className = `pqst ${hot ? ['mal', '', 's'][g.q] : ''}`;
+  const txt = !on ? (lv.ph === 'end' ? 'Mira el podio en la pantalla' : `Vas con ${mate}. ¡Preparados!`) : hot ? ['¡Mal! No cortas nada', 'Bien: cortas un 10 %', '¡Genial! Cortas un 20 %'][g.q] : my ? 'Para la flecha en el verde' : `Le toca a ${mate}`, st = el.querySelector('#pqst'); if (st.textContent !== txt) st.textContent = txt; st.className = `pqst ${hot ? ['mal', '', 's'][g.q] : ''}`;
 }

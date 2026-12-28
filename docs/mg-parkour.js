@@ -443,7 +443,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="pktop"><div class="pkst" id="pkst">¡Mira la tablet!</div><div class="pkvi" id="pkvi" aria-label="Vidas"></div></div>
+    el.innerHTML = `<div class="pktop"><div class="pkst" id="pkst">¡Mira la pantalla!</div><div class="pkvi" id="pkvi" aria-label="Vidas"></div></div>
       <div class="swaprow pkrow"><div id="pkjoy"></div>
       <button class="rnd pkj" id="pkjump" aria-label="Saltar">SALTA</button></div>`;
     Object.assign(g, { x: 0, y: 0, j: 1, sent: 0, tm: 0, sx: 0, sy: 0 });
@@ -472,7 +472,7 @@ export function ctrl(c) {
   const dead = has('out'), stunned = has('stn'), vi = clamp(Number(L.vi?.[mine.id] ?? P.VIDAS), 0, P.VIDAS);
   if (vi !== g.vi) { if (g.vi > vi && !dead) { vibrate([120, 60, 120]); sfx.bad(); g.pierde = performance.now(); } g.vi = vi; el.querySelector('#pkvi').innerHTML = '♥'.repeat(vi) + `<s>${'♥'.repeat(P.VIDAS - vi)}</s>`; }
   let txt = '', cls = 'pkst';
-  if (L.ph === 'end') txt = 'Mira el podio en la tablet';
+  if (L.ph === 'end') txt = 'Mira el podio en la pantalla';
   else if (dead) { txt = '¡A la lava! Anima a los demás'; cls += ' dead'; }
   else if (has('top')) { txt = '¡Estás en la cima!'; cls += ' hot'; }
   else if (stunned) { txt = '¡Te han pisado! 2 segundos quieto'; cls += ' dead'; }
