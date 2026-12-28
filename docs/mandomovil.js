@@ -8,6 +8,10 @@ body.enpart,#cmg{--mas:1px}
 /* Los MS: una pastilla pequeña casi en la esquina. No se toca, así que nunca le quita un toque a los botones de al lado */
 #cping{top:max(2px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right));gap:3px;padding:0 6px 0 5px;border-radius:8px;line-height:17px;pointer-events:none;cursor:default}
 #cping::after{display:none}
+/* Con muesca o sin ella, la tarjeta empieza siempre por debajo de los MS, y nada se mete en los lados de la muesca con el móvil tumbado */
+#ctrl.cgame{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#ctabs{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
+@media (orientation:portrait){body.hasping #ctrl.cgame .inner{padding-top:calc(max(2px,env(safe-area-inset-top)) + 22px)}}
 /* Tarjeta de arriba: nombre y botones en una fila; puesto, vuelta y monedas en la otra */
 #ctrl.cgame #cme{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px 10px;padding:8px 11px}
 #ctrl.cgame #cme .pic,#ctrl.cgame #cme>.dot{grid-row:1/3}
