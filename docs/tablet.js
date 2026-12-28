@@ -85,6 +85,11 @@ const CSS = `
   #ctab.sueltas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#ctab.sueltas .caja:nth-child(3){grid-column:2;grid-row:1/3;align-self:stretch;align-content:start}
   #ctrl.cgame #cmain:has(.finpo){grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px}#ctrl.cgame #cmain:has(.finpo)>*{grid-column:1}#ctrl.cgame #cmain:has(.finpo)>.finpo{grid-column:2;grid-row:1/span 6}
 }
+/* Con los «botones grandes» de Opciones */
+body.bigb #ctabs button{font-size:16px;min-height:74px}body.bigb #ctabs button:not(.home) span{width:36px;height:36px}body.bigb #ctabs::before{height:136px}
+body.bigb #ctrl.conver #cview{bottom:calc(122px + max(4px,env(safe-area-inset-bottom)));font-size:23px}body.bigb #ctrl.conver .inner{padding-bottom:calc(212px + max(4px,env(safe-area-inset-bottom)))}body.bigb #ctrl.cgame:not(.conver) .inner{padding-bottom:118px}
+body.bigb #ctrl.cgame #cme .gearb{width:58px;height:58px}
+@media (orientation:landscape){body.bigb #ctrl.cgame:not(.ancha) #cdice{height:calc(100dvh - 232px)}}
 /* Unirse y la sala de espera */
 #ctrl:not(.cgame) .inner{width:min(600px,100%)}
 @media (orientation:landscape){
@@ -98,7 +103,7 @@ const CSS = `
 .rside{--f:clamp(19px,min(2vw,3.1vh) - 2px,34px);top:78px}
 #mgi #mgtxt{font-size:clamp(15px,2.3vmin,19px)}#mgi #mghow{font-size:clamp(14px,2.1vmin,17px)}
 /* Las letras pequeñas puestas a mano en alguna pantalla */
-[style*="font-size:11px"],[style*="font-size:12px"]{font-size:14px!important}#cjl,#copen>.muted{font-size:15px!important}
+[style*="font-size:11px"],[style*="font-size:12px"]{font-size:14px!important}[style*="font-size:calc(11px"],[style*="font-size:calc(12px"]{font-size:14.5px!important}#cjl,#copen>.muted{font-size:15px!important}
 /* Cuenta y textos legales. Al crear la cuenta con la tablet tumbada, los datos van en dos columnas y no hay que bajar */
 body .ctab{width:min(540px,100%)}
 .ctab .cf label,.ctab .cf legend,.ctab .cfe,.ctab .clis,.ctab .clegal,.ctab .clegal button,.ctab .cdiv,.ctab .cgv small{font-size:14px}.ctab .cfe button,.ctab .clk{font-size:15px}
@@ -116,6 +121,7 @@ body #cmg .cmgt{min-height:50px;padding:5px 12px}body #cmg .cmgt .tt{font-size:1
 @container cmg (min-width:341px){body.aqui #cmg .cmgt{min-height:52px;padding-left:124px!important}}
 @media (orientation:portrait),(min-width:860px){body.aqui #trsal{min-height:38px;padding:3px 14px;font-size:15px}}
 @media (orientation:portrait){body.aqui #trsal{top:calc(100% - var(--mdo) + 9px)}}
+@media (orientation:landscape){#trd .trdb{width:min(1120px,100%);grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px 26px}#trd .hhead,#trd .trres{grid-column:1/-1}#trd .tra{display:grid;gap:14px;align-content:start}}
 @media (orientation:landscape) and (min-width:860px){body.aqui #trsal{right:calc(var(--mdo) - 118px)}}
 @container cmg (max-aspect-ratio:1/1){body #cmg .cbwrap{gap:clamp(12px,6cqh,46px)}}
 /* La guía en el mando y las frases de ayuda: los dibujos y la letra, más grandes */
