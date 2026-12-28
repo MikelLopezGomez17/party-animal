@@ -246,7 +246,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
       root.querySelector('#cmtt').innerHTML = `${esc(g.nm)}<small>${esc(mg.mode === 'reto' ? 'Reto' : 'Fiesta')}</small>`;
       el.className = 'cmgc intro' + (mg.gu ? ' gui' : '');
       if (mg.gu) {   // La guía: solo lo que me toca a mí, y «Saltar» si ya me lo sé
-        el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' ? (ti ? 1 : 0) : undefined)}
+        el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' ? (ti ? 1 : 0) : undefined, mg.vr)}
           ${g.pose && g.pose !== 'any' ? `<div class="pose">${poseSvg(g.pose)}<div><b>${esc(POSE_TXT[g.pose])}</b><span id="cmposet"></span><button id="cmposeb" hidden>Girar mando</button></div></div>` : ''}${guiaBarra(T.guia)}`;
         el.querySelector('#cmposeb')?.addEventListener('click', toggleRot);
         el.querySelector('.gmb button').addEventListener('click', () => {

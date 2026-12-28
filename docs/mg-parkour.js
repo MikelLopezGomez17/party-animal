@@ -376,7 +376,7 @@ export async function play(stage, info) {
 
   const resetPlayers = () => {
     const m = rig.length;
-    rig.forEach((r, i) => Object.assign(r.q, { x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: 0, coy: 0, buf: 0, stun: 0, imm: 0, face: 0, ix: 0, is: 0, vidas: P.VIDAS }));
+    rig.forEach((r, i) => Object.assign(r.q, { x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: 0, coy: 0, buf: 0, stun: 0, imm: 0, cae: false, face: 0, ix: 0, is: 0, vidas: P.VIDAS }));
   };
 
   // ---------- Partida ----------

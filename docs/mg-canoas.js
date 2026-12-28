@@ -4,14 +4,14 @@
 // y se ve lo que hay: un tronco cruzado o una catarata mandan al agua a quien entre ahí.
 // Las primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote.
 // Si caen a la vez todos los que quedan, esa ronda no cuenta. Los que caen juntos se reparten el premio de sus puestos.
-// Versión sorpresa «¡Trampas al río!» (mg.vr = 1): los caminos malos los ponéis vosotros. Cada ronda, primero cada uno esconde una trampa
-// en un camino y luego todos eligen por dónde ir (por el de tu trampa no puedes). Al irse la niebla se ve de quién era cada una.
+// Versión sorpresa «¡Rápidos!» (mg.vr = 1): sin niebla, sin secretos y sin rondas. Río abajo cada vez más deprisa, esquivando lo que viene:
+// tocar un cartel del móvil cambia de camino al momento. Las reglas están en cnsim.js (pasoRap); aquí solo se dibujan.
 import { PAL, frond } from './mg-mates.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
-import { sfx } from './sfx.js';
+import { sfx, hiss } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, liveSender, vibrate, practice, MGDBG, seeded } from './mgkit.js';
-import { SAFE2, MAX_TR, OK, LOG, FALL, layout, trampas, newRace, afloat, resolve, standing } from './cnsim.js';
+import { SAFE2, OK, LOG, FALL, RAMA, COCO, layout, newRace, afloat, resolve, standing, nuevoRap, pasoRap, acomoda, filaR, finRap, clasRap } from './cnsim.js';
 import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from './reloj.js';
 
 const CH = 5.6, CW = 4.4, ISL = 1.2;   // separación entre caminos, ancho de cada uno y ancho de las isletas
@@ -21,7 +21,7 @@ const T0 = 70;                         // dónde está la primera bifurcación
 const OBST = 22;                       // el tronco, contado desde la punta de las isletas
 const PIT0 = 20, PIT1 = 30;            // la catarata: del borde al muro de roca
 const DEEP = 8;                        // lo que cae la catarata
-const PICK = 8, PICK1 = 6, TRAMPA = 6;   // segundos para elegir (y en ¡Trampas al río!, para elegir y para esconder la trampa)
+const PICK = 8;                        // segundos para elegir
 const FOG_CLEAR = [46, 100];           // niebla normal del río (desde dónde empieza y dónde ya no se ve nada)
 const FOG_IN = 1.0, FOG_OUT = 1.15;    // segundos que tarda el banco de niebla en llegar y en deshacerse
 const REVEAL = 17;                     // a cuántos metros de las isletas están las canoas cuando se deshace la niebla
@@ -55,7 +55,6 @@ function css() {
 .cnbd.l>span{padding-left:15%}.cnbd.r>span{padding-right:15%}.cnbd.m>span{padding-top:9%}
 .cnbd.sel{transform:scale(1.035);filter:brightness(1.1) saturate(1.25)}
 .cnbd.dim{filter:grayscale(.9) brightness(.6)}
-.cnbd.mia{filter:grayscale(.8) brightness(.55)}
 .cnbd.off{filter:grayscale(.5) brightness(.82)}
 .cnbd.bad::before,.cnbd.bad>span{filter:grayscale(1) brightness(.5)}
 .cnbd.bad.sel::before,.cnbd.bad.sel>span{filter:grayscale(.75) brightness(.62) sepia(.5) hue-rotate(-40deg) saturate(3)}
@@ -69,7 +68,6 @@ function css() {
 .mgx .cnsg{position:absolute;left:50%;top:clamp(58px,9.5vh,104px);transform:translate(-50%,-14px);display:grid;justify-items:center;gap:clamp(6px,1vh,10px);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;width:max-content;max-width:96vw}
 .mgx .cnsg.on{opacity:1;transform:translate(-50%,0)}
 .mgx .cnsg p{margin:0;font:400 clamp(15px,2.5vw - 2px,28px)/1.15 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;text-align:center}
-.mgx .cnsg.rev .cnbd>span,.mgx .cnsg.rev .cntm{visibility:hidden}.mgx .cnsg.rev .cnbd .cntg{bottom:24%;font-size:clamp(11px,1.75vw - 2px,21px)}.mgx .cnsg.rev .cnbd.m .cntg{bottom:14%}
 .mgx .cnsg p.hard{color:#ffd23f}
 .mgx .cnsg .row{display:flex;gap:clamp(8px,1.3vw,16px);filter:drop-shadow(0 6px 0 rgba(14,12,36,.5))}
 .mgx .cnsg .cnbd{width:clamp(104px,16vw,196px);height:clamp(46px,6.4vw,78px);font-size:clamp(11px,2vw - 2px,22px)}
@@ -86,8 +84,6 @@ function css() {
 #cmg .cnw{display:flex;flex-direction:column;gap:1.6cqh;flex:1;min-height:0;width:100%}
 #cmg .cntop{display:grid;justify-items:center;gap:1cqh;flex:none}
 #cmg .cntop .st{text-align:center}
-#cmg .cntr{font:400 clamp(15px,6.2cqmin - 2px,28px)/1.05 "Lilita One",sans-serif;color:#fff;background:#5b3fa8;border:3px solid #ffd23f;border-radius:14px;padding:.4cqh 4cqmin .7cqh;text-align:center}
-#cmg .cntr small{display:block;font-size:.58em;color:#ffd23f}
 #cmg .cnbar{width:min(92%,460px);height:clamp(12px,3cqmin,18px);border-radius:99px;border:3px solid #1d1b3a;background:rgba(255,255,255,.22);overflow:hidden;opacity:0;transition:opacity .2s}
 #cmg .cnbar.on{opacity:1}
 #cmg .cnbar u{display:block;height:100%;width:100%;background:#ffd23f;transform-origin:0 50%;will-change:transform}
@@ -255,13 +251,14 @@ export async function play(stage, info) {
   const world = new THREE.Group();
   S.add(world);
   const rnd = seeded(20270), rr = (a, b) => a + rnd() * (b - a), pick = (a) => a[Math.floor(rnd() * a.length)];
-  // Versión sorpresa «¡Trampas al río!»: tr guarda dónde ha puesto la trampa cada uno en esta ronda
-  const TR = info.mg.vr === 1, hard = (k) => !TR && k > SAFE2; let tr = {}, van = [];
-  if (TR) race.max = MAX_TR;
+  // Versión sorpresa «¡Rápidos!»: car lleva la carrera (reglas en cnsim.js)
+  const RAP = info.mg.vr === 1, hard = (k) => k > SAFE2;
+  const car = RAP ? nuevoRap(ids, { tip: tipOf, fork: FORK, tronco: OBST - 0.6, pozo: PIT0 + 0.8, ch: CH }) : null;
+  if (RAP) for (const r of car.can) race.lives[r.id] = shown.lives[r.id] = r.vi;   // cada canoa lleva un flotador
   const lvOf = (p) => (p.away || ![0, 2].includes(info.mg.lv) ? 1 : info.mg.lv);   // dificultad: 0 fácil, 1 normal, 2 difícil
   // Los bots eligen al azar; en fácil se equivocan más a menudo y en difícil tienen más ojo
   const botPick = (p) => {
-    const lv = lvOf(p), all = [0, 1, 2].filter((q) => q !== tr[p.id]), good = all.filter((k) => lay[k] === OK), bad = all.filter((k) => lay[k] !== OK), any = (a) => a[Math.floor(Math.random() * a.length)];
+    const lv = lvOf(p), all = [0, 1, 2], good = all.filter((k) => lay[k] === OK), bad = all.filter((k) => lay[k] !== OK), any = (a) => a[Math.floor(Math.random() * a.length)];
     const k = any(all);
     if (lv === 0 && lay[k] === OK && bad.length && Math.random() < 0.6) return any(bad);
     if (lv === 2 && lay[k] !== OK && good.length && Math.random() < 0.35) return any(good);
@@ -460,6 +457,19 @@ export async function play(stage, info) {
   };
   const foamRing = (B, x, z, r) => foamStrip(B, Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * TAU; return [x + Math.cos(a) * r, z + Math.sin(a) * r, x + Math.cos(a) * (r + 0.5), z + Math.sin(a) * (r + 0.5)]; }), 0.025);
 
+  // Tronco con musgo, una rama rota y la espuma del agua que choca contra él
+  const tronco = (B, F, an) => {
+    const L = an + 1.3, bark = '#8a5a33';
+    B.add(T.cyl, [0, 0.3, 0], [0.56, L, 0.56], [0, 0, Math.PI / 2], bark, 0.72);
+    B.add(T.tube, [0.9, 0.95, 0], [0.15, 0.9, 0.15], [0.3, 0, -0.5], bark);
+    B.add(T.sph, [1.25, 1.45, -0.15], 0.42, null, '#2fa85a', 0.65);
+    B.add(T.sph6, [-1, 0.8, 0], [0.65, 0.2, 0.5], null, '#58c978');
+    B.add(T.sph6, [0.1, 0.82, 0.05], [0.5, 0.14, 0.42], null, '#4fae4a');
+    B.add(T.sph6, [-1.9, 0.8, -0.05], [0.4, 0.13, 0.36], null, '#62b84f');
+    for (let i = 0; i < 7; i++) F.add(T.sph6, [(i / 6 - 0.5) * (an - 0.5) + rr(-0.2, 0.2), 0.0, 0.62 + rr(-0.08, 0.14)], [rr(0.34, 0.5), 0.09, rr(0.2, 0.3)], null, '#ffffff');
+    for (let i = 0; i < 4; i++) F.add(T.sph6, [(i / 3 - 0.5) * (an - 1.4) + rr(-0.3, 0.3), 0.0, -0.7 + rr(-0.1, 0.1)], [rr(0.22, 0.34), 0.07, rr(0.14, 0.2)], null, '#ffffff');
+  };
+
   // Un tramo: río abierto y, después, tres caminos separados por dos isletas. Hay tres tramos que se van turnando.
   // Cada uno lleva cocida su parte de río (curvas incluidas), sus orillas, su selva y sus lianas.
   const CHUNK = [[-OPEN, -36], [-36, -18], [-18, 0], [0, FORK]];
@@ -605,18 +615,11 @@ export async function play(stage, info) {
       const uk = (k - 1) * CH;
       const pit = new THREE.Mesh(pitB[k].geo(), waterM);
       g.add(pit);
-      // Tronco cruzado, con musgo, una rama rota y la espuma del agua que choca contra él
+      // Tronco cruzado
       const log = new THREE.Group();
       {
-        const B = bag(), F = bag(), L = CW + 1.3, bark = '#8a5a33';
-        B.add(T.cyl, [0, 0.3, 0], [0.56, L, 0.56], [0, 0, Math.PI / 2], bark, 0.72);
-        B.add(T.tube, [0.9, 0.95, 0], [0.15, 0.9, 0.15], [0.3, 0, -0.5], bark);
-        B.add(T.sph, [1.25, 1.45, -0.15], 0.42, null, '#2fa85a', 0.65);
-        B.add(T.sph6, [-1, 0.8, 0], [0.65, 0.2, 0.5], null, '#58c978');
-        B.add(T.sph6, [0.1, 0.82, 0.05], [0.5, 0.14, 0.42], null, '#4fae4a');
-        B.add(T.sph6, [-1.9, 0.8, -0.05], [0.4, 0.13, 0.36], null, '#62b84f');
-        for (let i = 0; i < 7; i++) F.add(T.sph6, [(i / 6 - 0.5) * (CW - 0.5) + rr(-0.2, 0.2), 0.0, 0.62 + rr(-0.08, 0.14)], [rr(0.34, 0.5), 0.09, rr(0.2, 0.3)], null, '#ffffff');
-        for (let i = 0; i < 4; i++) F.add(T.sph6, [(i / 3 - 0.5) * (CW - 1.4) + rr(-0.3, 0.3), 0.0, -0.7 + rr(-0.1, 0.1)], [rr(0.22, 0.34), 0.07, rr(0.14, 0.2)], null, '#ffffff');
+        const B = bag(), F = bag();
+        tronco(B, F, CW);
         log.add(new THREE.Mesh(B.geo(), vegM), new THREE.Mesh(F.geo(), foamM));
         log.position.set(X(uk, OBST), 0, -OBST);
         log.rotation.y = riverYaw(uk, tip0 + OBST) * 0.6;
@@ -650,17 +653,46 @@ export async function play(stage, info) {
     return { g, base, isles, chunks, lianas, ch, seg: null, lay: [OK, OK, OK] };
   }
   const segs = [buildSeg(0), buildSeg(1), buildSeg(2)];
+  // «¡Rápidos!»: lo que hay que esquivar en el río abierto. Son nueve huecos que se van reciclando; cada uno puede ser roca, tronco o cocodrilo.
+  const estorbos = [];
+  if (RAP) {
+    const malla = (B, m) => { const g = B.geo(); return () => new THREE.Mesh(g, m); };
+    // Espuma alrededor: más por delante, que es donde rompe la corriente
+    const rompe = (F, ax, az, n) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, d = Math.sin(a) > 0 ? 1.3 : 0.8; F.add(T.sph6, [Math.cos(a) * ax, 0, Math.sin(a) * az], [rr(0.34, 0.48) * d, 0.1, rr(0.22, 0.32) * d], [0, -a, 0], '#ffffff'); } };
+    const R = bag(), RF = bag(), L = bag(), LF = bag(), K = bag(), KF = bag(), J = bag();
+    R.add(T.sph, [0, 0.35, 0], [1.5, 1.4, 1.15], [0, 0.4, 0], '#8d8fa3', 0.6);
+    R.add(T.sph, [1.3, 0.12, 0.25], [0.9, 0.85, 0.8], [0, 1, 0], '#7f8296', 0.62);
+    R.add(T.sph, [-1.3, 0.08, 0.15], [0.85, 0.7, 0.75], [0, 2, 0], '#9a9aa8', 0.62);
+    R.add(T.sph6, [0.1, 1.42, 0], [1, 0.34, 0.78], null, '#4fae4a'); R.add(T.sph6, [1.3, 0.8, 0.2], [0.55, 0.2, 0.48], null, '#62b84f');
+    rompe(RF, 2.2, 1.35, 13);
+    tronco(L, LF, 3.7);
+    // Cocodrilo de lado: cola, lomo con púas, ojos saltones y dos mandíbulas (la de arriba va aparte y se abre)
+    const VER = '#4aa257', OSC = '#2c7a3e';
+    K.add(T.sph, [-0.35, 0.22, 0], [1.3, 0.55, 0.74], null, VER, 0.62); K.add(T.cone, [-2, 0.2, 0], [0.44, 1.7, 0.44], [0, 0, Math.PI / 2], VER, 0.7);
+    for (let i = 0; i < 6; i++) K.add(T.cone, [-1.9 + i * 0.44, 0.62 + 0.2 * Math.sin((i / 5) * Math.PI), 0], [0.17, 0.36, 0.17], null, OSC);
+    K.add(T.sph, [0.95, 0.36, 0], [0.62, 0.48, 0.6], null, VER, 0.65); K.add(T.sph, [1.72, 0.1, 0], [0.95, 0.2, 0.44], null, VER, 0.7); K.add(T.sph, [1.66, 0.21, 0], [0.82, 0.13, 0.35], null, '#ff8fa8');
+    for (const z of [-1, 1]) { K.add(T.sph, [0.92, 0.86, z * 0.3], 0.25, null, '#ffffff'); K.add(T.sph, [1.03, 0.93, z * 0.3 + 0.12], 0.12, null, '#1d1b3a'); for (let i = 0; i < 4; i++) { K.add(T.cone, [1.5 + i * 0.28, 0.33, z * 0.29], [0.08, 0.22, 0.08], null, '#ffffff'); J.add(T.cone, [0.6 + i * 0.28, -0.05, z * 0.3], [0.08, 0.22, 0.08], [Math.PI, 0, 0], '#ffffff'); } J.add(T.sph, [1.55, 0.3, z * 0.16], 0.1, null, OSC); }
+    J.add(T.sph, [0.82, 0.12, 0], [0.95, 0.22, 0.45], null, VER, 0.75);
+    rompe(KF, 2.55, 0.95, 14);
+    const nR = malla(R, vegM), nRF = malla(RF, foamM), nL = malla(L, vegM), nLF = malla(LF, foamM), nK = malla(K, vegM), nKF = malla(KF, foamM), nJ = malla(J, vegM);
+    for (let i = 0; i < 9; i++) {
+      const g = new THREE.Group(), v = [0, 1, 2].map(() => new THREE.Group()), boca = nJ();
+      boca.position.set(0.95, 0.4, 0); v[0].add(nR(), nRF()); v[1].add(nL(), nLF()); v[2].add(nK(), nKF(), boca); v[2].scale.setScalar(0.9);
+      g.add(...v); g.visible = false; world.add(g); estorbos.push({ g, v, boca, n: -1, k: 0, s: 0, u: 0, r: 0, p: rr(0, 6) });
+    }
+  }
   for (const k of ['sph6', 'leaf', 'puff', 'tube', 'cyl', 'cone', 'blade', 'pad', 'box']) T[k].dispose();   // las formas base ya están cocidas en las mallas
   const setLay = (sg, lay) => {
     sg.lay = lay;
     sg.ch.forEach((c, k) => { c.log.visible = lay[k] === LOG; c.fall.visible = lay[k] === FALL; c.pit.visible = lay[k] !== FALL; });
   };
+  let limpio = false;   // «¡Rápidos!» se ha acabado: ya no viene nada más
   let dist = 0, speed = V_SLOW, speedGoal = V_SLOW, speedK = 2.2, camZ = 0, hold = 0;
   const placeSegs = () => {
     const cur = Math.floor((dist - (T0 - OPEN)) / SEG);
     for (let s = cur - 1; s <= cur + 1; s++) {
       const sg = segs[((s % 3) + 3) % 3];
-      if (sg.seg !== s) { sg.seg = s; setLay(sg, [OK, OK, OK]); }
+      if (sg.seg !== s) { sg.seg = s; setLay(sg, RAP && s >= 0 && !limpio ? filaR(car, s * 3 + 2).bl : [OK, OK, OK]); }
       sg.g.position.z = dist - tipOf(s);
     }
   };
@@ -747,10 +779,9 @@ export async function play(stage, info) {
   sign.className = 'cnsg';
   sign.innerHTML = `<p></p><div class="row">${board(0, 'div')}${board(1, 'div')}${board(2, 'div')}</div><div class="cntm"><u></u></div>`;
   stage.el.insertBefore(sign, stage.hud);
-  const signP = sign.querySelector('p'), signBar = sign.querySelector('u'), signT = [...sign.querySelectorAll('.cnbd')].map((b) => { const e = document.createElement('em'); e.className = 'cntg'; b.appendChild(e); return e; });
-  const deQuien = (c) => list(Object.keys(tr).filter((id) => tr[id] === c).map((id) => info.nmOf(id)));
+  const signP = sign.querySelector('p'), signBar = sign.querySelector('u');
 
-  const pickS = TR ? PICK1 : PICK;
+  const pickS = PICK;
   let phase = 'intro', rd = 0, lay = [OK, OK, OK], picks = {}, cdEnd = 0, last = null, winners = [], tiedEnd = false, tip = tipOf(0), asp = 1.5;
   const cam = { u: 0, a: 0, b: 0, t: 1, dur: 1 };   // 0: por delante, mirando a las canoas (presentación, ensayo y final); 1: por detrás, mirando río abajo (toda la carrera)
   const camTo = (b, dur = 1.3) => { cam.a = cam.u; cam.b = b; cam.t = 0; cam.dur = dur; };
@@ -767,8 +798,7 @@ export async function play(stage, info) {
   const sendLive = (force) => {
     const o = { ph: phase, rd, hard: hard(rd) ? 1 : 0, up: ids.map((id, i) => (shown.lives[id] > 0 ? i : -1)).filter((i) => i >= 0), out: Object.fromEntries(Object.entries(shown.out).map(([id, r]) => [ix(id), r])) };
     if (phase === 'pick') { o.cd = Math.max(0, Math.ceil((cdEnd - performance.now()) / 1000)); o.pk = Object.keys(picks).map(ix); }
-    if (phase === 'trap') { o.cd = Math.max(0, Math.ceil((cdEnd - performance.now()) / 1000)); o.pk = Object.keys(tr).map(ix); }
-    if (TR && phase !== 'intro' && phase !== 'end') o.tp = Object.fromEntries(Object.entries(tr).map(([id, c]) => [ix(id), c]));
+    if (RAP) { o.vi = car.can.map((r) => r.vi); o.cr = car.can.map((r) => r.want); o.ag = car.can.filter((r) => r.vi > 0 && r.agua > 0).map((r) => r.i); }
     if (phase === 'run' || phase === 'hit' || phase === 'res') o.ch = Object.fromEntries(Object.entries(picks).map(([id, c]) => [ix(id), c]));
     if ((phase === 'hit' || phase === 'res') && last) { o.lay = lay; o.fe = last.fell.map(ix); o.nu = last.nul ? 1 : 0; o.sv = last.saved.map(ix); }
     if (phase === 'end') { o.win = winners.map(ix); o.tie = tiedEnd ? 1 : 0; }
@@ -776,32 +806,82 @@ export async function play(stage, info) {
   };
   let hudKey = '';
   const drawHud = () => {
-    const clock = `<div class="sc clock">${phase === 'prac' ? 'Ensayo' : rd ? `Ronda ${rd}` : 'Río abajo'}</div>`;
+    const clock = `<div class="sc clock">${phase === 'prac' ? 'Ensayo' : RAP && phase !== 'intro' ? `${Math.floor(dist / 10) * 10} m` : rd ? `Ronda ${rd}` : 'Río abajo'}</div>`;
     const vals = teams.map((t) => {
       const up = t.ids.filter((id) => shown.lives[id] > 0);
-      if (t.ids.length === 1) return up.length ? `A flote${shown.lives[t.ids[0]] > 1 ? ' <i class="cnby"></i>' : ''}` : `Cayó en la ${shown.out[t.ids[0]] || rd}.ª`;
+      if (t.ids.length === 1) return up.length ? `A flote${shown.lives[t.ids[0]] > 1 ? ' <i class="cnby"></i>' : ''}` : RAP ? `${shown.out[t.ids[0]]} m` : `Cayó en la ${shown.out[t.ids[0]] || rd}.ª`;
       return up.length ? `${up.length} a flote` : 'Al agua';
     });
     const lead = teams.map((t, i) => (t.ids.some((id) => shown.lives[id] > 0) ? i : -1));
     const key = vals.join() + clock;
     if (key === hudKey) return;
     hudKey = key;
-    scoreHud(stage, info, vals, clock, lead, teams.map((t) => { const v = t.ids.map((id) => Math.max(0, shown.lives[id])), n = v.reduce((a, x) => a + x, 0); return `~${n}/${Math.max(n, t.ids.length)}`; }));
+    scoreHud(stage, info, vals, clock, lead, teams.map((t) => { const v = t.ids.map((id) => Math.max(0, shown.lives[id])), n = v.reduce((a, x) => a + x, 0); return `~${n}/${Math.max(n, t.ids.length * (RAP ? 2 : 1))}`; }));
     placeSign();
   };
 
   info.fuera = () => ids.filter((id) => shown.lives[id] <= 0);   // al palco
-  info.onSeat = (pid, bot) => { const c = canoes.find((q) => q.p.id === pid); if (c) c.botAt = bot && (phase === 'pick' || phase === 'trap') ? performance.now() + rand(600, 1800) : 0; };
+  info.onSeat = (pid, bot) => { const c = canoes.find((q) => q.p.id === pid); if (c) c.botAt = bot && phase === 'pick' ? performance.now() + rand(600, 1800) : 0; };
   info.input = (pid, mi) => {
     if (!mi || mi.k !== 'cn') return;
     const c = Number(mi.c);
     if (c !== 0 && c !== 1 && c !== 2) return;
     if (phase === 'prac') { if (mi.r === 0) pracPick[pid] = c; return; }
-    if (phase === 'trap' && mi.t === 1 && mi.r === rd && race.lives[pid] > 0 && tr[pid] === undefined) { tr[pid] = c; sfx.tap(); sendLive(true); return; }
-    if (phase !== 'pick' || mi.t === 1 || mi.r !== rd || c === tr[pid] || !(race.lives[pid] > 0) || picks[pid] !== undefined) return;
+    if (RAP) { const r = car.can[ids.indexOf(pid)]; if (r && (phase === 'count' || phase === 'rap') && r.vi > 0) r.want = c; return; }
+    if (phase !== 'pick' || mi.r !== rd || !(race.lives[pid] > 0) || picks[pid] !== undefined) return;
     picks[pid] = c;
     sfx.tap();
     sendLive(true);
+  };
+
+  // ---------- ¡Rápidos! ----------
+  // Sube a la canoa a quien vuelve del agua
+  const saca = (c, x, z) => {
+    c.g.add(c.a); c.a.visible = true; c.a.position.set(0, -0.3, 0.1); c.a.rotation.set(0, Math.PI, 0); c.a.scale.setScalar(0.82);
+    c.fly = null; c.st = 'pad'; c.g.visible = true; c.rise = -1.5; c.wet = 2.2; c.yaw = 0; c.z = z; c.x = x;
+    c.wk.s.fill(-1e6);
+    splash(riverX(c.x, dist - c.z), 0, dist - c.z, 14, 1);
+  };
+  // Lo que viene por el río abierto: se coloca con tiempo (más lejos de lo que deja ver la bruma) y se quita al pasar
+  let filaN = 0, rapK = 0, rapAnt = 0, avisoT = 0;
+  const pintaEstorbos = (dt, t) => {
+    for (let q = filaR(car, filaN); !limpio && q.s < dist + 106; q = filaR(car, ++filaN)) if (q.i < 0) q.bl.forEach((k, i) => {
+      const e = k && estorbos.find((o) => o.n < 0); if (!e) return;
+      e.n = q.n; e.k = k; e.s = q.s + 0.9; e.u = (i - 1) * CH; e.y = 0; e.r = k === RAMA ? rand(-0.22, 0.22) : k === COCO ? (Math.random() < 0.5 ? 0 : Math.PI) + rand(-0.2, 0.2) : rand(-0.3, 0.3);
+      e.v.forEach((v, j) => { v.visible = j === k - 3; }); e.g.visible = true;
+      e.g.position.x = riverX(e.u, e.s); e.g.rotation.y = riverYaw(e.u, e.s) + e.r;
+    });
+    for (const e of estorbos) {
+      if (e.n < 0) continue;
+      if (limpio && e.s > dist) e.y -= dt * 5;
+      if (e.s < dist - 24 || e.y < -3) { e.n = -1; e.g.visible = false; continue; }
+      const vivo = e.k === COCO ? 1 : e.k === RAMA ? 0.6 : 0;
+      e.g.position.y = e.y + Math.sin(t * 2.3 + e.p) * 0.1 * vivo; e.g.position.z = dist - e.s; e.g.rotation.z = Math.sin(t * 1.7 + e.p) * 0.05 * vivo;
+      if (e.k === COCO) e.boca.rotation.z = 0.12 + (e.s - dist < 30 ? 0.62 * Math.abs(Math.sin(t * 7 + e.p)) : 0.05);
+    }
+  };
+  // Las reglas corren a pasos fijos con el tiempo de verdad, aunque la pantalla vaya a pocos fotogramas
+  const rapidos = () => {
+    const now = performance.now(); let q = Math.min(0.25, (now - rapAnt) / 1000); rapAnt = now;
+    for (const r of car.can) { const p = canoes[r.i].p; r.bot = p.bot ? lvOf(p) : null; }
+    for (; q > 1e-6 && !finRap(car, mg.tm); q -= 1 / 60) pasoRap(car, Math.min(q, 1 / 60));
+    dist = car.d; speed = car.v;
+    for (const e of car.ev) {
+      const c = byId.get(e.id), r = car.can[c.i];
+      if (e.k === 'cambia') { if (!c.p.bot) hiss(0.12, 0.05, 'bandpass', 900, 0, 1500); splash(riverX(r.x, dist - r.z - 1), 0, dist - r.z - 1, 2, 0.7); }
+      else if (e.k === 'vuelve') { saca(c, r.x, r.z); sfx.pop(); sendLive(true); }
+      else {   // golpe
+        race.lives[e.id] = shown.lives[e.id] = r.vi; if (e.fuera) race.out[e.id] = shown.out[e.id] = Math.round(e.s);
+        c.g.visible = true; c.fix = e.s; c.t0 = 0; c.cheer = 0;
+        if (e.q === FALL) { c.st = 'drop'; c.tip = tipOf(e.i); c.vf = speed; c.vy = 0; c.y = 0; sfx.fall(); }
+        else { c.st = 'crash'; S.attach(c.a); c.fly = { fix: e.s, y: c.a.position.y, vy: 9, vf: Math.max(6, speed * 0.85), t: 0 }; sfx.crash(); splash(riverX(c.x, e.s + 1.5), 0, e.s + 1.5, 9, 0.9); }
+        stage.shake?.(0.25); const mio = ++avisoT, nm = c.p.nm;
+        if (e.fuera) { stage.big(`¡Al agua: ${nm}!`, 'pop'); stage.sub(''); sfx.bad(); } else stage.sub(`¡${nm} tira de flotador!`);
+        setTimeout(() => { if (stage.alive && phase === 'rap' && avisoT === mio) { stage.big(''); stage.sub(''); } }, 1300);
+        drawHud(); sendLive(true);
+      }
+    }
+    car.ev.length = 0;
   };
 
   // ---------- Cada fotograma ----------
@@ -810,8 +890,8 @@ export async function play(stage, info) {
   const seen = (a, b) => (down ? a < behind && b > -ahead : b > -behind && a < ahead);
   const inst = (im, i, x, y, z, sx, sy = sx, sz = sx, ry = 0) => { O3.position.set(x, y, z); O3.rotation.set(0, ry, 0); O3.scale.set(sx, sy, sz); O3.updateMatrix(); im.setMatrixAt(i, O3.matrix); };
   stage.frame = (dt, t) => {
-    speed += (speedGoal - speed) * Math.min(1, dt * speedK);
-    dist += speed * dt;
+    if (phase === 'rap') rapidos(); else { speed += (speedGoal - speed) * Math.min(1, dt * speedK); dist += speed * dt; }
+    if (RAP) { rapK += ((phase === 'rap' || phase === 'count' ? 1 : 0) - rapK) * Math.min(1, dt * 1.6); pintaEstorbos(dt, t); }
     // Mientras dura el choque la cámara no avanza: se queda con el tronco o la catarata en pantalla
     if (hold > 0) { hold -= dt; camZ += speed * dt; } else camZ += (0 - camZ) * Math.min(1, dt * 2.6);
     placeSegs();
@@ -824,8 +904,8 @@ export async function play(stage, info) {
     // Cámara: va por el centro del río y mira río abajo siguiendo sus curvas; para cambiar de delante a detrás pasa por encima de las canoas
     if (cam.t < 1) { cam.t = Math.min(1, cam.t + dt / cam.dur); const e = cam.t * cam.t * (3 - 2 * cam.t); cam.u = lerp(cam.a, cam.b, e); }
     const k = clamp(1.54 / asp, 1, 2.4), cu = cam.u, ang = Math.PI * (1 - cu);
-    const R = lerp(10.5, 15.5, cu) * k, H = lerp(3.6 * k + 0.5, 9.6 * k, cu) + Math.sin(Math.PI * cu) * 3.2;
-    const zc = Math.cos(ang) * R + camZ, zl = lerp(0.5, -11, cu) + camZ, cx = meander(dist);
+    const R = lerp(10.5, 15.5 + 3.2 * rapK, cu) * k, H = lerp(3.6 * k + 0.5, 9.6 * k + 2.6 * rapK, cu) + Math.sin(Math.PI * cu) * 3.2;
+    const zc = Math.cos(ang) * R + camZ, zl = lerp(0.5, -11 + 1.5 * rapK, cu) + camZ, cx = meander(dist);
     P0.set(meander(dist - zc) + Math.sin(ang) * Math.min(R * 0.3, 4.2), H + camZ * 0.12, zc);
     P1.set(meander(dist - zl), lerp(1.9, 0.2, cu), zl);
     stage.setCam(P0, P1);
@@ -860,7 +940,7 @@ export async function play(stage, info) {
       sg.isles.visible = sg.seg >= 0 && seen(gz - FORK - 3, gz + 3);
       for (const l of sg.lianas) {
         const z = gz + l.z;
-        l.o.visible = (!l.pre || sg.seg < 0) && seen(z, z);
+        l.o.visible = (!l.pre || sg.seg < 0) && !(RAP && cu > 0.5) && seen(z, z);   // en «¡Rápidos!» no hay lianas: taparían lo que viene
         if (l.o.visible) l.o.quaternion.copy(l.q).multiply(QS.setFromAxisAngle(AX, 0.1 * Math.sin(t * 0.9 + l.p) + 0.04 * Math.sin(t * 2.3 + l.p * 1.7)));
       }
       // la bruma que sube de la catarata
@@ -887,15 +967,17 @@ export async function play(stage, info) {
       c.wk.o.visible = c.st === 'pad' && wakeM.opacity > 0.03;
       if (c.st === 'pad') {
         if (phase === 'prac') { const pk = pracPick[c.p.id]; const up = canoes.filter((o) => o.st === 'pad'); const k = up.indexOf(c); c.tx = pk === undefined ? slotX(k, up.length) : (pk - 1) * 4.6 + (k - (up.length - 1) / 2) * 1.1; }
-        c.x += (c.tx - c.x) * Math.min(1, dt * c.kx);
-        c.z += (c.tz - c.z) * Math.min(1, dt * 1.7);
-        c.yaw += (clamp(-(c.tx - c.x) * 0.17, -0.55, 0.55) - c.yaw) * Math.min(1, dt * 6);
+        const rp = phase === 'rap' ? car.can[c.i] : null;
+        if (rp) { c.x = rp.x; c.z = rp.z; c.tx = rp.tx; c.tz = rp.tz; c.g.visible = rp.inv <= 0 || Math.sin(t * 34) > -0.35; }   // recién vuelto del agua, parpadea: no le pasa nada
+        else { c.x += (c.tx - c.x) * Math.min(1, dt * c.kx); c.z += (c.tz - c.z) * Math.min(1, dt * 1.7); }
+        c.yaw += (clamp(-(c.tx - c.x) * 0.17, -0.55, 0.55) - c.yaw) * Math.min(1, dt * (rp ? 13 : 6));
         c.rise += (0 - c.rise) * Math.min(1, dt * 4);
         // La canoa sigue el río: de lado a lado cuenta c.x, pero en el mundo va por donde va su camino, y con la proa hacia donde tuerce
         const pos = dist - c.z;
         c.wx = riverX(c.x, pos); c.ry = riverYaw(c.x, pos);
         c.g.position.set(c.wx, Math.sin(t * 2.2 + c.i * 1.7) * 0.05 + c.rise, c.z);
-        c.g.rotation.set(Math.sin(t * 1.7 + c.i) * 0.03, c.yaw + c.ry, Math.sin(t * 2 + c.i * 2) * 0.045);
+        c.g.rotation.set(Math.sin(t * 1.7 + c.i) * 0.03 - (rp ? 0.05 : 0), c.yaw + c.ry, Math.sin(t * 2 + c.i * 2) * 0.045 + (rp ? c.yaw * 0.55 : 0));
+        if (rp && (c.spr = (c.spr || 0) - dt) < 0) { c.spr = 0.15; splash(c.wx + rand(-0.4, 0.4), 0, pos + 1.3, 1, 0.5); }   // lo que salpica la proa
         if (c.wk.o.visible) wakeStep(c.wk, riverX(c.x, pos - 1.6), pos - 1.6);
         c.cheer = Math.max(0, c.cheer - dt); c.wet = Math.max(0, c.wet - dt);
         const happy = c.cheer > 0 || phase === 'end';
@@ -951,7 +1033,7 @@ export async function play(stage, info) {
         if (c.z > 96) c.g.visible = false;
       } else if (c.st === 'drop') {
         c.t0 += dt;
-        const over = c.fix - (tip + PIT0);
+        const over = c.fix - ((c.tip || tip) + PIT0);
         c.vf += ((over > 0.2 ? 4.5 : speed) - c.vf) * Math.min(1, dt * 3);
         c.fix += c.vf * dt;
         c.z = dist - c.fix;
@@ -970,9 +1052,9 @@ export async function play(stage, info) {
     for (const c of canoes) {
       const vis = c.st === 'pad' || ((c.st === 'crash' || c.st === 'drop') && c.t0 < 1.1);
       const txt = phase === 'prac' ? (pracPick[c.p.id] === undefined ? '' : ARROW[pracPick[c.p.id]])
-        : phase === 'pick' || phase === 'trap' ? (race.lives[c.p.id] > 0 ? ((phase === 'trap' ? tr : picks)[c.p.id] === undefined ? '…' : '✔') : '')
+        : phase === 'pick' ? (race.lives[c.p.id] > 0 ? (picks[c.p.id] === undefined ? '…' : '✔') : '')
           : racing ? (c.st !== 'pad' ? '✖' : c.done ? '✔' : c.pick >= 0 ? ARROW[c.pick] : '')
-            : phase === 'res' ? (c.st !== 'pad' ? '✖' : c.done && c.fate === OK ? '✔' : '') : '';
+            : phase === 'res' && !RAP ? (c.st !== 'pad' ? '✖' : c.done && c.fate === OK ? '✔' : '') : '';
       const cls = 'cnlab' + (vis ? '' : ' hid') + (phase === 'prac' && txt ? ` c${pracPick[c.p.id]}` : txt === '✔' ? ' ok' : txt === '✖' ? ' bad' : racing && c.pick >= 0 ? ` c${c.pick}` : '');
       if (txt !== c.shown) { c.shown = txt; c.mark.textContent = txt; }
       if (cls !== c.cls) { c.cls = cls; c.lab.className = cls; }
@@ -984,18 +1066,18 @@ export async function play(stage, info) {
         c.lab.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
       }
     }
-    if (phase === 'pick' || phase === 'trap') signBar.style.transform = `scaleX(${clamp((cdEnd - performance.now()) / ((phase === 'trap' ? TRAMPA : pickS) * 1000), 0, 1).toFixed(3)})`;
+    if (phase === 'pick') signBar.style.transform = `scaleX(${clamp((cdEnd - performance.now()) / (pickS * 1000), 0, 1).toFixed(3)})`;
     stepFx(stage, dt);
   };
   const until = async (f) => { while (stage.alive && !f()) await wait(30); };
-  if (MGDBG.dbg) MGDBG.dbg.cn = { race, canoes, phase: () => phase, rd: () => rd, lay: () => lay, picks: () => picks, dist: () => dist, tip: () => tip, force: null, segs, world };
+  if (MGDBG.dbg) MGDBG.dbg.cn = { G: car, race, canoes, phase: () => phase, rd: () => rd, lay: () => lay, picks: () => picks, dist: () => dist, tip: () => tip, force: null, segs, world };
 
   // ---------- Desarrollo ----------
   placeSegs();
   drawHud();
   const solo = race.ids.find((id) => race.lives[id] > 1);
-  stage.big(TR ? '¡Trampas al río!' : 'Canoas Perdidas', 'pop'); stage.sub(TR ? 'Los caminos malos los ponéis vosotros' : 'Elige bien el camino');
-  stage.help(TR ? 'Esconde una trampa en un camino y luego elige otro para ti: ¡ojo con las trampas de los demás!' : solo ? `Elige en secreto un camino en tu móvil · ${info.nmOf(solo)} va solo y lleva un flotador: aguanta una caída` : teamed ? 'Elige en secreto un camino en tu móvil · gana el último equipo con alguna canoa a flote' : 'Elige en secreto un camino en tu móvil antes de que se vaya la niebla');
+  stage.big(RAP ? '¡Rápidos!' : 'Canoas Perdidas', 'pop'); stage.sub(RAP ? 'Esquiva todo lo que venga' : 'Elige bien el camino');
+  stage.help(RAP ? 'Toca en tu móvil izquierda, medio o derecha para cambiar de camino · el flotador aguanta un golpe' : solo ? `Elige en secreto un camino en tu móvil · ${info.nmOf(solo)} va solo y lleva un flotador: aguanta una caída` : teamed ? 'Elige en secreto un camino en tu móvil · gana el último equipo con alguna canoa a flote' : 'Elige en secreto un camino en tu móvil antes de que se vaya la niebla');
   sendLive(true);
   const hudT = setInterval(() => { if (stage.alive) drawHud(); }, 150);
   await wait(2600);
@@ -1012,40 +1094,53 @@ export async function play(stage, info) {
     sendLive(true);
     await wait(700);
   }
-  while (stage.alive && !race.over) {
+  if (RAP && stage.alive) {
+    // --- ¡Rápidos!: cuenta atrás y a esquivar hasta que solo quede una canoa ---
+    camTo(1, 1.5); speedGoal = V_SLOW * 1.4;
+    stage.big(''); stage.sub('');
+    phase = 'count'; sendLive(true);
+    const forma = setInterval(() => { if (phase !== 'count') return; acomoda(car); for (const r of car.can) Object.assign(canoes[r.i], { tx: r.tx, tz: r.tz, kx: 5 }); }, 60);   // ya se puede elegir por dónde salir
+    await wait(900);
+    for (const n of ['3', '2', '1']) { if (!stage.alive) break; stage.big(n, 'pop'); sfx.tick(); await wait(750); }
+    clearInterval(forma);
+    if (!stage.alive) { clearInterval(hudT); return ids.map((_, i) => i); }
+    stage.big('¡A remar!', 'pop go'); sfx.go(); vibrate(80);
+    car.d = dist; for (const r of car.can) { r.x = canoes[r.i].x; r.z = canoes[r.i].z; }
+    while (filaR(car, car.can[0].n).s < dist + 16) for (const r of car.can) r.n++;
+    rapAnt = performance.now(); phase = 'rap'; stage.help(''); sendLive(true);
+    setTimeout(() => { if (stage.alive && phase === 'rap') { if (!avisoT) stage.big(''); stage.el.classList.add('cnup'); } }, 900);
+    let prisa = 0;
+    while (stage.alive && !finRap(car, mg.tm)) {
+      await wait(60);
+      const q = car.t > 42 ? 2 : car.t > 21 ? 1 : 0;
+      if (q > prisa) { prisa = q; const mio = ++avisoT; stage.big('¡Más rápido!', 'pop go'); sfx.whoosh(); setTimeout(() => { if (stage.alive && phase === 'rap' && avisoT === mio) stage.big(''); }, 1000); }
+      sendLive();
+    }
+    phase = 'res'; limpio = true; speedGoal = V_SLOW; speedK = 1.4;
+    for (const sg of segs) if (sg.seg >= 0 && tipOf(sg.seg) > dist - 1) setLay(sg, [OK, OK, OK]);
+    for (const r of car.can) { const c = canoes[r.i]; if (r.vi > 0 && c.st !== 'pad') saca(c, clamp(r.x, -CH, CH), 2.5); if (c.st === 'pad') { c.g.visible = true; c.kx = 1.6; c.fate = OK; c.done = true; } }
+    drawHud(); sendLive(true);
+    await wait(900);
+    stage.big(''); stage.sub(''); stage.el.classList.remove('cnup');
+  }
+  while (stage.alive && !RAP && !race.over) {
     // --- Elegir: la cámara mira río abajo, pero la niebla tapa lo que viene ---
     rd = race.rd + 1; tip = tipOf(rd - 1);
     const viene = cam.b !== 1; if (viene) camTo(1, 1.5);
     fogTo(1, FOG_IN);
-    lay = MGDBG.dbg?.cn?.force || (TR ? [OK, OK, OK] : layout(rd)); tr = {}; van = [];
+    lay = MGDBG.dbg?.cn?.force || layout(rd);
     picks = {}; last = null;
     const up = afloat(race);
     for (const c of canoes) { c.pick = -1; c.done = false; c.fate = OK; c.botAt = 0; }
     // Dentro de la niebla las canoas se van acercando a la bifurcación: al acabarse el tiempo están casi encima
     const goal = tip - REVEAL;
-    speedK = 2.2; speedGoal = clamp((goal - dist) / (pickS + (TR ? TRAMPA + 0.6 : 0) - 0.6), V_SLOW, 9);
+    speedK = 2.2; speedGoal = clamp((goal - dist) / (pickS - 0.6), V_SLOW, 9);
     stage.big(`Ronda ${rd}`, 'pop'); stage.sub('');
-    if (TR) {
-      // ¡Trampas al río!: primero, cada uno esconde la suya
-      const t0 = performance.now(); let allAt = 0;
-      for (const c of canoes) c.botAt = c.p.bot ? t0 + rand(900, 3200) : 0;
-      cdEnd = t0 + TRAMPA * 1000; phase = 'trap'; signP.textContent = `Ronda ${rd} · esconded una trampa en un camino`; signP.className = 'hard'; signT.forEach((e) => { e.className = 'cntg'; });
-      placeSign(); sign.classList.remove('rev'); sign.classList.add('on'); sfx.turn(); sendLive(true); setTimeout(() => { if (phase === 'trap') stage.big(''); }, 950);
-      while (stage.alive) {
-        await wait(50); const now = performance.now();
-        for (const c of canoes) if (c.botAt && now >= c.botAt && race.lives[c.p.id] > 0 && tr[c.p.id] === undefined) { tr[c.p.id] = Math.floor(Math.random() * 3); c.botAt = 0; sendLive(true); }
-        if (up.every((id) => tr[id] !== undefined)) { if (!allAt) allAt = now; if (now - allAt > 500) break; }
-        if (now >= cdEnd) break;
-        sendLive();
-      }
-      if (!stage.alive) break;
-      const q = trampas(tr, rd); van = q.van; if (!MGDBG.dbg?.cn?.force) lay = q.lay;
-    }
     const now0 = performance.now();
-    for (const c of canoes) c.botAt = c.p.bot ? now0 + (TR ? rand(800, 3000) : rand(900, 3600)) : 0;
+    for (const c of canoes) c.botAt = c.p.bot ? now0 + rand(900, 3600) : 0;
     cdEnd = now0 + pickS * 1000;
     phase = 'pick';
-    signP.textContent = TR ? `Ronda ${rd} · ¿y tú por dónde vas?` : !hard(rd) ? `Ronda ${rd} · dos caminos buenos y uno malo` : `Ronda ${rd} · ¡solo un camino es bueno!`;
+    signP.textContent = !hard(rd) ? `Ronda ${rd} · dos caminos buenos y uno malo` : `Ronda ${rd} · ¡solo un camino es bueno!`;
     signP.className = hard(rd) ? 'hard' : '';
     placeSign();
     sign.classList.add('on');
@@ -1064,7 +1159,7 @@ export async function play(stage, info) {
       sendLive();
     }
     if (!stage.alive) break;
-    for (const id of up) if (picks[id] === undefined) { const op = [0, 1, 2].filter((c) => c !== tr[id]); picks[id] = op[Math.floor(Math.random() * op.length)]; }   // a quien no elige se lo lleva la corriente
+    for (const id of up) if (picks[id] === undefined) picks[id] = Math.floor(Math.random() * 3);   // a quien no elige se lo lleva la corriente
     // --- Lanzarse: la niebla se deshace y se ve lo que hay en cada camino ---
     const res = resolve(race, picks, lay);
     last = res;
@@ -1087,15 +1182,10 @@ export async function play(stage, info) {
     stage.big('¡Se va la niebla!', 'pop'); stage.sub('');
     sfx.whoosh();
     fogTo(0, FOG_OUT);
-    if (TR) {   // de quién era cada trampa
-      signP.textContent = van.length ? 'Las trampas… ¡y la corriente se ha llevado alguna!' : 'Las trampas eran de…'; signP.className = '';
-      signT.forEach((e, c) => { const q = deQuien(c); e.className = 'cntg on ' + (lay[c] === OK ? 'ok' : 'ko'); e.textContent = lay[c] === OK ? 'LIBRE' : q || 'TRAMPA'; });
-      stage.big(''); placeSign(); sign.classList.add('on', 'rev'); setTimeout(() => { if (phase === 'run' || phase === 'hit') sign.classList.remove('on'); }, 4200); await wait(900);
-    }
     // Un momento para ver qué hay en cada camino (y quién va por dónde) antes de lanzarse
     await wait(FOG_OUT * 1000 - 150);
     if (!stage.alive) break;
-    if (!TR) stage.big('¡Allá van!', 'pop go');
+    stage.big('¡Allá van!', 'pop go');
     sfx.whoosh();
     speedK = 2.2; speedGoal = clamp((tip + OBST - 2.3 - dist) / RUN_S, 10, 21);
     setTimeout(() => { if (phase === 'run') stage.big(''); }, 900);
@@ -1127,10 +1217,7 @@ export async function play(stage, info) {
     for (const c of canoes) {
       if (c.st === 'gone' || c.fate === OK) continue;
       if (c.after === 'out') continue;   // la canoa encallada se queda atrás, en su tronco
-      c.g.add(c.a); c.a.visible = true; c.a.position.set(0, -0.3, 0.1); c.a.rotation.set(0, Math.PI, 0); c.a.scale.setScalar(0.82);
-      c.fly = null; c.st = 'pad'; c.g.visible = true; c.rise = -1.5; c.wet = 2.2; c.yaw = 0; c.z = 2.5; c.x = clamp(c.x, -6, 6);
-      c.wk.s.fill(-1e6);
-      splash(riverX(c.x, dist - 2.5), 0, dist - 2.5, 14, 1);
+      saca(c, clamp(c.x, -6, 6), 2.5);
     }
     if (res.fell.length && (res.nul || res.saved.length)) sfx.pop();
     regroup();
@@ -1142,7 +1229,7 @@ export async function play(stage, info) {
     if (!race.over) await wait(700);
   }
   // --- Final ---
-  const { rank, pos } = standing(race);
+  const { rank, pos } = RAP ? clasRap(car, mg.tm) : standing(race);
   rank.pos = pos;
   winners = rank.filter((_, i) => pos[i] === 1).flatMap((ti) => teams[ti].ids);
   const tied = pos[1] === 1, w = teams[rank[0]];
@@ -1175,33 +1262,30 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="cnw"><div class="cntop">${mg.vr === 1 ? '<div class="cntr">¡Trampas al río!<small id="cntrs">esconde una trampa y ve por otro camino</small></div>' : ''}<div class="st" id="cnst">Mira la pantalla…</div><div class="cnbar" id="cnbar"><u></u></div></div>
+    el.innerHTML = `<div class="cnw"><div class="cntop"><div class="st" id="cnst">Mira la pantalla…</div><div class="cnbar" id="cnbar"><u></u></div></div>
       <div class="cnsgn"><i class="cnpost"></i>${board(0)}${board(1)}${board(2)}</div></div>`;
     const ids = mg.tm.flat();
-    Object.assign(g, { tp: -1, ids, me: Math.max(0, ids.indexOf(mine.id)), rd: -1, pick: -1, seq: 0, can: false, prac: false, t0: 0, dur: 0, key: '', hitRd: -1, bad: null, lay: null });
+    Object.assign(g, { rap: mg.vr === 1, vi: 0, ids, me: Math.max(0, ids.indexOf(mine.id)), rd: -1, pick: -1, seq: 0, can: false, prac: false, t0: 0, dur: 0, key: '', hitRd: -1, bad: null, lay: null });
     g.bds = [...el.querySelectorAll('.cnbd')];
     g.tgs = g.bds.map((b) => { const e = document.createElement('em'); e.className = 'cntg'; b.appendChild(e); return e; });
     const bar = el.querySelector('#cnbar'), fill = bar.firstChild;
     g.paint = () => {
       g.bds.forEach((b, k) => {
         b.classList.toggle('sel', g.pick === k);
-        b.classList.toggle('dim', !g.bad && g.pick >= 0 && g.pick !== k);
-        b.classList.toggle('off', !g.bad && !g.can && g.pick < 0);
-        b.classList.toggle('bad', !!g.bad && g.bad[k]); b.classList.toggle('mia', !g.bad && !g.trap && g.tp === k);
+        b.classList.toggle('dim', !g.rap && !g.bad && g.pick >= 0 && g.pick !== k);
+        b.classList.toggle('off', !g.bad && !g.can && (g.rap || g.pick < 0));
+        b.classList.toggle('bad', !!g.bad && g.bad[k]);
       });
       g.tgs.forEach((e, k) => {
-        const v = g.bad && g.lay ? g.lay[k] : -1, mia = v < 0 && g.tp === k;
-        e.className = 'cntg' + (mia ? ' on ko' : v < 0 ? '' : v === 0 ? ' on ok' : ' on ko');
-        if (mia) e.textContent = 'TU TRAMPA'; else if (v >= 0) e.textContent = v === 0 ? 'LIBRE' : v === 1 ? 'TRONCO' : 'CATARATA';
+        const v = g.bad && g.lay ? g.lay[k] : -1;
+        e.className = 'cntg' + (v < 0 ? '' : v === 0 ? ' on ok' : ' on ko');
+        if (v >= 0) e.textContent = v === 0 ? 'LIBRE' : v === 1 ? 'TRONCO' : 'CATARATA';
       });
       bar.classList.toggle('on', g.can && !g.prac && g.pick < 0);
     };
     const tap = (k) => {
-      if (!g.can || (!g.prac && !g.trap && (g.pick >= 0 || g.tp === k))) return;
-      if (g.trap) {
-        if (g.tp >= 0) return; g.tp = k; g.can = false; vibrate([16, 40, 30]); sfx.tap(); send({ g: mg.n, k: 'cn', s: ++g.seq, r: g.rd, c: k, t: 1 });
-        el.querySelector('#cnst').textContent = `Trampa puesta en ${SIDE[k] === 'MEDIO' ? 'el medio' : SIDE[k] === 'IZQUIERDA' ? 'la izquierda' : 'la derecha'}. ¡Chss!`; g.paint(); return;
-      }
+      if (g.rap) { if (!g.can) return; g.pick = k; vibrate(10); sfx.tap(); send({ g: mg.n, k: 'cn', s: ++g.seq, r: 0, c: k }); g.paint(); return; }   // ¡Rápidos!: se cambia de camino las veces que haga falta
+      if (!g.can || (!g.prac && g.pick >= 0)) return;
       g.pick = k;
       vibrate(16); sfx.tap();
       send({ g: mg.n, k: 'cn', s: ++g.seq, r: g.prac ? 0 : g.rd, c: k });
@@ -1229,26 +1313,25 @@ export function ctrl(c) {
   const nmOf = (i) => c.nmOf(g.ids[i]);
   if (lv.ph === 'prac') {
     if (fresh) { g.prac = true; g.can = true; g.pick = -1; g.bad = null; g.dur = 0; st.textContent = 'Ensayo: toca un cartel'; }
-  } else if (lv.ph === 'trap') {
-    if (fresh) {
-      Object.assign(g, { prac: false, trap: true, rd: lv.rd, pick: -1, tp: -1, bad: null, can: alive, t0: performance.now(), dur: (Number(lv.cd) || TRAMPA) * 1000 });
-      const ya = lv.tp?.[g.me]; if (Number.isInteger(ya)) { g.tp = ya; g.can = false; }
-      if (alive) vibrate(35); st.textContent = alive ? `Ronda ${lv.rd} · ¿dónde escondes tu trampa?` : '';
-    }
-    if (!alive) st.textContent = `Estás fuera · quedan ${up.length}`;
+  } else if (g.rap && (lv.ph === 'count' || lv.ph === 'rap')) {
+    const vi = Number(lv.vi?.[g.me]) || 0, moja = (lv.ag || []).includes(g.me), cr = lv.cr?.[g.me];
+    if (g.pick < 0 && cr >= 0) g.pick = cr;
+    if (vi < g.vi) { if (vi) { vibrate([120, 60, 120]); sfx.bad(); } else { vibrate([160, 70, 320]); sfx.lose(); } } else if (fresh && lv.ph === 'rap') vibrate(60);
+    g.vi = vi; g.can = alive; g.dur = 0;
+    const txt = !alive ? `Estás fuera · quedan ${up.length}` : lv.ph === 'count' ? '¡Preparados!' : moja ? '¡Al agua! Ya vuelves…' : vi > 1 ? '¡Esquiva! El flotador aguanta un golpe' : '¡Sin flotador! Otro golpe y fuera';
+    if (st.textContent !== txt) st.textContent = txt;
   } else if (lv.ph === 'pick') {
     if (fresh) {
-      Object.assign(g, { prac: false, trap: false, rd: lv.rd, pick: -1, bad: null, can: alive, t0: performance.now(), dur: (Number(lv.cd) || (mg.vr === 1 ? PICK1 : PICK)) * 1000 });
+      Object.assign(g, { prac: false, rd: lv.rd, pick: -1, bad: null, can: alive, t0: performance.now(), dur: (Number(lv.cd) || PICK) * 1000 });
       if (alive) vibrate(35);
-      const ya = lv.tp?.[g.me]; g.tp = Number.isInteger(ya) ? ya : -1;
-      st.textContent = !alive ? '' : mg.vr === 1 ? 'Y ahora, ¿por dónde vas tú?' : lv.hard ? `Ronda ${lv.rd} · ¡solo un camino es bueno!` : `Ronda ${lv.rd} · ¿por dónde vas?`;
+      st.textContent = !alive ? '' : lv.hard ? `Ronda ${lv.rd} · ¡solo un camino es bueno!` : `Ronda ${lv.rd} · ¿por dónde vas?`;
     }
     if (!alive) st.textContent = `Estás fuera · quedan ${up.length}`;
   } else if (lv.ph === 'run') {
-    g.can = g.trap = false; g.dur = 0;
+    g.can = false; g.dur = 0;
     const ch = lv.ch ? lv.ch[g.me] : undefined;
     if (fresh && Number.isInteger(ch)) { st.textContent = g.pick < 0 ? 'No has elegido: te lleva la corriente…' : '¡Allá vas!'; g.pick = ch; }
-  } else if (lv.ph === 'hit' || lv.ph === 'res') {
+  } else if (!g.rap && (lv.ph === 'hit' || lv.ph === 'res')) {
     g.can = false; g.dur = 0;
     if (g.hitRd !== lv.rd && Array.isArray(lv.lay)) {
       g.hitRd = lv.rd;
@@ -1258,7 +1341,7 @@ export function ctrl(c) {
       const raced = lv.ch && lv.ch[g.me] !== undefined;
       if (raced && Number.isInteger(lv.ch[g.me])) g.pick = lv.ch[g.me];
       if (fe.includes(g.me)) {
-        const du = Object.entries(lv.tp || {}).filter(([, q]) => q === g.pick).map(([i]) => nmOf(i)), what = (lv.lay[g.pick] === 2 ? '¡Catarata!' : '¡Tronco!') + (du.length ? ` La trampa era de ${du.join(' y ')}.` : '');
+        const what = lv.lay[g.pick] === 2 ? '¡Catarata!' : '¡Tronco!';
         if (lv.nu) { st.textContent = `${what} Todos al agua: la ronda no cuenta`; vibrate([70, 50, 70]); }
         else if (sv.includes(g.me)) { st.textContent = `${what} Te salva el flotador`; vibrate([70, 50, 70]); }
         else { st.textContent = `${what} Estás fuera`; vibrate([160, 70, 320]); sfx.lose(); }
@@ -1271,11 +1354,11 @@ export function ctrl(c) {
       const mineWin = win.includes(g.me);
       st.textContent = lv.tie ? '¡Empate! Os repartís el premio' : mineWin ? '¡Has ganado!' : win.length ? `Gana ${win.length > 2 ? 'el equipo' : win.map(nmOf).join(' y ')}` : 'Mira la pantalla…';
       if (mineWin) vibrate([40, 40, 40, 40, 120]);
-      g.bad = null; g.pick = g.tp = -1;
+      g.bad = null; g.pick = -1;
     }
   } else {
     g.can = false; g.dur = 0;
-    if (fresh) { g.bad = null; g.pick = g.tp = -1; g.trap = false; st.textContent = lv.ph === 'intro' ? 'Mira la pantalla…' : st.textContent; }
+    if (fresh) { g.bad = null; g.pick = -1; st.textContent = lv.ph === 'intro' ? 'Mira la pantalla…' : st.textContent; }
   }
   g.paint();
 }

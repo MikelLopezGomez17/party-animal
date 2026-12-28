@@ -94,6 +94,12 @@ export const GUIA = {
     [D3(2.6, () => [['‹', 34], ['^', 80], ['›', 126]].map(([, x], i) => en(x, 36, re(-18, -18, 36, 36, i === 1 ? Y : W, 9, INK) + en(0, 0, flecha(), 0.85, [-150, -90, -30][i]))).join('') + mv(dedo, '126 48;80 60;80 44;80 44;80 60;126 48', '0;.35;.45;.65;.75;1')), 'Elige uno en tu móvil, en secreto'],
     [D3(2.8, () => re(56, 0, 48, 100, '#9adcf5', 0) + en(80, 38, re(-34, -8, 68, 16, '#a5683f', 7, INK)) + mv(p('M0-17q10 17 0 34q-10-17 0-34z', R, INK), '80 90;80 64;80 64;80 64', '0;.4;.95;1') + ve(en(80, 38, no(1.600)), '0;0;1;1;0', '0;.42;.48;.95;1')), 'Si hay un tronco o una catarata, quedas fuera'],
   ],
+  // «¡Rápidos!», la sorpresa de Canoas, no se juega como las canoas de siempre: lleva su propia guía
+  'canoas*': [
+    [D3(2.6, () => [['‹', 34], ['^', 80], ['›', 126]].map(([, x], i) => en(x, 36, re(-18, -18, 36, 36, i === 2 ? Y : W, 9, INK) + en(0, 0, flecha(), 0.85, [-150, -90, -30][i]))).join('') + mv(dedo, '34 60;34 44;34 44;80 60;126 44;126 44;34 60', '0;.12;.24;.4;.56;.76;1')), 'Toca un lado y tu canoa cambia de camino al momento'],
+    [D3(2.6, () => re(8, 0, 144, 100, '#9adcf5', 0) + mv(en(80, 0, re(-20, -8, 40, 16, '#a5683f', 7, INK)), '0 -12;0 114;0 114', '0;.62;1') + mv(en(126, 0, p('M-19 9q-2-15 9-17 7-8 15 0 12 1 13 17z', H, INK)), '0 -14;0 -14;0 116', '0;.42;1') + mv(en(80, 78, p('M0-17q10 17 0 34q-10-17 0-34z', R, INK)), '0 0;0 0;46 0;46 0;0 0;0 0', '0;.2;.33;.6;.73;1')), 'Esquiva todo lo que venga: cada vez se va más deprisa'],
+    [D3(3, () => re(8, 0, 144, 100, '#9adcf5', 0) + en(66, 26, re(-24, -8, 48, 16, '#a5683f', 7, INK)) + mv(p('M0-17q10 17 0 34q-10-17 0-34z', R, INK), '66 82;66 56;66 82;66 82;66 56;66 56', '0;.2;.28;.5;.7;1') + en(122, 58, ci(0, 0, 15, W, INK) + ci(0, 0, 11, 'none', `stroke="${R}" stroke-width="6" stroke-dasharray="8.64 8.64"`) + ci(0, 0, 7, '#9adcf5', INK) + ve(no(1.3), '0;0;1;1;0', '0;.2;.24;.97;1')) + ve(en(66, 34, no(1.700)), '0;0;1;1;0', '0;.7;.75;.96;1')), 'El flotador te salva una vez. Al segundo golpe, fuera'],
+  ],
   karts: [
     [D3(2.6, () => en(80, 40, gi(re(-13, -22, 26, 42, R, 8, INK) + re(-20, -17, 7, 12) + re(13, -17, 7, 12) + re(-20, 7, 7, 12) + re(13, 7, 7, 12) + ci(0, 0, 7), '0;-22;-22;22;22;0', '0;.2;.4;.6;.85;1')) + en(28, 78, ve(re(-16, -14, 32, 28, Y, 8, INK), '1;1;.3;.3;1', '0;.4;.45;.85;1') + en(0, 0, flecha(), 0.75, 180)) + en(132, 78, ve(re(-16, -14, 32, 28, Y, 8, INK), '.3;.3;1;1;.3', '0;.4;.45;.85;1') + en(0, 0, flecha(), 0.75))), 'Gira con las flechas: el kart acelera solo'],
     [D3(3, () => deja(80, 26, 'DERRAPE', Y, '.08', '.6') + mv(ve(en(-20, 0, p('M0-7l-18 7 18 7z', N, INK)), '0;0;1;1;0', '0;.62;.66;.95;1') + gi(re(-18, -9, 36, 18, R, 7, INK) + ci(-10, 11, 5) + ci(11, 11, 5), '0;-14;-14;0;0', '0;.1;.6;.66;1'), '20 78;60 78;70 78;170 78', '0;.4;.62;1')), 'Mantén DERRAPE en la curva y suelta: sale el turbo'],
@@ -247,8 +253,9 @@ const CSS = `
 export function guiaCss() { if (document.getElementById('gmcss')) return; const s = document.createElement('style'); s.id = 'gmcss'; s.textContent = (self.PAz || String)(CSS); document.head.appendChild(s); }
 const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Las tarjetas de un minijuego (g = su ficha de rules.js). rol: 0 el malo, 1 los demás; sin rol salen las de los dos bandos
-export function guiaCartas(g, rol) {
-  guiaCss(); const l = (GUIA[g.id] || []).filter((c) => c[2] === undefined || rol === undefined || c[2] === rol), ro = g.ro || ['el malo', 'los demás'];
+// vr: es la versión sorpresa; si se juega de otra manera, tiene su propia guía («id*»)
+export function guiaCartas(g, rol, vr) {
+  guiaCss(); const l = ((vr && GUIA[g.id + '*']) || GUIA[g.id] || []).filter((c) => c[2] === undefined || rol === undefined || c[2] === rol), ro = g.ro || ['el malo', 'los demás'];
   return `<div class="gmg c${l.length}">${l.map(([f, t, r]) => `<div class="gmc">${r !== undefined && rol === undefined ? `<em class="${r ? '' : 'm'}">${mayus(ro[r])}</em>` : ''}<svg viewBox="0 0 160 100" aria-hidden="true">${f()}</svg><p>${t}</p></div>`).join('')}</div>`;
 }
 // La barra del tiempo que queda, con el botón de saltar. ms = lo que dura entera; ya = lo que ha pasado

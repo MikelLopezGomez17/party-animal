@@ -1459,7 +1459,7 @@ function effects(st) {
       // Con la guía, en vez del texto salen los dibujos con movimiento, la barra del tiempo y «Saltar»
       mi.classList.toggle('gui', !!mg.gu);
       $('mggu').hidden = !mg.gu;
-      $('mggu').innerHTML = mg.gu ? guiaCartas(g) + guiaBarra(T.guia, T.guia - (st.until - Date.now())) : '';
+      $('mggu').innerHTML = mg.gu ? guiaCartas(g, undefined, mg.vr) + guiaBarra(T.guia, T.guia - (st.until - Date.now())) : '';
       if (mg.gu) guiaCuenta(mg);
       sfx.whoosh(); setTimeout(() => sfx.stamp(), 740); setTimeout(() => sfx.alert(), 1150);
     }

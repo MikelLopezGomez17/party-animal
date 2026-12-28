@@ -209,7 +209,7 @@ export function newGame(course, players, opt = {}) {
   const m = players.length;
   g.pl = players.map((q, i) => ({
     id: q.id, team: q.team ?? i, lv: q.bot || 0, x: (i - (m - 1) / 2) * 1.6, y: 0, s: 0.3, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0,
-    on: 0, coy: 0, buf: 0, ix: 0, is: 0, stun: 0, imm: 0, face: 0, alive: true, outT: 0, bnc: -1, stomps: 0, fan: 0, vidas: opt.vidas ?? P.VIDAS, caidas: 0,
+    on: 0, coy: 0, buf: 0, ix: 0, is: 0, stun: 0, imm: 0, cae: false, face: 0, alive: true, outT: 0, bnc: -1, stomps: 0, fan: 0, vidas: opt.vidas ?? P.VIDAS, caidas: 0,
     bot: q.bot ? newBrain() : null, top: false, topT: 0,
   }));
   window1(g);
@@ -234,7 +234,8 @@ function move(g, r, dt, W) {
   if (r.imm > 0) r.imm = Math.max(0, r.imm - dt);
   if (r.buf > 0) r.buf -= dt;
   if (r.on < 0) r.coy += dt;
-  const stunned = r.stun > 0;
+  if (r.cae && r.on < 0) r.buf = 0;
+  const stunned = r.stun > 0 || r.cae;   // aturdido, o cayendo de vuelta tras perder una vida: no manda sobre él hasta que pisa la baldosa
   let ix = stunned ? 0 : r.ix, is = stunned ? 0 : r.is;
   const m = Math.hypot(ix, is);
   if (m > 1) { ix /= m; is /= m; }
@@ -252,7 +253,7 @@ function move(g, r, dt, W) {
     if (r.s < f.s0) break;
     if (r.s > f.s1 || r.x < f.x0 || r.x > f.x1 || r.y < f.y0 || r.y > f.y1 || f.s < g.col || !fanOn(f, W.clock)) continue;
     r.fan = f.k === 'side' ? 2 : 1;
-    if (f.k === 'up') lift = Math.max(lift, clamp((f.y1 - r.y) / 0.7, 0, 1));
+    if (f.k === 'up') { if (!r.cae) lift = Math.max(lift, clamp((f.y1 - r.y) / 0.7, 0, 1)); }
     else if (!stunned) { wxT += f.dx * f.str; wsT += f.ds * f.str; }
   }
   const wr = P.WRATE * dt;
@@ -309,6 +310,7 @@ function move(g, r, dt, W) {
       }
     }
   }
+  if (r.cae && r.on >= 0) r.cae = false;
   if (r.y <= g.lava + 0.15) r.dead = true;
 }
 
@@ -323,7 +325,7 @@ function respawn(g, r) {
   }
   if (best < 0) best = g.lo;
   const p = PL[best];
-  Object.assign(r, { x: p.x, y: p.y, s: p.s, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: best, coy: 0, buf: 0, stun: 0, dead: false });
+  Object.assign(r, { x: p.x, y: p.y, s: p.s, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: best, coy: 0, buf: 0, stun: 0, cae: false, dead: false });
   g.ev.push({ k: 'respawn', id: r.id });
 }
 
@@ -332,7 +334,7 @@ function revive(g, r) {
   const PL = g.c.plats, s0 = g.col + P.SAFE; let best = null, bd = 1e9;
   for (let i = g.lo; i < g.hi; i++) { const p = PL[i], d = Math.abs(p.s - Math.max(r.s, s0)); if (p.k === 'fix' && !g.st[i] && !p.top && p.s - p.d / 2 > s0 - 2 && p.s <= g.gl + 1 && d < bd) { bd = d; best = p; } }
   if (!best) { respawn(g, r); best = PL[r.on]; }
-  Object.assign(r, { x: best.x, s: best.s, y: best.y + 2.4, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: -1, coy: 9, buf: 0, stun: 0, imm: P.CALM, bnc: -1, dead: false });
+  Object.assign(r, { x: best.x, s: best.s, y: best.y + 2.4, vx: 0, vy: 0, vs: 0, wx: 0, ws: 0, on: -1, coy: 9, buf: 0, stun: 0, imm: P.CALM, bnc: -1, cae: true, dead: false });
   if (r.bot) r.bot = newBrain();
 }
 export function step(g, dt = P.H) {
