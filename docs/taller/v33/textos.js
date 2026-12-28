@@ -2,7 +2,7 @@
 import { AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, MAX_CARDS, MINIGAMES, PARTY_EVERY, PASS_BONUS, POT_MAX, SOLO_PRIZE, SQ, T, TEAM_PRIZE, TRIO_PRIZE, ZIP_COST, falta } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
-export const VER = {"v":32,"dir":"v32","juego":"3.6.1","fecha":"2026-12-28","app":1,"notas":["La versión 3.6.1: «Mira la pantalla» en los mandos"],"cambian":[]};
+export const VER = {"v":33,"dir":"v33","juego":"3.6.1","fecha":"2026-12-28","app":1,"notas":["Reels: salen dos vídeos al día, a las 14:00 y a las 20:00 en español, y a las 17:00 y a las 23:00 en inglés"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 const EMOTES = [{ k: 'baile', nm: 'Bailar' }, { k: 'saludo', nm: 'Saludar' }, { k: 'salto', nm: 'Saltar' }, { k: 'giro', nm: 'Girar' }];

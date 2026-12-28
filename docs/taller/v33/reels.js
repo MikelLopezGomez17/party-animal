@@ -6,7 +6,7 @@
 import { textosYT, LISTA } from './reels/textos.js';
 import { deja, recoge } from './reels/buzon.js';
 const RAMA = 'https://raw.githubusercontent.com/MikelLopezGomez17/party-animal/reels/', PASA = 'https://mikellopezgomez17.github.io/party-animal/reels/', YT = 'https://www.googleapis.com/youtube/v3/';
-const IDI = { es: 'Español', en: 'Inglés' }, HORA = { es: '20:00', en: '23:00' }, SEC = 'Reels', H1 = 36e5, D1 = 864e5;
+const IDI = { es: 'Español', en: 'Inglés' }, TANDA = [{ es: '14:00', en: '17:00' }, { es: '20:00', en: '23:00' }], SEC = 'Reels', H1 = 36e5, D1 = 864e5;
 // Cómo se llama cada texto en «Mis cambios»
 const CAMPO = { titulo: 'Título de YouTube', descripcion: 'Descripción de YouTube', etiquetas: 'Etiquetas de YouTube', comentario: 'Comentario', texto: 'Texto y hashtags' };
 // De qué va cada vídeo, para comparar. Un reel nuevo lo puede traer hecho en reels.json: "fmt" y "pj"
@@ -37,16 +37,20 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
   const tres = () => { const l = pend(), n = Math.max(0, l.findIndex((r) => r.id === sel)); return n < 3 ? l.slice(0, 3) : [l[n], ...l.filter((_, k) => k !== n).slice(0, 2)]; };
   const dur = (r) => dura[r.id] || 0;
   // ---------- El calendario ----------
-  const libre = (d) => !cola().some((x) => x.d === d), hueco = () => { let d = hoyD(); if (Date.now() > cuando(d, HORA.es) - 20 * 6e4) d = mas(d, 1); while (!libre(d)) d = mas(d, 1); return d; };
+  // Salen dos vídeos al día: uno en cada tanda, cada uno con su hora para el español y para el inglés. Si se le ha cambiado la hora a mano, cuenta para la tanda más cercana
+  const tanda = (q) => +((q.h.es || q.h.en) >= '17:00'), aTiempo = (d, n) => Date.now() < cuando(d, TANDA[n].es) - 20 * 6e4;
+  const libres = (d) => { const l = cola().filter((x) => x.d === d); return l.length >= TANDA.length ? [] : TANDA.map((_, n) => n).filter((n) => aTiempo(d, n) && !l.some((x) => tanda(x) === n)); };
+  const hueco = () => { let d = hoyD(); while (!libres(d).length) d = mas(d, 1); return { d, h: { ...TANDA[libres(d)[0]] } }; };
+  const orden = (a, b) => (a.d + a.h.es < b.d + b.h.es ? -1 : 1);
   /** Lo aprobado que aún no está en YouTube, o que está con otra hora. */
   const porSubir = () => { const m = marca(); return cola().flatMap((q) => { const r = reel(q.id); return r ? q.i.filter((i) => r[i]).flatMap((i) => { const k = mk(r, i), at = cuando(q.d, q.h[i]), y = m[k]; return !y || (y[1] * 6e4 > Date.now() && at > Date.now() && Math.abs(y[1] * 6e4 - at) > 6e4) ? [{ r, i, k, at, cambia: !!y }] : []; }) : []; }); };
   /** Lo que se quedó sin mandar y ya se le ha pasado el día se pone en el siguiente hueco. */
   function recoloca() {
     const c = cola(), m = marca(); let n = 0;
-    for (const q of c) { const r = reel(q.id); if (r && q.i.every((i) => !r[i] || (!m[mk(r, i)] && cuando(q.d, q.h[i]) < Date.now()))) { q.d = ''; guarda('reelsCola', c); q.d = hueco(); n++; } }
+    for (const q of c) { const r = reel(q.id); if (r && q.i.every((i) => !r[i] || (!m[mk(r, i)] && cuando(q.d, q.h[i]) < Date.now()))) { q.d = ''; guarda('reelsCola', c); Object.assign(q, hueco()); n++; } }
     if (n) guarda('reelsCola', c);
   }
-  const tocaTT = () => { const s = tt(); return cola().filter((q) => q.d <= hoyD()).sort((a, b) => (a.d < b.d ? -1 : 1)).flatMap((q) => { const r = reel(q.id); return r ? hay(r).filter((i) => q.i.includes(i) && !s[mk(r, i)]).map((i) => ({ k: mk(r, i), r, i, q })) : []; }); };
+  const tocaTT = () => { const s = tt(); return cola().filter((q) => q.d <= hoyD()).sort(orden).flatMap((q) => { const r = reel(q.id); return r ? hay(r).filter((i) => q.i.includes(i) && !s[mk(r, i)]).map((i) => ({ k: mk(r, i), r, i, q })) : []; }); };
 
   // ---------- La lista ----------
   function registra() {
@@ -119,7 +123,7 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
     const l = tres(), n = pend().length;
     if (!l.length) return `<div class="vacio"><img src="./img/logo.png" alt="">${L.length ? '<h2>Todo revisado</h2><p>Cuando haya vídeos nuevos, saldrán aquí.</p><button class="bt" data-rt="cal">Ver el calendario</button><button class="lk" data-todos>Todos los vídeos</button>' : falla ? '<h2>No se han podido cargar</h2><p>Mira si tienes internet.</p><button class="bt" data-otra>Probar otra vez</button>' : '<h2>Cargando…</h2>'}</div>`;
     if (!l.some((r) => r.id === sel)) sel = l[0].id;
-    return `<div class="hoy"><div><h2>${n === 1 ? 'Queda 1 vídeo' : `${n} vídeos por revisar`}</h2><small>Sale uno al día, en los dos idiomas. <button class="lk" data-todos>Ver todos</button></small>
+    return `<div class="hoy"><div><h2>${n === 1 ? 'Queda 1 vídeo' : `${n} vídeos por revisar`}</h2><small>Salen dos al día, en los dos idiomas. <button class="lk" data-todos>Ver todos</button></small>
       <div class="car" id="car">${l.map((r) => `<div class="sl" data-sl="${r.id}"><video playsinline loop preload="none"></video><button class="pl" aria-label="Ver ${esc(r.nm)}"><i>${I.play}</i></button><span class="et" hidden></span><span class="et r"></span></div>`).join('')}</div>
       <div class="cab">${l.length > 1 ? `<button class="fl" data-mv="-1" aria-label="Anterior">${I.izq}</button>` : ''}<div class="sg">${Object.keys(IDI).map((i) => `<button data-idi="${i}">${IDI[i]}</button>`).join('')}</div>${l.length > 1 ? `<button class="fl" data-mv="1" aria-label="Siguiente">${I.der}</button>` : ''}</div></div><div class="det" id="det"></div></div>`;
   }
@@ -152,16 +156,16 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
     return g.t > tasa(f) ? ['', `${fmt(r)}: de lo que mejor funciona hasta ahora.`] : ['av', `${fmt(r)}: hasta ahora va por debajo de la media.`];
   }
   function det() {
-    const r = reel(sel), i = cual(r), t = T(r, i), d = hueco(), pq = porque(r), fi = faltan(r), si = (x) => `<span class="ok">${I.ok}${x}</span>`, f = (n, k, h) => `<div><dt>${n}</dt><dd>${h ?? (t[k] ? esc(t[k]) : '<small>No lleva</small>')}</dd>${k ? `<button data-ed="${k}" aria-label="Editar ${n.toLowerCase()}">Editar</button>` : ''}</div>`, hs = fi.map((x) => `${IDI[x]} ${HORA[x]}`).join('<br>');
+    const r = reel(sel), i = cual(r), t = T(r, i), { d, h: hr } = hueco(), pq = porque(r), fi = faltan(r), si = (x) => `<span class="ok">${I.ok}${x}</span>`, f = (n, k, h) => `<div><dt>${n}</dt><dd>${h ?? (t[k] ? esc(t[k]) : '<small>No lleva</small>')}</dd>${k ? `<button data-ed="${k}" aria-label="Editar ${n.toLowerCase()}">Editar</button>` : ''}</div>`, hs = fi.map((x) => `${IDI[x]} ${hr[x]}`).join('<br>');
     $('det').innerHTML = `<h2>${esc(r.nm)}</h2>${pq ? `<p class="pq ${pq[0]}">${esc(pq[1])}</p>` : ''}
       <div class="sale"><h3>Si lo apruebas, sale ${enDia(d)}</h3><div>${red('yt')}<span><b>YouTube</b><small>Sale solo a su hora</small></span><em>${hs}</em></div><div>${red('tt')}<span><b>TikTok</b><small>Te lo dejo preparado</small></span><em>${hs}</em></div>${fi.length < hay(r).length ? `<small>El ${IDI[hay(r).find((x) => !fi.includes(x))].toLowerCase()} ya está en YouTube.</small>` : ''}</div>
       <div><div class="sg"><button data-red="yt" aria-pressed="${rd === 'yt'}">YouTube</button><button data-red="tt" aria-pressed="${rd === 'tt'}">TikTok</button></div>
       <dl>${f('Miniatura', '', `<img src="${url(r, i, '.jpg')}" alt="">`)}${rd === 'yt' ? f('Título', 'titulo') + f('Descripción', 'descripcion') + f('Etiquetas', 'etiquetas') + f('Comentario', 'comentario') + f('Lista', '', LISTA[i]) + f('Idioma', '', IDI[i]) + f('Hecho con IA', '', si('Marcado')) : f('Texto', 'texto') + f('Comentario', 'comentario') + f('Hecho con IA', '', 'Lo marcas tú al subirlo. Te lo recuerdo en la pestaña TikTok.')}</dl></div>`;
   }
   function aprueba() {
-    const r = reel(sel), a = antes(r), d = hueco(), i = faltan(r);
+    const r = reel(sel), a = antes(r), s = hueco(), i = faltan(r);
     for (const x of hay(r)) { const c = TODO.get(nk(r, x)), n = notas()[nk(r, x)]; anota(nk(r, x), { nm: c.nm, sec: c.sec, e: 'ok', ...(n?.c && Object.keys(n.c).length ? { c: n.c, de: n.de } : {}) }); }
-    guarda('reelsCola', [...cola(), { id: r.id, d, h: { ...HORA }, i }]); sfx.good(); pinta(); dicho(`Aprobado: sale ${enDia(d)}`, a);
+    guarda('reelsCola', [...cola(), { id: r.id, ...s, i }]); sfx.good(); pinta(); dicho(`Aprobado: sale ${enDia(s.d)} a las ${s.h[i[0]]}`, a);
   }
   function pide(t, s, l, b, fin) {
     hoja(`<h2>${t}</h2><p>${s}</p><div class="op">${l.map((x) => `<button class="bt mini" aria-pressed="false">${x}</button>`).join('')}</div><label>Algo más, si quieres<textarea id="hTx"></textarea></label><div class="fil"><button class="bt" data-x>Volver</button><button class="bt p" id="hOk">${b}</button></div>`, () => {
@@ -185,8 +189,16 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
     const q = cola().find((x) => x.id === id), r = reel(id), m = marca(); if (!q || !r) return; const en = q.i.some((i) => r[i] && m[mk(r, i)]), pon = (f, t) => { const a = antes(), c = cola(); f(c, c.find((x) => x.id === id)); guarda('reelsCola', c); cierraHoja(); pinta(1); dicho(t, a); };
     hoja(`<h2>${esc(r.nm)}</h2><p>Sale ${enDia(q.d)}.${en ? ' Ya está en YouTube, esperando su hora. Si la cambias, hay que mandársela otra vez.' : ''}</p><div class="num">${q.i.map((i) => `<label>${IDI[i]}<input type="time" id="h-${i}" value="${q.h[i]}"></label>`).join('')}</div>
       <div class="fil"><button class="bt" id="hAn">Un día antes</button><button class="bt" id="hDe">Un día después</button></div>${en ? '<small>Para que no salga, bórralo en YouTube Studio.</small>' : '<button class="bt" id="hQu">Quitar del calendario</button>'}<div class="fil"><button class="bt" data-x>Volver</button><button class="bt p" id="hOk">Guardar</button></div>`, () => {
-      $('hOk').onclick = () => pon((c, x) => { for (const i of q.i) x.h[i] = $('h-' + i).value || HORA[i]; }, 'Horas guardadas');
-      const mv = (n) => { const d = mas(q.d, n); if (d < hoyD() || q.i.every((i) => cuando(d, q.h[i]) < Date.now())) return dicho('Más pronto no puede ser'); const o = cola().find((x) => x.d === d); pon((c, x) => { const y = c.find((z) => z.d === d); if (y) y.d = x.d; x.d = d; }, o ? 'Cambiados de sitio' : `Ahora sale ${enDia(d)}`); };
+      $('hOk').onclick = () => pon((c, x) => { for (const i of q.i) x.h[i] = $('h-' + i).value || q.h[i]; }, 'Horas guardadas');
+      // A la misma tanda del otro día; si hoy ya ha pasado, a la siguiente. Si está ocupada, los dos se cambian el sitio, salvo que el otro ya haya empezado a salir
+      const mv = (n) => {
+        const d = mas(q.d, n), t = tanda(q), sale = (x, e, h) => x.i.some((i) => cuando(e, h[i]) < Date.now()), l = cola().filter((x) => x.d === d);
+        for (const k of [t, 1 - t]) {
+          const h = k === t ? q.h : TANDA[k], o = l.find((x) => tanda(x) === k) || (l.length >= TANDA.length ? l[0] : null); if (d < hoyD() || sale(q, d, h) || (o && sale(o, d, o.h))) continue;
+          return pon((c, x) => { const y = o && c.find((z) => z.id === o.id); if (y) { y.d = x.d; if (k !== t) y.h = { ...x.h }; } x.d = d; x.h = { ...h }; }, o ? 'Cambiados de sitio' : `Ahora sale ${enDia(d)}`);
+        }
+        dicho('Más pronto no puede ser');
+      };
       $('hAn').onclick = () => mv(-1); $('hDe').onclick = () => mv(1); if ($('hQu')) $('hQu').onclick = () => pon((c, x) => c.splice(c.indexOf(x), 1), 'Quitado del calendario');
     });
   }
@@ -201,11 +213,11 @@ export function reels({ $, esc, lee, guarda, sfx, capa, cierraCapa, cierraHoja, 
   function cal() {
     const c = cola().filter((q) => reel(q.id)), h0 = hoyD(), m = marca(), s = tt(), fin = c.reduce((a, q) => (q.d > a ? q.d : a), mas(h0, 6)); let h = '<h2>Lo que va a salir</h2><small>YouTube sale solo y TikTok lo subes tú. Toca un vídeo para cambiarle el día o la hora.</small><div class="dias">';
     for (let d = mas(h0, -2); d <= fin; d = mas(d, 1)) {
-      const l = c.filter((q) => q.d === d); if (!l.length && d < h0) continue;
+      const l = c.filter((q) => q.d === d).sort(orden), lb = d < h0 ? [] : libres(d); if (!l.length && d < h0) continue;
       h += `<div class="dia"><time>${dia(d)}<small>${corta(d)}</small></time><div>${l.map((q) => {
         const r = reel(q.id), li = (n) => (n === 'yt' && q.i.every((i) => !r[i] || !m[mk(r, i)]) ? `<span class="lin">${red(n, 's')}<span class="es f">Sin mandar todavía</span></span>` : `<span class="lin">${red(n, 's')}${q.i.filter((i) => r[i]).map((i) => { const k = mk(r, i), ya = cuando(d, q.h[i]) < Date.now(), y = n === 'yt' ? (m[k] ? (m[k][1] * 6e4 <= Date.now() ? 'h' : 'p') : '') : s[k] ? 'h' : ''; return `<span class="es ${y === 'h' || y === 'p' ? 'h' : ya || n === 'yt' ? 'f' : ''}">${i.toUpperCase()} ${y === 'h' ? 'subido' : y === 'p' ? q.h[i] : n === 'yt' ? 'sin mandar' : ya ? 'falta' : q.h[i]}</span>`; }).join('')}</span>`), v = q.i.reduce((a, i) => a + (r[i] && m[mk(r, i)]?.[4] || 0), 0), fuera = q.i.every((i) => cuando(d, q.h[i]) < Date.now());
         return `<button class="tar" ${fuera ? 'data-rt="tt"' : `data-hora="${q.id}"`}><img src="${foto(r)}" alt=""><span><b>${esc(r.nm)}</b>${li('yt')}${li('tt')}${v ? `<span class="es">${mil(v)} visitas en YouTube</span>` : ''}</span></button>`;
-      }).join('') || `<button class="hue" data-rt="hoy">Libre. ${pend().length ? 'Aprueba un vídeo para llenarlo' : 'Se llenará con los próximos que apruebes'}</button>`}</div></div>`;
+      }).join('')}${lb.length || !l.length ? `<button class="hue" data-rt="hoy">${l.length ? 'Cabe otro' : lb.length === 1 ? 'Cabe uno' : lb.length ? 'Caben dos' : 'Hoy ya no da tiempo'}${lb.length ? `. ${pend().length ? 'Aprueba un vídeo para llenarlo' : 'Se llenará con los próximos que apruebes'}` : ''}</button>` : ''}</div></div>`;
     }
     return h + '</div>';
   }
