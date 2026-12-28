@@ -142,5 +142,5 @@ export function ctrl(c) {
   if (c.first) { mandoCorre(c, 'lb', null, 'Toca donde quieras y arrastra'); g.sa = 0; }
   if (!lv) return; const y = (lv.el || []).find((x) => x[0] === mine.id), jug = lv.ph === 'go' || lv.ph === 'prac';
   if (lv.ph !== g.ph) { if (lv.ph === 'go') vibrate(30); g.ph = lv.ph; } if (y && y[1] && !g.sa) vibrate([40, 40, 90]); g.sa = y?.[1] || 0; if (lv.pi && !g.pi) vibrate([30, 40, 30]); g.pi = lv.pi;
-  estado(el, lv.ph === 'end' ? 'Mira la tablet' : !jug ? '¡Preparados!' : g.sa ? `¡Has salido! ${g.sa}.º` : lv.pi ? '¡Pista! Sigue la flecha' : 'Busca la salida', g.sa || lv.pi ? 's' : '');
+  estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡Preparados!' : g.sa ? `¡Has salido! ${g.sa}.º` : lv.pi ? '¡Pista! Sigue la flecha' : 'Busca la salida', g.sa || lv.pi ? 's' : '');
 }

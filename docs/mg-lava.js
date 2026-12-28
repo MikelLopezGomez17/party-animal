@@ -1317,7 +1317,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="lvst" id="lvst">¡Mira la tablet!</div>
+    el.innerHTML = `<div class="lvst" id="lvst">¡Mira la pantalla!</div>
       <div class="lvrow"><div id="lvjoy"></div>
       <button class="rnd lvj" id="lvjump" aria-label="Saltar">SALTA</button></div>`;
     Object.assign(g, { x: 0, y: 0, j: 1, sent: 0, tm: 0, lx: 0, ly: 0 });
@@ -1354,7 +1354,7 @@ export function ctrl(c) {
   else if (L.ph === 'stop') { txt = ok ? '¡A salvo! Quédate ahí' : `¡A una verde! ${Number(L.left) || 0} s`; cls += ' hot'; }
   else if (L.ph === 'drop') { txt = ok ? '¡Te has salvado!' : '¡Se hunden!'; cls += ' hot'; }
   else if (L.ph === 'rise') txt = '¡Sigues en pie!';
-  else if (L.ph === 'won' || L.ph === 'end') txt = 'Mira el podio en la tablet';
+  else if (L.ph === 'won' || L.ph === 'end') txt = 'Mira el podio en la pantalla';
   if (st.textContent !== txt) st.textContent = txt;
   st.className = cls;
   el.querySelector('#lvjump').classList.toggle('off', dead);

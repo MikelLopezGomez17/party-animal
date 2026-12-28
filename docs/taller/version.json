@@ -1,11 +1,11 @@
 {
- "v": 31,
- "dir": "v31",
- "juego": "3.6",
+ "v": 32,
+ "dir": "v32",
+ "juego": "3.6.1",
  "fecha": "2026-12-28",
  "app": 1,
  "notas": [
-  "La versión 3.6 y lo que cambia: las tablets con las pantallas del móvil, un poco más grandes"
+  "La versión 3.6.1: «Mira la pantalla» en los mandos"
  ],
  "cambian": []
 }

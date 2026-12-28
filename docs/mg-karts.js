@@ -3022,7 +3022,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="ktw off"><div class="ktinfo"><div class="ktp" id="ktp"></div><div class="ktl" id="ktl"></div><div class="st" id="ktst">Mira la tablet…</div></div>
+    el.innerHTML = `<div class="ktw off"><div class="ktinfo"><div class="ktp" id="ktp"></div><div class="ktl" id="ktl"></div><div class="st" id="ktst">Mira la pantalla…</div></div>
       <button class="ktb l" id="ktL" aria-label="Girar a la izquierda">${ARROW(-1)}</button>
       <button class="ktb r" id="ktR" aria-label="Girar a la derecha">${ARROW(1)}</button>
       <button class="kti" id="ktI" aria-label="Usar el objeto"><small>OBJETO</small><span class="ic" id="ktic"></span><b id="ktin"></b></button>
@@ -3069,7 +3069,7 @@ export function ctrl(c) {
   dB.style.setProperty('--dt', DRIFT_CHARGE + 's');
   dB.classList.toggle('lod', has(F.drift) && !has(F.charged)); dB.classList.toggle('chg', has(F.charged)); dB.classList.toggle('n1', has(F.n1)); dB.classList.toggle('n2', has(F.n2)); q('#ktL').classList.toggle('no', has(F.drift) && !has(F.dl)); q('#ktR').classList.toggle('no', has(F.drift) && has(F.dl));
   const st = q('#ktst');
-  st.textContent = lv.ph === 'intro' ? 'Mira la tablet…'
+  st.textContent = lv.ph === 'intro' ? 'Mira la pantalla…'
     : lv.ph === 'grid' ? (lv.cd > 0 ? `Prepárate… ${lv.cd}` : '¡Prepárate!')
       : lv.ph === 'end' ? `Carrera terminada${place ? ` · has quedado ${ord(place)}` : ''}`
         : has(F.fin) ? `¡Meta! Has quedado ${ord(place)}`

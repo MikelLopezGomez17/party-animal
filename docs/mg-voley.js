@@ -158,5 +158,5 @@ export function ctrl(c) {
   }
   if (!lv) return; const ti = mg.tm.findIndex((t) => t.includes(mine.id)), [, ms, pl] = (lv.ce || []).find((x) => x[0] === mine.id) || [0, -1, 0], p = lv.vo || [0, 0], jug = lv.ph === 'go' || lv.ph === 'prac', cerca = ms >= 0 && !pl; g.tv = jug && cerca && ms < (AVISO - VERDE) * 1000 ? performance.now() + ms : !cerca || !jug ? 0 : g.tv; g.tir = jug && ms >= 0 && pl;
   if (p[ti] > (g.pa ?? p[ti])) { vibrate([40, 40, 120]); sfx.good(); } else if (p[1 - ti] > (g.pb ?? p[1 - ti])) vibrate(150); g.pa = p[ti]; g.pb = p[1 - ti];
-  estado(el, lv.ph === 'end' ? 'Mira la tablet' : !jug ? '¡Preparados!' : lv.ho > 62 && lv.mi === ti ? '¡Quema! Pásalo ya' : ms >= 0 && pl ? '¡Tírate a por él!' : cerca ? 'Apunta y dale en verde' : lv.mi === ti ? 'Está en vuestro campo' : 'Está en el otro campo', ms >= 0 ? 's' : lv.ho > 62 && lv.mi === ti ? 'mal' : '');
+  estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡Preparados!' : lv.ho > 62 && lv.mi === ti ? '¡Quema! Pásalo ya' : ms >= 0 && pl ? '¡Tírate a por él!' : cerca ? 'Apunta y dale en verde' : lv.mi === ti ? 'Está en vuestro campo' : 'Está en el otro campo', ms >= 0 ? 's' : lv.ho > 62 && lv.mi === ti ? 'mal' : '');
 }

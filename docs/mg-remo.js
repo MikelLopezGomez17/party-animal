@@ -422,7 +422,7 @@ export function ctrl(c) {
   css();
   if (c.first) {
     const [a, b] = ti ? ['#ff8fb4', '#e0246a'] : ['#8cc0ff', '#2468e0'];
-    el.innerHTML = `<div class="rmw${mg.vr === 1 ? ` war k${k}` : ''}"><div class="rmst" id="rmst">¡Mira la tablet!</div><button class="rmb" id="rmb" style="--a:${a};--b:${b}"><i class="rmr" id="rmr"></i>${OAR(k)}<span>¡REMA!</span><small>Remo ${k ? 'derecho' : 'izquierdo'}</small></button>${mg.vr === 1 ? `<button class="rmf no" id="rmf">¡FUEGO!<span>${COCO.repeat(CARGA)}</span></button>` : ''}</div>`;
+    el.innerHTML = `<div class="rmw${mg.vr === 1 ? ` war k${k}` : ''}"><div class="rmst" id="rmst">¡Mira la pantalla!</div><button class="rmb" id="rmb" style="--a:${a};--b:${b}"><i class="rmr" id="rmr"></i>${OAR(k)}<span>¡REMA!</span><small>Remo ${k ? 'derecho' : 'izquierdo'}</small></button>${mg.vr === 1 ? `<button class="rmf no" id="rmf">¡FUEGO!<span>${COCO.repeat(CARGA)}</span></button>` : ''}</div>`;
     Object.assign(g, { seq: Date.now() % 1e9, syn: 0, solo: 0, base: 0, last: 0 });
     const btn = el.querySelector('#rmb'), ring = el.querySelector('#rmr');
     holdBtn(btn, (e) => {
@@ -437,7 +437,7 @@ export function ctrl(c) {
   if (!lv) return;
   const m = Array.isArray(lv.tm) ? lv.tm[ti] : null, st = el.querySelector('#rmst'), btn = el.querySelector('#rmb'), on = lv.ph === 'go' || lv.ph === 'prac';
   g.base = on && Number(lv.t0) > 0 && clockOk() ? toLocal(Number(lv.t0)) : 0;
-  let txt = on ? 'Remad a la vez, con el aro' : lv.ph === 'end' ? 'Mira el podio en la tablet' : `Vas con ${mate}. ¡Preparados!`, cls = 'rmst';
+  let txt = on ? 'Remad a la vez, con el aro' : lv.ph === 'end' ? 'Mira el podio en la pantalla' : `Vas con ${mate}. ¡Preparados!`, cls = 'rmst';
   if (m && on) {
     const n = nowMs(); if (m[2] > g.syn) { g.kind = 1; g.last = n; btn.classList.remove('syn'); void btn.offsetWidth; btn.classList.add('syn'); vibrate(30); } else if (m[3] > g.solo) { g.kind = 0; g.last = n; }
     g.syn = m[2]; g.solo = m[3];

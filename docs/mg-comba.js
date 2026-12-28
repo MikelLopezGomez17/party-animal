@@ -799,7 +799,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="cbwrap${mg.vr === 1 ? ' two' : ''}"><div class="cbside">${mg.vr === 1 ? '<div class="cbtwo">¡Dos cuerdas!</div>' : ''}<div class="cbhp" id="cbhp">${hearts(LIVES)}</div><div class="st" id="cbst">Mira la tablet…</div><p id="cbtip">${mg.vr === 1 ? 'Primero la roja y luego la azul: salta con cada una.' : 'Pulsa SALTA un pelín antes de que la cuerda llegue a tus pies.'}</p></div>
+    el.innerHTML = `<div class="cbwrap${mg.vr === 1 ? ' two' : ''}"><div class="cbside">${mg.vr === 1 ? '<div class="cbtwo">¡Dos cuerdas!</div>' : ''}<div class="cbhp" id="cbhp">${hearts(LIVES)}</div><div class="st" id="cbst">Mira la pantalla…</div><p id="cbtip">${mg.vr === 1 ? 'Primero la roja y luego la azul: salta con cada una.' : 'Pulsa SALTA un pelín antes de que la cuerda llegue a tus pies.'}</p></div>
       <button class="cbring" id="cbbtn" aria-label="Saltar"><i id="cbcue"></i><b>SALTA</b></button></div>`;
     // jumps: instante de cada pulsación en el reloj de este móvil (ms); base: comienzo de la ronda en ese mismo reloj
     Object.assign(g, { seq: Date.now(), jumps: [], used: new Set(), r: -1, raw: 0, base: 0, beats: [], res: '', lastJ: 0, n: 0, inv: -1, jn: 0, lastTap: -9e9 });
@@ -893,5 +893,5 @@ export function ctrl(c) {
   if (lv.ph === 'ready') st.textContent = `Ronda ${Number(lv.r) || 1}: ¡prepárate!`;
   if (lv.ph === 'rest' && g.base) { g.base = 0; st.textContent = lv.r === 0 ? '¡Ahora va en serio!' : '¡Bien! Coge aire'; }
   if (g.dead) { g.base = 0; st.textContent = 'Sin vidas: anima a los demás'; }
-  if (lv.ph === 'end') st.textContent = '¡Mira el podio en la tablet!';
+  if (lv.ph === 'end') st.textContent = '¡Mira el podio en la pantalla!';
 }

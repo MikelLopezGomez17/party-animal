@@ -110,12 +110,12 @@ const PINZA = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 60c-9-6-
 export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c; css();
   if (c.first) {
-    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la tablet!</div><div id="cgv"></div><div class="pqdos" style="--lt:${Math.max(4, ...['ROJO', 'AZUL'].map((t) => (window.CCi?.tr(t) || t).length))}">${[0, 1].map((i) => `<button class="pqbig" data-b="${i}" style="--a:${['#ff8fa0', '#8fc2ff'][i]};--b:${['#d31536', '#1f5fd0'][i]}">${PINZA}${['ROJO', 'AZUL'][i]}</button>`).join('')}</div>`; g.j = Date.now() % 1e9;
+    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div><div id="cgv"></div><div class="pqdos" style="--lt:${Math.max(4, ...['ROJO', 'AZUL'].map((t) => (window.CCi?.tr(t) || t).length))}">${[0, 1].map((i) => `<button class="pqbig" data-b="${i}" style="--a:${['#ff8fa0', '#8fc2ff'][i]};--b:${['#d31536', '#1f5fd0'][i]}">${PINZA}${['ROJO', 'AZUL'][i]}</button>`).join('')}</div>`; g.j = Date.now() % 1e9;
     el.querySelectorAll('.pqbig').forEach((b) => holdBtn(b, () => { if (g.ya) return; g.ya = true; g.mia = +b.dataset.b; send({ g: mg.n, k: 'cg', b: g.mia, n: g.nn || 0, j: ++g.j }, true); vibrate(18); pin(); }, () => {}));
   }
   function pin() { el.querySelectorAll('.pqbig').forEach((b) => b.classList.toggle('wt', g.ya && +b.dataset.b !== g.mia)); }
   if (!lv) return; const y = (lv.ca || []).find((x) => x[0] === mine.id); if (!y) return; const [, vid, , q] = y, tot = 3, k = `${vid}|${tot}`;
   if (g.nn !== lv.nn) { g.nn = lv.nn; g.ya = false; g.mia = -1; pin(); } if (!lv.f && q !== g.q && q === 0) { g.ya = false; g.mia = -1; pin(); } if (lv.f && !g.f) { vibrate(25); }
   if (g.pk !== k) { if (g.pk && vid < g.vid) vibrate([160, 60, 160]); g.pk = k; g.vid = vid; el.querySelector('#cgv').innerHTML = pips(vid, tot); } g.f = lv.f; g.q = q;
-  estado(el, lv.ph === 'end' ? 'Mira la tablet' : vid <= 0 && lv.ph === 'go' ? 'Al agua. ¡Anima a los demás!' : lv.am ? '¿Será un amago?' : q === 1 ? '¡Has fallado!' : q === 2 ? '¡Bien!' : lv.f ? (g.ya ? 'Elegido' : '¡Ahora!') : mg.vr === 1 ? 'Pulsa el color CONTRARIO' : 'Pulsa el color que levante', q === 1 || (vid <= 0 && lv.ph === 'go') ? 'mal' : q === 2 || (lv.f && !g.ya) ? 's' : '');
+  estado(el, lv.ph === 'end' ? 'Mira la pantalla' : vid <= 0 && lv.ph === 'go' ? 'Al agua. ¡Anima a los demás!' : lv.am ? '¿Será un amago?' : q === 1 ? '¡Has fallado!' : q === 2 ? '¡Bien!' : lv.f ? (g.ya ? 'Elegido' : '¡Ahora!') : mg.vr === 1 ? 'Pulsa el color CONTRARIO' : 'Pulsa el color que levante', q === 1 || (vid <= 0 && lv.ph === 'go') ? 'mal' : q === 2 || (lv.f && !g.ya) ? 's' : '');
 }

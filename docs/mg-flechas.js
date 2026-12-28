@@ -883,7 +883,7 @@ export function ctrl(c) {
       g.paint();
     }
   } else if (lv.ph === 'end') {
-    if (g.on || g.resQ !== 'end') { g.resQ = 'end'; g.on = false; g.say('¡Mira el podio en la tablet!', `Has acertado ${nFl(pts)} en total`); g.fin = 0; g.a = ''; g.n = 0; g.base = pts; g.paint(); }
+    if (g.on || g.resQ !== 'end') { g.resQ = 'end'; g.on = false; g.say('¡Mira el podio en la pantalla!', `Has acertado ${nFl(pts)} en total`); g.fin = 0; g.a = ''; g.n = 0; g.base = pts; g.paint(); }
   } else if (lv.ph === 'intro' && g.seenQ !== null && g.resQ !== 'intro') {
     g.resQ = 'intro'; g.on = false; g.fin = 0; g.a = ''; g.n = 0;
     g.say('¡Ahora va en serio!', 'Mira la pantalla');

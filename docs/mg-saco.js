@@ -627,7 +627,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="scw${mg.vr === 1 ? ' gv' : ''}"><div class="scm"><div class="scx2" id="scx2">¡CÚBRETE!</div><div class="scn" id="scn">0</div><div class="scu">${mg.vr === 1 ? 'puntos' : 'golpes'}</div><div class="st" id="scst">Mira la tablet…</div><div class="scpos" id="scpos"></div></div>
+    el.innerHTML = `<div class="scw${mg.vr === 1 ? ' gv' : ''}"><div class="scm"><div class="scx2" id="scx2">¡CÚBRETE!</div><div class="scn" id="scn">0</div><div class="scu">${mg.vr === 1 ? 'puntos' : 'golpes'}</div><div class="st" id="scst">Mira la pantalla…</div><div class="scpos" id="scpos"></div></div>
       <button class="scb l off" id="scl" aria-label="Guante izquierdo">${GLOVE}<b>IZQ</b></button>
       <button class="scb r off" id="scr" aria-label="Guante derecho">${GLOVE}<b>DER</b></button></div>`;
     Object.assign(g, { x: 0, gd: [], d: '', at: '', msg: '', hold: [0, 0], h0: 0, n: [0, 0], hitAt: [-1e9, -1e9], last: [[], []], downAt: [0, 0], ep: -1, base: 0, du: 0, on: false, fin: false, beep: -1, key: '' });
@@ -741,7 +741,7 @@ export function ctrl(c) {
     const me = Math.max(g.n[0] + g.n[1] + g.x, Math.floor(Number(sc[mine.id]) || 0));
     num.textContent = String(me);
     st.classList.remove('go');
-    st.textContent = '¡Mira el podio en la tablet!';
+    st.textContent = '¡Mira el podio en la pantalla!';
     if (solo) {
       const ahead = Object.entries(sc).filter(([id, v]) => id !== mine.id && Number(v) > me).length;
       pos.textContent = ahead ? `Has quedado ${ahead + 1}.º` : '¡Nadie ha pegado más que tú!';

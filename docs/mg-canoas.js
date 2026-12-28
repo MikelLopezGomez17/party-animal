@@ -1175,7 +1175,7 @@ export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c;
   css();
   if (c.first) {
-    el.innerHTML = `<div class="cnw"><div class="cntop">${mg.vr === 1 ? '<div class="cntr">¡Trampas al río!<small id="cntrs">esconde una trampa y ve por otro camino</small></div>' : ''}<div class="st" id="cnst">Mira la tablet…</div><div class="cnbar" id="cnbar"><u></u></div></div>
+    el.innerHTML = `<div class="cnw"><div class="cntop">${mg.vr === 1 ? '<div class="cntr">¡Trampas al río!<small id="cntrs">esconde una trampa y ve por otro camino</small></div>' : ''}<div class="st" id="cnst">Mira la pantalla…</div><div class="cnbar" id="cnbar"><u></u></div></div>
       <div class="cnsgn"><i class="cnpost"></i>${board(0)}${board(1)}${board(2)}</div></div>`;
     const ids = mg.tm.flat();
     Object.assign(g, { tp: -1, ids, me: Math.max(0, ids.indexOf(mine.id)), rd: -1, pick: -1, seq: 0, can: false, prac: false, t0: 0, dur: 0, key: '', hitRd: -1, bad: null, lay: null });
@@ -1269,13 +1269,13 @@ export function ctrl(c) {
     if (fresh) {
       const win = Array.isArray(lv.win) ? lv.win : [];
       const mineWin = win.includes(g.me);
-      st.textContent = lv.tie ? '¡Empate! Os repartís el premio' : mineWin ? '¡Has ganado!' : win.length ? `Gana ${win.length > 2 ? 'el equipo' : win.map(nmOf).join(' y ')}` : 'Mira la tablet…';
+      st.textContent = lv.tie ? '¡Empate! Os repartís el premio' : mineWin ? '¡Has ganado!' : win.length ? `Gana ${win.length > 2 ? 'el equipo' : win.map(nmOf).join(' y ')}` : 'Mira la pantalla…';
       if (mineWin) vibrate([40, 40, 40, 40, 120]);
       g.bad = null; g.pick = g.tp = -1;
     }
   } else {
     g.can = false; g.dur = 0;
-    if (fresh) { g.bad = null; g.pick = g.tp = -1; g.trap = false; st.textContent = lv.ph === 'intro' ? 'Mira la tablet…' : st.textContent; }
+    if (fresh) { g.bad = null; g.pick = g.tp = -1; g.trap = false; st.textContent = lv.ph === 'intro' ? 'Mira la pantalla…' : st.textContent; }
   }
   g.paint();
 }

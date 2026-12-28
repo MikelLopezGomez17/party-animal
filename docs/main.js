@@ -2055,9 +2055,9 @@ function renderCtrl() {
       $('copen').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) quickJoin(b.dataset.open); };
     }
     $('cjt').textContent = C.tr ? 'Conectar este mando' : MANO ? 'Unirse a una partida' : 'Unirme a una partida'; $('cjtr').hidden = !C.tr;
-    $('cjl').textContent = C.tr ? 'Escribe el código que sale en el otro dispositivo' : withQr() ? 'Escribe el código que sale en la pantalla grande' : 'O escribe el código que sale en la tablet';
+    $('cjl').textContent = C.tr ? 'Escribe el código que sale en el otro dispositivo' : withQr() ? 'Escribe el código que sale en la pantalla grande' : 'O escribe el código que sale en la pantalla grande';
     if (document.activeElement !== $('ccode')) $('ccode').value = C.code;
-    const oh = DIR.list.length ? `<div class="muted" style="font-size:11px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:11px">Buscando salas abiertas… Si tu tablet ya tiene la sala, saldrá aquí.</div>';
+    const oh = DIR.list.length ? `<div class="muted" style="font-size:11px">Salas abiertas ahora: toca la tuya</div>${DIR.list.map((d) => `<button class="btn green" data-open="${esc(d.code)}">Sala ${esc(d.code)}<span class="sub">${d.g ? 'Partida en marcha' : 'Esperando jugadores'}${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}</span></button>`).join('')}` : ownNet() ? '' : '<div class="muted" style="font-size:11px">Buscando salas abiertas… Si la sala ya está abierta, saldrá aquí.</div>';
     if ($('copen').dataset.h !== oh) { $('copen').dataset.h = oh; $('copen').innerHTML = oh; }
     const pic = !esInvitado() && portrait(myProf), ph = esInvitado() ? `<span class="dot azar">?</span><span class="who"><small>Entras como invitado</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Cambiar</button>` : `${pic ? `<img class="pic${marco(myProf).c}" src="${pic}" alt="${esc(nombreAn(myProf.an))}" style="${esc(marco(myProf).s)}">` : `<span class="dot" style="background:${esc(myProf.co)}"></span>`}<span class="who"><small>Entras como</small><span class="nm">${esc(myProf.nm)}</span></span><button class="btn small" id="cedit">Editar</button>`;
     if ($('cprof').dataset.h !== ph) { $('cprof').dataset.h = ph; $('cprof').innerHTML = ph; }
@@ -2083,7 +2083,7 @@ function renderCtrl() {
   $('cpau').style.visibility = C.live ? '' : 'hidden';   // sin la tablet, lo que importa es el aviso de la conexión
   conn.hidden = !(C.bad || (!lostHost && (pz || C.slow))) || !!C.err;   // si quien se ha ido es la pantalla que aloja, lo dice avisaFuera
   conn.className = 'status panel' + (C.bad ? '' : pz ? ' pz' : ' slow');
-  conn.querySelector('span').textContent = C.bad ? 'Sin conexión. Reconectando…' : pz ? (h.pau?.an ? 'Pausa para un anuncio. Seguimos enseguida.' : 'Partida en pausa. Se reanuda desde la tablet.') : 'La conexión va mala. Toca aquí para ver cómo mejorarla.';
+  conn.querySelector('span').textContent = C.bad ? 'Sin conexión. Reconectando…' : pz ? (h.pau?.an ? 'Pausa para un anuncio. Seguimos enseguida.' : 'Partida en pausa. Se reanuda desde la pantalla grande.') : 'La conexión va mala. Toca aquí para ver cómo mejorarla.';
   // De quién es el turno
   // Entrenamiento con más móviles que sitios: quien no juega este minijuego solo ve que le toca mirar
   const mira = !!(h && h.tr && s && mine && s.mg && Array.isArray(s.mg.tm) && !s.mg.tm.some((t) => t.includes(mine.id)));
@@ -2105,7 +2105,7 @@ function renderCtrl() {
   }
   let html = '';
   if (C.err) html = `<h2>No se puede conectar</h2><p class="muted" style="margin:0">${esc(C.err)}</p><button class="btn" id="cleave">Volver</button>`;
-  else if (!h) html = `<h2>Buscando ${C.tr ? 'el otro dispositivo' : 'la tablet'}…</h2><p class="muted" style="margin:0">Código ${esc(C.code)}. ${C.tr ? 'El otro dispositivo tiene que estar enseñando este código.' : 'La tablet tiene que tener abierta la partida con este código.'}</p><button class="btn small" id="cleave">Cambiar código</button>`;
+  else if (!h) html = `<h2>Buscando ${C.tr ? 'el otro dispositivo' : 'la partida'}…</h2><p class="muted" style="margin:0">Código ${esc(C.code)}. ${C.tr ? 'El otro dispositivo tiene que estar enseñando este código.' : 'La partida con este código tiene que estar abierta en la pantalla grande.'}</p><button class="btn small" id="cleave">Cambiar código</button>`;
   else if (!s) {
     const lob = Array.isArray(h.lob) ? h.lob : [];
     const inLob = lob.some((p) => p && p.cid === cid);
@@ -2237,7 +2237,7 @@ function renderTab(s, mine) {
     const body = sub === 'emo' ? emo : sub === 'chat' ? chat : anim;
     // En el móvil van las tres cosas seguidas, cada una en su apartado
     html = MANO ? caja('Animaciones', anim) + caja('Emojis', emo) + caja('Chat rápido', chat) : `<h2>Reacciones</h2><div class="sub2"><button data-sub="anim" class="${sub === 'anim' ? 'on' : ''}">Animaciones</button><button data-sub="emo" class="${sub === 'emo' ? 'on' : ''}">Emojis</button><button data-sub="chat" class="${sub === 'chat' ? 'on' : ''}">Chat rápido</button></div>
-      ${body}<div class="muted" style="font-size:11px">Tu animal lo hace en la tablet para que lo vean todos.</div>`;
+      ${body}<div class="muted" style="font-size:11px">Tu animal lo hace en la pantalla grande para que lo vean todos.</div>`;
   } else {
     html = `<div class="helpin"><h2>Ayuda</h2>${helpHtml()}</div>`;
   }
@@ -2350,7 +2350,7 @@ function ctrlGameHtml(s, mine) {
   const nm = (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?';
   if (s.ph === 'over') {
     const won = (s.aw && Array.isArray(s.aw.list) ? s.aw.list : []).filter((a) => a && Array.isArray(a.ids) && a.ids.includes(mine.id)).map((a) => (AWARDS[a.k] || AWARDS.trota).nm);
-    return `<h2>${s.win === mine.id ? '¡Has ganado!' : `Gana ${esc(nm(s.win))}`}</h2><p class="muted" style="margin:0">Terminas con ${Number(mine.mo) || 0} ${COIN}.${won.length ? ` Te llevas ${won.length > 1 ? 'los premios' : 'el premio'} ${esc(won.join(' y '))}.` : ''} La revancha se elige en la tablet.</p>${finPo(s, mine)}${PF.resumen(s.gid) || (hayCuentas() && esInvitado() ? '<p class="muted" style="margin:0">Con una cuenta gratis, tus partidas cumplen misiones y ganas Cocotazos.</p>' : '')}<button class="btn small" id="cleave">Salir</button>`;
+    return `<h2>${s.win === mine.id ? '¡Has ganado!' : `Gana ${esc(nm(s.win))}`}</h2><p class="muted" style="margin:0">Terminas con ${Number(mine.mo) || 0} ${COIN}.${won.length ? ` Te llevas ${won.length > 1 ? 'los premios' : 'el premio'} ${esc(won.join(' y '))}.` : ''} La revancha se elige en la pantalla grande.</p>${finPo(s, mine)}${PF.resumen(s.gid) || (hayCuentas() && esInvitado() ? '<p class="muted" style="margin:0">Con una cuenta gratis, tus partidas cumplen misiones y ganas Cocotazos.</p>' : '')}<button class="btn small" id="cleave">Salir</button>`;
   }
   const aw = s.ph === 'award' && s.aw && Array.isArray(s.aw.list) ? s.aw.list[s.aw.i] : null;
   if (aw && Array.isArray(aw.ids)) {
@@ -2389,10 +2389,10 @@ function ctrlGameHtml(s, mine) {
   let t = '', b = '';
   if (s.ph === 'msg' && s.msg) { t = s.msg.t; b = s.msg.b; }
 
-  else if (s.ph === 'move') b = cur && cur.id === mine.id ? 'Mira la tablet: tu animal avanza.' : `${cur?.nm} se mueve…`;
+  else if (s.ph === 'move') b = cur && cur.id === mine.id ? 'Mira la pantalla: tu animal avanza.' : `${cur?.nm} se mueve…`;
   else if (s.ph === 'roul') b = s.roul && s.roul.k === 'mode' ? 'La ruleta decide cómo se juega la fiesta…' : 'La ruleta decide la apuesta del reto…';
   else if (s.ph === 'zip') b = cur && cur.id === mine.id ? '¡Bajas en tirolina hasta la salida!' : `${cur?.nm} baja en tirolina…`;
-  else if ((s.ph === 'mg' || s.ph === 'mgintro') && s.mg && Array.isArray(s.mg.tm)) b = `Minijuego en la tablet: ${modeLine(s.mg, nm)}.`;
+  else if ((s.ph === 'mg' || s.ph === 'mgintro') && s.mg && Array.isArray(s.mg.tm)) b = `Minijuego en la pantalla grande: ${modeLine(s.mg, nm)}.`;
   else if (s.ph === 'ask' && cur && cur.id !== mine.id) b = `${cur.nm} está eligiendo…`;
   if (!t && !b) return '';
   return `${t ? `<h2>${esc(t)}</h2>` : ''}<p class="muted" style="margin:0">${esc(b)}</p>`;
@@ -2448,7 +2448,7 @@ function viaTxt() {
 function openNet() {
   const ms = PING.ms, nm = ms === null ? '' : PING_NM[ms <= PING_OK ? 3 : ms <= PING_BAD ? 2 : 1];
   $('cnetb').innerHTML = `<div class="netb ${{ Buena: 'g', Regular: 'y', Mala: 'r' }[nm] || ''}"><b>${nm || 'Midiendo…'}</b><span>${ms === null ? '' : `${ms} ms en ir y volver`}</span></div><p>${NET_TXT[nm] || 'Espera un momento.'}${viaTxt()}</p>
-    <ol class="rules"><li>Conecta los móviles y la tablet a la <b>misma wifi</b> (mejor la de 5 GHz), no a los datos del móvil.</li><li>Acercaos al router: una pared de por medio ya se nota.</li><li>Quita el <b>ahorro de batería</b>: duerme la wifi del móvil entre toque y toque.</li><li>Para vídeos, descargas y otras aplicaciones mientras jugáis.</li></ol>`;
+    <ol class="rules"><li>Conecta todos los aparatos a la <b>misma wifi</b> (mejor la de 5 GHz), no a los datos del móvil.</li><li>Acercaos al router: una pared de por medio ya se nota.</li><li>Quita el <b>ahorro de batería</b>: duerme la wifi del móvil entre toque y toque.</li><li>Para vídeos, descargas y otras aplicaciones mientras jugáis.</li></ol>`;
   sfx.open(); $('cnet').classList.add('on');
 }
 $('cping').onclick = openNet;
@@ -2468,7 +2468,7 @@ function drawPing() {
   const ms = PING.ms;
   const lvl = dead ? 0 : ms === null ? 0 : ms <= PING_OK ? 3 : ms <= PING_BAD ? 2 : 1;
   const txt = dead ? 'sin conexión' : ms === null ? '…' : MANO ? `${ms} ms` : `${ms} ms · ${PING_NM[lvl]}`;   // en el móvil, lo justo: el color ya dice si va bien
-  const label = dead ? 'Sin conexión con la tablet' : ms === null ? 'Midiendo la conexión' : `Conexión con la tablet: ${PING_NM[lvl]}, ${ms} milisegundos`;
+  const label = dead ? 'Sin conexión con la partida' : ms === null ? 'Midiendo la conexión' : `Conexión con la partida: ${PING_NM[lvl]}, ${ms} milisegundos`;
   const cls = dead ? 'off' : ['', 'r', 'y', 'g'][lvl];
   if ($('cset').classList.contains('on')) $('cnetms').textContent = dead || ms === null ? label : `${ms} ms · ${PING_NM[lvl]}`;
   for (const [e, base] of [[el, ''], [mgp, 'pingv ']]) {

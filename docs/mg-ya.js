@@ -995,7 +995,7 @@ export function ctrl(c) {
   if (c.first) {
     yaCss();
     Object.assign(g, { round: null, pressed: null, goAt: 0, tm: 0, armR: null, armL: 0, shown: '' });
-    el.innerHTML = '<div class="yadk" id="cmdk"></div><div class="yafx" id="cmfx"></div><div class="st yast" id="cmst">Mira la tablet…</div><button class="yab off" id="cmbtn" aria-label="Botón rojo"></button><p id="cmres">&nbsp;</p>';
+    el.innerHTML = '<div class="yadk" id="cmdk"></div><div class="yafx" id="cmfx"></div><div class="st yast" id="cmst">Mira la pantalla…</div><button class="yab off" id="cmbtn" aria-label="Botón rojo"></button><p id="cmres">&nbsp;</p>';
     const btn = el.querySelector('#cmbtn'), st = el.querySelector('#cmst'), fx = el.querySelector('#cmfx');
     g.ui = { btn, st, fx, res: el.querySelector('#cmres'), dark: el.querySelector('#cmdk') };
     btn.addEventListener('pointerdown', (e) => {
@@ -1062,7 +1062,7 @@ export function ctrl(c) {
   } else if (lv.ph === 'end' && g.shown !== 'e') {
     g.shown = 'e'; g.goAt = 0;
     btn.className = 'yab off';
-    st.textContent = '¡Mira el podio en la tablet!'; st.className = 'st yast';
+    st.textContent = '¡Mira el podio en la pantalla!'; st.className = 'st yast';
     res.innerHTML = '&nbsp;';
   }
 }

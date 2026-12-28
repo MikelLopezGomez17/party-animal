@@ -1116,7 +1116,7 @@ export function ctrl(c) {
   css();
   const duo = (mg.tm || []).some((t) => t.length > 1 && t.includes(mine.id));   // por parejas hay un botón más: PASA
   if (c.first) {
-    el.innerHTML = `<div class="mtst" id="mtst">¡Mira la tablet!</div>
+    el.innerHTML = `<div class="mtst" id="mtst">¡Mira la pantalla!</div>
       <div class="mtbar" id="mtbar"><i class="z"></i><i class="v"></i><i class="k"></i><span id="mttx"></span></div>
       <div class="swaprow mtrow"><div id="mtjoy"></div>
       <div class="mtbs">${duo ? '<button class="rnd mtps off" id="mtps" aria-label="Pasar a tu compañero"><b>PASA</b></button>' : ''}<button class="rnd mtj" id="mtbtn" aria-label="Botón de acción"><b id="mtlb">ROBA</b><small id="mtsm"></small></button></div></div>`;
@@ -1196,7 +1196,7 @@ export function ctrl(c) {
   g.paint = () => {
     const t = performance.now(), hv = g.have, rival = Object.keys(H).some((id) => !mates.includes(id)), friend = Object.keys(H).some((id) => id !== mine.id && mates.includes(id));
     let txt = '', k = '';
-    if (L.ph === 'end') txt = 'Mira el podio en la tablet';
+    if (L.ph === 'end') txt = 'Mira el podio en la pantalla';
     else if (L.ph === 'intro' || L.ph === 'count') txt = '¡Preparados!';
     else if (g.chg) { txt = '¡Suelta en lo verde!'; k = 'hot'; }
     else if (hv && hv[2]) { txt = `¡Suéltala ya! ${hv[2]}`; k = 'bad'; }

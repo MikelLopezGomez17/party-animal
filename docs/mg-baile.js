@@ -793,7 +793,7 @@ export function ctrl(c) {
       <div class="blv" id="blv"></div>
       <div class="blsc"><b id="blpts">0</b><span>puntos</span></div>
       ${mg.vr === 1 ? '<div class="blrap" id="blrap" hidden></div>' : ''}
-      <div class="blst" id="blst">Mira la tablet…</div></div></div>`;
+      <div class="blst" id="blst">Mira la pantalla…</div></div></div>`;
     const pad = el.querySelector('#blpad'), vEl = el.querySelector('#blv'), st = el.querySelector('#blst'), ptsEl = el.querySelector('#blpts'), rapEl = el.querySelector('#blrap');
     const arrows = [...el.querySelectorAll('.blx path')];
     // list: flechas de esta tanda; base: comienzo de la música en el reloj de este móvil; res/of: resultado acumulado
@@ -922,7 +922,7 @@ export function ctrl(c) {
     g.base = 0; g.rs = 0; const q = el.querySelector('#blrap'); if (q) q.hidden = true;
     if (lv.ph === 'rest') st.textContent = '¡Ahora va en serio!';
     else if (lv.ph === 'ready') { st.textContent = '¡Prepárate!'; if (g.r !== 1) { g.r = -1; g.res = ''; g.of = ''; } }
-    else if (lv.ph === 'end') st.textContent = '¡Mira el podio en la tablet!';
+    else if (lv.ph === 'end') st.textContent = '¡Mira el podio en la pantalla!';
   }
   g.pts?.();
 }
