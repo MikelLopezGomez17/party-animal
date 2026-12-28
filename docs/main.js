@@ -1,7 +1,7 @@
 // CoCo Party: pantallas, partida en la tablet (anfitriona) y mando del móvil.
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
-import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE, modoNm, modoCabe, cabe } from './rules.js';
+import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE, modoNm, modoCabe, cabe } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
@@ -34,7 +34,11 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';
 const LISTS = { an: ANIMALS, h: HATS, e: EYES, n: NECKS };
 const nombreAn = (id) => (ANIMALS.find((a) => a.id === id) || cosa(id))?.nm || '';
-const GOAL_SUB = { tg100: '≈ 30 min', tg150: '≈ 45 min', tg200: '≈ 1 h', rd20: '≈ 30 min', rd30: '≈ 45 min', rd40: '≈ 1 h' };
+const GOAL_SUB = { tg100: '≈ 30 min', tg150: '≈ 45 min', tg200: '≈ 1 h', rd20: '≈ 30 min', rd30: '≈ 45 min', rd40: '≈ 1 h', vu2: '≈ 40 min', vu3: '≈ 50 min', vu4: '≈ 1 h 10 min' };
+// Cómo se gana en cada modalidad (g: la meta elegida)
+const GOAL_IC = { tg: 'meta', rd: 'rondas', vu: 'bandera' }, GOAL_NM = { tg: 'Carrera de monedas', rd: 'Por rondas', vu: 'Por vueltas' };
+const goalTxt = (g) => (g.k === 'tg' ? `Gana quien llegue antes a <span class="nw">${g.v} ${COIN}</span>` : g.k === 'vu' ? `Gana quien complete antes ${g.v} vueltas a la isla` : `Gana quien tenga más ${COIN} tras ${g.v} rondas`);
+const vueltas = (g, p) => `${Math.min((Number(p.vu) || 0) + 1, Number(g.v) || 1)}/${Number(g.v) || 1}`;   // la que está dando
 const BOT_NAMES = ['Bot Pancho', 'Bot Lola', 'Bot Chema', 'Bot Rocío', 'Bot Paquito'];
 // Errores de la sala que no tiene sentido reintentar.
 const TERMINAL = ['revoked', 'not_granted', 'not_permitted', 'capability_disabled', 'capability_removed', 'transform_error'];
@@ -443,15 +447,16 @@ function renderSetup() {
   const n = S.lob.length, tg = S.goal.k === 'tg';
   const hum = S.lob.filter((p) => p.ty === 'remote'), no = noListos(), off = no.filter((p) => !online.has(p.cid)), all = n >= 2 && hum.length > 0 && !no.length;
   const mgT = MINIGAMES.filter((g) => !g.wip).length, mgOn = mgT - PACK.conPack(S.op).off.length;
-  $('goptsub').innerHTML = `${tg ? `Carrera a ${S.goal.v} monedas` : `${S.goal.v} rondas`}<span class="xb"> · bots ${['fáciles', 'normales', 'difíciles'][S.op.bd]}</span>`;
+  $('goptsub').innerHTML = `${tg ? `Carrera a ${S.goal.v} monedas` : S.goal.k === 'vu' ? `${S.goal.v} vueltas` : `${S.goal.v} rondas`}<span class="xb"> · bots ${['fáciles', 'normales', 'difíciles'][S.op.bd]}</span>`;
   $('mgsub').textContent = mgOn === mgT ? `Entran los ${mgT}` : `Entran ${mgOn} de ${mgT}`;
   $('bStart').classList.toggle('allr', all);
   if (all && !S.allR) { sfx.good(); toast('¡Estáis todos listos! Toca «¡A jugar!»'); }
   S.allR = all;
   const gh = `<h3>Modalidad</h3><div class="modes">
       <button class="mode${tg ? ' on' : ''}" data-m="tg" aria-pressed="${tg}"><span class="ic">${ICONS.meta}</span><b>Carrera de monedas</b><small>Gana quien llegue antes a la meta</small></button>
-      <button class="mode${tg ? '' : ' on'}" data-m="rd" aria-pressed="${!tg}"><span class="ic">${ICONS.rondas}</span><b>Por rondas</b><small>Gana quien tenga más al acabar</small></button>
-    </div><h3>Duración</h3><div class="lens">${GOALS.map((g, i) => (g.k !== S.goal.k ? '' : `<button class="len${g.v === S.goal.v ? ' on' : ''}" data-g="${i}" aria-pressed="${g.v === S.goal.v}"><b>${LEN_NM[i % 3]}</b><span>${tg ? `${g.v} ${COIN}` : `${g.v} rondas`}</span><small>${GOAL_SUB[g.k + g.v] || ''}</small></button>`)).join('')}</div>`;
+      <button class="mode${S.goal.k === 'rd' ? ' on' : ''}" data-m="rd" aria-pressed="${S.goal.k === 'rd'}"><span class="ic">${ICONS.rondas}</span><b>Por rondas</b><small>Gana quien tenga más al acabar</small></button>
+      <button class="mode${S.goal.k === 'vu' ? ' on' : ''}" data-m="vu" aria-pressed="${S.goal.k === 'vu'}"><span class="ic">${ICONS.bandera}</span><b>Por vueltas</b><small>Gana quien las complete antes</small></button>
+    </div><h3>Duración</h3><div class="lens">${GOALS.map((g, i) => (g.k !== S.goal.k ? '' : `<button class="len${g.v === S.goal.v ? ' on' : ''}" data-g="${i}" aria-pressed="${g.v === S.goal.v}"><b>${LEN_NM[i % 3]}</b><span>${tg ? `${g.v} ${COIN}` : g.k === 'vu' ? `${g.v} vueltas` : `${g.v} rondas`}</span><small>${GOAL_SUB[g.k + g.v] || ''}</small></button>`)).join('')}</div>`;
   const gb = $('goalBox');
   if (gb.dataset.h !== gh) { gb.dataset.h = gh; gb.innerHTML = gh; }
   $('bStart').disabled = n < 2 || no.length > 0;
@@ -484,7 +489,7 @@ $('lobtags').onclick = (e) => {
 };
 $('goalBox').onclick = (e) => {
   const m = e.target.closest('[data-m]'), b = e.target.closest('[data-g]');
-  if (m) { const i = Math.max(0, GOALS.indexOf(S.goal)) % 3; S.goal = GOALS[(m.dataset.m === 'tg' ? 0 : 3) + i] || GOALS[1]; }
+  if (m) { const i = Math.max(0, GOALS.indexOf(S.goal)) % 3; S.goal = GOALS[({ rd: 3, vu: 6 }[m.dataset.m] || 0) + i] || GOALS[1]; }
   else if (b) S.goal = GOALS[+b.dataset.g] || GOALS[1];
   else return;
   store.set('pa.goal', S.goal);
@@ -1053,11 +1058,10 @@ function renderHud() {
   guiaMesa($('hguia'), st);
   const cur = curPlayer(st);
   // Clasificación pequeña a la derecha
-  const rk = [...st.pl].sort((a, b) => b.mo - a.mo);
-  const pos = (p) => 1 + rk.filter((q) => q.mo > p.mo).length;
+  const rk = clasif(st), pos = (p) => puesto(st, p), vu = st.goal.k === 'vu';
   const rsH = `<table>${rk.map((p) => {
     const off = p.ty !== 'bot' && absent(p), rc = p.ty === 'remote' && !online.has(p.cid);
-    return `<tr data-id="${esc(p.id)}" class="${p === cur && st.ph !== 'over' ? 'cur' : ''}${rc || off ? ' off' : ''}"><td class="k">${pos(p)}º</td><td class="n"><i style="background:${esc(p.co)}">${face(p)}</i>${esc(p.nm)}${off ? '<small>bot</small>' : rc ? '<small>…</small>' : ''}</td><td class="m">${p.mo} ${COIN}</td></tr>`;
+    return `<tr data-id="${esc(p.id)}" class="${p === cur && st.ph !== 'over' ? 'cur' : ''}${rc || off ? ' off' : ''}"><td class="k">${pos(p)}º</td><td class="n"><i style="background:${esc(p.co)}">${face(p)}</i>${esc(p.nm)}${off ? '<small>bot</small>' : rc ? '<small>…</small>' : ''}</td>${vu ? `<td class="v"><span class="ic">${ICONS.bandera}</span>${vueltas(st.goal, p)}</td>` : ''}<td class="m">${p.mo} ${COIN}</td></tr>`;
   }).join('')}</table>`;
   const rs = $('rside');
   if (rs.dataset.h !== rsH) { rs.dataset.h = rsH; rs.innerHTML = rsH; }
@@ -1076,7 +1080,7 @@ function renderHud() {
     }
   }
   const g = st.goal;
-  const gi = $('ginfo'), giH = (g.k === 'tg' ? `Ronda ${st.rd} · Meta ${g.v} ${COIN}` : `Ronda ${Math.min(st.rd, g.v)} de ${g.v}`) + (st.pl.length > 1 && st.rd % PARTY_EVERY === 0 ? ' · Fiesta al acabar' : '') + (st.ev && EV_TAG[st.ev.k] ? ` <span class="evt ${st.ev.k}">${EV_TAG[st.ev.k]} · ${st.ev.t} ${st.ev.t === 1 ? 'ronda' : 'rondas'}</span>` : '');
+  const gi = $('ginfo'), giH = (g.k === 'tg' ? `Ronda ${st.rd} · Meta ${g.v} ${COIN}` : g.k === 'vu' ? `Ronda ${st.rd} · Meta ${g.v} vueltas` : `Ronda ${Math.min(st.rd, g.v)} de ${g.v}`) + (st.pl.length > 1 && st.rd % PARTY_EVERY === 0 ? ' · Fiesta al acabar' : '') + (st.ev && EV_TAG[st.ev.k] ? ` <span class="evt ${st.ev.k}">${EV_TAG[st.ev.k]} · ${st.ev.t} ${st.ev.t === 1 ? 'ronda' : 'rondas'}</span>` : '');
   if (gi.dataset.h !== giH) { gi.dataset.h = giH; gi.innerHTML = giH; }
   const oc = $('ocode'), code = S.code || '····';
   if (oc.textContent !== code) oc.textContent = code;
@@ -1119,7 +1123,7 @@ function cineIntro(st) {
   const el = $('cine');
   cineTs.forEach(clearTimeout); cineTs = [];
   $('cinet').textContent = st.msg.t;
-  $('cinesub').innerHTML = st.goal.k === 'tg' ? `Gana quien llegue antes a ${st.goal.v} ${COIN}` : `Gana quien tenga más ${COIN} tras ${st.goal.v} rondas`;
+  $('cinesub').innerHTML = goalTxt(st.goal);
   $('cineord').innerHTML = st.ord.map((id, i) => { const p = byId(st, id); return p ? `<div class="ocard" style="--i:${i};--c:${esc(p.co)}"><i>${i + 1}º</i>${face(p)}<b>${esc(p.nm)}</b></div>` : ''; }).join('');
   el.classList.remove('on', 'in'); void el.offsetWidth; el.classList.add('on');
   document.body.classList.add('cine');
@@ -1243,11 +1247,11 @@ const RH = Math.round(58 * (self.PAz?.k || 1));   // alto de cada fila (50 px de
 function rankHtml(st, meId) {
   const rows = (st.rk?.rows || []).filter((r) => r && byId(st, r.id)).slice(0, 4);
   const num = (x) => Math.round(Number(x)) || 0;
-  const old = [...rows].sort((a, b) => (num(b.mo) - num(b.d)) - (num(a.mo) - num(a.d)));
+  const vu = st.goal?.k === 'vu', old = [...rows].sort((a, b) => (vu ? num(a.a) - num(b.a) : (num(b.mo) - num(b.d)) - (num(a.mo) - num(a.d))));
   return `<div class="rk" style="height:${rows.length * RH - 8}px">${rows.map((r, i) => {
     const p = byId(st, r.id), d = num(r.d), mo = num(r.mo), was = old.indexOf(r);
     return `<div class="rrow prow${r.id === meId ? ' me' : ''}" data-to="${i}" data-mo="${mo}" style="top:${was * RH}px">
-      <span class="pos disp">${was + 1}</span><span class="dot" style="background:${esc(p.co)}"></span><span class="nm">${esc(p.nm)}</span>
+      <span class="pos disp">${was + 1}</span><span class="dot" style="background:${esc(p.co)}"></span><span class="nm">${esc(p.nm)}</span>${vu ? `<span class="vlt"><span class="ic">${ICONS.bandera}</span>${vueltas(st.goal, r)}</span>` : ''}
       <span class="dl ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</span>
       <span class="disp tot"><span class="num">${mo - d}</span> ${COIN}</span></div>`;
   }).join('')}</div>`;
@@ -1338,7 +1342,7 @@ function effects(st) {
       $('rrank').innerHTML = rankHtml(st);
       animateRank($('rrank'));
       const left = st.goal.k === 'rd' ? st.goal.v - st.rd + 1 : 0;
-      $('rnote').innerHTML = (left === 1 ? '¡Última ronda! ' : left > 1 ? `Quedan ${left} rondas. ` : '') + (st.rd % PARTY_EVERY === 0 && (st.goal.k !== 'rd' || left >= 1) ? `Al acabar la ronda ${st.rd} hay Fiesta. ` : '')
+      $('rnote').innerHTML = (left === 1 ? '¡Última ronda! ' : left > 1 ? `Quedan ${left} rondas. ` : st.goal.k === 'vu' ? `Va primero ${esc(clasif(st)[0].nm)}: vuelta ${vueltas(st.goal, clasif(st)[0]).replace('/', ' de ')}. ` : '') + (st.rd % PARTY_EVERY === 0 && (st.goal.k !== 'rd' || left >= 1) ? `Al acabar la ronda ${st.rd} hay Fiesta. ` : '')
         + (st.chest ? `El cofre del tesoro ya vale ${st.chest.v} ${COIN}. ` : '') + (st.pot ? `Botín: ${st.pot.v} ${COIN}` : '');
       sfx.round();
     }
@@ -1420,12 +1424,13 @@ function effects(st) {
         if (!s2 || s2.ph !== 'over') return;
         const w = byId(s2, s2.win);
         $('wtitle').textContent = `¡${w.nm} gana!`;
-        $('wsub').textContent = s2.goal.k === 'tg' ? `Meta de ${s2.goal.v} monedas · ronda ${s2.rd}` : `Tras ${s2.goal.v} rondas`;
+        const vu = s2.goal.k === 'vu', av = (p) => Math.max(0.04, Math.min(1, ((Number(p.vu) || 0) + (p.id === s2.win ? 0 : 1 - falta(p.pos) / falta(0))) / s2.goal.v));
+        $('wsub').textContent = s2.goal.k === 'tg' ? `Meta de ${s2.goal.v} monedas · ronda ${s2.rd}` : vu ? `Meta de ${s2.goal.v} vueltas · ronda ${s2.rd}` : `Tras ${s2.goal.v} rondas`;
         const mos = s2.pl.map((p) => p.mo), best = Math.max(1, ...mos);
         $('wrank').innerHTML = finalOrder(s2).map((p, i) => {
           const aw = (s2.aw?.list || []).filter((a) => a.ids.includes(p.id)).map((a) => `<span class="wmed" title="${esc((AWARDS[a.k] || AWARDS.trota).nm)}">${MEDAL}${esc((AWARDS[a.k] || AWARDS.trota).nm)}</span>`).join('');
-          return `<div class="wrow w${i + 1}" style="--c:${esc(p.co)};--i:${i};--w:${Math.round(p.mo / best * 100)}%"><span class="wpos">${i + 1}</span><span class="wface">${face(p)}${i ? '' : CROWN}</span>
-          <span class="wmid"><b>${esc(p.nm)}${titulo(p.ti) ? `<small>${esc(titulo(p.ti))}</small>` : ''}</b><span class="wbar"><i></i></span>${aw ? `<span class="waws">${aw}</span>` : ''}</span><span class="wmo"><span class="num" data-n="${p.mo}">0</span> ${COIN}</span></div>`;
+          return `<div class="wrow w${i + 1}${vu ? ' cv' : ''}" style="--c:${esc(p.co)};--i:${i};--w:${Math.round((vu ? av(p) : p.mo / best) * 100)}%"><span class="wpos">${i + 1}</span><span class="wface">${face(p)}${i ? '' : CROWN}</span>
+          <span class="wmid"><b>${esc(p.nm)}${titulo(p.ti) ? `<small>${esc(titulo(p.ti))}</small>` : ''}</b><span class="wbar"><i></i></span>${aw ? `<span class="waws">${aw}</span>` : ''}</span>${vu ? `<span class="vlt"><span class="ic">${ICONS.bandera}</span>${Math.min(Number(p.vu) || 0, s2.goal.v)}/${s2.goal.v}</span>` : ''}<span class="wmo"><span class="num" data-n="${p.mo}">0</span> ${COIN}</span></div>`;
         }).join('');
         $('wrank').querySelectorAll('.num').forEach((el) => countUp(el, Number(el.dataset.n) || 0, 1100));
         ov.classList.add('on');
@@ -1638,7 +1643,7 @@ function helpPart(t) {
   else if (t === 'reg') h = `
       <h3>La partida</h3>
       <ul class="rules">
-        <li>Gana quien llegue antes a la meta de Monedas Doradas ${COIN}, o quien tenga más al acabar las rondas (se elige al crear la partida).</li>
+        <li>Gana quien llegue antes a la meta de Monedas Doradas ${COIN}, quien tenga más al acabar las rondas o quien complete antes las vueltas a la isla (se elige al crear la partida).</li>
         <li>En cada turno se tiran ${DICE} dados. Si salen iguales (dobles), andas y caes en tu casilla como siempre, y después tiras un dado más para moverte otra vez.</li>
         <li>Cada vez que pasas por la Salida cobras ${PASS_BONUS} ${COIN}. En la cima del volcán puedes bajar en tirolina por ${ZIP_COST} ${COIN} y llegas directo a la Salida.</li>
         <li>Al final de la vuelta el camino se mete bajo el mar por el túnel de cristal: tiene su propia tienda, el submarino, y tiburones sueltos.</li>
@@ -1930,7 +1935,7 @@ function lobbyHtml(h, lob) {
     <div class="lbpl">${cards.replace(/>Aún no</g, '>Listo<')}</div>
     <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
   return `<h2>¡Estás dentro!</h2>
-    <div class="lbtop">${pic ? `<img class="lbpic${C.rdy ? ' go' : ''}" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS[tg ? 'meta' : 'rondas']}</span><b>${tg ? 'Carrera de monedas' : 'Por rondas'}</b><small>${tg ? `Gana quien llegue antes a <span class="nw">${g.v} ${COIN}</span>` : `Gana quien tenga más ${COIN} tras ${g.v} rondas`}<br>${esc(GOAL_SUB[g.k + g.v] || '')}</small></div></div>
+    <div class="lbtop">${pic ? `<img class="lbpic${C.rdy ? ' go' : ''}" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS[GOAL_IC[g.k]]}</span><b>${GOAL_NM[g.k]}</b><small>${goalTxt(g)}<br>${esc(GOAL_SUB[g.k + g.v] || '')}</small></div></div>
     <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!<span class="sub">${!C.rdy ? 'Sin ti no se puede empezar' : lob.every((p) => !p || p.b || p.rd) ? 'Ya podéis empezar en la pantalla grande' : 'Esperando al resto · toca para quitarlo'}</span></button>
     <div class="lbpl">${cards}</div>
     <div class="lbemo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>
@@ -2046,12 +2051,12 @@ function renderCtrl() {
   const h = C.host, s = h && h.s && typeof h.s === 'object' && Array.isArray(h.s.pl) && Array.isArray(h.s.ord) ? h.s : null;
   const mine = s ? s.pl.find((q) => q && q.cid === cid) : null;
   const prof = mine || myProf;
-  const place = mine ? 1 + s.pl.filter((q) => q && Number(q.mo) > Number(mine.mo)).length : 0;
+  const place = mine ? puesto(s, mine) : 0, vuC = s?.goal?.k === 'vu';
   $('ctrl').classList.toggle('cgame', !!mine);
   // Barra de arriba: tu animal, tu nombre, tus monedas y tu puesto
   const pic = portrait(prof);
   const meH = `${pic ? `<img class="pic${marco(prof).c}" src="${pic}" alt="" style="${esc(marco(prof).s)}">` : `<span class="dot" style="background:${esc(prof.co)}"></span>`}
-    <span class="nmb"><span class="nm">${esc(prof.nm)}</span>${mine ? `<span class="rkb">${place}.º de ${s.pl.length}</span>` : ''}</span>
+    <span class="nmb"><span class="nm">${esc(prof.nm)}</span>${mine ? `<span class="rkb">${place}.º de ${s.pl.length}${vuC ? ` · vuelta ${vueltas(s.goal, mine)}` : ''}</span>` : ''}</span>
     ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button><button class="gearb" id="cexit" aria-label="Salir de la partida"><span class="ic">${ICONS.salir}</span></button>`;
   if (me.dataset.h !== meH) { me.dataset.h = meH; me.innerHTML = meH; }
   // Aviso de conexión: el móvil vuelve a entrar solo, sin tocar nada.
@@ -2165,6 +2170,7 @@ const ICONS = {
   x: SV('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>'),
   edit: SV('<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>'),
   meta: SV('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 11.5v1" stroke-width="3.2"/>'),
+  bandera: SV('<path d="M5 21V4"/><path d="M5 4.6c4-2 7 2 14 0v9c-7 2-10-2-14 0"/><path d="M12 5v9.2M5 9.2c4-2 7 2 14 0"/>'),
   rondas: SV('<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><path d="M4 20v-4.5h4.5"/>'),
   gear: SV('<circle cx="12" cy="12" r="3.1"/><path d="M10.3 3h3.4l.5 2.6 1.9.8 2.2-1.500 2.400 2.400-1.500 2.200.800 1.900 2.600.500v3.400l-2.600.500-.800 1.900 1.500 2.200-2.400 2.400-2.200-1.500-1.900.800-.500 2.600h-3.400l-.500-2.600-1.900-.800-2.200 1.500-2.400-2.400 1.500-2.200-.800-1.900-2.600-.500v-3.400l2.600-.500.800-1.900-1.500-2.200 2.400-2.400 2.200 1.500 1.900-.800z" transform="translate(12 12) scale(.93) translate(-12 -12)" stroke-width="2"/>'),
   salir: SV('<path d="M13 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h7M10 12h10M16.500 8l4 4-4 4"/>'),
@@ -2195,11 +2201,10 @@ function renderTab(s, mine) {
       <div style="display:flex;gap:8px;flex-wrap:wrap">${chest !== null ? `<span class="tag" style="font-size:12px">Cofre del tesoro: ${chest} ${COIN}</span>` : ''}${pot !== null ? `<span class="tag" style="font-size:12px">Botín: ${pot} ${COIN}</span>` : ''}</div>
       <h3>Todos los objetos de la tienda</h3><div class="inv cat">` + Object.entries(CARDS).map(([k, c]) => `<div class="icard">${cardIcon(k)}<b>${esc(c.nm)}</b><em class="cpr">${priceOf(s, k) < c.price ? `<s>${c.price}</s> ` : ''}${priceOf(s, k)} ${COIN}</em><span>${esc(c.txt)}</span></div>`).join('') + '</div>';
   } else if (C.tab === 'rk') {
-    const rk = [...s.pl].sort((a, b) => Number(b.mo) - Number(a.mo));
-    const g = s.goal || {};
-    html = `<h2>Clasificación</h2><div class="muted" style="font-size:12px">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
-      const pos = 1 + rk.filter((q) => Number(q.mo) > Number(p.mo)).length, nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p);
-      return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img class="${marco(p).c}" src="${pic}" alt="" style="${esc(marco(p).s)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${esc(p.nm)}<br><small>${nc} ${nc === 1 ? 'objeto' : 'objetos'}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
+    const rk = clasif(s), g = s.goal || {};
+    html = `<h2>Clasificación</h2><div class="muted" style="font-size:12px">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : g.k === 'vu' ? `Ronda ${Number(s.rd) || 1} · gana quien complete antes ${Number(g.v) || 0} vueltas` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
+      const pos = puesto(s, p), nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p);
+      return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img class="${marco(p).c}" src="${pic}" alt="" style="${esc(marco(p).s)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${esc(p.nm)}<br><small>${g.k === 'vu' ? `Vuelta ${vueltas(g, p)} · ` : ''}${nc} ${nc === 1 ? 'objeto' : 'objetos'}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
     }).join('')}</div>${PF.boton()}`;
   } else if (C.tab === 'fx') {
     const sub = C.fxTab;

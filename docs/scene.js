@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
+import { valor } from './rules.js';
 import { buildIsland } from './island.js';
 import { TileFx } from './efectos.js';
 import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
@@ -426,7 +427,7 @@ const ZIP_HANG = 2.45;
 // Colores de las opciones en los cruces (mismos en el tablero y en los botones).
 export const ROUTE_COL = ['#36c9ff', '#ffb020', '#ff5fa2'];
 // Orden final: el ganador primero y luego por monedas.
-export function finalOrder(st) { return [...st.pl].sort((a, b) => (b.id === st.win) - (a.id === st.win) || b.mo - a.mo); }
+export function finalOrder(st) { return [...st.pl].sort((a, b) => (b.id === st.win) - (a.id === st.win) || valor(st, b) - valor(st, a)); }
 const PODIUM = [[0, 2.2, 0], [-2.45, 1.6, 0.25], [2.45, 1.15, 0.25], [4.85, 0.62, 0.7]];
 const emojiCache = new Map();
 // Podio final: una tarima con arco de globos, focos y corona. Encima va el podio de cada uno, a la altura de su puesto (ponPodios)
