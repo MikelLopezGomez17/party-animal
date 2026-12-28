@@ -8,7 +8,7 @@ import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
 import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowReal } from './mgkit.js';
 import * as RJ from './reloj.js';
-import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, canVibrate } from './sfx.js';
+import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, canVibrate, callaAudio } from './sfx.js';
 import { TILES } from './board.js';
 import { monta as montaEntreno } from './entreno.js';
 import { drawIcon } from './island.js';
@@ -541,7 +541,7 @@ function goptSync() {
   $('gopt').querySelectorAll('[data-bd]').forEach((b) => b.classList.toggle('on', +b.dataset.bd === S.op.bd));
   $('botn').textContent = bots; $('botm').disabled = !bots; $('botp').disabled = n >= 4;
 }
-$('bGopt').onclick = () => { sfx.open(); goptSync(); musSync(); $('gopt').classList.add('on'); };
+$('bGopt').onclick = () => { sfx.open(); goptSync(); $('gopt').classList.add('on'); };
 $('goptX').onclick = () => { sfx.close(); $('gopt').classList.remove('on'); };
 $('gopt').onclick = (e) => {
   if (e.target === $('gopt')) { sfx.close(); $('gopt').classList.remove('on'); return; }
