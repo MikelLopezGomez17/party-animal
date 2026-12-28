@@ -10,7 +10,7 @@
 // Opcional, para encuadrar:
 //   "cara": [x, y, alto]   centro y altura de la cabeza en la foto, en píxeles: la acerca y la pone siempre en el mismo sitio
 //   "alto": 620            cuánto mide la cabeza en la portada
-//   "luz": 1.2             aclara la foto · "foto": "otra.jpg" · "encima": "adornos/x.png" (1080×1920 con transparencia)
+//   "luz": 1.2             aclara la foto · "foto": "otra.jpg" (o "foto-en", solo para el inglés) · "encima": "adornos/x.png" (1080×1920 con transparencia)
 // Si a la foto le falta imagen por algún lado, se alarga su borde: nunca queda una franja vacía.
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), en = (...f) => path.join(AQUI, ...f);
@@ -37,8 +37,8 @@ await p.evaluate(() => document.fonts.load('100px L'));
 
 const aviso = [];
 for (const id of ids) {
-  const d = datos[id];
-  await p.evaluate(async ({ foto, encima, cara, alto, luz, CARA_Y }) => {
+  const d = datos[id]; let puesta = '';
+  const pinta = (foto) => p.evaluate(async ({ foto, encima, cara, alto, luz, CARA_Y }) => {
     const W = 1080, H = 1920, im = new Image(); im.src = foto; await im.decode();
     const cubre = Math.max(W / im.width, H / im.height), k = cara ? alto / cara[2] : cubre;
     let x = cara ? W / 2 - cara[0] * k : (W - im.width * k) / 2, y = cara ? CARA_Y - cara[1] * k : (H - im.height * k) / 2;
@@ -65,9 +65,10 @@ for (const id of ids) {
     }
     f.style.filter = `saturate(1.15) contrast(1.05) brightness(${luz})`;
     const e = document.getElementById('e'); e.hidden = !encima; if (encima) { e.src = encima; await e.decode(); }
-  }, { foto: b64(en('fotos', d.foto || id + '.jpg')), encima: d.encima && b64(en(d.encima)), cara: d.cara, alto: d.alto || CARA_ALTO, luz: d.luz || 1, CARA_Y });
+  }, { foto: b64(en('fotos', foto)), encima: d.encima && b64(en(d.encima)), cara: d.cara, alto: d.alto || CARA_ALTO, luz: d.luz || 1, CARA_Y });
   for (const l of ['es', 'en']) {
     if (!d[l]) continue;
+    const foto = d['foto-' + l] || d.foto || id + '.jpg'; if (foto !== puesta) { await pinta(foto); puesta = foto; }
     const r = await p.evaluate(({ tx, T }) => {
       const t = document.getElementById('t'); document.getElementById('j').innerHTML = tx[0]; document.querySelectorAll('.l').forEach((e) => e.remove());
       const ls = tx.slice(1).map((_, i) => { const e = document.createElement('span'); e.className = i ? 'l z' : 'l'; t.append(e); return e; });

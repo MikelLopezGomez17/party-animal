@@ -95,7 +95,8 @@ async function va() {
   if (siempre.lee('canal') !== c.id || !p.k || siempre.lee('llave') !== p.k) { await pregunta(`Se va a publicar en el canal «${c.snippet.title}». Si es el tuyo, a partir de ahora se publicará solo al darle a «Publicar» en el Taller.`, `Publicar en ${c.snippet.title}`); siempre.pon('canal', c.id); if (p.k) siempre.pon('llave', p.k); }
   // ¿Está ya en el canal, subido desde otro aparato o a mano?
   const ult = await json(`playlistItems?part=snippet&maxResults=50&playlistId=${c.contentDetails.relatedPlaylists.uploads}`).catch((e) => { if (e.m === 'playlistNotFound') return {}; throw e; });
-  if (ult.items?.some((x) => x.snippet.title.trim() === T.titulo)) await pregunta('En tu canal ya hay un vídeo con este mismo título.', 'Publicarlo de todas formas');
+  const pela = (t) => t.replace(/#[\p{L}\p{N}_]+/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();   // sin hashtags, emojis ni signos: los subidos a mano los llevan en el título
+  if (ult.items?.some((x) => pela(x.snippet.title) === pela(T.titulo))) await pregunta('En tu canal ya hay un vídeo con este mismo título.', 'Publicarlo de todas formas');
   di('Descargando el vídeo…'); barra(0);
   const [video, foto] = await Promise.all([baja(`${RAMA}${q[0]}.mp4?v=${d.v}`, d.peso), fetch(`${RAMA}${q[0]}.jpg?v=${d.v}`).then((x) => (x.ok ? x.blob() : null)).catch(() => null)]);
   di('Subiéndolo a YouTube. No cierres esta página…');
