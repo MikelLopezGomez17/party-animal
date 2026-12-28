@@ -7,14 +7,20 @@ description: Crea un Short de CoCo Party completo (vídeo, título, descripción
 
 El trabajo acaba cuando el Short sale en la pestaña **Reels** del Taller con todo hecho. Publicarlo lo decide siempre una persona desde ahí: nunca lo publiques tú.
 
+## Lo primero: la fábrica de vídeos
+
+Desde el 28 de diciembre de 2026 los vídeos se hacen en el repositorio privado **`MikelLopezGomez17/coco-party-videos`** (añádelo con `add_repo`), que graba partidas de verdad del juego, las monta y las deja en el Taller. Allí mandan `REGLAS.md` (normas del dueño del juego), `COMO.md` (los comandos) y `diario/DIARIO.md` (los cinco vídeos de cada día, los formatos y lo que ya está hecho). `diario/aprendido.md` dice qué está funcionando en el canal. Si algo de abajo no coincide con ese repositorio, **vale lo de allí**: por ejemplo, el cierre de 3 segundos con la fecha y «¡Síguenos!».
+
+No copies a este repositorio, que es público, ni los programas, ni las voces, ni las visitas.
+
 ## Las reglas
 
-1. **De 15 a 25 segundos**, con un minijuego y un chiste.
+1. **De 12 a 20 segundos**, con un minijuego y un chiste.
 2. **El primer fotograma ya cuenta la situación**: un personaje grande con un problema y una frase de 3 a 6 palabras que se lee de un vistazo. Nada de logo, vista general del mapa ni pantalla vacía.
 3. **Una situación humana y reconocible con un animal dentro** (la reseña de una estrella, llegar tarde, el grupo de clase). El juego es el sitio donde pasa, no el tema.
 4. **No se explican las reglas ni las funciones.** Si el chiste necesita una regla, una frase.
-5. **Remate en el último segundo y bucle**: el final enlaza con el principio. Sin logo ni «síguenos».
-6. **Personajes fijos**, para que la gente vuelva por ellos: Paco (capibara, tranquilo y con suerte), Karen (cabra, se queja), Kevin (mapache, un caos), Nugget (pato, siempre pierde).
+5. **Remate al final**, y después el cierre de 3 segundos: fecha, plataformas y «¡Síguenos!».
+6. **Personajes fijos**, para que la gente vuelva por ellos: Paco (capibara, siempre pierde y no se entera), Karen (cabra, se queja), Kevin (mapache, hace trampas y casi siempre gana), Nugget (pato, el protagonista: orgulloso y rencoroso).
 7. **Título de 2 a 6 palabras** que deje a medias; nunca cuenta el final. Dos hashtags como mucho, en la descripción.
 8. Si un formato funciona, se repite cambiando la situación, no el formato.
 
@@ -40,9 +46,9 @@ Con NexLev conectado (`youtube_video_details`), vuelve a mirarlo una vez al mes:
 ## Los pasos
 
 1. Propón tres ideas de una línea (situación, personaje, remate) y sigue con la elegida. Si se pide «hazlo tú», elige la mejor.
-2. Haz el vídeo a 1080×1920 con el juego de la última versión. Comprueba que no se corta ninguna palabra y que el final enlaza con el principio.
+2. Haz el vídeo con la fábrica, con el juego de la última versión. `comprueba.py` tiene que acabar en TODO BIEN, y hay que mirar las hojas de fotogramas.
 3. Haz la miniatura con `herramientas/portadas/` a 1080×1920: cara grande y 2 a 5 palabras.
-4. En la rama `reels`, sube `<id>-es.mp4`, `<id>-es-vista.mp4` (la ligera) y `<id>-es.jpg`, y añade el reel al principio de `reels.json`:
+4. En la rama `reels` (lo hace `node diario/sube.mjs`), sube `<id>-es.mp4`, `<id>-es-vista.mp4` (la ligera) y `<id>-es.jpg`, y añade el reel al principio de `reels.json`:
 
 ```json
 { "id": "cabra", "nm": "Había una cabra", "sub": "Pesadilla en la cocina",
@@ -58,4 +64,4 @@ Con NexLev conectado (`youtube_video_details`), vuelve a mirarlo una vez al mes:
 - En la descripción, nada de «enlace en el perfil» ni direcciones: en los Shorts no se pueden tocar. Hasta que salga el juego: «Llega a mediados de enero. Suscríbete para no perdértelo».
 - Si el formato no es «Situación de la vida real», ponlo en el reel con `"fmt"` (los que hay están en `FMT`, en `taller/pagina/reels.js`), y el personaje con `"pj"` si no se le nombra en la descripción. Con eso se compara qué gusta más.
 - Si en el chat hay un resumen de «Mis cambios» con «CÓMO VAN», manda ese: repite lo que está por encima de la media con 3 vídeos o más, deja lo que está por debajo y no repitas lo descartado.
-- Español primero; en inglés, cuando se pida.
+- Siempre en español y en inglés a la vez.
