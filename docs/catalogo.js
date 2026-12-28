@@ -33,22 +33,22 @@ export const deHueco = (k) => COSAS.filter((x) => x.k === k);
 export const DE_PODIO = COSAS.filter((x) => ['ba', 'pb', 'pa'].includes(x.k) && x.r !== 'g');
 
 // ---------- El podio propio ----------
-// Se guarda en una sola palabra: base_color_adorno (como mucho 24 letras, lo que dejan las reglas de Firebase).
-// El color va con sus seis letras (o el número de uno de los ocho de siempre), o una x para llevar el de tu animal.
-// (hasta la 2.9 había una cuarta parte, las luces: si está, no se hace caso)
+// Se guarda en una sola palabra: base_x_adorno (como mucho 24 letras, lo que dejan las reglas de Firebase).
+// El color es siempre el de tu animal. (Hasta la 3.4 se podía elegir otro, que iba donde la x, y hasta la 2.9 había una cuarta parte,
+// las luces: en los perfiles que las tengan guardadas, no se hace caso)
 export const LIBRES = {   // lo que tienen todas las cuentas desde el principio
   ba: [{ id: 'no', nm: 'Brincos' }],
   pb: [{ id: 'clasico', nm: 'Clásico' }, { id: 'arena', nm: 'Castillo de arena' }],
   pa: [{ id: 'no', nm: 'Sin adorno' }, { id: 'flores', nm: 'Flores' }],
 };
 const vale = (k, id) => LIBRES[k].some((x) => x.id === id) || cosa(id)?.k === k;
-/** Las tres partes del podio de alguien, siempre buenas: { pb, c, pa }. */
+/** Las dos partes del podio de alguien, siempre buenas: { pb, pa }. */
 export function partesPo(po) {
-  const [b, c, a] = String(po || '').split('_');
-  return { pb: vale('pb', b) ? b : 'clasico', c: /^([0-7]|[0-9a-f]{6})$/.test(c) ? c : 'x', pa: vale('pa', a) ? a : 'no' };
+  const [b, , a] = String(po || '').split('_');
+  return { pb: vale('pb', b) ? b : 'clasico', pa: vale('pa', a) ? a : 'no' };
 }
 /** Las junta otra vez. El de siempre no se guarda: ''. */
-export const juntaPo = (p) => { const s = `${p.pb}_${p.c}_${p.pa}`; return s === 'clasico_x_no' ? '' : s; };
+export const juntaPo = (p) => { const s = `${p.pb}_x_${p.pa}`; return s === 'clasico_x_no' ? '' : s; };
 
 // ---------- La semana ----------
 // Ocho cosas a la vez, de cualquier tipo: un legendario, dos épicos, dos raros y tres comunes. Cada rareza tiene su cola: sale lo que más

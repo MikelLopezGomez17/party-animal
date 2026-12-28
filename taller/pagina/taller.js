@@ -33,8 +33,8 @@ pinta();
 const TODO = new Map(), SEC = [];
 const apunta = (sec, k, f) => { if (!SEC.includes(sec)) SEC.push(sec); TODO.set(k, { k, sec, f, nm: f[0][1] }); return k; };
 const CAT = [['an', 'Animal', 'Animales'], ['co', 'Color', ''], ['ro', 'Ropa', 'Ropa'], ['h', 'Cabeza', 'Cabeza'], ['e', 'Gafas', 'Gafas'], ['n', 'Cuello', 'Cuello'], ['au', 'Aura', 'Auras'], ['ma', 'Marco', 'Marcos'],
-  ['ba', 'Baile', 'Bailes'], ['pb', 'Podio', 'Podios'], ['pc', 'Color del podio', ''], ['pa', 'Adorno', 'Adornos del podio']];
-const PODIO = ['pb', 'pc', 'pa'], LISO = ['co', 'pc'];   // los colores no son una lista: se eligen en la paleta
+  ['ba', 'Baile', 'Bailes'], ['pb', 'Podio', 'Podios'], ['pa', 'Adorno', 'Adornos del podio']];
+const PODIO = ['pb', 'pa'], LISO = ['co'];   // el color no es una lista: se elige en la paleta
 const lista = (k) => (LISO.includes(k) ? [] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k)] : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k)]);
 const precio = (x) => (x.r === 'g' ? `No se vende: ${loDa(x.id)?.x || 'logro'}` : x.v ? `${RAREZA[x.r].nm} · ${x.v}` : 'Gratis');
 for (const [k, , sec] of CAT) if (sec) for (const x of lista(k)) if (x.id !== 'no' || k === 'ro' || k === 'ba') apunta(sec, `${k}:${x.id}`, [['Nombre', x.nm], ['Precio', precio(x)]]);
@@ -136,10 +136,10 @@ function saca() { const x = cola.shift(); if (!x) { andando = false; return; } i
 const NADA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 // ---------- Probador ----------
-const BASE = { an: 'perro', co: COLORS[0], h: 'no', e: 'no', n: 'no', ro: 'no', au: 'no', ma: 'no', ba: 'no', pb: 'clasico', pc: 'x', pa: 'no' };
+const BASE = { an: 'perro', co: COLORS[0], h: 'no', e: 'no', n: 'no', ro: 'no', au: 'no', ma: 'no', ba: 'no', pb: 'clasico', pa: 'no' };
 let P = { ...BASE, ...lee('puesto', {}) }, CATA = 'an', MODO = '3d', SEL = 'an:' + P.an;
-for (const [k] of CAT) if (k === 'co' ? !esColor(P.co) : k === 'pc' ? !/^(x|[0-9a-f]{6})$/.test(P.pc) : !lista(k).some((x) => x.id === P[k])) P[k] = BASE[k];
-const viste = (q) => ({ ...q, cl: q.co, po: juntaPo({ pb: q.pb, c: q.pc, pa: q.pa }) });
+for (const [k] of CAT) if (k === 'co' ? !esColor(P.co) : !lista(k).some((x) => x.id === P[k])) P[k] = BASE[k];
+const viste = (q) => ({ ...q, cl: q.co, po: juntaPo({ pb: q.pb, pa: q.pa }) });
 const vestido = (o = {}) => viste({ ...P, ...o });
 class Visor {
   constructor(cv) {
@@ -197,12 +197,10 @@ function rejilla() {
   }).join('');
   [...$('pRej').children].forEach((b) => pideFoto(b.querySelector('img'), ((v) => (ancho(k) === 'po' && !v.po ? { ...v, po: 'clasico_x_no' } : v))(vestido({ [k]: b.dataset.it })), ancho(k)));
 }
-function colores(k) {
-  const caja = $('pRej'), pod = k === 'pc'; let t = 0, luego = 0;
-  caja.innerHTML = pod ? `<button class="${P.pc === 'x' ? 'p' : ''}" id="pJunto" style="grid-column:1/-1;justify-self:start">Como el animal</button>` : '';
+function colores() {
+  const caja = $('pRej'); let t = 0, luego = 0; caja.innerHTML = '';
   const ve = () => { t = performance.now(); guarda('puesto', P); escena(); };
-  const pal = paleta(caja, { color: pod && P.pc !== 'x' ? '#' + P.pc : P.co, vivos: COLORS.map((c, i) => [c, COLOR_NM[i]]), cambia(c, fin) { if (pod) { P.pc = c.slice(1); $('pJunto').className = ''; } else P.co = c; clearTimeout(luego); const f = 90 - (performance.now() - t); if (fin || f <= 0) ve(); else luego = setTimeout(ve, f); if (fin) sfx.tap(); } });
-  if (pod) $('pJunto').onclick = () => { P.pc = 'x'; $('pJunto').className = 'p'; pal.pon(P.co); sfx.tap(); ve(); };
+  paleta(caja, { color: P.co, vivos: COLORS.map((c, i) => [c, COLOR_NM[i]]), cambia(c, fin) { P.co = c; clearTimeout(luego); const f = 90 - (performance.now() - t); if (fin || f <= 0) ve(); else luego = setTimeout(ve, f); if (fin) sfx.tap(); } });
 }
 function detalle() {
   const c = TODO.get(SEL); $('pDt').innerHTML = c ? `<span><b>${esc(c.nm)}</b><small>${esc(c.f[1] ? c.f[1][1] : c.sec)}</small></span>${st(SEL)}<button class="p" data-op="${esc(SEL)}">Opinar</button>` : '<span><b>Sin nada</b><small>Toca algo para ponérselo</small></span>';
@@ -216,7 +214,7 @@ function probador() {
   visor = new Visor($('pCv')); pestañas(); escena(); detalle(); rejilla();
   $('pMod').onclick = () => { MODO = MODO === '3d' ? 'ret' : '3d'; sfx.tap(); escena(); };
   $('pTodos').onclick = enTodos; $('pFin').onclick = alFinal;
-  $('pAzar').onclick = () => { for (const [k] of CAT) P[k] = k === 'co' ? colorAzar() : k === 'pc' ? 'x' : pick(lista(k)).id; pon(); };
+  $('pAzar').onclick = () => { for (const [k] of CAT) P[k] = k === 'co' ? colorAzar() : pick(lista(k)).id; pon(); };
   $('pNada').onclick = () => { P = { ...BASE, an: P.an, co: P.co }; pon(); };
 }
 function pon() { guarda('puesto', P); sfx.pop(); if (visor) visor.salto = 1; escena(); const i = $('pRej').scrollTop; SEL = CATA === 'co' ? 'co:paleta' : `${CATA}:${P[CATA]}`; detalle(); rejilla(); $('pRej').scrollTop = i; }
@@ -261,7 +259,7 @@ function ficha(id) {
 // ---------- Un minijuego en marcha, solo con bots ----------
 let paraDemo = null;
 const NOM = ['Tú', 'Ana', 'Leo', 'Eva'];
-const gente = () => { const l = [{ ...vestido() }]; const usados = [P.co]; for (let i = 1; i < 4; i++) { const p = {}; for (const [k] of CAT) p[k] = k === 'pc' ? 'x' : k === 'co' ? '' : pick(lista(k)).id; p.co = pick(COLORS.filter((c) => !usados.includes(c))); usados.push(p.co); l.push(viste(p)); } return l.map((p, i) => ({ id: 'p' + i, nm: NOM[i], ...lleva(p), ty: 'bot', bot: true, pad: false })); };
+const gente = () => { const l = [{ ...vestido() }]; const usados = [P.co]; for (let i = 1; i < 4; i++) { const p = {}; for (const [k] of CAT) p[k] = k === 'co' ? '' : pick(lista(k)).id; p.co = pick(COLORS.filter((c) => !usados.includes(c))); usados.push(p.co); l.push(viste(p)); } return l.map((p, i) => ({ id: 'p' + i, nm: NOM[i], ...lleva(p), ty: 'bot', bot: true, pad: false })); };
 function marcha(id, mode, vr) {
   if (paraDemo) return; unlockAudio(); sfx.go(); cola.length = 0; visor?.fin(); visor = null; MGDBG.noprac = 1;
   let pl = gente(); if (mode === '1v1') pl = pl.slice(0, 2);
