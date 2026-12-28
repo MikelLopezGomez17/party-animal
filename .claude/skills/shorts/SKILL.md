@@ -20,18 +20,22 @@ El trabajo acaba cuando el Short sale en la pestaña **Reels** del Taller con to
 
 ## De dónde salen
 
-Los cinco Shorts más vistos de once canales, mirados el 28-12-2026 (visitas redondeadas por YouTube; las marcas grandes pueden incluir anuncios):
+Los cinco Shorts más vistos de once canales, mirados el 28-12-2026. Se ordenan por «me gusta» de cada cien visitas y no por visitas: las marcas grandes pagan anuncios, y esos inflan las visitas pero no los «me gusta».
 
-| Qué hacen | Ejemplos |
-|---|---|
-| La mascota en una situación humana | Duolingo: «duo levels» 82 M, el búho operándose 43 M |
-| La premisa escrita en el primer fotograma | Brawl Stars «what is bro doing» 20 M; Cult of the Lamb «Who let him cook?!» 5,1 M |
-| Título mínimo con intriga | Stumble Guys «Meanwhile…» 10 M y «Jump Scare!» 10 M; Clash Royale «THAT. WAS. RUDE.» 88 M |
-| Un formato de meme que ya se conoce | Clash Royale con el gorila que mira 88 M; Duolingo Español con un chat de WhatsApp 14 M |
-| La mascota habla a cámara y contesta a la gente | Landfall (PEAK) 1,5 M |
-| **Lo que no funciona:** enseñar el producto | AirConsole, que también usa el móvil de mando: su mejor Short tiene 59.000 |
+| Qué hacen | Ejemplo | Visitas | Me gusta | Dura |
+|---|---|---|---|---|
+| La mascota habla a cámara y contesta a la gente | Landfall (PEAK), «PEAK devs called players entitled» | 1,5 M | 7,0 % | 102 s |
+| La premisa escrita en el primer fotograma | Cult of the Lamb, «Who let him cook?!» | 5,1 M | 5,3 % | 30 s |
+| La mascota hace algo humano, por niveles | Duolingo, «duo levels» | 83,0 M | 3,1 % | 11 s |
+| Título mínimo con intriga | Stumble Guys, «Meanwhile…» | 10,0 M | 2,9 % | 16 s |
+| La mascota en una situación humana | Duolingo, el búho se opera | 43,8 M | 2,8 % | 29 s |
+| Una escena rara que alguien «pilla» | Brawl Stars, «what is bro doing» | 20,4 M | 1,8 % | 19 s |
 
-Con NexLev conectado, vuelve a mirarlo una vez al mes: solo los cinco más vistos de cada canal, con «me gusta», comentarios y lo que se queda la gente.
+**No copiar por sus visitas**, porque gustan poco para lo vistos que están (probablemente llevan anuncios): Duolingo Español, chat de WhatsApp (14,1 M, 0,8 %); Clash Royale, el gorila que mira (88,4 M, 0,3 %).
+
+**Lo que no funciona:** enseñar el producto. AirConsole también usa el móvil de mando y su mejor Short tiene 59.000 visitas.
+
+Con NexLev conectado (`youtube_video_details`), vuelve a mirarlo una vez al mes: solo los cinco más vistos de cada canal. Por debajo del 1 % de «me gusta», desconfía. En el plan gratis no da los datos del canal propio: esos se miran en YouTube Studio.
 
 ## Los pasos
 
