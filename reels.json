@@ -52,7 +52,7 @@
   {
    "id": "mando",
    "nm": "Tu móvil es el mando",
-   "sub": "Corto · respuesta a «¿Estará en PlayStation?»",
+   "sub": "Corto · respuesta a «¿Estará en PlayStation?» · ya está en YouTube",
    "es": {
     "v": 1,
     "texto": "No te hace falta consola 📱🎮 Guárdalo para la próxima quedada. Sale a mediados de enero, síguenos 🥥 #cocoparty #juegosconamigos #juegosmoviles #humor #gaming",
@@ -178,10 +178,13 @@
   {
    "id": "enero",
    "nm": "Llega a mediados de enero",
-   "sub": "Anuncio · español e inglés juntos",
+   "sub": "Anuncio · español e inglés juntos · ya está en YouTube",
    "es": {
     "v": 2,
-    "texto": "¿Con quién jugarías? Etiquétalo 👇 Tag who you'd play with. Llega a mediados de enero · Drops mid-January 🥥🌋 #cocoparty #partygame #juegosconamigos #humor #gaming"
+    "texto": "¿Con quién jugarías? Etiquétalo 👇 Tag who you'd play with. Llega a mediados de enero · Drops mid-January 🥥🌋 #cocoparty #partygame #juegosconamigos #humor #gaming",
+    "yt": {
+     "titulo": "CoCo Party llega a mediados de enero 🥥 Drops mid-January!"
+    }
    }
   },
   {
@@ -190,11 +193,49 @@
    "sub": "El pulpo",
    "es": {
     "v": 2,
-    "texto": "¿Es seguro? Se han reído 🐙🎡 #cocoparty #feria #atracciones #humor #gaming"
+    "texto": "¿Es seguro? Se han reído 🐙🎡 #cocoparty #feria #atracciones #humor #gaming",
+    "yt": {
+     "titulo": "¿Es seguro? Se han reído 🐙",
+     "descripcion": "Paco maneja la atracción. No sabe qué hace cada botón, así que los pulsa todos.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #feria",
+     "etiquetas": [
+      "coco party",
+      "pulpo",
+      "feria",
+      "atracciones",
+      "primer día de trabajo",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Qué botón pulsarías tú: el de parar o el de «adiós»?"
+    }
    },
    "en": {
     "v": 2,
-    "texto": "I asked if it was safe. They laughed 🐙🎡 #cocoparty #funfair #rides #funny #gaming"
+    "texto": "I asked if it was safe. They laughed 🐙🎡 #cocoparty #funfair #rides #funny #gaming",
+    "yt": {
+     "titulo": "Is it safe? They laughed 🐙",
+     "descripcion": "Paco is running the ride. He doesn't know what the buttons do, so he presses them all.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #funfair",
+     "etiquetas": [
+      "coco party",
+      "octopus",
+      "funfair",
+      "theme park ride",
+      "first day at work",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which button would you press: stop or goodbye?"
+    }
    }
   },
   {
@@ -203,11 +244,51 @@
    "sub": "El suelo es lava",
    "es": {
     "v": 2,
-    "texto": "La última y nos vamos. Eran las dos 🚕🌋 #cocoparty #fiesta #discoteca #humor #gaming"
+    "texto": "La última y nos vamos. Eran las dos 🚕🌋 #cocoparty #fiesta #discoteca #humor #gaming",
+    "yt": {
+     "titulo": "Las seis. Queda un taxi 🚕",
+     "descripcion": "Cierra la discoteca y hay menos taxis que cabras. Nugget solo salía a tomar una y a casa.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #fiesta",
+     "etiquetas": [
+      "coco party",
+      "el suelo es lava",
+      "discoteca",
+      "taxi",
+      "salir de fiesta",
+      "volcán",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Quién de tu grupo dice «la última y nos vamos»?"
+    }
    },
    "en": {
     "v": 2,
-    "texto": "\"Last one and we go.\" That was at 2 a.m. 🚕🌋 #cocoparty #nightout #party #funny #gaming"
+    "texto": "\"Last one and we go.\" That was at 2 a.m. 🚕🌋 #cocoparty #nightout #party #funny #gaming",
+    "yt": {
+     "titulo": "6 AM. One taxi left 🚕",
+     "descripcion": "The club is closing and everyone wants the same taxi. Nugget was having one drink and going home.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #nightout",
+     "etiquetas": [
+      "coco party",
+      "floor is lava",
+      "nightclub",
+      "taxi",
+      "night out",
+      "volcano",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who in your group says \"last one and we go\"?"
+    }
    }
   },
   {
@@ -216,11 +297,51 @@
    "sub": "La apisonadora",
    "es": {
     "v": 1,
-    "texto": "¡HACIA EL LADO! 🥥💨 #cocoparty #peliculas #cine #humor #gaming"
+    "texto": "¡HACIA EL LADO! 🥥💨 #cocoparty #peliculas #cine #humor #gaming",
+    "yt": {
+     "titulo": "¡Hacia el lado, hombre! 🥥",
+     "descripcion": "Karen viene montada en un coco gigante. Nugget corre como en las películas: en línea recta.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #peliculas",
+     "etiquetas": [
+      "coco party",
+      "coco gigante",
+      "películas",
+      "película de aventuras",
+      "cabra",
+      "karen",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A qué personaje de película le has gritado tú «¡hacia el lado!»?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "RUN SIDEWAYS! 🥥💨 #cocoparty #movies #movietok #funny #gaming"
+    "texto": "RUN SIDEWAYS! 🥥💨 #cocoparty #movies #movietok #funny #gaming",
+    "yt": {
+     "titulo": "To the side, dude! 🥥",
+     "descripcion": "Karen brought a giant coconut. Nugget runs like in the movies: in a straight line.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #movies",
+     "etiquetas": [
+      "coco party",
+      "giant coconut",
+      "movies",
+      "adventure movie",
+      "goat",
+      "karen",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which movie character have you yelled \"to the side!\" at?"
+    }
    }
   },
   {
@@ -229,11 +350,53 @@
    "sub": "Las canoas",
    "es": {
     "v": 1,
-    "texto": "Ha llegado a su destino. No era el suyo 🛶📍 #cocoparty #gps #viaje #humor #gaming"
+    "texto": "Ha llegado a su destino. No era el suyo 🛶📍 #cocoparty #gps #viaje #humor #gaming",
+    "yt": {
+     "titulo": "Recalculando… 🛶",
+     "descripcion": "Karen discute con el GPS y va ganando. Kevin, en cambio, conoce un atajo.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #gps",
+     "etiquetas": [
+      "coco party",
+      "gps",
+      "atajo",
+      "perdidos",
+      "viaje",
+      "canoas",
+      "cabra",
+      "karen",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú preguntas el camino o antes muerto?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "You have arrived. Wrong place, though 🛶📍 #cocoparty #gps #roadtrip #funny #gaming"
+    "texto": "You have arrived. Wrong place, though 🛶📍 #cocoparty #gps #roadtrip #funny #gaming",
+    "yt": {
+     "titulo": "Recalculating… 🛶",
+     "descripcion": "Karen is arguing with the GPS, and winning. Kevin, on the other hand, knows a shortcut.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #gps",
+     "etiquetas": [
+      "coco party",
+      "gps",
+      "shortcut",
+      "lost",
+      "road trip",
+      "canoe",
+      "goat",
+      "karen",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Do you ask for directions, or would you rather die?"
+    }
    }
   },
   {
@@ -242,11 +405,51 @@
    "sub": "Robo en el museo",
    "es": {
     "v": 2,
-    "texto": "Trece avisos después, Paco les sujeta la puerta 💎 #cocoparty #museo #capibara #humor #gaming"
+    "texto": "Trece avisos después, Paco les sujeta la puerta 💎 #cocoparty #museo #capibara #humor #gaming",
+    "yt": {
+     "titulo": "El peor vigilante del mundo 💎",
+     "descripcion": "Primera noche de Paco. Los pilla trece veces, y las trece les dice «va, pero la última».\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #museo",
+     "etiquetas": [
+      "coco party",
+      "robo en el museo",
+      "ladrones",
+      "vigilante nocturno",
+      "joyas",
+      "capibara",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "Te pillan con las joyas: ¿te haces la estatua o dices que trabajas aquí?"
+    }
    },
    "en": {
     "v": 2,
-    "texto": "Thirteen warnings later, Paco holds the door 💎 #cocoparty #heist #capybara #funny #gaming"
+    "texto": "Thirteen warnings later, Paco holds the door 💎 #cocoparty #heist #capybara #funny #gaming",
+    "yt": {
+     "titulo": "The world's worst night guard 💎",
+     "descripcion": "Paco's first night on the job. He catches them thirteen times. Thirteen times he says OK, but this is the last one.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #heist",
+     "etiquetas": [
+      "coco party",
+      "museum heist",
+      "thieves",
+      "night guard",
+      "jewels",
+      "capybara",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Caught with the jewels: do you freeze like a statue or say you work here?"
+    }
    }
   },
   {
@@ -255,11 +458,53 @@
    "sub": "El gran premio",
    "es": {
     "v": 2,
-    "texto": "Cuatro chaquetas puestas y sin facturar ✈️🏎️ #cocoparty #aeropuerto #viajar #humor #gaming"
+    "texto": "Cuatro chaquetas puestas y sin facturar ✈️🏎️ #cocoparty #aeropuerto #viajar #humor #gaming",
+    "yt": {
+     "titulo": "Última llamada para el señor Pato ✈️",
+     "descripcion": "El vuelo sale a las nueve y son las nueve menos cinco. Paco sigue en el control: es la botella de agua.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #aeropuerto",
+     "etiquetas": [
+      "coco party",
+      "aeropuerto",
+      "última llamada",
+      "equipaje de mano",
+      "viajar",
+      "karts",
+      "carreras",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Llegas cinco horas antes o con la puerta cerrando?"
+    }
    },
    "en": {
     "v": 2,
-    "texto": "Four jackets on, zero bags checked ✈️🏎️ #cocoparty #airport #travel #funny #gaming"
+    "texto": "Four jackets on, zero bags checked ✈️🏎️ #cocoparty #airport #travel #funny #gaming",
+    "yt": {
+     "titulo": "Last call for Mister Duck ✈️",
+     "descripcion": "The flight leaves at nine. It's 8:55. Paco is still at security: it's the water bottle.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #airport",
+     "etiquetas": [
+      "coco party",
+      "airport",
+      "last call",
+      "carry on",
+      "travel",
+      "kart racing",
+      "racing game",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Do you get there five hours early or as the gate is closing?"
+    }
    }
   },
   {
@@ -268,11 +513,51 @@
    "sub": "Parkour extremo",
    "es": {
     "v": 2,
-    "texto": "Apagas la luz y ya no eres valiente 💡😱 #cocoparty #miedo #parkour #humor #gaming"
+    "texto": "Apagas la luz y ya no eres valiente 💡😱 #cocoparty #miedo #parkour #humor #gaming",
+    "yt": {
+     "titulo": "Has apagado la luz del pasillo 😱",
+     "descripcion": "Lo de abajo también sube. Paco baja otra vez: se ha dejado el vaso de agua.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #miedo",
+     "etiquetas": [
+      "coco party",
+      "miedo a la oscuridad",
+      "correr por la escalera",
+      "parkour",
+      "el suelo es lava",
+      "monstruo",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú también subes la escalera corriendo cuando apagas la luz?"
+    }
    },
    "en": {
     "v": 2,
-    "texto": "You turn off the light and suddenly you're an athlete 💡😱 #cocoparty #scaredofthedark #parkour #funny #gaming"
+    "texto": "You turn off the light and suddenly you're an athlete 💡😱 #cocoparty #scaredofthedark #parkour #funny #gaming",
+    "yt": {
+     "titulo": "You turned off the hallway light 😱",
+     "descripcion": "The thing down there is coming up too. Paco goes back down: he forgot his glass of water.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #scary",
+     "etiquetas": [
+      "coco party",
+      "scared of the dark",
+      "running up the stairs",
+      "parkour",
+      "floor is lava",
+      "monster",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Do you also sprint up the stairs when you turn off the light?"
+    }
    }
   },
   {
@@ -281,11 +566,53 @@
    "sub": "La foto",
    "es": {
     "v": 1,
-    "texto": "Sales fatal, pero yo salgo bien. La subo 📸 #cocoparty #influencer #selfie #humor #gaming"
+    "texto": "Sales fatal, pero yo salgo bien. La subo 📸 #cocoparty #influencer #selfie #humor #gaming",
+    "yt": {
+     "titulo": "12 seguidores. 8 son él 📸",
+     "descripcion": "Karen dice que ella sale así al natural. Paco sale con los ojos cerrados. En todas.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #influencer",
+     "etiquetas": [
+      "coco party",
+      "influencer",
+      "selfie",
+      "foto de grupo",
+      "sin filtros",
+      "cabra",
+      "karen",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A quién le subirías la foto en la que sale fatal?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "You look awful but I look great. Posting it 📸 #cocoparty #influencer #selfie #funny #gaming"
+    "texto": "You look awful but I look great. Posting it 📸 #cocoparty #influencer #selfie #funny #gaming",
+    "yt": {
+     "titulo": "12 followers. 8 are him 📸",
+     "descripcion": "Karen says she just woke up like this. Paco blinks. In every single one.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #influencer",
+     "etiquetas": [
+      "coco party",
+      "influencer",
+      "selfie",
+      "group photo",
+      "no filter",
+      "goat",
+      "karen",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Whose awful photo would you post just because you look great in it?"
+    }
    }
   },
   {
@@ -294,11 +621,51 @@
    "sub": "La tarta",
    "es": {
     "v": 1,
-    "texto": "Una estrella. El cliente respiraba 🎂⭐ #cocoparty #tarta #repartidor #humor #gaming"
+    "texto": "Una estrella. El cliente respiraba 🎂⭐ #cocoparty #tarta #repartidor #humor #gaming",
+    "yt": {
+     "titulo": "Tu pedido está en camino 🎂",
+     "descripcion": "Una tarta de cinco pisos y un repartidor con estrella y media. ¿Qué puede salir mal?\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #repartidor",
+     "etiquetas": [
+      "coco party",
+      "repartidor",
+      "pedido a domicilio",
+      "tarta",
+      "una estrella",
+      "pato",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuántos pisos llegarían si la reparte tu mejor amigo?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "One star. The customer was breathing 🎂⭐ #cocoparty #cake #delivery #funny #gaming"
+    "texto": "One star. The customer was breathing 🎂⭐ #cocoparty #cake #delivery #funny #gaming",
+    "yt": {
+     "titulo": "Your order is on its way 🎂",
+     "descripcion": "A five-layer cake and a driver with one and a half stars. What could go wrong?\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #delivery",
+     "etiquetas": [
+      "coco party",
+      "delivery driver",
+      "food delivery",
+      "cake",
+      "one star review",
+      "duck",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How many layers would survive if your best friend delivered it?"
+    }
    }
   },
   {
@@ -307,11 +674,51 @@
    "sub": "La sierra",
    "es": {
     "v": 1,
-    "texto": "Pon esto para dormir. No funciona 🧀😌 #cocoparty #asmr #relajante #humor #gaming"
+    "texto": "Pon esto para dormir. No funciona 🧀😌 #cocoparty #asmr #relajante #humor #gaming",
+    "yt": {
+     "titulo": "Vídeo para dormir (no funciona) 🧀",
+     "descripcion": "Respira. Visualiza un queso. Karen pide silencio, gritando.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #asmr",
+     "etiquetas": [
+      "coco party",
+      "asmr",
+      "vídeo relajante",
+      "vídeo para dormir",
+      "queso",
+      "meditación",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "Del 1 al 100, ¿cuánta paz interior te queda hoy?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Play this to fall asleep. It won't work 🧀😌 #cocoparty #asmr #satisfying #funny #gaming"
+    "texto": "Play this to fall asleep. It won't work 🧀😌 #cocoparty #asmr #satisfying #funny #gaming",
+    "yt": {
+     "titulo": "Video to fall asleep (it won't work) 🧀",
+     "descripcion": "Breathe. Picture a cheese. Karen asks for silence, loudly.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #asmr",
+     "etiquetas": [
+      "coco party",
+      "asmr",
+      "relaxing video",
+      "oddly satisfying",
+      "cheese",
+      "meditation",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "From 1 to 100, how much inner peace do you have left today?"
+    }
    }
   },
   {
@@ -320,11 +727,51 @@
    "sub": "El remo",
    "es": {
     "v": 1,
-    "texto": "«Haz lo que quieras». No lo hagas 🚣💔 #cocoparty #pareja #terapia #humor #gaming"
+    "texto": "«Haz lo que quieras». No lo hagas 🚣💔 #cocoparty #pareja #terapia #humor #gaming",
+    "yt": {
+     "titulo": "«¿Te pasa algo?» «No» 🚣",
+     "descripcion": "Nugget no discute: tiene razón. Paco lleva callado desde el martes. Y en la otra barca, Karen saca lo de 2019.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #pareja",
+     "etiquetas": [
+      "coco party",
+      "terapia de pareja",
+      "parejas",
+      "discusiones",
+      "remo",
+      "capibara",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Qué significa de verdad «haz lo que quieras»?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "\"Do whatever you want.\" Do not 🚣💔 #cocoparty #couple #therapy #funny #gaming"
+    "texto": "\"Do whatever you want.\" Do not 🚣💔 #cocoparty #couple #therapy #funny #gaming",
+    "yt": {
+     "titulo": "\"Is something wrong?\" \"I'm fine\" 🚣",
+     "descripcion": "Nugget doesn't argue, he's just right. Paco hasn't said a word since Tuesday. In the other boat, Karen brings up 2019.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #couple",
+     "etiquetas": [
+      "coco party",
+      "couples therapy",
+      "couple",
+      "relationship humor",
+      "rowing",
+      "capybara",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What does \"do whatever you want\" really mean?"
+    }
    }
   },
   {
@@ -333,11 +780,51 @@
    "sub": "Los camuflados",
    "es": {
     "v": 1,
-    "texto": "Hay tres impostores y una cabra sin paciencia 🕵️🐐 #cocoparty #impostor #capibara #humor #gaming"
+    "texto": "Hay tres impostores y una cabra sin paciencia 🕵️🐐 #cocoparty #impostor #capibara #humor #gaming",
+    "yt": {
+     "titulo": "Una capibara disfrazada de capibara 🕵️",
+     "descripcion": "Tres impostores, mucha fruta y Karen con una lupa. Paco no se esconde: es que él es así.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #capibara",
+     "etiquetas": [
+      "coco party",
+      "capibara",
+      "capibaras",
+      "impostor",
+      "escondite",
+      "disfraz",
+      "cabra",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Quién de tu grupo se ríe siempre cuando miente?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Three impostors and one goat with no patience 🕵️🐐 #cocoparty #impostor #capybara #funny #gaming"
+    "texto": "Three impostors and one goat with no patience 🕵️🐐 #cocoparty #impostor #capybara #funny #gaming",
+    "yt": {
+     "titulo": "A capybara disguised as a capybara 🕵️",
+     "descripcion": "Three impostors, lots of fruit and Karen with a magnifier. Paco isn't hiding, that's just his face.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #capybara",
+     "etiquetas": [
+      "coco party",
+      "capybara",
+      "capybaras",
+      "impostor",
+      "hide and seek",
+      "disguise",
+      "goat",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who in your group always laughs when they lie?"
+    }
    }
   },
   {
@@ -346,11 +833,51 @@
    "sub": "El vóley",
    "es": {
     "v": 1,
-    "texto": "El coco sigue en el aire. Continuará 🏐 #cocoparty #anime #voleibol #humor #gaming"
+    "texto": "El coco sigue en el aire. Continuará 🏐 #cocoparty #anime #voleibol #humor #gaming",
+    "yt": {
+     "titulo": "Episodio 348: sigue en el aire 🏐",
+     "descripcion": "El coco lleva tres semanas en el aire. Mientras, Paco tiene un recuerdo de su infancia que dura dos episodios.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #anime",
+     "etiquetas": [
+      "coco party",
+      "anime",
+      "voleibol",
+      "técnica prohibida",
+      "flashback",
+      "pato",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cómo se llama tu técnica prohibida?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "The coconut is still in the air. To be continued 🏐 #cocoparty #anime #volleyball #funny #gaming"
+    "texto": "The coconut is still in the air. To be continued 🏐 #cocoparty #anime #volleyball #funny #gaming",
+    "yt": {
+     "titulo": "Episode 348: it's still in the air 🏐",
+     "descripcion": "That coconut has been in the air for three weeks. Meanwhile, Paco has a childhood flashback. It lasts two episodes.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #anime",
+     "etiquetas": [
+      "coco party",
+      "anime",
+      "volleyball",
+      "forbidden technique",
+      "flashback",
+      "duck",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What's your forbidden technique called?"
+    }
    }
   },
   {
@@ -359,11 +886,49 @@
    "sub": "¡Ya!",
    "es": {
     "v": 1,
-    "texto": "«Estoy llegando». Está en la ducha 🚿⏱️ #cocoparty #impuntual #amigos #humor #gaming"
+    "texto": "«Estoy llegando». Está en la ducha 🚿⏱️ #cocoparty #impuntual #amigos #humor #gaming",
+    "yt": {
+     "titulo": "«Ya salgo, 5 minutos» 🏃",
+     "descripcion": "Nugget llegó tarde a su propio cumpleaños. Karen llega antes, para poder quejarse de la espera.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #impuntual",
+     "etiquetas": [
+      "coco party",
+      "impuntual",
+      "llegar tarde",
+      "ya salgo",
+      "amigos",
+      "mapache",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Quién de tu grupo dice «ya llego» desde la ducha?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "\"Almost there.\" He's in the shower 🚿⏱️ #cocoparty #alwayslate #friends #funny #gaming"
+    "texto": "\"Almost there.\" He's in the shower 🚿⏱️ #cocoparty #alwayslate #friends #funny #gaming",
+    "yt": {
+     "titulo": "\"On my way\" 🏃",
+     "descripcion": "Nugget was late to his own birthday. Karen shows up early so she can complain about the wait.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #alwayslate",
+     "etiquetas": [
+      "coco party",
+      "always late",
+      "on my way",
+      "late friend",
+      "friends",
+      "raccoon",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who in your group says \"almost there\" from the shower?"
+    }
    }
   },
   {
@@ -372,11 +937,53 @@
    "sub": "La pesca",
    "es": {
     "v": 1,
-    "texto": "46 puntos y cena para uno 🎣💔 #cocoparty #soltero #ligar #humor #gaming"
+    "texto": "46 puntos y cena para uno 🎣💔 #cocoparty #soltero #ligar #humor #gaming",
+    "yt": {
+     "titulo": "Hay muchos peces en el mar 🎣",
+     "descripcion": "En su foto de perfil, Nugget sale con el coche de otro. Karen devuelve al suyo: no se parecía a la foto.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #ligar",
+     "etiquetas": [
+      "coco party",
+      "ligar",
+      "citas",
+      "soltero",
+      "match",
+      "pesca",
+      "capibara",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "Tu última cita: ¿pez dorado, medusa o bota?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "46 points and a table for one 🎣💔 #cocoparty #single #dating #funny #gaming"
+    "texto": "46 points and a table for one 🎣💔 #cocoparty #single #dating #funny #gaming",
+    "yt": {
+     "titulo": "Plenty of fish in the sea 🎣",
+     "descripcion": "The car in Nugget's profile pic isn't his. Karen returns hers: he didn't look like the picture.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #dating",
+     "etiquetas": [
+      "coco party",
+      "dating",
+      "dating app",
+      "single",
+      "match",
+      "fishing",
+      "capybara",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Your last date: golden fish, jellyfish or boot?"
+    }
    }
   },
   {
@@ -385,11 +992,51 @@
    "sub": "Las flechas",
    "es": {
     "v": 1,
-    "texto": "Tu contraseña no puede ser la anterior. Ni la buena 🔐 #cocoparty #contraseña #informatica #humor #gaming"
+    "texto": "Tu contraseña no puede ser la anterior. Ni la buena 🔐 #cocoparty #contraseña #informatica #humor #gaming",
+    "yt": {
+     "titulo": "Su contraseña es nugget123 🔐",
+     "descripcion": "Karen falla y le echa la culpa al teclado. Paco acierta ocho seguidas sin despeinarse. Algo esconde.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #informatica",
+     "etiquetas": [
+      "coco party",
+      "contraseña",
+      "he olvidado mi contraseña",
+      "informática",
+      "memoria",
+      "cabra",
+      "karen",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuántos intentos necesitas para acertar tu contraseña? (No la escribas aquí)"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Your new password can't be your old one. Or the right one 🔐 #cocoparty #password #techsupport #funny #gaming"
+    "texto": "Your new password can't be your old one. Or the right one 🔐 #cocoparty #password #techsupport #funny #gaming",
+    "yt": {
+     "titulo": "His password is nugget123 🔐",
+     "descripcion": "Karen gets it wrong and blames the keyboard. Paco gets eight in a row and doesn't even blink. He's hiding something.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #techsupport",
+     "etiquetas": [
+      "coco party",
+      "password",
+      "forgot my password",
+      "tech support",
+      "memory game",
+      "goat",
+      "karen",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How many tries do you need to get your password right? (Don't type it here)"
+    }
    }
   },
   {
@@ -398,11 +1045,51 @@
    "sub": "El baile",
    "es": {
     "v": 1,
-    "texto": "Cuatro síes. Uno comprado 🕺 #cocoparty #talento #baile #humor #gaming"
+    "texto": "Cuatro síes. Uno comprado 🕺 #cocoparty #talento #baile #humor #gaming",
+    "yt": {
+     "titulo": "Su madre le dijo que bailaba bien 🕺",
+     "descripcion": "Paco baila como si le picara la etiqueta. Karen se queja del jurado. Ella es el jurado.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #baile",
+     "etiquetas": [
+      "coco party",
+      "concurso de talentos",
+      "baile",
+      "bailar mal",
+      "jurado",
+      "capibara",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Quién de tu familia baila en todas las bodas?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Four yeses. One was paid for 🕺 #cocoparty #talentshow #dance #funny #gaming"
+    "texto": "Four yeses. One was paid for 🕺 #cocoparty #talentshow #dance #funny #gaming",
+    "yt": {
+     "titulo": "His mom told him he could dance 🕺",
+     "descripcion": "Paco dances like his shirt tag is itchy. Karen complains about the judges. She is a judge.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #dance",
+     "etiquetas": [
+      "coco party",
+      "talent show",
+      "dance",
+      "bad dancing",
+      "judges",
+      "capybara",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who in your family takes over the dance floor at every wedding?"
+    }
    }
   },
   {
@@ -411,11 +1098,49 @@
    "sub": "El tesoro",
    "es": {
     "v": 1,
-    "texto": "Las llaves siempre están donde dice tu madre 🔑 #cocoparty #madres #llaves #humor #gaming"
+    "texto": "Las llaves siempre están donde dice tu madre 🔑 #cocoparty #madres #llaves #humor #gaming",
+    "yt": {
+     "titulo": "¿Y si voy yo y lo encuentro? 🔑",
+     "descripcion": "Nugget ha mirado en todas partes sin moverse. Paco saca un cofre de oro, pero él buscaba el baño.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #madres",
+     "etiquetas": [
+      "coco party",
+      "cosas de madres",
+      "frases de madre",
+      "he perdido las llaves",
+      "tesoro",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Qué es lo último que tu madre encontró en dos segundos?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Your keys are always where mom said 🔑 #cocoparty #moms #lostkeys #funny #gaming"
+    "texto": "Your keys are always where mom said 🔑 #cocoparty #moms #lostkeys #funny #gaming",
+    "yt": {
+     "titulo": "What if I come over and find it? 🔑",
+     "descripcion": "Nugget looked everywhere without moving. Paco digs up a golden chest. He was looking for the bathroom.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #moms",
+     "etiquetas": [
+      "coco party",
+      "mom quotes",
+      "things moms say",
+      "lost keys",
+      "treasure",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What's the last thing your mom found in two seconds?"
+    }
    }
   },
   {
@@ -424,11 +1149,51 @@
    "sub": "Equilibrio",
    "es": {
     "v": 1,
-    "texto": "Día 28. Me quedan tres céntimos y un pato 💸 #cocoparty #findemes #dinero #humor #gaming"
+    "texto": "Día 28. Me quedan tres céntimos y un pato 💸 #cocoparty #findemes #dinero #humor #gaming",
+    "yt": {
+     "titulo": "Cobré ayer 💸",
+     "descripcion": "La factura de la luz, la suscripción que olvidaste cancelar y una freidora de aire. Bienvenidos a fin de mes.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #findemes",
+     "etiquetas": [
+      "coco party",
+      "fin de mes",
+      "sin dinero",
+      "nómina",
+      "facturas",
+      "equilibrio",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Qué día del mes empieza tu fin de mes?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "3 cents left and it's only the 28th 💸 #cocoparty #broke #payday #funny #gaming"
+    "texto": "3 cents left and it's only the 28th 💸 #cocoparty #broke #payday #funny #gaming",
+    "yt": {
+     "titulo": "I got paid yesterday 💸",
+     "descripcion": "The bills, the subscription you forgot to cancel and an air fryer. Welcome to the end of the month.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #broke",
+     "etiquetas": [
+      "coco party",
+      "end of the month",
+      "broke",
+      "payday",
+      "bills",
+      "tightrope",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What day does your end of the month start?"
+    }
    }
   },
   {
@@ -437,11 +1202,49 @@
    "sub": "La comba",
    "es": {
     "v": 1,
-    "texto": "Paco se apunta hoy. Otra vez 🏋️ #cocoparty #gimnasio #añonuevo #humor #gaming"
+    "texto": "Paco se apunta hoy. Otra vez 🏋️ #cocoparty #gimnasio #añonuevo #humor #gaming",
+    "yt": {
+     "titulo": "Propósito de Año Nuevo 🏋️",
+     "descripcion": "Nugget se compró la ropa antes que la matrícula. Kevin solo viene a hacerse fotos en el espejo.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #gimnasio",
+     "etiquetas": [
+      "coco party",
+      "propósitos de año nuevo",
+      "gimnasio",
+      "enero",
+      "comba",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Hasta qué día de enero vas a aguantar tú?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Paco signs up today. Again 🏋️ #cocoparty #gym #newyear #funny #gaming"
+    "texto": "Paco signs up today. Again 🏋️ #cocoparty #gym #newyear #funny #gaming",
+    "yt": {
+     "titulo": "New Year's resolution 🏋️",
+     "descripcion": "Nugget bought the outfit before the membership. Kevin only comes for the mirror selfie.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #gym",
+     "etiquetas": [
+      "coco party",
+      "new year resolution",
+      "gym",
+      "january",
+      "jump rope",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What day of January will you make it to?"
+    }
    }
   },
   {
@@ -450,11 +1253,51 @@
    "sub": "Los globos",
    "es": {
     "v": 1,
-    "texto": "Tres semanas sin ducharse. El desagüe pide la baja 🚿🦝 #cocoparty #ducha #mapache #humor #gaming"
+    "texto": "Tres semanas sin ducharse. El desagüe pide la baja 🚿🦝 #cocoparty #ducha #mapache #humor #gaming",
+    "yt": {
+     "titulo": "Huele a mapache con abrigo 🚿",
+     "descripcion": "Nugget lo hace por el barrio. El agua sale marrón, y resulta que Kevin era gris clarito.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #ducha",
+     "etiquetas": [
+      "coco party",
+      "ducha",
+      "sin ducharse",
+      "mapache",
+      "globos de agua",
+      "guerra de agua",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Quién de tu grupo jura que se duchó ayer?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Three weeks without a shower. The drain quit 🚿🦝 #cocoparty #shower #raccoon #funny #gaming"
+    "texto": "Three weeks without a shower. The drain quit 🚿🦝 #cocoparty #shower #raccoon #funny #gaming",
+    "yt": {
+     "titulo": "Smells like raccoon in a coat 🚿",
+     "descripcion": "Nugget is doing it for the neighborhood. The water runs brown, and it turns out Kevin was light gray all along.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #shower",
+     "etiquetas": [
+      "coco party",
+      "shower",
+      "raccoon",
+      "water balloons",
+      "water fight",
+      "dirty",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who in your group swears they showered yesterday?"
+    }
    }
   },
   {
@@ -463,11 +1306,53 @@
    "sub": "El saco",
    "es": {
     "v": 1,
-    "texto": "Hoy pego yo 🥊☕ #cocoparty #lunes #cafe #humor #gaming"
+    "texto": "Hoy pego yo 🥊☕ #cocoparty #lunes #cafe #humor #gaming",
+    "yt": {
+     "titulo": "«¿Tienes un minutito?» 🥊",
+     "descripcion": "Nugget puso siete alarmas y las apagó todas. Paco pide perdón después de cada golpe.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #lunes",
+     "etiquetas": [
+      "coco party",
+      "lunes",
+      "odio los lunes",
+      "trabajo",
+      "jefe",
+      "café",
+      "boxeo",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A qué le pegarías tú: al lunes, al despertador o al correo del jefe?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Today I hit back 🥊☕ #cocoparty #monday #coffee #funny #gaming"
+    "texto": "Today I hit back 🥊☕ #cocoparty #monday #coffee #funny #gaming",
+    "yt": {
+     "titulo": "\"Got a minute?\" 🥊",
+     "descripcion": "Nugget set seven alarms and snoozed them all. Paco says sorry after every punch.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #monday",
+     "etiquetas": [
+      "coco party",
+      "monday",
+      "i hate mondays",
+      "work",
+      "boss",
+      "coffee",
+      "boxing",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What would you punch: Monday, the alarm or your boss's email?"
+    }
    }
   },
   {
@@ -476,11 +1361,53 @@
    "sub": "La bomba",
    "es": {
     "v": 1,
-    "texto": "Etiqueta al que puso su nombre y ya 💣 #cocoparty #clase #trabajoengrupo #humor #gaming"
+    "texto": "Etiqueta al que puso su nombre y ya 💣 #cocoparty #clase #trabajoengrupo #humor #gaming",
+    "yt": {
+     "titulo": "«Listo. He puesto el título» 💣",
+     "descripcion": "Nadie lo quiere, todos se lo pasan y, si te explota, suspendes. Paco no ha abierto ni el documento.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #clase",
+     "etiquetas": [
+      "coco party",
+      "trabajo en grupo",
+      "clase",
+      "instituto",
+      "universidad",
+      "suspender",
+      "capibara",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú cuál eres: quien lo hace todo, quien pone el título o Paco?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Tag the one who only added their name 💣 #cocoparty #school #groupproject #funny #gaming"
+    "texto": "Tag the one who only added their name 💣 #cocoparty #school #groupproject #funny #gaming",
+    "yt": {
+     "titulo": "He sent his part: the title 💣",
+     "descripcion": "Nobody wants it, everyone passes it on, and if it blows up on you, you fail. Paco hasn't even opened the doc.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #school",
+     "etiquetas": [
+      "coco party",
+      "group project",
+      "school",
+      "college",
+      "homework",
+      "teacher",
+      "capybara",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which one are you: the one who does it all, the one who writes the title, or Paco?"
+    }
    }
   },
   {
@@ -489,11 +1416,53 @@
    "sub": "La balsa",
    "es": {
     "v": 1,
-    "texto": "Cuidado con el hueco entre pato y andén 🚇🦆 #cocoparty #metro #horapunta #humor #gaming"
+    "texto": "Cuidado con el hueco entre pato y andén 🚇🦆 #cocoparty #metro #horapunta #humor #gaming",
+    "yt": {
+     "titulo": "Próxima parada: el agua 🚇",
+     "descripcion": "Nugget ocupa medio asiento y molesta por tres. Paco solo preguntaba si era su parada. Lo era.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #metro",
+     "etiquetas": [
+      "coco party",
+      "metro",
+      "hora punta",
+      "transporte público",
+      "ir al trabajo",
+      "pato",
+      "mapache",
+      "cabra",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Qué es peor: quien no deja salir o quien va con la mochila puesta?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Please mind the gap between duck and platform 🚇🦆 #cocoparty #subway #commute #funny #gaming"
+    "texto": "Please mind the gap between duck and platform 🚇🦆 #cocoparty #subway #commute #funny #gaming",
+    "yt": {
+     "titulo": "Next stop: the water 🚇",
+     "descripcion": "Nugget takes half a seat and annoys like three. Paco just asked if this was his stop. It was.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #subway",
+     "etiquetas": [
+      "coco party",
+      "subway",
+      "rush hour",
+      "commute",
+      "public transport",
+      "duck",
+      "raccoon",
+      "goat",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What's worse: people who won't let you off or people wearing backpacks?"
+    }
    }
   },
   {
@@ -502,11 +1471,51 @@
    "sub": "El cangrejo",
    "es": {
     "v": 1,
-    "texto": "Aprobó. Avisad a los peatones 🦀🚗 #cocoparty #autoescuela #carnetdeconducir #humor #gaming"
+    "texto": "Aprobó. Avisad a los peatones 🦀🚗 #cocoparty #autoescuela #carnetdeconducir #humor #gaming",
+    "yt": {
+     "titulo": "El examinador es un cangrejo 🦀",
+     "descripcion": "A Nugget el teórico le tocó en una tómbola. Paco sigue buscando el freno de mano.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #autoescuela",
+     "etiquetas": [
+      "coco party",
+      "examen de conducir",
+      "autoescuela",
+      "carnet de conducir",
+      "suspenso",
+      "cangrejo",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A la cuántas aprobaste tú?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "He passed. Warn the pedestrians 🦀🚗 #cocoparty #drivingtest #newdriver #funny #gaming"
+    "texto": "He passed. Warn the pedestrians 🦀🚗 #cocoparty #drivingtest #newdriver #funny #gaming",
+    "yt": {
+     "titulo": "The examiner is a crab 🦀",
+     "descripcion": "Nugget won his permit in a raffle. Paco is still looking for the handbrake.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #drivingtest",
+     "etiquetas": [
+      "coco party",
+      "driving test",
+      "driving school",
+      "new driver",
+      "drivers license",
+      "crab",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How many tries did it take you?"
+    }
    }
   },
   {
@@ -515,11 +1524,51 @@
    "sub": "Coquito inglés",
    "es": {
     "v": 1,
-    "texto": "Tu madre ya estaba despierta 🤫 #cocoparty #madres #fiesta #humor #gaming"
+    "texto": "Tu madre ya estaba despierta 🤫 #cocoparty #madres #fiesta #humor #gaming",
+    "yt": {
+     "titulo": "Dijo que volvía a las doce 🤫",
+     "descripcion": "Son las cuatro. Kevin lleva los zapatos en la mano y Paco abre la bolsa de patatas más ruidosa del mundo.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #madres",
+     "etiquetas": [
+      "coco party",
+      "llegar tarde a casa",
+      "cosas de madres",
+      "castigado",
+      "escondite inglés",
+      "luz roja luz verde",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Qué te delató a ti: la puerta, la escalera o las patatas?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Your mom was awake the whole time 🤫 #cocoparty #moms #sneakingin #funny #gaming"
+    "texto": "Your mom was awake the whole time 🤫 #cocoparty #moms #sneakingin #funny #gaming",
+    "yt": {
+     "titulo": "He said he'd be home by midnight 🤫",
+     "descripcion": "It's 4 AM. Kevin is carrying his shoes and Paco opens the loudest bag of chips on earth.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #moms",
+     "etiquetas": [
+      "coco party",
+      "sneaking in",
+      "things moms say",
+      "grounded",
+      "red light green light",
+      "statues game",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What gave you away: the door, the stairs or the chips?"
+    }
    }
   },
   {
@@ -528,63 +1577,129 @@
    "sub": "El cocotero",
    "es": {
     "v": 1,
-    "texto": "Esto podría haber sido un correo 🥥💼 #cocoparty #trabajo #oficina #humor #gaming"
+    "texto": "Esto podría haber sido un correo 🥥💼 #cocoparty #trabajo #oficina #humor #gaming",
+    "yt": {
+     "titulo": "Cuatro compañeros. Un ascenso. 💼",
+     "descripcion": "Kevin sube un escalón y lo publica. Karen se queja a Recursos Humanos. Recursos Humanos es ella.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #oficina",
+     "etiquetas": [
+      "coco party",
+      "oficina",
+      "ascenso",
+      "trabajo",
+      "recursos humanos",
+      "reuniones",
+      "linkedin",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuál de tus reuniones podría haber sido un correo?"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "This could have been an email 🥥💼 #cocoparty #work #office #funny #gaming"
+    "texto": "This could have been an email 🥥💼 #cocoparty #work #office #funny #gaming",
+    "yt": {
+     "titulo": "Four coworkers. One promotion. 💼",
+     "descripcion": "Kevin goes up one step and posts about it. Karen complains to HR. She is HR.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #office",
+     "etiquetas": [
+      "coco party",
+      "office",
+      "promotion",
+      "work humor",
+      "human resources",
+      "meetings",
+      "linkedin",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which of your meetings could have been an email?"
+    }
    }
   },
   {
    "id": "conecta",
    "nm": "La consola que ya tienes",
-   "sub": "Cómo conectarse: códigos, QR y tele",
+   "sub": "Cómo conectarse: códigos, QR y tele · ya está en YouTube",
    "es": {
     "v": 3,
-    "texto": "Los mandos ya los tenéis en el bolsillo 📱🎮 #cocoparty #juegosconamigos #juegosmoviles #humor #gaming"
+    "texto": "Los mandos ya los tenéis en el bolsillo 📱🎮 #cocoparty #juegosconamigos #juegosmoviles #humor #gaming",
+    "yt": {
+     "titulo": "Tienes una consola y no lo sabes 🎮"
+    }
    },
    "en": {
     "v": 3,
-    "texto": "The controllers are already in your pocket 📱🎮 (menus in Spanish for now) #cocoparty #partygame #mobilegames #funny #gaming"
+    "texto": "The controllers are already in your pocket 📱🎮 (menus in Spanish for now) #cocoparty #partygame #mobilegames #funny #gaming",
+    "yt": {
+     "titulo": "You already own this console 🎮"
+    }
    }
   },
   {
    "id": "isla",
    "nm": "El juego de la isla",
-   "sub": "Cómo se juega en el tablero",
+   "sub": "Cómo se juega en el tablero · ya está en YouTube",
    "es": {
     "v": 4,
-    "texto": "Te explico la isla en 45 segundos. Lo de perder amigos va incluido 🏝️🎲 #cocoparty #juegosdemesa #juegosconamigos #humor #gaming"
+    "texto": "Te explico la isla en 45 segundos. Lo de perder amigos va incluido 🏝️🎲 #cocoparty #juegosdemesa #juegosconamigos #humor #gaming",
+    "yt": {
+     "titulo": "Fui con 3 amigos. Volví solo. 🏝️"
+    }
    },
    "en": {
     "v": 4,
-    "texto": "The whole island in 45 seconds. Losing friends included 🏝️🎲 #cocoparty #boardgames #partygame #funny #gaming"
+    "texto": "The whole island in 45 seconds. Losing friends included 🏝️🎲 #cocoparty #boardgames #partygame #funny #gaming",
+    "yt": {
+     "titulo": "Came with 3 friends. Left alone. 🏝️"
+    }
    }
   },
   {
    "id": "chef",
    "nm": "La cinta del chef",
-   "sub": "Pesadilla en la cocina",
+   "sub": "Pesadilla en la cocina · ya está en YouTube",
    "es": {
     "v": 1,
-    "texto": "«Había una cabra en mi sopa. Era yo.» ⭐ #cocoparty #pesadillaenlacocina #capibara #humor #gaming"
+    "texto": "«Había una cabra en mi sopa. Era yo.» ⭐ #cocoparty #pesadillaenlacocina #capibara #humor #gaming",
+    "yt": {
+     "titulo": "«Había una cabra en mi sopa. Era yo.» ⭐"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "\"There was a goat in my soup. It was me.\" ⭐ #cocoparty #kitchennightmares #capybara #funny #gaming"
+    "texto": "\"There was a goat in my soup. It was me.\" ⭐ #cocoparty #kitchennightmares #capybara #funny #gaming",
+    "yt": {
+     "titulo": "\"There was a goat in my soup. It was me.\" ⭐"
+    }
    }
   },
   {
    "id": "mates",
    "nm": "Mates Salvajes",
-   "sub": "Paco en la NBA",
+   "sub": "Paco en la NBA · ya está en YouTube",
    "es": {
     "v": 1,
-    "texto": "Ni Paco se lo cree 🏀 #cocoparty #baloncesto #nba #humor #gaming"
+    "texto": "Ni Paco se lo cree 🏀 #cocoparty #baloncesto #nba #humor #gaming",
+    "yt": {
+     "titulo": "Paco se cree Stephen Curry. Más bien curry de pollo. 🏀"
+    }
    },
    "en": {
     "v": 1,
-    "texto": "Even Paco can't believe it 🏀 #cocoparty #basketball #nba #funny #gaming"
+    "texto": "Even Paco can't believe it 🏀 #cocoparty #basketball #nba #funny #gaming",
+    "yt": {
+     "titulo": "Paco thinks he's Steph Curry. More like chicken curry. 🏀"
+    }
    }
   }
  ]
