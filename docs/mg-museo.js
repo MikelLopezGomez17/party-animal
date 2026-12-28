@@ -1,7 +1,7 @@
 // Robo en el museo (uno contra tres): de noche, los ladrones cogen joyas y las sacan por las alfombras verdes. El que va solo es el
 // vigilante, y tiene dos armas:
-//   · TODAS LAS LUCES de golpe, cada 7 segundos: avisan medio segundo antes y pillan a quien no esté en las alfombras ni hecho ESTATUA.
-//   · TRAMPAS que solo ve él: las arrastra hasta el suelo. Guarda dos y cada una tarda 3 segundos en volver. Quien la pisa, pillado.
+//   · TODAS LAS LUCES de golpe, cada 10 segundos: avisan medio segundo antes y pillan a quien no esté en las alfombras ni hecho ESTATUA.
+//   · TRAMPAS que solo ve él: las arrastra hasta el suelo. Guarda dos y cada una tarda 5 segundos en volver. Quien la pisa, pillado.
 //   · ESTATUA (mantener pulsado): las luces no cuentan, pero no te mueves. Aguanta 5 segundos y de vacía a llena tarda 3.
 //   · A quien pillan pierde la joya y vuelve a la entrada al cabo de un par de segundos.
 // La sala tiene paredes: al fondo están casi todas las joyas. Ganan los ladrones si sacan las que piden antes de un minuto.
@@ -138,7 +138,7 @@ export async function play(stage, info) {
   boss.position.set(0, 3.33, -HZ - 1.1); world.add(boss); const bTag = nameTag(bossP.nm, '#ffd23f', 0.62); bTag.position.set(0, 2.55, 0); boss.add(bTag);
   const X = { al: 5, st: 0, t: 0, seq: null, want: 0, tk: TMAX, tr: [], tw: 3, bot: () => bossP.bot };   // al: segundos hasta poder dar las luces; st: 0 nada, 1 aviso, 2 encendidas
   // ---------- Joyas ----------
-  const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = TRES ? 12 : 10, NG = TRES ? 6 : 5, PENA = TRES ? 3 : 2.2, MUERTE = 5;   // segundos fuera: si te pilla la luz y si caes en una trampa
+  const gemG = new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.15, 1), gemM = GEMS.map((c) => flat(c)), NEED = (TRES ? 14 : 10) + (VR ? (TRES ? 2 : 1) : 0), NG = TRES ? 6 : 5, PENA = TRES ? 3 : 2.2, MUERTE = 5;   // segundos fuera: si te pilla la luz y si caes en una trampa
   const halo = glows([[0, 0, 0, 1.7, 1.7, '#ffffff', 0.5]]).geometry, haloM = GEMS.map((c) => noInk(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, map: glowMap() })));
   function glowMap() { return (glowMap.t ||= paint(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })); }
   const raysG = glows([[0, 0, 0, 2.6, 2.6, '#ffd23f', 0.9]]).geometry;
@@ -217,11 +217,18 @@ export async function play(stage, info) {
   }
   function botGuard(t, dt) {
     const L = lvOf(bossP), al = rig.filter((r) => r.out <= 0 && !safe(r));
-    if (X.al <= 0 && !X.st) { X.want -= dt; if (al.filter((r) => !r.st).length >= Math.min(2, rig.length) && X.want <= 0) { lights1(); X.want = rand(0.4, [4.5, 1.8, 1][L]); } }
+    // Las luces tardan 10 s en volver: no las gasta en cuanto las tiene, espera a pillar a alguien con una joya en la mano (y cada vez se conforma con menos)
+    if (X.al <= 0 && !X.st) {
+      X.want -= dt; const v = al.filter((r) => !r.st).reduce((a, r) => a + (r.carry >= 0 ? (r.carry === ORO ? 2.4 : 1.7) : 0.6), 0), pide = [0, 2.9, 3.3][L] * (rig.length > 2 ? 1 : 0.75) + Math.min(0, X.want) * 0.75;
+      if (X.want <= 0 && v >= Math.max(pide, rig.length > 1 ? 1.2 : 0.6)) { lights1(); X.want = rand(0.2, [4.5, 0.9, 0.4][L]); }
+    }
     // Trampas: por delante de un ladrón (mejor si lleva joya), junto a una vitrina del fondo o en un paso estrecho
     X.tw -= dt; if (X.tk >= 1 && X.tw <= 0) {
       X.tw = rand(1, 2.6) * [2.1, 1.15, 0.8][L]; const q = Math.random(), c = cases.filter((e) => e.on && e.zo === 0), v = al.filter((r) => !r.st && Math.hypot(r.vx, r.vz) > 1), e = [1.5, 0.95, 0.55][L];
-      if (v.length && q < [0.3, 0.45, 0.6][L]) { const r = v.reduce((m, o) => (o.carry >= 0 && m.carry < 0 ? o : m), v[Math.floor(Math.random() * v.length)]), k = rand(0.8, 1.3); trampa(r.x + r.vx * k + rand(-e, e), r.z + r.vz * k + rand(-e, e)); }
+      // Por dónde va a pasar quien lleva una joya, camino de su salida
+      const lleva = v.filter((r) => r.carry >= 0);
+      if (lleva.length && q < [0.25, 0.55, 0.8][L]) { const r = lleva[Math.floor(Math.random() * lleva.length)], o = { x: r.x, z: r.z }, D2 = FX[dist(r, FX[0]) < dist(r, FX[1]) ? 0 : 1]; for (let m = rand(2, 3.4); m > 0;) { const w = guia(o, D2); if (!w) break; const u = Math.hypot(w[0] - o.x, w[1] - o.z); if (u < 0.05) break; const s = Math.min(u, 0.4); o.x += ((w[0] - o.x) / u) * s; o.z += ((w[1] - o.z) / u) * s; m -= s; } trampa(o.x + rand(-e, e) * 0.5, o.z + rand(-e, e) * 0.5); }
+      else if (v.length && q < [0.3, 0.45, 0.6][L]) { const r = v.reduce((m, o) => (o.carry >= 0 && m.carry < 0 ? o : m), v[Math.floor(Math.random() * v.length)]), k = rand(0.8, 1.3); trampa(r.x + r.vx * k + rand(-e, e), r.z + r.vz * k + rand(-e, e)); }
       else if (c.length && q < 0.75) { const o = c[Math.floor(Math.random() * c.length)], a = rand(0.3, 2.8); trampa(o.x + Math.cos(a) * 0.95, o.z + Math.sin(a) * 0.95); }
       else { const o = PUERTAS[Math.floor(Math.random() * PUERTAS.length)]; trampa(o[0] + rand(-0.6, 0.6), o[1] + rand(-0.4, 0.4)); }
     }

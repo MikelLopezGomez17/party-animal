@@ -4,7 +4,7 @@ import { CAL, cabe } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import {
   smooth, RX, RZ, VOL, LAKES, RIVERS, islandD, volcanoBase, lakeE, riverD, groundBase, ground, pathD,
-  TILES, EDGES, MAIN_N, BRANCHES, SUMMIT, blocksView, biomeW, subD, SUB_BOX, flooded } from './board.js';
+  TILES, EDGES, MAIN_N, BRANCHES, SUMMIT, blocksView, biomeW, subD, SUB_BOX, flooded, tideL } from './board.js';
 import { buildTiles, buildTide, LavaPools } from './casillas.js';
 import { buildDeep, plankway, seaMap, subAt } from './fondo.js';
 
@@ -511,11 +511,11 @@ export function buildIsland(scene) {
   TILES.forEach((t, i) => { iconPos.push([t.x, out.tops[i] + 0.066, t.z, t.tide !== undefined]); iconType.push(t.t); plates.color(i, TYPE[t.t].c); });
   // Iconos de las casillas: una sola pieza por tipo de dibujo (antes eran 177 piezas sueltas, cada una con su llamada de dibujo).
   const iconSets = new Map();
-  const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _ie = new THREE.Euler(0, 0, 0, 'YXZ'), _ip = V3(0, 0, 0), _is = V3(R * 0.64, R * 0.64, R * 0.64), _i0 = V3(0, 0, 0);
+  const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _ie = new THREE.Euler(0, 0, 0, 'YXZ'), _ip = V3(0, 0, 0), _is = V3(R * 0.64, R * 0.64, R * 0.64), _iv = V3(0, 0, 0);
   let iconAz = 0;
   function iconLayout(set) {
     _iq.setFromEuler(_ie.set(-Math.PI / 2, iconAz, 0, 'YXZ'));
-    set.ids.forEach((i, k) => { const q = iconPos[i], w = q[3] ? !(out.tide && out.tide.on) : q[5]; set.im.setMatrixAt(k, _im.compose(_ip.set(q[0], q[1] + (q[3] ? (out.tide && out.tide.dy) || 0 : q[4] || 0), q[2]), _iq, w ? _i0 : _is)); });
+    set.ids.forEach((i, k) => { const q = iconPos[i], w = q[3] ? !(out.tide && out.tide.on) : q[5]; set.im.setMatrixAt(k, _im.compose(_ip.set(q[0], q[1] + (q[3] ? (out.tide && out.tide.dy) || 0 : q[4] || 0), q[2]), _iq, _iv.copy(_is).multiplyScalar(w ? 0 : q[6] ?? 1))); });
     set.im.count = set.ids.length;
     set.im.instanceMatrix.needsUpdate = true;
   }
@@ -551,9 +551,14 @@ export function buildIsland(scene) {
   };
   // Camino flotante de la marea alta y charcos de lava que hay siempre en el volcán
   out.tide = buildTide({ scene, mesh, toon, glow, G, R, out, time, bakeOne: (r) => { const ms = []; bake(r, { add: (m) => ms.push(m) }, (m) => vcOf(m)); return ms; }, plates });
-  out.setTide = (k) => { if (k === out.tide.k) return; out.tide.set(k); for (const set of iconSets.values()) if (set.ids.some((i) => TILES[i].tide !== undefined)) iconLayout(set); };
+  out.setTide = (k) => {
+    if (k === out.tide.k) return; out.tide.set(k);
+    // El dibujo de una casilla de la playa solo se ve cuando ella ya está fuera del agua: así no asoma suelto entre las olas
+    for (const i of hondas) iconPos[i][6] = k > 0 ? Math.max(0, Math.min(1, (iconPos[i][1] + (iconPos[i][4] || 0) - nivel[i] - out.tide.dy - 0.1) / 0.2)) : 1;
+    for (const set of iconSets.values()) if (set.ids.some((i) => TILES[i].tide !== undefined || flooded(i))) iconLayout(set);
+  };
   // Casillas de la playa y el muelle: con la marea alta se hunden en la arena para no mezclarse con las tablas (k: 1 a la vista, 0 escondidas)
-  const hondas = TILES.map((_, i) => i).filter((i) => flooded(i)); let playaK = 1;
+  const hondas = TILES.map((_, i) => i).filter((i) => flooded(i)), nivel = TILES.map((t) => tideL(t.x, t.z)); let playaK = 1;   // nivel: hasta dónde llega el agua en cada una
   out.setBeach = (k) => {
     if (k === playaK) return; playaK = k;
     const dy = -0.7 * (1 - k), on = k > 0.01;
