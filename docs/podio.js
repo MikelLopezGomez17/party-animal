@@ -1,6 +1,6 @@
 // CoCo Party: el podio de cada uno (base, color y adorno) y los bailes. Solo dibujos y movimientos: qué hay y qué cuesta está en catalogo.js.
 import * as THREE from './vendor/three.module.min.js';
-import { toon, flat, mesh, G, fuse, COLORS } from './scene.js';
+import { toon, flat, mesh, G, fuse } from './scene.js';
 import { partesPo } from './catalogo.js';
 
 const PI = Math.PI, sen = Math.sin, cos = Math.cos;
@@ -177,11 +177,11 @@ const ADORNO = {
 };
 
 /**
- * El podio de alguien. po: lo que lleva en el perfil; h: altura; co: el color de su animal (por si el podio va a juego).
+ * El podio de alguien. po: lo que lleva en el perfil; h: altura; co: el color de su animal, que es siempre el del podio.
  * Devuelve un grupo apoyado en y = 0 con userData.tic(t) para mover lo que se mueve.
  */
 export function pedestal(po, h = 0.7, co = '#ff3d7f') {
-  const p = partesPo(po), c = p.c === 'x' ? co : p.c.length === 6 ? '#' + p.c : COLORS[Number(p.c)] || co, g = new THREE.Group(), fijo = new THREE.Group(), u = g.userData;
+  const p = partesPo(po), c = co, g = new THREE.Group(), fijo = new THREE.Group(), u = g.userData;
   BASE[p.pb](fijo, h, c, u, g);
   if (ADORNO[p.pa]) { const a = new THREE.Group(); a.position.y = h; ADORNO[p.pa](a, c, u); fijo.add(a); }
   // Lo que no se mueve se junta en pocas piezas, para que cuatro podios a la vez no frenen la tablet

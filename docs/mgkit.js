@@ -369,11 +369,11 @@ export class Stage {
     const b = this.bigEl;
     b.className = 'big';
     b.textContent = txt || '';
-    // Textos largos: letra más pequeña para que quepan en una línea
-    const n = (txt || '').length;
+    // Textos largos: letra más pequeña para que quepan en una línea (cuenta lo que mide ya traducido, y el ancho del tablero, que no siempre es toda la pantalla)
+    const n = (window.CCi?.tr(txt || '') || txt || '').length, an = Math.min(1, (this.el.clientWidth || innerWidth) / innerWidth);
     // (los de «go», que son enormes, solo se quedan enormes si son cortos, como ¡YA! o ¡STOP!)
     const go = /\bgo\b/.test(cls);
-    b.style.fontSize = n > 12 || (go && n > 7) ? (self.PAz?.v || String)(`clamp(26px, ${((go ? 132 : 108) / n).toFixed(2)}vw, 128px)`) : '';
+    b.style.fontSize = n > 12 || (go && n > 7) ? (self.PAz?.v || String)(`clamp(26px, ${((go ? 132 : 108) / n * an).toFixed(2)}vw, 128px)`) : '';
     // En pantallas bajas el marcador puede ocupar dos filas: el cartel empieza por debajo
     b.style.top = '';
     if (txt && this.hud.childElementCount) {
@@ -660,7 +660,7 @@ export function dpad(zone, onMove, label = '') {
   // Sitio de reposo: pegado al lado (izquierda, o derecha con «Lado») y abajo, donde cae el pulgar. qx, qy: respecto al centro de la zona
   let qx = 0, qy = 0;
   const size = () => {
-    const W = zone.clientWidth, H = zone.clientHeight, lab = zone.querySelector('.lab')?.offsetHeight ? 24 : 6, m = Math.min(W, H - lab);
+    const W = zone.clientWidth, H = zone.clientHeight, fr = zone.querySelector('.lab')?.offsetHeight, lab = fr ? fr + 11 : 6, m = Math.min(W, H - lab);   // la frase de abajo puede ocupar dos líneas: el joystick no la pisa
     if (!(m > 0)) return;
     const k = self.PAz?.k || 1;   // el tamaño general de la interfaz (escala.js); con un botón al lado, un pelín menos
     S = clamp(m * 0.98 * k * (area.querySelector('button') ? 0.91 : 1), 104, 300 * k);

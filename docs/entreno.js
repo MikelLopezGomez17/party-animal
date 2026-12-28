@@ -43,6 +43,8 @@ body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font
   body.aqui .mgx:not(.esp){bottom:0;right:var(--mdo)}
   body.aqui #cmg{top:0;left:auto;width:var(--mdo);border-top:0;border-left:4px solid #1d1b3a}
   body.aqui #trsal{top:7px;left:auto;right:calc(var(--mdo) - 98px)}
+  /* Con el móvil tumbado el mando es estrecho: los botones en una línea y el nombre del juego, entero, en la de abajo (con el modo al lado solo si cabe) */
+  @container cmg (max-width:340px){body.aqui #cmg .cmgt{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:33px auto;gap:1px 8px;padding-bottom:5px!important}body.aqui #cmg .cmgt .rotb{grid-row:1;justify-self:start}body.aqui #cmg .cmgt .tt{grid-row:2;grid-column:1/-1;margin-left:-94px;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;height:19px;line-height:19px;overflow:hidden}}
 }
 /* Solo el juego en un móvil de pie: «Pausa» va abajo para no tapar el marcador */
 @media (max-width:760px) and (orientation:portrait){

@@ -1,13 +1,12 @@
 {
- "v": 28,
- "dir": "v28",
- "juego": "3.4",
+ "v": 29,
+ "dir": "v29",
+ "juego": "3.5",
  "fecha": "2026-12-28",
  "app": 1,
  "notas": [
-  "Pestaña Reels nueva: Hoy, Calendario, TikTok y Resultados",
-  "Los vídeos aprobados se suben a YouTube con su hora, en español e inglés",
-  "Visitas de YouTube en directo"
+  "En el Probador, el podio va siempre del color del animal",
+  "Al día con la 3.5 del juego"
  ],
  "cambian": []
 }
