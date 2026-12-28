@@ -1,6 +1,286 @@
 {
  "reels": [
   {
+   "id": "reto",
+   "nm": "Sigue el coco",
+   "sub": "Corto · Reto de los tres vasos",
+   "fmt": "Reto para quien mira",
+   "pj": "Todos",
+   "gan": "Reto",
+   "mj": "trileros",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "El nivel 1 lo saca cualquiera. El 8, solo Kevin 👀🥥 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #reto #atencion #juegosconamigos #gaming",
+    "yt": {
+     "titulo": "¿Dónde está el coco? 👀🥥",
+     "descripcion": "Tres vasos, un coco y un zorro con mucho cuento. En el nivel 8 solo acertó Kevin.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #reto",
+     "etiquetas": [
+      "coco party",
+      "reto",
+      "reto visual",
+      "trilero",
+      "sigue la bola",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿En qué nivel te perdiste? Di la verdad."
+    },
+    "peso": 5652175
+   },
+   "en": {
+    "v": 1,
+    "texto": "Anyone can do level 1. Level 8? Only Kevin 👀🥥 Out mid-January. Follow us to play it first 🥥 #cocoparty #challenge #focus #partygame #gaming",
+    "yt": {
+     "titulo": "Where's the coconut? 👀🥥",
+     "descripcion": "Three cups, one coconut and a fox you should not trust. On level 8, only Kevin got it right.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #challenge",
+     "etiquetas": [
+      "coco party",
+      "challenge",
+      "cup game",
+      "shell game",
+      "follow the ball",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which level lost you? Be honest."
+    },
+    "peso": 5637358
+   }
+  },
+  {
+   "id": "apuesta",
+   "nm": "¿Quién aguanta más?",
+   "sub": "Corto · Elige uno antes de que caigan",
+   "fmt": "Apuesta por uno",
+   "pj": "Karen",
+   "gan": "Elige",
+   "mj": "equilibrio",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Tres se caen en 0,8 segundos. ¿A quién habías elegido? 🎪🦜 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #equilibrio #elige #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Elige uno antes de que caigan 🎪",
+     "descripcion": "Cuatro en la cuerda floja, viento y loros. Tres se cayeron en 0,8 segundos.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #equilibrio",
+     "etiquetas": [
+      "coco party",
+      "elige uno",
+      "equilibrio",
+      "cuerda floja",
+      "cabra",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A quién habías elegido?"
+    },
+    "peso": 5178527
+   },
+   "en": {
+    "v": 1,
+    "texto": "Three of them fall in 0.8 seconds. Who did you pick? 🎪🦜 Out mid-January. Follow us to play it first 🥥 #cocoparty #balance #pickone #partygame #funny",
+    "yt": {
+     "titulo": "Pick one before they fall 🎪",
+     "descripcion": "Four on a tightrope, wind and parrots. Three fell in 0.8 seconds.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #balance",
+     "etiquetas": [
+      "coco party",
+      "pick one",
+      "balance",
+      "tightrope",
+      "goat",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who did you pick?"
+    },
+    "peso": 5135372
+   }
+  },
+  {
+   "id": "semana",
+   "nm": "La semana de Paco",
+   "sub": "Corto · De lunes a domingo",
+   "fmt": "Recopilación de golpes",
+   "pj": "Paco",
+   "gan": "Humor",
+   "mj": "varios",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Paco solo quería comer más fruta 🍉💥 ¿Qué día eres tú? Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #capibara #lunes #humor #gaming",
+    "yt": {
+     "titulo": "La semana de Paco 📅💥",
+     "descripcion": "Paco solo quería comer más fruta. La fruta tenía otros planes.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #capibara",
+     "etiquetas": [
+      "coco party",
+      "capibara",
+      "lunes",
+      "caídas graciosas",
+      "mi semana",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Qué día eres tú?"
+    },
+    "peso": 9811562
+   },
+   "en": {
+    "v": 1,
+    "texto": "Paco just wanted to eat more fruit 🍉💥 Which day are you? Out mid-January. Follow us to play it first 🥥 #cocoparty #capybara #monday #funny #gaming",
+    "yt": {
+     "titulo": "Paco's week 📅💥",
+     "descripcion": "Paco just wanted to eat more fruit. The fruit had other plans.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #capybara",
+     "etiquetas": [
+      "coco party",
+      "capybara",
+      "monday",
+      "funny fails",
+      "my week",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which day are you?"
+    },
+    "peso": 9748469
+   }
+  },
+  {
+   "id": "camino",
+   "nm": "El que nunca pregunta el camino",
+   "sub": "Corto · Nugget en el laberinto",
+   "fmt": "Conversación en pantalla",
+   "pj": "Nugget",
+   "gan": "Situación",
+   "mj": "laberinto",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "«Me sé un atajo». Ocho veces por el mismo cruce 🧭🦆 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #laberinto #amigos #humor #gaming",
+    "yt": {
+     "titulo": "Nunca pregunta el camino 🧭",
+     "descripcion": "Nugget se sabía un atajo. Pasó ocho veces por el mismo cruce.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #laberinto",
+     "etiquetas": [
+      "coco party",
+      "laberinto",
+      "perdido",
+      "atajo",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "Etiqueta a quien dice «me sé un atajo»."
+    },
+    "peso": 6112651
+   },
+   "en": {
+    "v": 1,
+    "texto": "\"I know a shortcut.\" Same corner, eight times 🧭🦆 Out mid-January. Follow us to play it first 🥥 #cocoparty #maze #friends #funny #gaming",
+    "yt": {
+     "titulo": "He never asks for directions 🧭",
+     "descripcion": "Nugget knew a shortcut. He walked past the same corner eight times.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #maze",
+     "etiquetas": [
+      "coco party",
+      "maze",
+      "lost",
+      "shortcut",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Tag the one who says \"I know a shortcut\"."
+    },
+    "peso": 6111494
+   }
+  },
+  {
+   "id": "reglas",
+   "nm": "Solo había una norma",
+   "sub": "Corto · Pones un coco y corres",
+   "fmt": "Un juego en una frase",
+   "pj": "Nugget",
+   "gan": "Norma",
+   "mj": "mecha",
+   "voz": 1,
+   "es": {
+    "v": 1,
+    "texto": "Pones un coco y corres. No era tan difícil 💣🥥 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #normas #explosion #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Solo había una norma 💣🥥",
+     "descripcion": "Pones un coco y corres. Tres de cuatro no corrieron.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #explosion",
+     "etiquetas": [
+      "coco party",
+      "una norma",
+      "explosión",
+      "juego de bombas",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Quién de tus amigos nunca lee las normas?"
+    },
+    "peso": 8184247
+   },
+   "en": {
+    "v": 1,
+    "texto": "Drop a coconut and run. It wasn't that hard 💣🥥 Out mid-January. Follow us to play it first 🥥 #cocoparty #rules #explosion #partygame #funny",
+    "yt": {
+     "titulo": "There was only one rule 💣🥥",
+     "descripcion": "Drop a coconut and run. Three out of four did not run.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #explosion",
+     "etiquetas": [
+      "coco party",
+      "one rule",
+      "explosion",
+      "bomb game",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which friend never reads the rules?"
+    },
+    "peso": 7783788
+   }
+  },
+  {
    "id": "robo",
    "nm": "Le robo el balón a 3 segundos",
    "sub": "Corto · Paco gana de milagro",
