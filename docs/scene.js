@@ -2,10 +2,10 @@
 import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
-import { TILES, VOL, SUMMIT, ground, smooth, viewAz } from './board.js';
-import { valor } from './rules.js';
+import { TILES, VOL, SUMMIT, ground, smooth, viewAz, flooded } from './board.js';
+import { valor, escudo as conEscudo } from './rules.js';
 import { buildIsland } from './island.js';
-import { TileFx } from './efectos.js';
+import { TileFx, burbuja } from './efectos.js';
 import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
 import { viste, gorro, gafas, cuello, aura, quieta, manga, destello, ribete, tira, cremallera, TORSO, osc, DESCALZO } from './ropa.js';
 import { pedestal, baila, quieto, esBaile, DURA } from './podio.js';
@@ -615,7 +615,7 @@ export class BoardView {
     this.evKey = ''; this.evTiles = []; this.evBox = null; this.rain = []; this.piles = new Map(); this.tide = 0;
     this.fx = new TileFx(this, { mesh, G, toon, flat, coinMesh });
     this.fx.sound = (n) => this.onFx?.(n);
-    this.tideK = 0; this.lava = null; this.oldLava = [];
+    this.tideK = 0; this.casK = 1; this.lava = null; this.oldLava = [];
     this.st = null;
     this.lobbyClose = false;
     this.chest = buildChest();
@@ -934,6 +934,12 @@ export class BoardView {
     return v;
   }
 
+  // Burbuja alrededor de quien lleva el escudo puesto
+  ponEscudo(tk, si) {
+    if (si && !tk.esc) { tk.esc = burbuja('#3fa9ff'); tk.esc.position.y = 0.82; tk.esc.scale.setScalar(0.01); tk.escK = 0; tk.obj.add(tk.esc); }
+    if (!si && tk.esc) { tk.obj.remove(tk.esc); tk.esc.material.dispose(); tk.esc = null; }
+  }
+
   syncTraps(list) {
     const keys = new Set(list.map((t) => t.pos + '|' + t.by));
     for (const [k, m] of this.traps) if (!keys.has(k)) { this.scene.remove(m); this.traps.delete(k); }
@@ -943,7 +949,7 @@ export class BoardView {
       const owner = this.st?.pl.find((p) => p.id === t.by);
       const m = buildTrap(owner ? owner.co : '#ff4d5e');
       const v = this.tilePos(t.pos);
-      m.position.set(v.x + 0.55, v.y, v.z - 0.55);
+      m.position.set(v.x + 0.55, v.y, v.z - 0.55); m.userData.playa = flooded(t.pos);
       this.scene.add(m);
       this.traps.set(k, m);
     }
@@ -961,6 +967,7 @@ export class BoardView {
     for (const p of st.pl) {
       const tk = this.tokens.get(p.id);
       const target = over ? this.podiumSpot(st, p) : this.slot(st, p);
+      this.ponEscudo(tk, !over && conEscudo(p) > 0);
       const old = prev && prev.pl.find((q) => q.id === p.id);
       const zipNew = st.ph === 'zip' && st.zip && st.zip.p === p.id && prev?.zip?.n !== st.zip.n;
       if (!old || tk.sq < 0) {
@@ -1151,7 +1158,7 @@ export class BoardView {
           else ev.a.forEach((_, k) => this.lava.show(k, 1));
           if (fresh) this.shake(1.4);
         } else if (ev.k === 'marea') {
-          if (!fresh) this.tideK = 1;   // sube poco a poco si acaba de empezar (ver updateEvent)
+          if (!fresh) { this.tideK = 1; this.casK = 0; }   // sube poco a poco si acaba de empezar (ver updateEvent)
         } else if (ev.k === 'rebajas') {
           for (const v of this.island.shops) {
             const s = textSprite('−50 %', '#5dff9b', 1.7);
@@ -1206,7 +1213,11 @@ export class BoardView {
     this.oldLava = this.oldLava.filter((l) => { let on = false; l.k.forEach((k, i) => { if (k > 0) { on = true; l.show(i, Math.max(0, k - dt * 1.3)); } }); l.update(t); if (!on) l.dispose(); return on; });
     const b = this.evBox, ph = this.st?.ph, k = ph === 'over' ? null : this.st?.ev?.k;
     const tide = k === 'marea' && this.st.ev.f ? 1 : 0;
-    this.tideK += Math.max(-dt * 0.5, Math.min(dt * 0.42, tide - this.tideK));
+    // Las casillas que quedan debajo se esconden en cuanto las tapa el agua y vuelven a salir justo antes de que baje
+    this.casK = Math.max(0, Math.min(1, this.casK + (tide && this.tideK > 0.66 ? -dt * 1.8 : dt * 1.5)));
+    this.island.setBeach(this.casK * this.casK * (3 - 2 * this.casK));
+    for (const m of this.traps.values()) if (m.userData.playa) m.visible = this.casK > 0.5;
+    if (tide || this.casK > 0.97) this.tideK += Math.max(-dt * 0.5, Math.min(dt * 0.42, tide - this.tideK));
     if (Math.abs(this.tideK - tide) < 0.002) this.tideK = tide;
     this.island.setTide(this.tideK * this.tideK * (3 - 2 * this.tideK));
     this.tide = this.tideK;
@@ -1445,6 +1456,7 @@ export class BoardView {
       animateAnimal(tk.a, t, hop, mood, lift);
       if (tk.emo && !tk.ride && tk.hop === 0) this.emoteStep(tk, dt);
       this.poseStep(tk, dt);
+      if (tk.esc) { tk.escK = Math.min(1, tk.escK + dt * 2.2); const k = tk.escK, z = 1 + 0.35 * Math.sin(k * Math.PI) * (1 - k); tk.esc.scale.setScalar(1.08 * k * z * (1 + 0.02 * Math.sin(t * 2.4))); tk.esc.position.y = 0.82 + tk.a.position.y; tk.esc.material.uniforms.uT.value = t; }
     }
     this.updateDice(dt, cur);
     this.updateEvent(dt, t);

@@ -1,6 +1,6 @@
 // Vóley coco (2 contra 2 o 1 contra 1): vóley playa con dos botones. SALTA: quieto, salta (para rematar o para bloquear en la red) y, con la palanca, se
 // tira a ese lado. GOLPE: manda el coco al otro campo. Cuando el coco está cerca sale un círculo que va de rojo a verde: en verde sale fuerte y donde se
-// apunta, en naranja más flojo y en rojo a veces no pasa la red. Si el coco choca con el cuerpo, siempre sube: así se salva y se prepara el golpe.
+// apunta, en naranja más flojo y en rojo a veces no pasa la red. Todos los golpes van en globo, por encima de la red. Si el coco choca con el cuerpo, siempre sube: así se salva y se prepara el golpe.
 // No hay límite de toques, pero cada rebote seguido sale más torcido. Gana quien antes llegue a 5 puntos. Versión sorpresa «Coco caliente» (mg.vr = 1): explota si tarda en pasar la red.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, palmTree, tube, paint, skin, crowd, FUR, motes, D } from './mg-mates.js';
@@ -14,6 +14,7 @@ import { performance } from './reloj.js';
 
 const HX = 7, HZ = 3.3, RED = 2.15, GR = 10.5, VEL = 4.9, PUNTOS = 5, TOPE = 100, RAD = 0.42, ALC = 1.12, MECHA = 6.5;   // medio campo, red, gravedad del coco, velocidad, puntos para ganar, tiempo, radio del coco, alcance y mecha
 const ALTO = 2.45, CERCA = 1.4, RECIBE = 1.35, SALTO = 6.2, V0 = 13, FR = 4.4, LARGA = 3.5, TUMBA = 0.62, LEVANTA = 0.28;   // altura buena para pegarle, a cuánto se llega de pie, altura a la que rebota en el cuerpo, salto, y lo de tirarse: empuje, freno, hasta dónde se llega, lo que dura y lo que se tarda en levantarse
+const GV = 32, GVR = 3, ALV = 4.8, ALN = 4.4;   // golpe en verde: gravedad (cuanta más, antes llega el mismo globo), lo que sube con cada golpe seguido, y alturas del globo en verde y en naranja
 const VERDE = 0.17, NARANJA = 0.36, AVISO = 0.8, COL = ['#ff3d5a', '#ff9a2a', '#2fdc7e'];   // segundos que faltan para el momento justo: hasta dónde es verde, hasta dónde naranja y desde cuándo se ve el círculo
 
 export async function play(stage, info) {
@@ -41,7 +42,7 @@ export async function play(stage, info) {
   const fG = new THREE.ShapeGeometry(new THREE.Shape([[0.7, -0.14], [1.35, -0.14], [1.35, -0.36], [1.95, 0], [1.35, 0.36], [1.35, 0.14], [0.7, 0.14]].map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2); rig.forEach((r) => { r.fl = new THREE.Mesh(fG, lisa(r.p.co, 0.95)); r.fl.visible = false; world.add(r.fl); });
   camara(stage, 1.72, 7.1, 12.7, [0, 1.35, -0.5], 1, 1.9);
   const J = {
-    id: 'voley', b, cu: { v: 0, n: 0, r: 0, rec: 0, pla: 0, sal: 0, blo: 0, sb: 0, pun: 0, fue: 0, rem: 0 }, world, rig, T: TOPE, clock, ms: 70, titulo: HOT ? '¡Coco caliente!' : 'Vóley coco', sub: `Gana quien llegue antes a ${PUNTOS} puntos`, ayuda: 'GOLPE: al otro campo; en verde sale fuerte · SALTA: con la palanca te tiras · Si te da en el cuerpo, el coco sube', ya: '¡A jugar!',
+    id: 'voley', b, cu: { v: 0, n: 0, r: 0, rec: 0, pla: 0, sal: 0, blo: 0, sb: 0, pun: 0, fue: 0, rem: 0, red: 0 }, world, rig, T: TOPE, clock, ms: 70, titulo: HOT ? '¡Coco caliente!' : 'Vóley coco', sub: `Gana quien llegue antes a ${PUNTOS} puntos`, ayuda: 'GOLPE: al otro campo; en verde sale fuerte · SALTA: con la palanca te tiras · Si te da en el cuerpo, el coco sube', ya: '¡A jugar!',
     prepara() { pt[0] = pt[1] = 0; b.on = false; saca = Math.random() < 0.5 ? 0 : 1; esp = 0.9; finT = 0; est = []; coloca(true); },
     marca: () => pt.map((n) => String(n)), lider: () => (pt[0] === pt[1] ? [] : [pt[0] > pt[1] ? 0 : 1]), acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => pt[info.team.get(id)],
     // ce: [quién, milisegundos que faltan para el verde (−1: el coco no está cerca), si hay que tirarse]
@@ -61,12 +62,15 @@ export async function play(stage, info) {
     return pl;
   }
   const cali = (t) => (t < VERDE ? 2 : t < NARANJA ? 1 : 0);
-  // Lanza el coco desde donde está hasta (x, z) subiendo hasta «alto»
-  function lanza(x, z, alto) { const h = Math.max(alto, b.y + 0.35); b.vy = Math.sqrt(2 * GR * (h - b.y)); const T = b.vy / GR + Math.sqrt((2 * (h - RAD)) / GR); b.vx = (x - b.x) / T; b.vz = (z - b.z) / T; b.tx = x; b.tz = z; b.tt = T; b.rem = b.fuerte = false; b.g = GR; }
-  // Remate: baja recto en T segundos, pero siempre por encima de la red
-  function remata(x, z, T) { for (;;) { const vx = (x - b.x) / T, vy = (RAD - b.y + 0.5 * GR * T * T) / T, tr = -b.x / vx, yr = b.y + vy * tr - 0.5 * GR * tr * tr; if (yr > RED + RAD * 0.55 || T > 2) { b.vx = vx; b.vy = vy; b.vz = (z - b.z) / T; break; } T += 0.04; } b.tx = x; b.tz = z; b.tt = T; b.rem = b.fuerte = true; b.g = GR; }
+  // Lanza el coco desde donde está hasta (x, z) subiendo hasta «alto». g: la gravedad de ese vuelo
+  function lanza(x, z, alto, g = GR) { const h = Math.max(alto, b.y + 0.35); b.vy = Math.sqrt(2 * g * (h - b.y)); const T = b.vy / g + Math.sqrt((2 * (h - RAD)) / g); b.vx = (x - b.x) / T; b.vz = (z - b.z) / T; b.tx = x; b.tz = z; b.tt = T; b.rem = b.fuerte = b.pasa = false; b.g = g; }
+  const enRed = () => { const k = -b.x / b.vx; return b.y + b.vy * k - 0.5 * b.g * k * k; };   // altura a la que cruzará la red
+  // Globo al otro campo: sube lo que haga falta para pasar la red de sobra. Lo que sale así (pasa) nunca se queda en la red
+  function globo(x, z, alto, g) { do { lanza(x, z, alto, g); alto += 0.3; } while (enRed() < RED + RAD + 0.4 && alto < 7); b.pasa = true; }
+  // Remate (solo saltando): más tenso, pero siempre por encima de la red
+  function remata(x, z, T) { b.g = GR; for (;; T += 0.04) { b.vx = (x - b.x) / T; b.vy = (RAD - b.y + 0.5 * GR * T * T) / T; if (enRed() > RED + RAD + 0.15 || T > 2) break; } b.vz = (z - b.z) / T; b.tx = x; b.tz = z; b.tt = T; b.rem = b.fuerte = b.pasa = true; }
   // Se queda corto: da en la red o cae en el propio campo (si quedan toques, aún se puede salvar)
-  function corto(o) { if (Math.abs(b.x) < 3.4) { const t = Math.abs(b.x) / rand(4.6, 6), h = rand(1.2, 1.85); b.vx = (o * Math.abs(b.x)) / t; b.vy = (h - b.y + 0.5 * GR * t * t) / t; b.vz = rand(-0.8, 0.8); b.tx = -o * 0.8; b.tz = b.z + b.vz * t; b.tt = 1; b.rem = b.fuerte = false; b.g = GR; } else lanza(b.x + o * rand(1.6, 2.6), clamp(b.z + rand(-1, 1), -2.9, 2.9), b.y + 0.9); }
+  function corto(o) { if (Math.abs(b.x) < 3.4) { const t = Math.abs(b.x) / rand(4.6, 6), h = rand(1.2, 1.85); b.vx = (o * Math.abs(b.x)) / t; b.vy = (h - b.y + 0.5 * GR * t * t) / t; b.vz = rand(-0.8, 0.8); b.tx = -o * 0.8; b.tz = b.z + b.vz * t; b.tt = 1; b.rem = b.fuerte = b.pasa = false; b.g = GR; } else lanza(b.x + o * rand(1.6, 2.6), clamp(b.z + rand(-1, 1), -2.9, 2.9), b.y + 0.9); }
   function cuentaToque(r) { if (b.eq !== r.ti) { b.eq = r.ti; b.n = 0; b.he = 0; } b.n++; b.rally++; r.toc = 0.32; b.dec = null; for (const q of rig) { q.dec = null; if (q !== r) q.arm = null; } }
   // GOLPE: siempre hacia el otro campo. q: 2 verde, 1 naranja, 0 rojo · pl: en plena estirada, solo por encima de la red
   function golpea(r, q, pl) {
@@ -74,18 +78,18 @@ export async function play(stage, info) {
     if (r.p.bot) { const h = [[1.9, -2.5], [1.9, 2.5], [6, -2.6], [6, 2.6], [4, 0]].map(([a, c]) => ({ a, c, d: Math.min(...riv.map((w) => Math.hypot(w.x - o * a, w.z - c))) + rand(0, [4, 2, 0.6][lv(r.p)]) })).sort((a, c) => c.d - a.d)[0]; x = h.a; z = h.c; }
     else if (apunta(r)) { const m = Math.max(Math.abs(r.ix), Math.abs(r.iz)), k = Math.min(1, Math.hypot(r.ix, r.iz)) / m; x = clamp(3.9 + r.ix * k * o * 2.5, 1.5, HX - 0.6); z = clamp(r.iz * k * (HZ - 0.5), -HZ + 0.5, HZ - 0.5); } else { x = 4.2; z = clamp(r.z, -HZ + 0.6, HZ - 0.6); }
     const alto = r.bq && r.y > 0.3;   // saltó con SALTA: remate de verdad
-    if (pl) { lanza(o * clamp(x + rand(-0.6, 0.6), 1.6, HX - 0.8), z * 0.8, 4); let3.pon('¡Salvado!', b.x, b.y + 1.1, b.z, COL[2]); sfx.kbonk(); tone(300, 0.1, 'triangle', 0.16); splat(b.x, b.y, b.z, '#ffffff', 8); }
-    else if (q === 2) { remata(o * x, z, (alto ? 0.5 : 0.6) - Math.min(0.08, b.rally * 0.01)); if (alto) J.cu.rem++; sfx.punch(); hiss(0.2, 0.24); tone(180, 0.12, 'square', 0.16, 0, 90); splat(b.x, b.y, b.z, '#ffffff', alto ? 18 : 12); splat(b.x, b.y, b.z, COL[2], 12, 1.2); let3.pon(alto ? '¡REMATE!' : '¡PERFECTO!', b.x, b.y + 0.8, b.z, alto ? '#ffd23f' : COL[2], alto ? 1.35 : 1.15); }
-    else { const f = Math.random(), va = q ? 0.9 : 0.6; sfx.kbonk(); tone(q ? 260 : 190, 0.1, 'triangle', 0.16); splat(b.x, b.y, b.z, COL[q], 8); let3.pon(q ? 'Flojo' : '¡Mal!', b.x, b.y + 0.8, b.z, COL[q]); if (f < va) lanza(o * (q ? x + rand(-0.7, 0.7) : rand(1.3, 4)), (q ? z : z * 0.5) + rand(-0.8, 0.8), q ? 3.7 : 3.3); else if (q) lanza(o * (HX + rand(0.6, 1.5)), z + rand(-0.6, 0.6), 4); else corto(o); }
+    if (pl) { globo(o * clamp(x + rand(-0.6, 0.6), 1.6, HX - 0.8), z * 0.8, 4); let3.pon('¡Salvado!', b.x, b.y + 1.1, b.z, COL[2]); sfx.kbonk(); tone(300, 0.1, 'triangle', 0.16); splat(b.x, b.y, b.z, '#ffffff', 8); }
+    else if (q === 2) { if (alto) { remata(o * x, z, 0.5 - Math.min(0.08, b.rally * 0.01)); J.cu.rem++; } else { globo(o * x, z, ALV, GV + Math.min(18, b.rally * GVR)); b.fuerte = true; } sfx.punch(); hiss(0.2, 0.24); tone(180, 0.12, 'square', 0.16, 0, 90); splat(b.x, b.y, b.z, '#ffffff', alto ? 18 : 12); splat(b.x, b.y, b.z, COL[2], 12, 1.2); let3.pon(alto ? '¡REMATE!' : '¡PERFECTO!', b.x, b.y + 0.8, b.z, alto ? '#ffd23f' : COL[2], alto ? 1.35 : 1.15); }
+    else { const f = Math.random(), va = q ? 0.9 : 0.6; sfx.kbonk(); tone(q ? 260 : 190, 0.1, 'triangle', 0.16); splat(b.x, b.y, b.z, COL[q], 8); let3.pon(q ? 'Flojo' : '¡Mal!', b.x, b.y + 0.8, b.z, COL[q]); if (f < va) globo(o * (q ? x + rand(-0.7, 0.7) : rand(1.3, 4)), (q ? z : z * 0.5) + rand(-0.8, 0.8), q ? ALN : 3.8, q ? GR * 1.25 : GR); else if (q) globo(o * (HX + rand(0.6, 1.5)), z + rand(-0.6, 0.6), 4.4, GR); else corto(o); }
     J.envia?.(true);
   }
   // Choca con el cuerpo: siempre sube, cerca de quien lo salva, para poder pegarle después. Cada rebote seguido del mismo equipo sale más torcido
   function recibe(r, pl = 0) {
-    const o = r.ti ? -1 : 1, seg = b.eq === r.ti ? b.n : 0, fue = b.fuerte, mal = (pl ? 0.6 : fue ? 0.8 : 0.25) + Math.max(0, seg - 1) * 0.4; r.rec = performance.now(); r.ant = { n: b.n, eq: b.eq }; cuentaToque(r); J.cu.rec++;
+    const o = r.ti ? -1 : 1, seg = b.eq === r.ti ? b.n : 0, fue = b.fuerte, mal = (pl ? 0.6 : fue ? 1.3 : 0.25) + Math.max(0, seg - 1) * 0.4; r.rec = performance.now(); r.ant = { n: b.n, eq: b.eq }; cuentaToque(r); J.cu.rec++;
     lanza(clamp(r.x + o * rand(0, 0.7) + rand(-mal, mal), r.s < 0 ? -HX : 0.8, r.s < 0 ? -0.8 : HX), clamp(r.z + rand(-mal, mal), -2.9, 2.9), pl ? 3.8 : 4.4);
     if (pl || fue) let3.pon('¡Salvado!', b.x, b.y + 1, b.z, '#8fe0ff'); sfx.kbonk(); tone(320 + Math.min(4, b.n) * 80, 0.09, 'triangle', 0.16); splat(b.x, b.y, b.z, '#fff1c9', pl ? 12 : 6, 0.7); J.envia?.(true);
   }
-  function bloquea(r) { const s = r.s; J.cu.blo++; b.x = -s * 0.32; b.vx = -s * rand(2.4, 4.4); b.vy = rand(-1.4, 0.8); b.vz = b.vz * 0.3 + rand(-1.3, 1.3); b.g = GR; const T = (b.vy + Math.sqrt(b.vy * b.vy + 2 * GR * (b.y - RAD))) / GR; b.tx = b.x + b.vx * T; b.tz = b.z + b.vz * T; b.tt = T; b.rem = true; b.fuerte = false; b.eq = r.ti; b.n = 0; b.he = 0; b.rally++; r.bq = 0; r.toc = 0.3; for (const q of rig) q.dec = q.arm = null; sfx.punch(); hiss(0.18, 0.2); splat(b.x, b.y, b.z, '#ffffff', 14); let3.pon('¡BLOQUEO!', r.x, b.y + 0.8, b.z, '#ffd23f', 1.15); J.envia?.(true); }
+  function bloquea(r) { const s = r.s; J.cu.blo++; b.x = -s * 0.32; b.vx = -s * rand(2.4, 4.4); b.vy = rand(-1.4, 0.8); b.vz = b.vz * 0.3 + rand(-1.3, 1.3); b.g = GR; const T = (b.vy + Math.sqrt(b.vy * b.vy + 2 * GR * (b.y - RAD))) / GR; b.tx = b.x + b.vx * T; b.tz = b.z + b.vz * T; b.tt = T; b.rem = true; b.fuerte = b.pasa = false; b.eq = r.ti; b.n = 0; b.he = 0; b.rally++; r.bq = 0; r.toc = 0.3; for (const q of rig) q.dec = q.arm = null; sfx.punch(); hiss(0.18, 0.2); splat(b.x, b.y, b.z, '#ffffff', 14); let3.pon('¡BLOQUEO!', r.x, b.y + 0.8, b.z, '#ffd23f', 1.15); J.envia?.(true); }
   function punto(ti, txt) { b.on = false; saca = 1 - ti; if (!J.E.prac) pt[ti]++; esp = 1.75; hop.value = 1; est = rig.filter((r) => r.ti === ti); stage.big(txt, 'pop'); J.cartel = true; sfx.good(); hiss(0.7, 0.12, 'bandpass', 900, 0, 1400); if (pt[ti] >= PUNTOS) finT = J.E.t() + 1.2; J.envia?.(true); }
   // ---------- Los dos botones ----------
   function salta(r) {   // quieto, salta; con la palanca, se tira a ese lado
@@ -95,7 +99,7 @@ export async function play(stage, info) {
   }
   function pega(r) {   // manda el coco al otro campo: si aún viene, el golpe espera a que llegue
     if (r.arm || r.tum > 0) return; if (r.pla > 0) { r.pg = 1; return; }
-    if (r.rec && performance.now() - r.rec < 150 && b.on && b.vy > 0 && r.ant) { Object.assign(b, r.ant); r.rec = 0; golpea(r, 2, 0); if (r.y === 0) r.vy = SALTO * 0.6; return; }   // pulsó a la vez que le daba en el cuerpo: cuenta como golpe
+    if (r.rec && performance.now() - r.rec < 300 && b.on && b.vy > 0 && r.ant) { Object.assign(b, r.ant); r.rec = 0; golpea(r, 2, 0); if (r.y === 0) r.vy = SALTO * 0.6; return; }   // pulsó a la vez que le daba en el cuerpo: cuenta como golpe
     const m = mide(r); if (m && !m.pl && m.t < 1) { r.arm = { q: cali(m.t), j: Math.max(0, m.t - 0.3), t: m.t + 0.5, x: m.x, z: m.z, salta: m.y > 1.7 }; return; }
     if (r.aire <= 0) { r.aire = 0.4; r.rem = 0.4; hiss(0.1, 0.07); }   // al aire
   }
@@ -104,7 +108,7 @@ export async function play(stage, info) {
     const L = lv(r.p), mio = b.on && (b.tx < 0 ? 0 : 1) === r.ti, comp = rig.find((q) => q !== r && q.ti === r.ti); let [gx, gz] = sitio(r);
     const voy = mio && (!comp || comp.pla > 0 || comp.tum > 0 || Math.hypot(b.tx - r.x, b.tz - r.z) <= Math.hypot(b.tx - comp.x, b.tz - comp.z) - (comp.p.bot ? 0 : 0.6));
     if (voy) {
-      if (!r.dec) { const er = [0.9, 0.5, 0.2][L] * (b.rem ? 1.2 : 0.6), f = Math.random(), v = [0.16, 0.42, 0.76][L], n = [0.62, 0.88, 0.96][L], q = f < v ? 2 : f < n ? 1 : 0; r.dec = { x: b.tx + rand(-er, er), z: b.tz + rand(-er, er), t: [0.46, 0.32, 0.17][L] * rand(0.7, 1.4), re: Math.random() < [[0.2, 0.3, 0.35], [0.7, 0.75, 0.85], [1, 1, 1]][Math.min(2, b.eq === r.ti ? b.n : 0)][L], cu: [rand(0.42, 0.7), rand(0.2, 0.34), rand(0.02, 0.15)][q], ti: Math.random() < [0.3, 0.55, 0.82][L] }; }
+      if (!r.dec) { const er = [0.9, 0.5, 0.2][L] * (b.fuerte ? 1.2 : 0.6), f = Math.random(), v = [0.16, 0.42, 0.76][L], n = [0.62, 0.88, 0.96][L], q = f < v ? 2 : f < n ? 1 : 0; r.dec = { x: b.tx + rand(-er, er), z: b.tz + rand(-er, er), t: [0.46, 0.32, 0.17][L] * rand(0.7, 1.4), re: Math.random() < [[0.2, 0.3, 0.35], [0.7, 0.75, 0.85], [1, 1, 1]][Math.min(2, b.eq === r.ti ? b.n : 0)][L], cu: [rand(0.42, 0.7), rand(0.2, 0.34), rand(0.02, 0.15)][q], ti: Math.random() < [0.3, 0.55, 0.82][L] }; }
       r.dec.t -= dt; if (r.dec.t <= 0) { gx = r.dec.x; gz = r.dec.z; } else { gx = r.x; gz = r.z; }
       const m = !r.arm && r.dec.t <= 0 ? mide(r) : null; if (m && !m.pl && r.dec.re && m.t <= r.dec.cu) { r.dec.re = false; pega(r); } else if (m && m.pl && r.dec.ti && m.t < rand(-0.02, 0.1) && Math.hypot(b.tx - r.x, b.tz - r.z) - ALC > b.tt * VEL * 0.9) { r.dec.ti = false; const d = Math.hypot(m.x - r.x, m.z - r.z) || 1; r.ix = (m.x - r.x) / d; r.iz = (m.z - r.z) / d; salta(r); return; }
     } else if (b.on && !mio && b.eq !== r.ti && b.n && (r.so || !r.k)) { // El rival va a rematar cerca de la red: sube a bloquear
@@ -115,7 +119,7 @@ export async function play(stage, info) {
   }
   // ---------- Física ----------
   function sim(dt, t) {
-    hop.value += (0.12 - hop.value) * dt * 0.9; if (!b.on) { esp -= dt; if (esp < 0.7 && J.cartel) { stage.big(''); J.cartel = false; } if (esp <= 0 && !finT) { const s = saca ? 1 : -1; Object.assign(b, { x: s * 3.4, y: 7.6, z: rand(-1, 1), vx: 0, vy: 0, vz: 0, on: true, eq: saca, n: 0, he: 0, rally: 0, rem: false, fuerte: false, g: GR * 0.72 }); b.tx = b.x; b.tz = b.z; b.tt = 1.4; sfx.whoosh(); est = []; rig.forEach((r) => { r.dec = r.arm = null; r.rec = 0; }); } }
+    hop.value += (0.12 - hop.value) * dt * 0.9; if (!b.on) { esp -= dt; if (esp < 0.7 && J.cartel) { stage.big(''); J.cartel = false; } if (esp <= 0 && !finT) { const s = saca ? 1 : -1; Object.assign(b, { x: s * 3.4, y: 7.6, z: rand(-1, 1), vx: 0, vy: 0, vz: 0, on: true, eq: saca, n: 0, he: 0, rally: 0, rem: false, fuerte: false, pasa: false, g: GR * 0.72 }); b.tx = b.x; b.tz = b.z; b.tt = 1.4; sfx.whoosh(); est = []; rig.forEach((r) => { r.dec = r.arm = null; r.rec = 0; }); } }
     for (const r of rig) {
       for (const k of ['rem', 'toc', 'tum', 'aire']) r[k] = Math.max(0, r[k] - dt); if (r.p.bot) piensa(r, dt); if (r.want > 0) { const q = performance.now() - r.want; r.want = -1; if (q < 400) salta(r); } if (r.wg > 0) { const q = performance.now() - r.wg; r.wg = -1; if (q < 400) pega(r); }
       if (r.pla > 0) { r.pla -= dt; r.pv *= Math.exp(-dt * FR); r.vx = Math.cos(r.pa) * r.pv; r.vz = Math.sin(r.pa) * r.pv; r.x += r.vx * dt; r.z += r.vz * dt; if (Math.random() < dt * 40) splat(r.x, 0.1, r.z, '#ffe6b0', 1, 0.6); if (r.pla <= 0) { r.pla = 0; r.tum = LEVANTA; r.vx = r.vz = 0; } }
@@ -128,7 +132,7 @@ export async function play(stage, info) {
     if (!b.on) return; const x0 = b.x; b.vy -= (b.g || GR) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.tt = Math.max(0, b.tt - dt);
     // Bloqueo: quien salta quieto pegado a la red le corta el paso
     if (Math.abs(b.x) < 0.45 && Math.abs(b.vx) > 1.5) for (const r of rig) if (r.bq && r.y > 0.25 && b.vx * r.s > 0 && b.eq !== r.ti && Math.abs(r.x) < 1.6 && Math.abs(r.z - b.z) < 0.95 && b.y > RED - 0.3 && b.y < r.y + 2.75) { bloquea(r); return; }
-    if (Math.sign(x0) !== Math.sign(b.x) && b.y < RED + RAD * 0.6 && b.y > 0.7) { b.x = x0; b.vx *= -0.25; b.tx = b.x + b.vx * 0.3; b.rem = b.fuerte = false; sfx.kpop(); } if (HOT) { const lado = b.x < 0 ? 0 : 1; if (lado !== b.lado) { b.lado = lado; b.he = 0; } b.he += dt; calor = clamp(b.he / MECHA, 0, 1); if (b.he > MECHA) { sfx.crash(); for (const [c, n] of [['#ffd23f', 16], ['#ff7a2a', 16], ['#6b4226', 12]]) splat(b.x, b.y, b.z, c, n, 1.4); for (const r of rig) if (r.ti === lado && Math.hypot(r.x - b.x, r.z - b.z) < 2.6) r.vy = 6; punto(1 - lado, '¡BUUUM!'); return; } }
+    if (!b.pasa && Math.sign(x0) !== Math.sign(b.x) && b.y < RED + RAD * 0.6 && b.y > 0.7) { J.cu.red++; b.x = x0; b.vx *= -0.25; b.tx = b.x + b.vx * 0.3; b.rem = b.fuerte = false; sfx.kpop(); } if (HOT) { const lado = b.x < 0 ? 0 : 1; if (lado !== b.lado) { b.lado = lado; b.he = 0; } b.he += dt; calor = clamp(b.he / MECHA, 0, 1); if (b.he > MECHA) { sfx.crash(); for (const [c, n] of [['#ffd23f', 16], ['#ff7a2a', 16], ['#6b4226', 12]]) splat(b.x, b.y, b.z, c, n, 1.4); for (const r of rig) if (r.ti === lado && Math.hypot(r.x - b.x, r.z - b.z) < 2.6) r.vy = 6; punto(1 - lado, '¡BUUUM!'); return; } }
     // El cuerpo: de pie, en el aire o tumbado, si el coco le da, sube
     if (b.vy < 0) for (const r of rig) if ((b.x < 0 ? 0 : 1) === r.ti && !r.arm && r.toc <= 0 && r.pla <= 0 && b.y > r.y + 0.3 && b.y < (r.tum > 0 ? 0.95 : RECIBE + r.y) && Math.hypot(b.x - r.x, b.z - r.z) < (b.fuerte ? 0.78 : r.y > 0.3 ? 0.9 : ALC)) { recibe(r); return; }
     if (b.y <= RAD) { b.y = RAD; const den = Math.abs(b.x) <= HX + 0.25 && Math.abs(b.z) <= HZ + 0.25, lado = b.x < 0 ? 0 : 1; splat(b.x, 0.1, b.z, '#ffe6b0', 16); sfx.kthrow(); J.cu[den ? 'pun' : 'fue']++; punto(den ? 1 - lado : 1 - b.eq, den ? '¡PUNTO!' : '¡FUERA!'); }

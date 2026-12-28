@@ -2,7 +2,7 @@
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
 import { MANO, TABLET, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
-import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE, modoNm, modoCabe, cabe } from './rules.js';
+import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE, modoNm, modoCabe, cabe } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
@@ -1102,7 +1102,7 @@ function renderHud() {
   const rk = clasif(st), pos = (p) => puesto(st, p), vu = st.goal.k === 'vu';
   const rsH = `<table>${rk.map((p) => {
     const off = p.ty !== 'bot' && absent(p), rc = p.ty === 'remote' && !online.has(p.cid);
-    return `<tr data-id="${esc(p.id)}" class="${p === cur && st.ph !== 'over' ? 'cur' : ''}${rc || off ? ' off' : ''}"><td class="k">${pos(p)}º</td><td class="n"><i style="background:${esc(p.co)}">${face(p)}</i>${esc(p.nm)}${off ? '<small>bot</small>' : rc ? '<small>…</small>' : ''}</td>${vu ? `<td class="v"><span class="ic">${ICONS.bandera}</span>${vueltas(st.goal, p)}</td>` : ''}<td class="m">${p.mo} ${COIN}</td></tr>`;
+    return `<tr data-id="${esc(p.id)}" class="${p === cur && st.ph !== 'over' ? 'cur' : ''}${rc || off ? ' off' : ''}"><td class="k">${pos(p)}º</td><td class="n"><i style="background:${esc(p.co)}">${face(p)}</i>${esc(p.nm)}${conEscudo(p) ? `<span class="ic esc">${ICONS.escudo}</span>` : ''}${off ? '<small>bot</small>' : rc ? '<small>…</small>' : ''}</td>${vu ? `<td class="v"><span class="ic">${ICONS.bandera}</span>${vueltas(st.goal, p)}</td>` : ''}<td class="m">${p.mo} ${COIN}</td></tr>`;
   }).join('')}</table>`;
   const rs = $('rside');
   if (rs.dataset.h !== rsH) { rs.dataset.h = rsH; rs.innerHTML = rsH; }
@@ -2191,6 +2191,7 @@ const ICONS = {
   x: SV('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>'),
   edit: SV('<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>'),
   meta: SV('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 11.5v1" stroke-width="3.2"/>'),
+  escudo: SV('<path d="M12 3l7.500 2.800v5.700c0 4.700-3.100 7.900-7.500 9.500-4.400-1.600-7.500-4.800-7.500-9.500V5.800z"/>'),
   bandera: SV('<path d="M5 21V4"/><path d="M5 4.6c4-2 7 2 14 0v9c-7 2-10-2-14 0"/><path d="M12 5v9.2M5 9.2c4-2 7 2 14 0"/>'),
   rondas: SV('<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5"/><path d="M4 20v-4.5h4.5"/>'),
   gear: SV('<circle cx="12" cy="12" r="3.1"/><path d="M10.3 3h3.4l.5 2.6 1.9.8 2.2-1.500 2.400 2.400-1.500 2.200.800 1.900 2.600.500v3.400l-2.600.500-.800 1.900 1.500 2.200-2.400 2.400-2.200-1.500-1.900.800-.500 2.600h-3.400l-.500-2.600-1.900-.800-2.200 1.500-2.400-2.400 1.500-2.200-.800-1.900-2.600-.500v-3.400l2.600-.500.800-1.900-1.500-2.200 2.400-2.400 2.200 1.500 1.900-.800z" transform="translate(12 12) scale(.93) translate(-12 -12)" stroke-width="2"/>'),
@@ -2216,7 +2217,7 @@ function renderTab(s, mine) {
     const pot = s.pot && Number.isFinite(Number(s.pot.v)) ? Number(s.pot.v) : null, chest = s.chest && Number.isFinite(Number(s.chest.v)) ? Number(s.chest.v) : null;
     // Tu mochila: una tarjeta por objeto y los huecos que te quedan; debajo, el catálogo de la tienda
     const slots = Array.from({ length: MAX_CARDS }, (_, i) => (cd[i]
-      ? `<div class="icard own">${cardIcon(cd[i], 'big')}<b>${esc(CARDS[cd[i]].nm)}</b><span>${esc(CARDS[cd[i]].txt)}</span></div>`
+      ? `<div class="icard own">${cardIcon(cd[i], 'big')}<b>${esc(CARDS[cd[i]].nm)}</b><span>${esc(cd[i] === 'escudo' ? (conEscudo(mine) > 1 ? `Puesto: te quedan ${conEscudo(mine)} rondas sin perder ni una moneda.` : 'Puesto: última ronda sin perder ni una moneda.') : CARDS[cd[i]].txt)}</span></div>`
       : '<div class="icard empty"><i class="cic big">+</i><b>Hueco libre</b><span>Compra en una tienda del camino</span></div>')).join('');
     const cab = `<h2>Objetos</h2><div class="muted" style="font-size:calc(11px + var(--mas,0px))">Tienes ${cd.length} de ${MAX_CARDS}. Se usan en tu turno, antes de tirar los dados (en Inicio).</div>`;
     // En el móvil, solo los tres huecos, uno por fila; en los demás aparatos, también lo que vende la tienda
@@ -2227,7 +2228,7 @@ function renderTab(s, mine) {
   } else if (C.tab === 'rk') {
     const rk = clasif(s), g = s.goal || {};
     html = `<h2>Clasificación</h2><div class="muted" style="font-size:calc(12px + var(--mas,0px))">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : g.k === 'vu' ? `Ronda ${Number(s.rd) || 1} · gana quien complete antes ${Number(g.v) || 0} vueltas` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
-      const pos = puesto(s, p), nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p), lin = `${g.k === 'vu' ? `Vuelta ${vueltas(g, p)} · ` : ''}${nc} ${nc === 1 ? 'objeto' : 'objetos'}`;
+      const pos = puesto(s, p), nc = Array.isArray(p.cd) ? p.cd.length : 0, pic = portrait(p), lin = `${g.k === 'vu' ? `Vuelta ${vueltas(g, p)} · ` : ''}${nc} ${nc === 1 ? 'objeto' : 'objetos'}${conEscudo(p) ? ' · con escudo' : ''}`;
       return `<div class="r${p.id === mine.id ? ' me' : ''}"><span class="p">${pos}º</span>${pic ? `<img class="${marco(p).c}" src="${pic}" alt="" style="${esc(marco(p).s)}">` : `<i style="background:${esc(p.co)}"></i>`}<span class="n">${MANO ? `<b>${esc(p.nm)}</b>` : `${esc(p.nm)}<br>`}<small>${lin}</small></span><span>${Number(p.mo) || 0} ${COIN}</span></div>`;
     }).join('')}</div>${PF.boton()}`;
   } else if (C.tab === 'fx') {
@@ -2341,7 +2342,9 @@ function coinNotice(s, mine) {
     const m = document.querySelector('#cme .mo');
     if (m) { m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
   }
-  C.mo = mo; C.moG = gid;
+  const es = conEscudo(mine);
+  if (C.moG === gid && C.es && !es) toast('Se te ha acabado el escudo');
+  C.es = es; C.mo = mo; C.moG = gid;
 }
 
 // Tu podio en tu móvil, al acabar: el que has montado tú, quedes como quedes

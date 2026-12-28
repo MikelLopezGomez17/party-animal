@@ -1,6 +1,6 @@
 // Piezas de las casillas: hexágonos incrustados en el terreno, charcos de lava y el camino de tablas de la marea alta.
 import * as THREE from './vendor/three.module.min.js';
-import { TILES, TIDE, tideL, ground, riverD, smooth, islandD } from './board.js';
+import { TILES, TIDE, tideL, ground, riverD, smooth, islandD, flooded } from './board.js';
 
 export const HEX_TOP = 0.36;   // altura de la cara de arriba sobre la casilla
 const TAU = Math.PI * 2;
@@ -33,19 +33,20 @@ const LOOK = [
 ];
 const PIER = { top: '#c99258', side: '#744627' };
 
-export function buildTiles({ scene, add, mesh, toon, G, R, grad, out, onLand }) {
+// addP: donde van las casillas de la playa y el muelle, que se esconden con la marea alta (playa: su grupo)
+export function buildTiles({ scene, add, addP, playa, mesh, toon, G, R, grad, out, onLand }) {
   const rnd = rng(77), rr = (a, b) => a + rnd() * (b - a);
   const dirOf = (t) => { const q = TILES[t.nx[0]]; return Math.atan2(q.x - t.x, q.z - t.z); };
   const near = TILES.map(() => []);
   TILES.forEach((t, i) => { if (t.tide === undefined) for (const j of t.nx) { near[i].push(j); near[j].push(i); } });
-  const ap = { p: [], c: [], n: [], i: [] }, col = new THREE.Color();
+  const faldas = [0, 1].map(() => ({ p: [], c: [], n: [], i: [] })), col = new THREE.Color();   // tierra adentro y playa
   TILES.forEach((t, i) => {
     const ry = dirOf(t) + Math.PI / 6;
     if (t.tide !== undefined) { out.tops.push(t.y + 0.22); return; }
-    const L = t.pier ? PIER : LOOK[t.b], top = t.y + HEX_TOP;
+    const L = t.pier ? PIER : LOOK[t.b], top = t.y + HEX_TOP, baja = flooded(i), pon = baja ? addP : add, ap = faldas[baja ? 1 : 0];
     out.tops.push(top);
-    add(mesh(FRAME_SIDE, toon(L.side), [t.x, top, t.z], [R, t.pier || t.sub !== undefined ? 0.26 : 1, R], [0, ry, 0]));
-    add(mesh(FRAME_TOP, toon(L.top, { outline: false }), [t.x, top + 0.004, t.z], [R, 1, R], [0, ry, 0]));
+    pon(mesh(FRAME_SIDE, toon(L.side), [t.x, top, t.z], [R, t.pier || t.sub !== undefined ? 0.26 : 1, R], [0, ry, 0]));
+    pon(mesh(FRAME_TOP, toon(L.top, { outline: false }), [t.x, top + 0.004, t.z], [R, 1, R], [0, ry, 0]));
     const land = !t.pier && t.y > 0.2 && riverD(t.x, t.z) > 2.6;
     if (!land) {
       // Sobre tablas o cristal: remates en las esquinas
@@ -84,13 +85,13 @@ export function buildTiles({ scene, add, mesh, toon, G, R, grad, out, onLand }) 
       }
     }
   });
-  {
+  for (const ap of faldas) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(ap.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(ap.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(ap.c, 4)); g.setIndex(ap.i);
     const m = new THREE.MeshToonMaterial({ gradientMap: grad, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     m.userData.outlineParameters = { visible: false };
     const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 0.5; o.matrixAutoUpdate = false;
-    scene.add(o);
+    (ap === faldas[1] ? playa : scene).add(o);
   }
   // Placas de color: una sola pieza repetida, con el color de cada tipo
   const pm = new THREE.MeshToonMaterial({ gradientMap: grad, vertexColors: true });

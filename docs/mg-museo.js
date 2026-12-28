@@ -16,8 +16,8 @@ import { css, splats, trot, giro, cuenta, aviso, fuera, separa, mandoCorre, esta
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval } from './reloj.js';
 
 const TIME = 60, HX = 10, HZ = 6, RUN = 4.5, PESO = 0.58;                                            // duración, media sala, velocidad de los ladrones y lo que frena llevar una joya
-const STAT = 5, SREC = 3, EXIT = 1.55, COOL = 7, WARN = 0.5, ON = 0.8, PILLA = 0.3;      // s de estatua y lo que tarda en recargarse, radio de las alfombras, luces: descanso, aviso, duración y lo que tardan en pillarte
-const TMAX = 2, TCD = 3, TSTUN = 2, TVIV = 6, RBT = 7, RBC = 14;                         // trampas: guardadas, recarga y puestas a la vez; robot: mareo, s fuera y descanso
+const STAT = 5, SREC = 3, EXIT = 1.55, COOL = 10, WARN = 0.5, ON = 0.8, PILLA = 0.3;      // s de estatua y lo que tarda en recargarse, radio de las alfombras, luces: descanso, aviso, duración y lo que tardan en pillarte
+const TMAX = 2, TCD = 5, TSTUN = 2, TVIV = 6, RBT = 7, RBC = 14;                         // trampas: guardadas, recarga y puestas a la vez; robot: mareo, s fuera y descanso
 const EXITS = [[-8.6, 5.55], [8.6, 5.55]], STATUE = [0, 1.1, 1.3];
 const SPOTS = [[-9, -4.9], [-6.7, -3.95], [-4.4, -5.1], [-2.2, -3.95], [0, -5.1], [2.2, -3.95], [4.4, -5.1], [6.7, -3.95], [9, -4.9], [-2.9, -0.7], [2.9, -0.7], [-9.2, -0.7], [9.2, -0.7], [-2.9, 4.2], [2.9, 4.2]];
 const ZONA = (i) => (i < 9 ? 0 : i < 13 ? 1 : 2);                                        // al fondo, en medio o a la entrada

@@ -269,3 +269,19 @@ const FX = {
     return (t) => { const c = sm(0.28, 0.38, t) * (1 - sm(1.7, 2.0, t)); j[0].rotation.x = -1.45 + 1.0 * c; j[1].rotation.x = 1.45 - 1.0 * c; j.forEach((h) => h.scale.setScalar(Math.max(0.01, back(t / 0.2) * (1 - sm(2.05, 2.25, t))))); f.once('s', 0.36, () => { f.snd('trap'); f.shake(0.5); if (!f.sh) f.spill(8); f.burst(V3(0, 0.8, 0), 8, [YEL, '#ffffff'], { geo: f.shape('star'), size: 0.14 }); }); if (t > 0.36 && !f.sh) { const u = cl((t - 0.36) / 0.8); f.pose.y = 1.7 * Math.sin(Math.PI * u) * (u < 1 ? 1 : 0); f.pose.rz = Math.sin(t * 24) * 0.16 * (1 - sm(0.4, 1.8, t)); if (t > 1.1) f.stun(); f.pose.mood = -1; } };
   },
 };
+
+// Burbuja del escudo: casi transparente por el centro, con el borde marcado, un reflejo y una franja de luz que sube
+const BUR_VS = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vY = position.y; gl_Position = projectionMatrix * mv; }';
+const BUR_FS = `uniform vec3 uC; uniform float uT; varying vec3 vN; varying vec3 vV; varying float vY;
+void main(){ vec3 n = normalize(vN); float f = 1.0 - abs(dot(n, normalize(vV))), rim = f * f * f;
+ float band = smoothstep(0.9, 1.0, sin(vY * 4.0 - uT * 3.0)) * 0.16, spot = smoothstep(0.9, 0.975, dot(n, normalize(vec3(-0.5, 0.68, 0.54))));
+ gl_FragColor = vec4(mix(uC, vec3(1.0), clamp(rim * 0.45 + spot + band, 0.0, 1.0)), clamp(0.12 + rim * 0.75 + band + spot * 0.7, 0.0, 1.0));
+ #include <colorspace_fragment>
+}`;
+let burG = null;
+export function burbuja(col) {
+  burG ||= new THREE.SphereGeometry(1, 26, 18);
+  const m = new THREE.ShaderMaterial({ vertexShader: BUR_VS, fragmentShader: BUR_FS, uniforms: { uC: { value: new THREE.Color(col) }, uT: { value: 0 } }, transparent: true, depthWrite: false });
+  m.userData.outlineParameters = { visible: false };
+  const o = new THREE.Mesh(burG, m); o.renderOrder = 4; return o;
+}

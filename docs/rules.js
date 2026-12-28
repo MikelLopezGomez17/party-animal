@@ -9,7 +9,7 @@ export const ZIP_COST = 3;
 export const TRAP_HIT = 10, TRAP_MINE = 6;   // lo que quita una trampa y lo que se lleva quien la puso (el resto, al Botín)
 export const ROB_HIT = 15, ROB_MINE = 10;
 export const BETS = [3, 5, 7, 10];
-export const MAX_CARDS = 3;
+export const MAX_CARDS = 3, ESC_R = 3;   // objetos que caben y rondas que dura el escudo
 export const DICE = 2;   // dados de cada tirada
 export const POT_MAX = 30;
 // Duración de la partida: por meta de monedas (tg), por número de rondas (rd) o por vueltas completas a la isla (vu).
@@ -46,7 +46,7 @@ export const AWARDS = {
 export const CARDS = {
   dado2: { nm: 'Dado extra', price: 16, txt: 'Este turno tiras tres dados en vez de dos.' },
   trucado: { nm: 'Dado trucado', price: 14, txt: 'Eliges avanzar 1, 2 o 3 casillas.' },
-  escudo: { nm: 'Escudo', price: 14, txt: 'Te protege de la próxima pérdida de monedas.' },
+  escudo: { nm: 'Escudo', price: 14, txt: 'Se pone solo. Durante 3 rondas no pierdes ni una moneda en las casillas, las trampas o los robos.' },
   robo: { nm: 'Robo', price: 20, txt: `Le quitas ${ROB_HIT} monedas a un rival: ${ROB_MINE} para ti y ${ROB_HIT - ROB_MINE} al Botín.` },
   trampa: { nm: 'Trampa', price: 12, txt: `La dejas en tu casilla: quien caiga pierde ${TRAP_HIT} monedas, ${TRAP_MINE} para ti y ${TRAP_HIT - TRAP_MINE} al Botín.` },
   cambio: { nm: 'Cambiazo', price: 24, txt: 'Cambias tu sitio con otro jugador.' },
@@ -152,7 +152,7 @@ export const MINIGAMES = [
     id: 'museo', nm: 'Robo en el museo', ro: ['el vigilante', 'ladrón'], pose: 'h', md: ['1vN'],
     br: 'Uno vigila con luces y trampas; los demás roban joyas.',
     vr: { nm: 'Joyas de oro', txt: 'Algunas joyas son de oro: brillan mucho y valen el doble. A cambio, el vigilante tiene un robot que persigue a los ladrones: a quien toca lo deja mareado 2 segundos y sin joya.' },
-    txt: 'Es de noche y los ladrones cogen joyas (casi todas al fondo) y las sacan por las alfombras verdes, donde no llega la luz. Con una joya en la mano se va bastante más lento. El vigilante puede encender todas las luces de golpe cada 7 segundos: suena la alarma y, medio segundo después, a quien no esté de ESTATUA lo pillan y vuelve a la entrada sin la joya. De estatua aguantas 5 segundos, y se recarga en 3. También pone trampas invisibles (guarda 2 y cada una tarda 3 segundos en volver): quien pisa una queda eliminado 5 segundos y pierde la joya. Ganan los ladrones si sacan 10 joyas (8 si son dos) en un minuto.',
+    txt: 'Es de noche y los ladrones cogen joyas (casi todas al fondo) y las sacan por las alfombras verdes, donde no llega la luz. Con una joya en la mano se va bastante más lento. El vigilante puede encender todas las luces de golpe cada 10 segundos: suena la alarma y, medio segundo después, a quien no esté de ESTATUA lo pillan y vuelve a la entrada sin la joya. De estatua aguantas 5 segundos, y se recarga en 3. También pone trampas invisibles (guarda 2 y cada una tarda 5 segundos en volver): quien pisa una queda eliminado 5 segundos y pierde la joya. Ganan los ladrones si sacan 10 joyas (8 si son dos) en un minuto.',
     ph: 'Si eres ladrón: joystick para moverte y mantén ESTATUA cuando suene la alarma. Si eres el vigilante: ves la sala desde tu balcón; pulsa ¡LUCES! cuando esté lista y arrastra las trampas hasta el suelo.',
   },
   {
@@ -177,14 +177,14 @@ export const MINIGAMES = [
     ph: 'Mueve el joystick: arriba para avanzar y a los lados para esquivar entre los dos. Mira la barra de nivel: si la bola se va del centro, uno va demasiado rápido.',
   },
   {
-    id: 'bomba', nm: 'Coco bomba', pose: 'h', md: ['todos', '1v1'],
+    id: 'bomba', nm: 'Coco bomba', pose: 'h', md: ['todos'],
     br: 'Pasa el coco encendido antes de que explote.',
     vr: { nm: 'Dos cocos', txt: 'Hay dos cocos encendidos a la vez, hasta que solo queden dos jugadores.' },
     txt: 'Cae un coco con la mecha encendida encima de alguien. Quien lo lleva corre un poco más y se lo pasa a otro con solo acercarse; a quien se le pega se queda 1 segundo sin moverse y tiene que esperar 3 para poder pasarlo, así que da tiempo a escapar: el aro de sus pies se va llenando y se pone rojo cuando ya puede. La mecha dura 10 segundos y la cuenta atrás se ve encima del coco. A quien se lo pasan le quedan siempre al menos unos segundos, menos cada vez que cambia de manos. A quien le explota, pierde una vida. Tenéis 2, o 3 si solo jugáis dos. Sin vidas, al agua. Gana quien quede en pie.',
     ph: 'Joystick para moverte y CORRE para dar un acelerón. Tu móvil vibra, se pone rojo y te dice los segundos que quedan cuando llevas el coco.',
   },
   {
-    id: 'cocotero', nm: 'Sube el cocotero', pose: 'any', md: ['todos', '1v1'],
+    id: 'cocotero', nm: 'Sube el cocotero', pose: 'any', md: ['todos'],
     br: 'Elige 1, 2 o 3 pasos… sin coincidir con nadie.',
     vr: { nm: 'El coco mortal', txt: 'Los números son 1, 3 y 5. Si coincidís, os cae un coco dorado y bajáis 2 pasos.' },
     txt: 'Cada uno trepa por su cocotero. En cada ronda elegís en secreto cuántos pasos subir: 1, 2 o 3. Si nadie más ha elegido lo mismo que tú, subes. Si coincidís dos o más, chocáis y no sube ninguno de esos. Gana quien llegue primero al coco dorado, en el paso 15; si llegáis varios en la misma ronda, os repartís el premio. Son 10 rondas como máximo (la última vale doble): si no llega nadie, gana quien esté más arriba.',
@@ -369,10 +369,16 @@ function stat(st, id) {
   if (!st.stats || typeof st.stats !== 'object') st.stats = {};
   return st.stats[id] || (st.stats[id] = { pu: 0, st: 0, rb: 0, tl: 0, bd: 0 });
 }
+// Escudo: dura ESC_R rondas desde que se compra. es: las que le quedan (se descuenta una al acabar cada turno suyo; la compra no cuenta).
+export const escudo = (p) => (p && Array.isArray(p.cd) && p.cd.includes('escudo') ? Math.max(1, Math.min(ESC_R, p.es ?? ESC_R)) : 0);
+function gastaEscudo(p) {
+  if (!escudo(p)) return;
+  p.es = (p.es ?? ESC_R) - 1;
+  if (p.es < 1) { p.cd = p.cd.filter((c) => c !== 'escudo'); delete p.es; }
+}
 // Pérdida con escudo: devuelve cuánto perdió de verdad (-1 si le protegió el escudo).
 function lose(st, p, n) {
-  const i = p.cd.indexOf('escudo');
-  if (i >= 0 && n > 0) { p.cd.splice(i, 1); cu(st, p.id, 'escudo'); return -1; }
+  if (n > 0 && escudo(p)) { cu(st, p.id, 'escudo'); return -1; }
   const real = Math.min(p.mo, n);
   p.mo -= real;
   lost(st, p, real);
@@ -708,6 +714,7 @@ function endTurn(st) {
   if (me.pos !== 0 && others(st, me.id).some((q) => q.pos === me.pos)) mis(st, me.id, 'junto');
   const w = winner(st);
   if (w) return finish(st, w);
+  gastaEscudo(me);
   st.cur = (st.cur + 1) % st.ord.length;
   if (st.cur === 0) return endRound(st);
   startTurn(st);
@@ -1005,7 +1012,7 @@ function swapPlaces(p, q) {
 
 function shop(st, p, pass = false) {
   const o = Object.entries(CARDS).map(([v, c]) => ({
-    v, l: `${c.nm} · ${priceOf(st, v)}`, s: c.txt, ok: p.mo >= priceOf(st, v) && p.cd.length < MAX_CARDS,
+    v, l: `${c.nm} · ${priceOf(st, v)}`, s: c.txt, ok: p.mo >= priceOf(st, v) && (p.cd.length < MAX_CARDS || (v === 'escudo' && !!escudo(p))),
   }));
   o.push({ v: 'salir', l: pass ? 'Seguir sin comprar' : 'Salir sin comprar', ok: true });
   ask(st, p.id, 'shop', o, { pass, steps: st.steps });
@@ -1318,7 +1325,7 @@ export function act(st, pid, a) {
         ask(st, p.id, 'truc', [1, 2, 3].map((n) => ({ v: n, l: `Avanzar ${n}`, s: `Caes en: ${SQ[tileT(st, ahead(st, p.pos, n))].nm}` })));
       } else if (a.v === 'robo') {
         use('robo'); st.ctx.used = true;
-        ask(st, p.id, 'target', others(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})`, ok: q.mo > 0 })));
+        ask(st, p.id, 'target', others(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})`, ok: q.mo > 0, ...(escudo(q) ? { s: 'Lleva escudo: el robo falla' } : {}) })));
       } else if (a.v === 'trampa') {
         use('trampa'); st.ctx.used = true;
         st.traps.push({ pos: p.pos, by: p.id });
@@ -1335,7 +1342,7 @@ export function act(st, pid, a) {
       const q = byId(st, a.v);
       const got = steal(st, q, p, ROB_HIT, ROB_MINE);
       const mine = Math.min(ROB_MINE, got);
-      if (got < 0) say(st, '¡Escudo!', `${q.nm} tenía escudo. El robo falla.`, 'turn2', T.msg, p.id, -1);
+      if (got < 0) say(st, '¡Escudo!', `${q.nm} lleva escudo. El robo falla.`, 'turn2', T.msg, p.id, -1);
       else say(st, 'Robo', `${p.nm} le roba ${mon(got)} a ${q.nm}: ${mine} para su bolsillo${got > mine ? ` y ${got - mine} al Botín` : ''}.`, 'turn2', T.msg, p.id, 1);
       return true;
     }
@@ -1358,7 +1365,7 @@ export function act(st, pid, a) {
         return true;
       }
       p.mo -= priceOf(st, a.v);
-      p.cd.push(a.v);
+      if (a.v !== 'escudo') p.cd.push(a.v); else { if (!escudo(p)) p.cd.push(a.v); p.es = ESC_R + 1; }   // comprarlo otra vez lo renueva; el turno de la compra no cuenta
       mis(st, p.id, 'compra');
       say(st, 'Tienda', `${p.nm} compra ${CARDS[a.v].nm}.`, pr.pass ? 'move' : 'end', T.short, p.id, 1);
       return true;
@@ -1383,7 +1390,7 @@ export function botAct(st) {
   const richest = () => ok.map((o) => byId(st, o.v)).sort((a, b) => b.mo - a.mo)[0];
   switch (pr.k) {
     case 'turn': {
-      if (has('robo') && Math.random() < 0.7 * K) return { v: 'robo' };
+      if (has('robo') && others(st, p.id).some((q) => q.mo > 0 && !escudo(q)) && Math.random() < 0.7 * K) return { v: 'robo' };
       if (has('trampa') && Math.random() < 0.5 * K) return { v: 'trampa' };
       if (has('cambio') && (vu ? others(st, p.id).some((q) => falta(q.pos) < falta(p.pos) - 9) && Math.random() < 0.8 * K : Math.random() < 0.3)) return { v: 'cambio' };
       if (has('trucado')) {
@@ -1404,7 +1411,8 @@ export function botAct(st) {
       }
       return { v: best };
     }
-    case 'target': case 'rival': return { v: richest().id };
+    case 'target': { const l = ok.map((o) => byId(st, o.v)).filter((q) => !escudo(q)); return { v: (l.length ? l.sort((a, b) => b.mo - a.mo)[0] : richest()).id }; }
+    case 'rival': return { v: richest().id };
     case 'swap': {
       const l = ok.map((o) => byId(st, o.v)), lead = vu ? l.sort((a, b) => falta(a.pos) - falta(b.pos))[0] : l[0];
       return { v: lead.id };
@@ -1416,7 +1424,7 @@ export function botAct(st) {
     }
     case 'shop': {
       const wish = ['escudo', 'trampa', 'robo', 'dado2', 'trucado', 'cambio'].sort(() => Math.random() - 0.5)
-        .filter((c) => has(c) && p.mo >= priceOf(st, c) * 1.5 + 8);
+        .filter((c) => has(c) && !(c === 'escudo' && escudo(p) > 1) && p.mo >= priceOf(st, c) * 1.5 + 8);
       if (wish.length && Math.random() < 0.45 * K) return { v: wish[0] };
       return { v: 'salir' };
     }
