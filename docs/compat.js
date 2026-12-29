@@ -18,11 +18,22 @@ for (const C of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderin
 const no = (p, v) => FORZADO || !CSS.supports(p, v), V = { inset: no('inset', '0'), asp: no('aspect-ratio', '1'), dvh: no('height', '1dvh'), cq: no('width', '1cqw'), mix: no('color', 'color-mix(in srgb,red 50%,blue)'), safe: no('align-content', 'safe center') };
 let has = true; if (!FORZADO) try { document.querySelector(':has(*)'); has = false; } catch { /* no lo entiende */ }
 const TIENE = [], PROPS = [];   // [de quién, qué tiene que llevar dentro, clase] y [de quién, proporción, si manda el alto]
+const CAJAS = [], SEGUN = [], MED = new WeakMap();   // lo que mide por su propia caja (container) y [de quién, condición, clase] de cada @container
+// @container (condición){ reglas } → las mismas reglas con una clase que se pone cuando la caja cumple la condición. Vale también para el mando que se dibuja en la explicación
+function cajas(t) {
+  let o = '', i = 0; for (;;) {
+    const a = t.indexOf('@container', i), b = a < 0 ? -1 : t.indexOf('{', a); if (b < 0) return o + t.slice(i); let n = 1, f = b + 1; for (; f < t.length && n; f++) { if (t[f] === '{') n++; else if (t[f] === '}') n--; }
+    const cond = t.slice(a + 10, b).replace(/^\s*[\w-]*\s*(?=\()/, '').trim(), d = t.slice(b + 1, f - 1), q = /#cmg(?![\w-])/.test(d) ? '#cmg' : /\.pal(?![\w-])/.test(d) ? '.pal' : ''; o += t.slice(i, a); i = f;
+    if (!q) { o += `@media ${cond}{${d}}`; continue; } let k = SEGUN.findIndex((x) => x[0] === q && x[1] === cond); if (k < 0) k = SEGUN.push([q, cond, `q-c${SEGUN.length}`]) - 1;
+    const c = SEGUN[k][2], re = q === '#cmg' ? /#cmg(?![\w-])/g : /\.pal(?![\w-])/g; o += d.replace(/([^{}]+)(\{[^{}]*\})/g, (m, s, r) => s.split(',').map((x) => (x.search(re) < 0 ? `${q}.${c} ${x.trim()}` : x.replace(re, `${q}.${c}`))).join(',') + r);
+  }
+}
+const cumple = (cond, w, h) => (cond.match(/\([^)]*\)/g) || []).every((x) => { const [p, v] = x.slice(1, -1).split(':').map((y) => y.trim()); if (p === 'orientation') return (v === 'portrait') === (h >= w); const [a, b = 1] = v.split('/').map(parseFloat), z = /aspect/.test(p) ? w / h : /width/.test(p) ? w : h; return /^min/.test(p) ? z >= a / b : z <= a / b; });
 const parte = (s) => { const o = []; let n = 0, a = ''; for (const c of s) { if (c === '(') n++; else if (c === ')') n--; if (c === ' ' && !n) { if (a) o.push(a); a = ''; } else a += c; } if (a) o.push(a); return o; };
 function baja(t) {
   if (V.inset) t = t.replace(/([;{\s])inset:([^;}!]+)(!important)?/g, (m, a, v, i = '') => { const [p, q = p, r = p, s = q] = parte(v.trim()); return `${a}top:${p}${i};right:${q}${i};bottom:${r}${i};left:${s}${i}`; });
   if (V.dvh) t = t.replace(/(\d)[dsl]v([hw])\b/g, '$1v$2');
-  if (V.cq) t = t.replace(/@container\s*(?:[\w-]+\s*)?\(/g, '@media (').replace(/(\d)cq(w|h|i|b|min|max)\b/g, (m, a, u) => `${a}v${{ i: 'w', b: 'h' }[u] || u}`).replace(/container(-type|-name)?:[^;}]+;?/g, '');
+  if (V.cq) t = cajas(t).replace(/(-?\d*\.?\d+)cq(w|h|i|b|min|max)\b/g, (m, a, u) => { u = { i: 'w', b: 'h' }[u] || u; return `calc(var(--cq${u},1v${u})*${a})`; }).replace(/([^{}]+)\{([^{}]*?)container(?:-type)?:[^;}]+;?([^{}]*)\}/g, (m, s, a, z) => { const q = s.replace(/\/\*[\s\S]*?\*\//g, '').trim(); if (!CAJAS.includes(q)) CAJAS.push(q); return `${s}{${a}${z}}`; });
   if (V.mix) t = t.replace(/color-mix\(in \w+,\s*((?:[^(),]|\([^()]*\))+?)(?:\s+[\d.]+%)?\s*,(?:[^()]|\([^()]*\))*\)/g, '$1');
   if (V.safe) t = t.replace(/:safe (center|start|end)/g, ':$1');
   if (has) t = t.replace(/([^\s,{}>~+]*?)(:not\()?:has\(((?:[^()]|\([^()]*\))*)\)/g, (m, x, neg, y) => {
@@ -36,6 +47,8 @@ function baja(t) {
   return t;
 }
 function repasa() {
+  for (const s of CAJAS) { let l; try { l = document.querySelectorAll(s); } catch { continue; } for (const e of l) { const w = e.clientWidth, h = e.clientHeight, k = `${w}x${h}`; if (!w || !h || MED.get(e) === k) continue; MED.set(e, k); for (const [u, v] of [['w', w], ['h', h], ['min', Math.min(w, h)], ['max', Math.max(w, h)]]) e.style.setProperty(`--cq${u}`, `${v / 100}px`); } }
+  for (const [s, c, k] of SEGUN) for (const e of document.querySelectorAll(s)) { const x = e.querySelector('.cmgb') || e, w = x.clientWidth, h = x.clientHeight; if (!w || !h) continue; const si = cumple(c, w, h); if (e.classList.contains(k) !== si) e.classList.toggle(k, si); }
   for (const [x, y, c] of TIENE) { let l; try { l = document.querySelectorAll(x); } catch { continue; } for (const e of l) { const si = [...e.querySelectorAll(y.replace(/^>\s*/, ':scope>'))].length > 0; if (e.classList.contains(c) !== si) e.classList.toggle(c, si); } }
   for (const [s, k, alto] of PROPS) { let l; try { l = document.querySelectorAll(s); } catch { continue; } for (const e of l) { if (!e.offsetParent && getComputedStyle(e).position !== 'fixed') continue; const w = e.offsetWidth, h = e.offsetHeight; if (alto) { if (h && Math.abs(w - h * k) > 1.5) e.style.width = `${Math.round(h * k)}px`; } else if (w && Math.abs(h - w / k) > 1.5) e.style.height = `${Math.round(w / k)}px`; } }
 }

@@ -77,7 +77,7 @@ export async function play(stage, info) {
     prepara() { n = 0; gen++; fase = 'pre'; ft = 0; seq = []; orden = [0, 1, 2, 3]; can = -1; finT = susto = 0; ult = -1; rig.forEach((r) => Object.assign(r, { vid: VID, alive: true, v: [], ok: 0, tp: 0, tot: 0, prog: 0, outR: 0, bien: 0, mal: 0, pul: 0, co: 0, va: 0, k: '', hx: 0 })); rig.forEach((r) => { r.pue.visible = r.a.visible = r.sh.visible = true; r.coc.visible = false; r.a.rotation.set(0, 0, 0); }); stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight)); },
     marca: () => info.teams.map((t) => pips(byPid.get(t.ids[0]).vid, VID)), reloj: () => (n ? `Ronda ${n}` : '¡Silencio!'), lider: () => [],
     acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 1e5 + r.vid * 1000 : r.outR * 100 + r.prog; }, desempate: (id) => -byPid.get(id).tot, sum: () => `r${n} ` + rig.map((r) => `${r.vid}/${r.outR}`).join(' ') + ' |',
-    vivo: () => ({ f: fase === 'canta' || fase === 'pre' ? 0 : fase === 'repite' ? 1 : fase === 'juzga' ? 2 : 3, r: gen * 100 + n, L: seq.length, ...(SOR ? { o: orden.join('') } : {}), ...(fase === 'repite' ? { s: seq.join(''), w: Math.max(0, Math.round((1 - ft / lim) * 100)) } : {}), ca: rig.map((r) => [r.p.id, r.vid, r.ok, r.v.length]) }),
+    vivo: () => ({ f: fase === 'canta' || fase === 'pre' ? 0 : fase === 'repite' ? 1 : fase === 'juzga' ? 2 : fase === 'cierra' ? 4 : 3, r: gen * 100 + n, L: seq.length, ...(SOR ? { o: orden.join('') } : {}), ...(fase === 'repite' ? { s: seq.join(''), w: Math.max(0, Math.round((1 - ft / lim) * 100)) } : {}), ca: rig.map((r) => [r.p.id, r.vid, r.ok, r.v.length]) }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return rank.pos?.[1] === 1 ? { big: '¡Empate!', sub: 'Tenéis el mismo oído' } : { big: `¡${r.p.nm} gana!`, sub: r.alive ? 'Se sabe la canción entera' : 'Ha aguantado más notas que nadie' }; }, sim, pinta,
   };
   info.input = (pid, mi) => { const r = byPid.get(pid); if (!r || r.p.bot || mi?.k !== 'lo' || !r.alive || r.ok || (Number(mi.r) || 0) !== gen * 100 + n || !(fase === 'repite' || (fase === 'cierra' && ft < GRACIA))) return; const v = String(mi.v || ''); for (let k = r.v.length; k < v.length && !r.ok; k++) pulsa(r, clamp(Number(v[k]) || 0, 0, 3)); J.envia?.(true); };
@@ -90,7 +90,7 @@ export async function play(stage, info) {
   }
   function abre() {
     fase = 'repite'; ft = 0; lim = limite(seq.length); if (n < 4) stage.sub('¡Ahora repetidla!'); tone(660, 0.08, 'square', 0.07); tone(990, 0.12, 'square', 0.07, 0.08); const L = seq.length;
-    for (const r of vivos()) if (r.p.bot) { const V = lv(r.p), [a, b] = [[4.4, 5.2], [6.4, 6.8], [8.4, 7]][V], p = clamp((L - a + 1) / b, [0.06, 0.02, 0.005][V], 0.92) * (SOR ? 1.2 : 1); r.bf = Math.random() < p || (info.dedo && n === 2 && r.i === 2) ? Math.floor(rand(Math.max(1, L * 0.4), L)) : -1; r.bp = [0.6, 0.45, 0.32][V] * rand(0.88, 1.18); r.bt = rand(0.45, 0.85) + (SOR ? 0.25 : 0); }
+    for (const r of vivos()) if (r.p.bot) { const V = lv(r.p), [a, b] = [[4.4, 5.2], [6.4, 6.8], [8.4, 7]][V], p = clamp((L - a + 1) / b, [0.06, 0.02, 0.005][V], 0.92) * (SOR ? 1.2 : 1); r.bf = Math.random() < p || (info.dedo && n === 2 && r.i === Math.min(2, N - 1)) ? Math.floor(rand(Math.max(1, L * 0.4), L)) : -1; r.bp = [0.6, 0.45, 0.32][V] * rand(0.88, 1.18); r.bt = rand(0.45, 0.85) + (SOR ? 0.25 : 0); }
     J.envia?.(true);
   }
   function sim(dt, t) {
@@ -166,5 +166,5 @@ export function ctrl(c) {
   if (g.vid !== vid) { if (g.vid !== undefined && vid < g.vid) vibrate([160, 60, 160]); g.vid = vid; el.querySelector('#lrv').innerHTML = pips(vid, VID); }
   el.querySelector('.lrt i').style.width = `${lv.f === 1 ? lv.w : 0}%`; ver(hay);
   const jug = lv.ph === 'go' || lv.ph === 'prac';
-  estado(el, lv.ph === 'end' ? 'Mira la pantalla' : vid <= 0 && lv.ph === 'go' && lv.f !== 2 ? 'Al palco. ¡Anima a los demás!' : !jug ? 'Repite la canción de los loros' : lv.f === 1 ? (g.ok > 0 ? '¡Bien! Espera a los demás' : g.ok < 0 ? '¡Te has equivocado!' : '¡Repite la canción!') : lv.f === 3 ? '¡Ojo! Cambian de sitio' : lv.f === 2 ? (ok === 1 ? '¡Bien!' : ok === -2 ? '¡Se acabó el tiempo!' : '¡Cuidado con el coco!') : 'Escucha y mira la pantalla', (lv.f === 1 && g.ok < 0) || (lv.f === 2 && ok !== 1 && jug) ? 'mal' : jug && (lv.f === 1 || lv.f === 2) ? 's' : '');
+  estado(el, lv.ph === 'end' ? 'Mira la pantalla' : vid <= 0 && lv.ph === 'go' && lv.f !== 2 ? 'Al palco. ¡Anima a los demás!' : !jug ? 'Repite la canción de los loros' : lv.f === 1 || lv.f === 4 ? (g.ok > 0 ? '¡Bien! Espera a los demás' : g.ok < 0 ? '¡Te has equivocado!' : '¡Repite la canción!') : lv.f === 3 ? '¡Ojo! Cambian de sitio' : lv.f === 2 ? (ok === 1 ? '¡Bien!' : ok === -2 ? '¡Se acabó el tiempo!' : '¡Cuidado con el coco!') : 'Escucha y mira la pantalla', ((lv.f === 1 || lv.f === 4) && g.ok < 0) || (lv.f === 2 && ok !== 1 && jug) ? 'mal' : jug && lv.f && lv.f !== 3 ? 's' : '');
 }

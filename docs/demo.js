@@ -22,6 +22,7 @@ const CSS = `
 .dmx .mgx,body.aqui .dmx .mgx:not(.esp){left:0!important;top:0!important;right:0!important;bottom:0!important}
 .dmi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:20;transition:opacity .35s}.dmv.va .dmi{opacity:0}
 .dme{position:absolute;left:10px;bottom:10px;z-index:21;padding:3px 12px 4px;border:3px solid #1d1b3a;border-radius:12px;background:#ffd23f;color:#1d1b3a;font:400 clamp(12px,2.1vmin,22px) "Lilita One",sans-serif;box-shadow:0 3px 0 #1d1b3a}
+.dm[data-j=karts] .dme{left:50%;top:10px;bottom:auto;transform:translateX(-50%)}
 .dmm{flex:none;display:grid;justify-items:center;gap:6px}
 .dmn{display:flex;align-items:center;justify-content:center;gap:7px;max-width:100%;font:400 clamp(12px,2.2vmin - 1px,22px)/1.1 "Lilita One",sans-serif;color:#1d1b3a;white-space:nowrap}
 .dmn em{font-style:normal;color:#fff;background:#2f9bff;border:3px solid #1d1b3a;border-radius:10px;padding:1px 9px 2px}.dmn em.m{background:#ff4d6d}
@@ -67,7 +68,7 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
   const partes = (uno ? [[mg.tm[0][0], 0], [humano(mg.tm[1]), 1]] : [[humano(mg.tm.flat())]]).map(([yo, rol]) => ({ yo, rol, otros: rol === 0 ? [yo] : rol ? mg.tm[1] : mg.tm.flat(), pasos: guiaPasos(g, rol, mg.vr) }));
   const S = { ph: 'mg', pl: pl.map((p) => ({ ...p, bot: true })), mg: { ...mg, prac: false, gu: 0 } };
   let muerto = false, MG = null, lv = null, V0 = 0, R = 1, parte = -1, paso = -1, K = 1, yo = '', ojo = 0, caido = 0, off0 = null, pz = 0;
-  caja.innerHTML = `<div class="dm"><div class="dmv"><div class="dmx"></div><img class="dmi" src="./img/mini/${esc(g.id)}.png" alt=""><span class="dme">Así se juega</span></div><div class="dmm"><div class="dmn"></div><div class="dmc"><div class="dmf"><div class="dmg"></div><div class="dmd iz">${DEDO}</div><div class="dmd">${DEDO}</div></div></div></div></div><div class="dmb"><p class="dmt"></p>${barra}</div>`;
+  caja.innerHTML = `<div class="dm" data-j="${esc(g.id)}"><div class="dmv"><div class="dmx"></div><img class="dmi" src="./img/mini/${esc(g.id)}.png" alt=""><span class="dme">Así se juega</span></div><div class="dmm"><div class="dmn"></div><div class="dmc"><div class="dmf"><div class="dmg"></div><div class="dmd iz">${DEDO}</div><div class="dmd">${DEDO}</div></div></div></div></div><div class="dmb"><p class="dmt"></p>${barra}</div>`;
   const q = (s) => caja.querySelector(s), dm = q('.dm'), dmv = q('.dmv'), dmx = q('.dmx'), dmm = q('.dmm'), dmb = q('.dmb'), dmc = q('.dmc'), dmf = q('.dmf'), dmg = q('.dmg'), nom = q('.dmn'), txt = q('.dmt');
   // Tamaños: el juego y el mando se dibujan a su tamaño natural y se encogen enteros, así que se ven exactamente como luego
   const mide = () => {
