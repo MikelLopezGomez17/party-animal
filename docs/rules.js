@@ -274,6 +274,13 @@ export const MINIGAMES = [
     txt: 'Uno va subido a un coco gigante y tiene que aplastar a los demás. Coge mucha velocidad y va hacia donde apunta su flecha, pero choca con las rocas, que salen en sitios distintos cada vez, y con la valla. Los demás solo pueden correr: esquiva el coco y usa las rocas para frenarlo. Cada uno aguanta dos aplastamientos (tres si corren dos y cuatro si corre uno solo). Si queda alguien en pie al cabo de 1 minuto, ganan los que corren.',
     ph: 'Quien rueda: joystick y TURBO para el acelerón. Los demás: el joystick para correr y esquivar.',
   },
+  {
+    id: 'vacas', nm: 'Paso de vacas', pose: 'any', md: ['todos', '1v1'],
+    br: 'Cruza los caminos sin que te lleve por delante una vaca.',
+    vr: { nm: 'Estampida', txt: 'Cada poco se asustan los animales de un camino: patean el suelo, levantan polvo y salen corriendo mucho más deprisa.' },
+    txt: 'Hay que cruzar toda la cañada, de hierba en hierba, hasta el arco. Por los caminos pasan vacas, que van despacio, toros, que van deprisa, y avestruces, que pasan como un rayo: antes de que llegue uno se enciende una luz roja en el borde de su camino. Si un animal te da, vuelves a la última hierba que pisaste. En la hierba no hay peligro, pero los setos, las pacas de paja y las piedras cortan el paso. La cámara va con los primeros: si te quedas muy atrás, un globo te recoge y te deja más adelante. Gana quien llegue antes, y cuando llega alguien los demás tienen 15 segundos.',
+    ph: 'Cuatro flechas grandes: un toque, un salto. Si dejas una pulsada, sigues saltando.',
+  },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };

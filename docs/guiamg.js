@@ -41,6 +41,9 @@ const pez = (c = K, s = 1) => en(0, 0, p('M12 0Q4-9-6-2l-8-6v16l8-6Q4 9 12 0z', 
 const setos = p('M-44-30H44M-44-30V30H30M-18-30V10M12 30V-8H30', 'none', 'stroke="#1f6b3c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"') + p('M-44-30H44M-44-30V30H30M-18-30V10M12 30V-8H30', 'none', 'stroke="#54bd5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"'), arco = re(-25, -26, 7, 46, '#c98a4e', 3, INK) + re(18, -26, 7, 46, '#c98a4e', 3, INK) + re(-29, -33, 58, 11, R, 4, INK) + en(0, -42, coco(9, '#e0a010'));
 const vaso = p('M-13-34h26l7 34h-40z', R, INK) + p('M-15.500-20h31l2.200 10h-35.400z', '#fff1d2', INK) + re(-22, -5, 44, 8, Y, 3, INK);
 const capi = (c = '#a5683f') => p('M-17 8v-10q1-9 13-9h5q3-6 10-5 8 1 7 9t-6 8v7h-5v-5h-14v5z', c, INK) + ci(8, -8, 1.6, K);
+const res = (c, m, toro) => re(-20, -14, 34, 18, c, 8, INK) + re(-16, 1, 7, 11, c, 2, INK) + re(5, 1, 7, 11, c, 2, INK) + (toro ? '' : p('M-14-12q8-2 9 4t-9 4q-4-4 0-8z', m) + ci(3, -4, 4, m)) + li(toro ? 'M12-20q-8-3-5-11M22-21q8-2 6-11' : 'M13-22l-3-5M22-22l3-5', K, 3.500) + re(9, -23, 17, 15, c, 6, INK) + ci(25, -13, 4, toro ? '#d9a892' : '#ff9fb4', INK) + ci(19, -17, 1.800), vaca = res(W, K), toro = res('#a0633c', K, 1);
+const avestruz = li('M-3-4L-9 6l4 6M4-4l7 8-3 8', K, 3) + li('M7-18Q15-26 12-36', K, 6) + li('M7-18Q15-26 12-36', '#ffb0a0', 3) + ci(-13, -17, 6, W, INK) + ci(0, -14, 11.500, '#4a4668', INK) + p('M17-40l10 3-9 4z', N, INK) + ci(13, -38, 5.500, '#ffb0a0', INK) + ci(14.500, -39, 1.500);
+const cruz = (i) => [[0, -17, -90], [-17, 0, 180], [0, 17, 90], [17, 0, 0]].map(([x, y, g], k) => en(x, y, (k === i ? (s) => es(s, '1;1;.82;.82;1;1', PUL) : (s) => s)(re(-8, -8, 16, 16, k === i ? G : W, 4, INK) + en(0, 0, p('M-3-5l6 5-6 5z'), 1, g)))).join('') + (i === undefined ? '' : mv(en(0, 0, dedo, 0.7), '14 4;14 4;5 -16;5 -16;14 4;14 4', PUL));
 const castillo = p('M-14 14V-8h6v5h5v-5h6v5h5v-5h6v22z', '#f1c27b', INK), gota = p('M0-9q7 8 7 12a7 7 0 0 1-14 0q0-4 7-12z', B, `stroke="${K}" stroke-width="2.500"`);
 
 // ---------- Los mandos que se repiten: palanca y botón, con el animal haciendo lo mismo ----------
@@ -222,6 +225,11 @@ export const GUIA = {
     [D3(3.4, () => en(80, 20, barra([B, '#7cc6ea', Y, N, R], '-50 0;50 0;50 0;-50 0', '0;.55;.85;1')) + suelo(92) + mv(bicho(), '26 90;124 90;124 90;26 90', '0;.55;.85;1')), 'La barra dice si estás frío o caliente'],
     [D3(2.6, () => li('M8 60h42q8 0 10 8t14 8h16q10 0 14-8t12-8h36', K, 3) + mv(cofre(), '82 84;82 84;82 40;82 40', '0;.5;.75;1') + en(34, 60, bicho()) + pulsa(124, 28, 'CAVA', Y, '0;.24;.32;.46;.54;1')), 'Cuando queme, pulsa CAVA'],
     [D3(2.6, () => en(52, 58, es(cofre(Y), '1.700;1.950;1.700')) + en(116, 62, tx('+3', 0, 0, 34)) + en(52, 20, ve(estre(8), '0;1;0')) + en(24, 34, ve(estre(6), '1;0;1'))), 'El cofre dorado vale 3 puntos'],
+  ],
+  vacas: [
+    [D3(2.8, () => re(62, 34, 92, 32, '#d9a86e', 4) + li('M62 34H154M62 66H154', '#54bd5c', 5) + mv(vaca, '66 56;104 56;150 56;178 56;178 56', '0;.3;.6;.72;1') + mv(en(0, 0, bicho(R), 0.72), '84 92;84 92;84 62;84 28;84 28', '0;.42;.56;.72;1') + en(30, 54, cruz(0), 0.95)), 'Un toque, un salto: cruza cuando no pase nadie'],
+    [D3(4, () => [[31, '#e6bd84'], [61, '#dfa070'], [91, '#f1dcae']].map(([y, c]) => re(6, y - 21, 148, 24, c, 4)).join('') + mv(en(0, 0, vaca, 0.72), '24 24;118 24') + mv(en(0, 0, toro, 0.72) + en(-24, -4, rayas, 0.6), '0 54;178 54;178 54', '0;.62;1') + mv(en(0, 0, avestruz, 0.62) + en(-20, -8, rayas, 0.7), '-10 86;-10 86;180 86;180 86', '0;.42;.7;1') + ve(ci(146, 80, 5, R, INK), '.25;.25;1;.25;1;1;.25;.25', '0;.2;.24;.29;.34;.6;.68;1')), 'La vaca va despacio, el toro corre y el avestruz vuela'],
+    [D3(2.8, () => re(8, 26, 144, 30, '#dfa070', 4) + li('M8 26H152M8 56H152', '#54bd5c', 5) + mv(toro, '-20 46;58 46;150 46;184 46;184 46', '0;.3;.62;.74;1') + mv(gi(bicho(R), '0;0;-300;-360;-360', '0;.3;.5;.62;1'), '88 50;88 50;110 14;88 94;88 94', '0;.3;.42;.62;1') + ve(en(96, 34, estre(12)), '0;0;1;1;0;0', '0;.28;.31;.42;.5;1')), 'Si te dan, vuelves a la última hierba'],
   ],
   apisona: [
     [D3(2.6, () => suelo(56) + mv(gi(coco(17), '0;360') + en(0, -16, bicho(), 0.7), '30 38;126 38;126 38;30 38', '0;.55;.7;1') + palanca(40, 80, '0 0;8 0;8 0;-8 0;0 0', '0;.1;.55;.75;1', 14) + pulsa(112, 76, 'TURBO', Y)), 'Rueda encima de los demás; TURBO acelera', 0],
