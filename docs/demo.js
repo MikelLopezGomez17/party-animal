@@ -74,7 +74,7 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
     const w = dm.clientWidth, a = dm.clientHeight; if (!w || !a) return;
     const tumba = w > a * 1.05, cab = nom.offsetHeight + 8, bo = dmc.offsetWidth - dmc.clientWidth, bv = dmv.offsetWidth - dmv.clientWidth; let fw, vw, vh; dm.classList.toggle('fb', !!(tumba && h)); if (txt.parentElement !== (tumba && h ? dmm : dmb)) { if (tumba && h) dmm.append(txt); else dmb.prepend(txt); return mide(); }
     if (tumba) { fw = Math.min(w * (h ? 0.4 : 0.32), ((a - cab - bo) * FW) / FH); vw = w - fw - 14 - bo; vh = Math.min(a - 5, vw / 1.16); vw = Math.min(vw, vh * 1.9); } else {
-      vw = w; vh = Math.min(w * 0.66, a * (h ? 0.56 : 0.46)); const r = a - vh - cab - 16 - bo; fw = Math.min(w - bo, (r * FW) / FH);
+      const q = a - cab - 16 - bo; vw = w; fw = w - bo; vh = h ? Math.max(Math.min(w * 0.95, q - (fw * FH) / FW), a * 0.4) : Math.min(w * 0.8, a * 0.48); fw = Math.min(fw, ((q - vh) * FW) / FH);   // de pie: el juego, todo lo alto que deje el mando
     }
     dmv.style.width = `${vw}px`; dmv.style.height = `${vh}px`; const iw = vw - bv, ih = vh - bv, k = iw / innerWidth; MARCO.k = k;
     dmx.style.width = `${innerWidth}px`; dmx.style.height = `${ih / k}px`; dmx.style.transform = `scale(${k})`;
