@@ -1,13 +1,13 @@
 {
- "v": 34,
- "dir": "v34",
- "juego": "3.7",
+ "v": 35,
+ "dir": "v35",
+ "juego": "3.8",
  "fecha": "2026-12-29",
  "app": 1,
  "notas": [
-  "Versión 3.7: sorpresa nueva «¡Rápidos!» en Canoas Perdidas",
-  "Objetos: el escudo dura 3 rondas y se pone solo",
-  "Minijuegos: Coco bomba y Sube el cocotero, solo todos contra todos; museo con trampas cada 5 segundos y luz cada 10"
+  "Versión 3.8: dos minijuegos nuevos, Paso de vacas y El coro de los loros",
+  "La explicación de cada minijuego es ahora una partida de ejemplo de 20 segundos con el móvil al lado",
+  "Candado del giro de la pantalla y nombre en grande cuando se divide la pantalla"
  ],
  "cambian": []
 }
