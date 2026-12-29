@@ -13,7 +13,7 @@ body.enpart,#cmg{--mas:1px}
 #ctabs{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
 @media (orientation:portrait){body.hasping #ctrl.cgame .inner{padding-top:calc(max(2px,env(safe-area-inset-top)) + 22px)}}
 /* Tarjeta de arriba: nombre y botones en una fila; puesto, vuelta y monedas en la otra */
-#ctrl.cgame #cme{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px 10px;padding:8px 11px}
+#ctrl.cgame #cme{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:6px 10px;padding:8px 11px}
 #ctrl.cgame #cme .pic,#ctrl.cgame #cme>.dot{grid-row:1/3}
 #ctrl.cgame #cme .pic{width:68px;height:68px;border-radius:19px}
 #ctrl.cgame #cme .nm{grid-column:2;font-size:25px;line-height:1.15}

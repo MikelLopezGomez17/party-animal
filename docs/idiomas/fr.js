@@ -3568,5 +3568,8 @@ CCi.pon('fr', {
 "Prepárate: túmbate": "Prépare-toi : couche-toi",
 "Prepárate: charca izquierda": "Prépare-toi : mare de gauche",
 "Prepárate: charca derecha": "Prépare-toi : mare de droite",
-"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "Toutes les 5 à 10 secondes, il y a une rafale : de 8 à 12 flèches d’affilée, sans répit et un peu plus rapides. Un avertissement s’affiche une seconde avant."
+"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "Toutes les 5 à 10 secondes, il y a une rafale : de 8 à 12 flèches d’affilée, sans répit et un peu plus rapides. Un avertissement s’affiche une seconde avant.",
+"Giro bloqueado: la pantalla se queda así": "Rotation verrouillée : l'écran reste comme ça",
+"Giro libre: la pantalla vuelve a girar sola": "Rotation libre : l'écran tourne à nouveau tout seul",
+"Candado del giro de la pantalla": "Verrou de rotation de l'écran"
 });

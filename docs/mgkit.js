@@ -154,7 +154,7 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 @container cmg (min-aspect-ratio:1/1){
   body.ctl-r #cmg .ktw{grid-template-columns:1.16fr minmax(0,.9fr) .9fr .9fr;grid-template-areas:"item info l r" "drift info l r"}
 }
-#cmg .rotb svg{width:17px;height:17px}
+#cmg .rotb svg{width:17px;height:17px}#cmg .rotb.cdl{padding:0 7px}html[data-cand] #cmg .rotb.cdl{background:#ffd23f;color:#1d1b3a}
 .pingv{display:inline-flex;align-items:center;gap:4px;padding:1px 7px 1px 6px;border-radius:9px;background:rgba(29,27,58,.84);color:#fff;font:800 11px/16px Nunito,system-ui,sans-serif;white-space:nowrap;flex:none}
 .pingv svg{width:14px;height:12px;flex:none}
 .pingv rect{fill:rgba(255,255,255,.3)}

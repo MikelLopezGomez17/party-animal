@@ -453,6 +453,12 @@ html:not([data-mano]) .solo-mano,html[data-mano] .no-mano{display:none!important
 .pchip.off .av{opacity:.4}
 .corner{position:fixed;top:10px;right:10px;display:flex;gap:8px;pointer-events:auto;z-index:3}
 .corner .btn{min-height:44px;min-width:44px;padding:4px 10px;font-size:13px}
+/* El candado del giro (giro.js): abierto o cerrado según <html data-cand> */
+.cdl svg{display:block;width:100%;height:100%}.cdl .cce,html[data-cand] .cdl .cab{display:none}html[data-cand] .cdl .cce{display:inline}html[data-cand] .cdl{background:var(--yellow)}
+#bCand{position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:46px;padding:0}#bCand svg,#bCandP svg{width:25px;height:25px}
+#bCandG{width:44px;padding:0;display:grid;place-items:center}#bCandG svg{width:24px;height:24px}
+#pausm{position:relative}#bCandP{position:absolute;right:14px;top:14px;width:46px!important;padding:0}
+@media (max-height:560px) and (min-aspect-ratio:1/1){#bCand{left:auto;right:max(12px,env(safe-area-inset-right))}}
 .info{position:fixed;top:12px;left:50%;transform:translateX(-50%);font:400 12px "Lilita One";background:rgba(255,255,255,.85);border:2px solid var(--ink);border-radius:10px;padding:2px 10px;z-index:3;white-space:nowrap}
 #prompt{pointer-events:none;align-self:center;margin:auto 10px 14px;padding:8px 16px;width:auto;max-width:min(620px,calc(100% - 20px));display:none;gap:2px;text-align:center}
 #prompt.on{display:grid}
@@ -895,6 +901,7 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 @media(max-width:620px) and (orientation:portrait){.info{top:72px;left:12px;transform:none}}
 </style>
 <script src="./escala.js"></script>
+<script src="./giro.js"></script>
 </head>
 <body>
 <canvas id="board" aria-label="Tablero 3D de la isla"></canvas>

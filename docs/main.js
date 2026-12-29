@@ -1005,6 +1005,14 @@ function finPausa(bien) {
   if (st && S.mode === 'game') dicePausa({ a: 0, r: 0, m: 0, o: Math.round(RJ.desfase()) }); else S.pau = { z: stamp(), a: 0, r: 0, m: 0, o: Math.round(RJ.desfase()) };
 }
 $('bPause').onclick = $('mpau').onclick = () => { unlockAudio(); setPause(true); };
+// El candado del giro (giro.js), en los móviles y las tablets: en el inicio, en la pantalla de la partida y en la pausa. El mando lleva el suyo arriba
+if (self.PAgiro) {
+  const b = self.PAgiro.boton;
+  $('home').insertAdjacentHTML('beforeend', b('btn small', 'bCand'));
+  $('gcorner').insertAdjacentHTML('afterbegin', b('btn', 'bCandG'));
+  $('pausm').insertAdjacentHTML('beforeend', b('btn small', 'bCandP'));
+  addEventListener('pa-cand', (e) => { unlockAudio(); sfx.tap(); haptic(15); if (S.mode === 'ctrl') renderCtrl(); toast(e.detail.on ? 'Giro bloqueado: la pantalla se queda así' : 'Giro libre: la pantalla vuelve a girar sola'); });
+}
 $('bResume').onclick = () => setPause(false);
 $('pauOp').onclick = () => openOpts();
 $('pauSal').onclick = () => { if (S.st?.tr) { finPausa(false); TR.deja(); } else { sfx.open(); $('quit').classList.add('on'); } };
@@ -2096,7 +2104,7 @@ function renderCtrl() {
   const meH = `${pic ? `<img class="pic${marco(prof).c}" src="${pic}" alt="" style="${esc(marco(prof).s)}">` : `<span class="dot" style="background:${esc(prof.co)}"></span>`}
     ${MANO && mine ? `<span class="nm">${esc(prof.nm)}</span><span class="mfil"><span class="rkb">${place}.º de ${s.pl.length}</span>${vuC ? `<span class="rkb">Vuelta ${vueltas(s.goal, mine)}</span>` : ''}<span class="mo">${Number(mine.mo) || 0} ${COIN}</span></span>`
     : `<span class="nmb"><span class="nm">${esc(prof.nm)}</span>${mine ? `<span class="rkb">${place}.º de ${s.pl.length}${vuC ? ` · vuelta ${vueltas(s.goal, mine)}` : ''}</span>` : ''}</span>
-    ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}`}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button><button class="gearb" id="cexit" aria-label="Salir de la partida"><span class="ic">${ICONS.salir}</span></button>`;
+    ${mine ? `<span class="mo">${Number(mine.mo) || 0} ${COIN}</span>` : ''}`}${self.PAgiro?.boton('gearb', 'ccand') || ''}<button class="gearb" id="cgear" aria-label="Ajustes de sonido y vibración"><span class="ic">${ICONS.gear}</span></button><button class="gearb" id="cexit" aria-label="Salir de la partida"><span class="ic">${ICONS.salir}</span></button>`;
   if (me.dataset.h !== meH) { me.dataset.h = meH; me.innerHTML = meH; }
   // Aviso de conexión: el móvil vuelve a entrar solo, sin tocar nada.
   const lostHost = !!h && !C.live;

@@ -3568,5 +3568,8 @@ CCi.pon('pt', {
 "Prepárate: túmbate": "Prepare-se: deite",
 "Prepárate: charca izquierda": "Prepare-se: lagoa da esquerda",
 "Prepárate: charca derecha": "Prepare-se: lagoa da direita",
-"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "A cada 5 ou 10 segundos vem uma rajada: de 8 a 12 setas seguidas, sem descanso e um pouco mais rápidas. Um aviso aparece um segundo antes."
+"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "A cada 5 ou 10 segundos vem uma rajada: de 8 a 12 setas seguidas, sem descanso e um pouco mais rápidas. Um aviso aparece um segundo antes.",
+"Giro bloqueado: la pantalla se queda así": "Rotação bloqueada: a tela fica assim",
+"Giro libre: la pantalla vuelve a girar sola": "Rotação livre: a tela volta a girar sozinha",
+"Candado del giro de la pantalla": "Trava da rotação da tela"
 });

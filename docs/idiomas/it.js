@@ -3568,5 +3568,8 @@ CCi.pon('it', {
 "Prepárate: túmbate": "Preparati: sdraiati",
 "Prepárate: charca izquierda": "Preparati: stagno a sinistra",
 "Prepárate: charca derecha": "Preparati: stagno a destra",
-"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "Ogni 5 o 10 secondi arriva una raffica: da 8 a 12 frecce di fila, senza pausa e un po’ più veloci. Un avviso compare un secondo prima."
+"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "Ogni 5 o 10 secondi arriva una raffica: da 8 a 12 frecce di fila, senza pausa e un po’ più veloci. Un avviso compare un secondo prima.",
+"Giro bloqueado: la pantalla se queda así": "Rotazione bloccata: lo schermo resta così",
+"Giro libre: la pantalla vuelve a girar sola": "Rotazione sbloccata: lo schermo gira di nuovo da solo",
+"Candado del giro de la pantalla": "Blocco della rotazione dello schermo"
 });

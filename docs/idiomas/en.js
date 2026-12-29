@@ -3568,5 +3568,8 @@ CCi.pon('en', {
 "Prepárate: túmbate": "Get ready: lie down",
 "Prepárate: charca izquierda": "Get ready: left pond",
 "Prepárate: charca derecha": "Get ready: right pond",
-"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "Every 5 or 10 seconds a burst comes: 8 to 12 arrows in a row, with no rest and a bit faster. A warning appears one second before."
+"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "Every 5 or 10 seconds a burst comes: 8 to 12 arrows in a row, with no rest and a bit faster. A warning appears one second before.",
+"Giro bloqueado: la pantalla se queda así": "Rotation locked: the screen stays like this",
+"Giro libre: la pantalla vuelve a girar sola": "Rotation unlocked: the screen turns by itself again",
+"Candado del giro de la pantalla": "Screen rotation lock"
 });

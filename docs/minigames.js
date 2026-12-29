@@ -173,7 +173,10 @@ function toggleRot() {
   haptic(15); sfx.tap();
   applyRot();
 }
+const girado = () => !CM.aqui && CM.pose !== 'any' && !!rotPref()[CM.pose] && natural() !== CM.pose;
 addEventListener('resize', () => { if (CM.el) applyRot(); });
+// En mitad de un minijuego: al cerrar el candado se queda como se ve en ese momento; al abrirlo, el mando vuelve a colocarse por su cuenta
+addEventListener('pa-cand', (e) => { if (CM.el && !CM.aqui && !e.detail.on) { self.PAgiro.pide(null); CM.rot = girado(); applyRot(); } });
 
 const ROT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg>';
 const SIDE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h15"/><path d="M14 4l4 4-4 4"/><path d="M21 16H6"/><path d="M10 12l-4 4 4 4"/></svg>';
@@ -208,13 +211,13 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const mg = s && s.mg;
   const playing = !!(mine && mg && Array.isArray(mg.tm) && (s.ph === 'mgintro' || s.ph === 'mg') && mg.tm.some((t) => Array.isArray(t) && t.includes(mine.id)));
   if (!CM.en) document.body.classList.toggle('inmg', playing);
-  if (!playing) { if (CM.el) { cmReset(); CM.el.remove(); CM.el = null; CM.key = ''; CM.rot = false; } return false; }
+  if (!playing) { if (CM.el) { cmReset(); CM.el.remove(); CM.el = null; CM.key = ''; CM.rot = false; if (!CM.aqui) self.PAgiro?.pide(null); } return false; }
   injectCss();
   const g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
   if (!CM.el) {
     CM.el = document.createElement('div');
     CM.el.id = 'cmg';
-    CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><button class="rotb" id="cmsal" aria-label="Salir de la partida">${EXIT_ICON}<span>Salir</span></button><div class="tt" id="cmtt"></div><div class="cmgh" id="cmgh" hidden></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span></div>
+    CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><button class="rotb" id="cmsal" aria-label="Salir de la partida">${EXIT_ICON}<span>Salir</span></button><div class="tt" id="cmtt"></div><div class="cmgh" id="cmgh" hidden></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span>${(!CM.en && self.PAgiro?.boton('rotb', 'cmcan')) || ''}</div>
       <div class="cmgc" id="cmgc"></div></div>`;
     (CM.en || document.body).appendChild(CM.el);
     CM.el.querySelector('#cmrot').addEventListener('click', toggleRot);
@@ -225,7 +228,9 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const m = CM.el?.querySelector('#cmgh'); if (m) m.dataset.k = ''; }).observe(CM.el.firstElementChild);
     // Postura recomendada del juego: si la última vez hizo falta girar el mando a mano, se vuelve a girar solo
     CM.pose = g.pose || 'any';
-    CM.rot = !CM.aqui && CM.pose !== 'any' && !!rotPref()[CM.pose] && natural() !== CM.pose;
+    // Con el candado cerrado (giro.js) el mando sale ya en esa postura y no se mueve de ahí aunque el móvil gire
+    if (!CM.aqui && self.PAgiro?.cerrado) self.PAgiro.pide(CM.pose);
+    CM.rot = girado();
     applyRot();
   }
   CM.mgN = mg.n; CM.sendSkip = sendSkip;
