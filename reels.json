@@ -1,6 +1,300 @@
 {
  "reels": [
   {
+   "id": "cruza",
+   "nm": "¿Cruza el pato?",
+   "sub": "Corto · Para antes de cruzar y vota",
+   "fmt": "¿Qué pasa después?",
+   "pj": "Nugget",
+   "gan": "¿Cruza o no?",
+   "mj": "vacas",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Tres intentos, tres animales con prisa. ¿Cuántas has acertado? 🦆🐂 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #adivina #pato #juegosconamigos #humor",
+    "yt": {
+     "titulo": "¿Cruza el pato o no? 🦆🐂",
+     "descripcion": "Un pato, un camino lleno de vacas y toros, y tres intentos. Vota antes de que cruce.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #adivina",
+     "etiquetas": [
+      "coco party",
+      "adivina",
+      "qué pasa después",
+      "pato",
+      "vacas",
+      "toros",
+      "cruzar",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuántas has acertado de tres?"
+    },
+    "peso": 8085348
+   },
+   "en": {
+    "v": 1,
+    "texto": "Three tries, three animals in a hurry. How many did you get right? 🦆🐂 Out mid-January. Follow us to play it first 🥥 #cocoparty #guess #duck #partygame #funny",
+    "yt": {
+     "titulo": "Will the duck make it? 🦆🐂",
+     "descripcion": "One duck, a road full of cows and bulls, and three tries. Vote before he crosses.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #guess",
+     "etiquetas": [
+      "coco party",
+      "guess what happens next",
+      "will he make it",
+      "duck",
+      "cows",
+      "bulls",
+      "crossing",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How many did you get right out of three?"
+    },
+    "peso": 8124919
+   }
+  },
+  {
+   "id": "canta",
+   "nm": "La canción de los loros",
+   "sub": "Corto · Memoriza las notas",
+   "fmt": "Reto para quien mira",
+   "pj": "Todos",
+   "gan": "Reto",
+   "mj": "loros",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Con 3 notas puede cualquiera. Con 12, solo Kevin 🦜🎶 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #reto #memoria #juegosconamigos #gaming",
+    "yt": {
+     "titulo": "¿Te sabes la canción de los loros? 🦜",
+     "descripcion": "Cuatro loros cantan y tú repites. Paco se perdió con 6 notas; Kevin clavó las 12.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #reto",
+     "etiquetas": [
+      "coco party",
+      "reto",
+      "reto de memoria",
+      "memoria",
+      "loros",
+      "música",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Hasta cuántas notas has llegado?"
+    },
+    "peso": 6566561
+   },
+   "en": {
+    "v": 1,
+    "texto": "Anyone can do 3 notes. 12? Only Kevin 🦜🎶 Out mid-January. Follow us to play it first 🥥 #cocoparty #challenge #memory #partygame #gaming",
+    "yt": {
+     "titulo": "Can you repeat the parrots' song? 🦜",
+     "descripcion": "Four parrots sing, you repeat. Paco got lost at 6 notes. Kevin nailed all 12.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #challenge",
+     "etiquetas": [
+      "coco party",
+      "challenge",
+      "memory challenge",
+      "memory game",
+      "parrots",
+      "music",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How many notes did you get to?"
+    },
+    "peso": 6514236
+   }
+  },
+  {
+   "id": "var",
+   "nm": "Que lo mire el VAR",
+   "sub": "Corto · Repetición a cámara lenta",
+   "fmt": "Repetición a cámara lenta",
+   "pj": "Paco",
+   "gan": "¿Quién ganó?",
+   "mj": "balsa",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Los dos al agua. Por 0,3 segundos gana... quien menos lo esperaba 🐾💦 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #var #repeticion #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Que lo mire el VAR: ¿quién cae antes? 💦",
+     "descripcion": "Quedaban dos en la balsa y se cayeron los dos. Hubo que mirar la repetición.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #var",
+     "etiquetas": [
+      "coco party",
+      "var",
+      "repetición",
+      "cámara lenta",
+      "final ajustado",
+      "capibara",
+      "mapache",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú pitarías empate?"
+    },
+    "peso": 5655398
+   },
+   "en": {
+    "v": 1,
+    "texto": "Both in the water. By 0.3 seconds, the winner is... the one nobody expected 🐾💦 Out mid-January. Follow us to play it first 🥥 #cocoparty #replay #slowmo #partygame #funny",
+    "yt": {
+     "titulo": "Check the replay: who fell first? 💦",
+     "descripcion": "Two left on the raft, and both fell in. We had to check the replay.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #replay",
+     "etiquetas": [
+      "coco party",
+      "replay",
+      "slow motion",
+      "photo finish",
+      "close finish",
+      "capybara",
+      "raccoon",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Would you call it a tie?"
+    },
+    "peso": 5600307
+   }
+  },
+  {
+   "id": "tortuga",
+   "nm": "Luz verde, luz roja",
+   "sub": "Corto · Con una tortuga vigilando",
+   "fmt": "Parodia de algo famoso",
+   "pj": "Nugget",
+   "gan": "Luz roja",
+   "mj": "coquito",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Se mueven tres. El pato ni respira 🚦🐢🦆 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #luzverdeluzroja #pato #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Luz verde, luz roja... con una tortuga 🐢",
+     "descripcion": "Cuando se gira, ni un paso. A la primera pilló a los cuatro; a la segunda, a todos menos al pato.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #luzroja",
+     "etiquetas": [
+      "coco party",
+      "luz verde luz roja",
+      "escondite inglés",
+      "tortuga",
+      "pato",
+      "estatua",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú te habrías movido?"
+    },
+    "peso": 5581573
+   },
+   "en": {
+    "v": 1,
+    "texto": "Three of them move. The duck isn't even breathing 🚦🐢🦆 Out mid-January. Follow us to play it first 🥥 #cocoparty #redlightgreenlight #duck #partygame #funny",
+    "yt": {
+     "titulo": "Red light, green light... with a turtle 🐢",
+     "descripcion": "When she turns around, freeze. First time she got all four. Second time, everyone but the duck.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #redlight",
+     "etiquetas": [
+      "coco party",
+      "red light green light",
+      "statues game",
+      "turtle",
+      "duck",
+      "freeze",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Would you have moved?"
+    },
+    "peso": 5617469
+   }
+  },
+  {
+   "id": "puerta",
+   "nm": "La puerta del baño",
+   "sub": "Corto · Cómo llama cada uno",
+   "fmt": "Clasificación de los cuatro",
+   "pj": "Todos",
+   "gan": "¡Ocupado!",
+   "mj": "saco",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "113 golpes, 225, 248 y 286. ¿Quién llama así en tu casa? 🚪👊 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #hermanos #baño #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Así llama cada uno a la puerta del baño 🚪",
+     "descripcion": "Paco pide permiso. Kevin da 286 golpes en 30 segundos. Hay uno de cada en todas las casas.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #hermanos",
+     "etiquetas": [
+      "coco party",
+      "hermanos",
+      "baño",
+      "cosas de casa",
+      "clasificación",
+      "tipos de personas",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Quién tarda una hora en tu casa?"
+    },
+    "peso": 8611661
+   },
+   "en": {
+    "v": 1,
+    "texto": "113 knocks, 225, 248 and 286. Who knocks like this at your place? 🚪👊 Out mid-January. Follow us to play it first 🥥 #cocoparty #siblings #bathroom #partygame #funny",
+    "yt": {
+     "titulo": "How everyone knocks on the bathroom door 🚪",
+     "descripcion": "Paco says sorry. Kevin knocks 286 times in 30 seconds. Every house has one of each.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #siblings",
+     "etiquetas": [
+      "coco party",
+      "siblings",
+      "bathroom",
+      "relatable",
+      "ranking",
+      "types of people",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who takes an hour in your house?"
+    },
+    "peso": 8611366
+   }
+  },
+  {
    "id": "reto",
    "nm": "Sigue el coco",
    "sub": "Corto · Reto de los tres vasos",
