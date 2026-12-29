@@ -101,7 +101,7 @@ export const MINIGAMES = [
   {
     id: 'canoas', nm: 'Canoas Perdidas', pose: 'any', md: ['todos', '1v1'],
     br: 'Elige camino en el río: uno acaba en catarata.',
-    vr: { nm: '¡Rápidos!', txt: 'Sin niebla y sin secretos: río abajo a toda velocidad. Toca izquierda, medio o derecha para cambiar de camino y esquiva las rocas, los troncos, los cocodrilos y las cataratas. Cada vez se va más deprisa. Cada canoa lleva un flotador que aguanta un golpe; al segundo, fuera. Gana la última canoa a flote.' },
+    vr: { nm: '¡Rápidos!', br: 'Río abajo a toda velocidad: esquiva todo lo que venga.', txt: 'Sin niebla y sin secretos: río abajo a toda velocidad. Toca izquierda, medio o derecha para cambiar de camino y esquiva las rocas, los troncos, los cocodrilos y las cataratas. Cada vez se va más deprisa. Cada canoa lleva un flotador que aguanta un golpe; al segundo, fuera. Gana la última canoa a flote.' },
     txt: 'Bajáis el río en canoa y el río se parte en tres caminos. Un banco de niebla tapa lo que viene y, mientras tanto, cada uno elige en secreto: izquierda, medio o derecha. Cuando se acaba el tiempo la niebla se deshace… y a ver quién ha acertado: un tronco cruzado o una catarata te mandan al agua y quedas fuera. Las 4 primeras rondas hay dos caminos buenos y uno malo; después, solo uno bueno. Gana la última canoa a flote. Si caéis a la vez todos los que quedáis, esa ronda no cuenta.',
     ph: 'Toca el cartel del camino que eliges antes de que se acabe el tiempo.',
   },
