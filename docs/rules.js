@@ -281,6 +281,13 @@ export const MINIGAMES = [
     txt: 'Hay que cruzar toda la cañada, de hierba en hierba, hasta el arco. Por los caminos pasan vacas, que van despacio, toros, que van deprisa, y avestruces, que pasan como un rayo: antes de que llegue uno se enciende una luz roja en el borde de su camino. Si un animal te da, vuelves a la última hierba que pisaste. En la hierba no hay peligro, pero los setos, las pacas de paja y las piedras cortan el paso. La cámara va con los primeros: si te quedas muy atrás, un globo te recoge y te deja más adelante. Gana quien llegue antes, y cuando llega alguien los demás tienen 15 segundos.',
     ph: 'Cuatro flechas grandes: un toque, un salto. Si dejas una pulsada, sigues saltando.',
   },
+  {
+    id: 'loros', nm: 'El coro de los loros', pose: 'any', md: ['todos', '1v1'],
+    br: 'Repite la canción de colores que cantan los loros.',
+    vr: { nm: 'Loros inquietos', txt: 'Al acabar de cantar, los loros cambian de sitio y los colores de tu móvil también: fíjate en el color y no en dónde estaba.' },
+    txt: 'Cuatro loros, uno de cada color, cantan una canción. Cuando se callan, hay que repetirla en el móvil con los cuatro colores y en el mismo orden. Cada ronda es la canción de antes con una nota más, y cada vez la cantan más deprisa. Si te equivocas o no terminas a tiempo, te cae un coco en la cabeza y pierdes una vida. Tienes dos vidas: gana quien quede en pie. Si os elimináis a la vez, gana quien haya acertado más notas.',
+    ph: 'Cuatro botones grandes: rojo, azul, amarillo y verde. Cada color lleva también su dibujo y su nota.',
+  },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };

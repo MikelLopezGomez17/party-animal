@@ -35,13 +35,14 @@ import * as Camuflados from './mg-camuflados.js';
 import * as Tesoro from './mg-tesoro.js';
 import * as Apisona from './mg-apisona.js';
 import * as Vacas from './mg-vacas.js';
+import * as Loros from './mg-loros.js';
 import { palco, mandoPalco } from './mgpalco.js';
 import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG } from './mgkit.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 import { guiaCartas, guiaBarra } from './guiamg.js';
 export { fmtS, MGDBG, teamName, modeLine } from './mgkit.js';
 
-const MODS = { ya: Ya, mates: Mates, lava: Lava, comba: Comba, saco: Saco, equilibrio: Equilibrio, canoas: Canoas, karts: Karts, parkour: Parkour, baile: Baile, flechas: Flechas, chef: Chef, remo: Remo, museo: Museo, pulpo: Pulpo, sierra: Sierra, tarta: Tarta, bomba: Bomba, cocotero: Cocotero, pesca: Pesca, balsa: Balsa, cangrejo: Cangrejo, coquito: Coquito, voley: Voley, globos: Globos, mecha: Mecha, trileros: Trileros, laberinto: Laberinto, camuflados: Camuflados, tesoro: Tesoro, apisona: Apisona, vacas: Vacas };
+const MODS = { ya: Ya, mates: Mates, lava: Lava, comba: Comba, saco: Saco, equilibrio: Equilibrio, canoas: Canoas, karts: Karts, parkour: Parkour, baile: Baile, flechas: Flechas, chef: Chef, remo: Remo, museo: Museo, pulpo: Pulpo, sierra: Sierra, tarta: Tarta, bomba: Bomba, cocotero: Cocotero, pesca: Pesca, balsa: Balsa, cangrejo: Cangrejo, coquito: Coquito, voley: Voley, globos: Globos, mecha: Mecha, trileros: Trileros, laberinto: Laberinto, camuflados: Camuflados, tesoro: Tesoro, apisona: Apisona, vacas: Vacas, loros: Loros };
 // Un minijuego en obras (wip: true en rules.js) se cargaría aquí aparte, solo con ?wip en la dirección, para que un fallo suyo no rompa el resto:
 //   if (/[?&]wip\b/.test(location.search)) import('./mg-nuevo.js').then((m) => { MODS.nuevo = m; }).catch(() => {});
 
