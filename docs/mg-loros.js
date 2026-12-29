@@ -110,7 +110,7 @@ export async function play(stage, info) {
   function cambia() { fase = 'cambia'; ft = 0; const o = orden.slice(); do { for (let k = 3; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [orden[k], orden[j]] = [orden[j], orden[k]]; } } while (orden.filter((c, k) => c === o[k]).length > 1); for (const l of L4) { l.x0 = l.x; l.y0 = l.y; } sfx.whoosh(); if (n < 4) stage.sub('¡Cambian de sitio!'); J.envia?.(true); }
   function juzga() {
     fase = 'juzga'; ft = 0; cierre = 0; stage.sub(''); const l = vivos(), bien = l.filter((r) => r.ok === 1);
-    for (const r of l) { r.tot += r.ok === 1 ? r.tp : lim; if (r.ok === 1) { r.bien = 0.9; let3.pon(r === primero && bien.length > 1 ? '¡El más rápido!' : '¡Bien!', r.X, 3.05, 2.1, r === primero && bien.length > 1 ? '#ffd23f' : '#8af0ae', cuadro ? 0.42 : 0.6); continue; } r.co = 0.001; r.hx = rand(-1, 1) < 0 ? -1 : 1; if (!r.ok) r.ok = -2; if (!J.E.prac) r.vid--; cierre = 1; }
+    for (const r of l) { r.tot += r.ok === 1 ? r.tp : lim; if (r.ok === 1) { r.bien = 0.9; let3.pon(r === primero && bien.length > 1 ? '¡Qué rapidez!' : '¡Bien!', r.X, 3.05, 2.1, r === primero && bien.length > 1 ? '#ffd23f' : '#8af0ae', cuadro ? 0.42 : 0.6); continue; } r.co = 0.001; r.hx = rand(-1, 1) < 0 ? -1 : 1; if (!r.ok) r.ok = -2; if (!J.E.prac) r.vid--; cierre = 1; }
     if (cierre) susto = 1; if (bien.length) sfx.good(); if (cierre) { for (let k = 0; k < 6; k++) tone(rand(500, 900), 0.09, 'sawtooth', 0.045, k * 0.09, rand(300, 500)); sfx.error(); } J.envia?.(true);
   }
   // ---------- La pizarra: un redondel por nota. Mientras se repite solo se ve cuántas lleva; al acabar, qué colores ha puesto ----------
