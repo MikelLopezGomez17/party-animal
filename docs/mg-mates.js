@@ -658,6 +658,7 @@ export async function play(stage, info) {
   const lvs = [...(LVS[info.mg.lv] || LVS[1])].sort(() => Math.random() - 0.5), fever = info.mg.vr === 1;
   const isTeam = teams.some((t) => t.ids.length > 1), sameSize = teams.every((t) => t.ids.length === teams[0].ids.length);
   const g = newGame(pl.map((p, i) => ({ id: p.id, team: team.get(p.id), bot: p.bot ? (p.away || p.cid ? LV_AWAY : lvs[i % 4]) : 0 })), { fever });
+  if (info.dedo) g.ded = (id, q) => (q === 0 ? info.dedo.alza(id) : q === 3 ? info.dedo.toca(id, '#mtps') : info.dedo.toca(id, '#mtbtn', q === 1 ? 2600 : 170));
   const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), E1 = new THREE.Euler(), C1 = new THREE.Color();
   const setM = (im, i, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { Q4.setFromEuler(E1.set(rx, ry, rz)); M4.compose(V1.set(x, y, z), Q4, V2.set(sx, sy, sz)); im.setMatrixAt(i, M4); };
   const inst = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; S.add(im); return im; };
@@ -829,6 +830,7 @@ export async function play(stage, info) {
   const sign = (txt, sub = '', ms = 1500) => { stage.big(txt, 'pop'); stage.sub(sub); clearTimeout(bigT); bigT = setTimeout(() => { if (stage.alive && phase === 'run') { stage.big(''); stage.sub(''); } }, ms); };
 
   // Mando del móvil: joystick (x, y), número de pulsaciones (j), número de veces que ha soltado (u), cómo ha salido el tiro (q) y pases (s)
+  info.quien = (id) => byPid.get(id)?.q;
   info.input = (pid, mi) => {
     if (!mi || mi.k !== 'mt') return;
     const r = byPid.get(pid);

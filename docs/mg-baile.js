@@ -18,27 +18,33 @@ import { sfx, tone, hiss, musicCut, playSong } from './sfx.js';
 import { wait, rand, clamp, lerp, ease, gauss, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, seeded, relXY, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
-// Versión sorpresa «Ráfagas» (mg.vr = 1): el juego normal, pero cada 5 a 10 segundos vienen 6 segundos en los que las flechas bajan al
-// triple de velocidad. La música y los márgenes de tiempo no cambian. Las ráfagas salen de la semilla, así que el móvil también las sabe.
+// Versión sorpresa «Ráfagas» (mg.vr = 1): el juego normal, pero cada 5 a 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, tres cada
+// dos pulsos, que bajan vez y media más deprisa. La música y los márgenes de tiempo no cambian. Salen de la semilla, así que el móvil las sabe.
 let BPM = 112, BEAT = 60 / BPM;
 const W_GEN = 0.125, W_OK = 0.285, W_EARLY = 0.46;      // s: GENIAL, BIEN y hasta cuánto antes un gesto se lleva la flecha (MAL por adelantado: la flecha está a menos de su altura del margen)
 const V = 2.4;                                        // velocidad de caída (unidades por segundo)
 const CHIP_H = V * (W_OK - W_GEN), BOX_H = V * (W_OK + W_GEN);
 const CHIP_W = 0.8;   // alto de la flecha (0,38) y del margen (0,98)
 const LANE = 3.4;                                     // recorrido visible hasta el centro del margen
-const X_RAF = 3, D_RAF = 6, RAMPA = 0.25;                // ráfagas: por cuánto se multiplica la velocidad, segundos que duran y lo que tarda en cambiar
+const X_RAF = 1.5, RAMPA = 0.25, PRE = 0.9, HUECO = 0.75;   // ráfagas: por cuánto se multiplica la velocidad, lo que tarda en cambiar, cuánto antes de la primera flecha y los segundos libres que quedan delante y detrás
 // Con una canción de la música personalizada, el pulso es el de la canción (bpm).
 const tune = (bpm = 0) => { BPM = bpm || 112; BEAT = 60 / BPM; };
-// Comienzos de las ráfagas (s de música) para una lista de flechas. En el ensayo hay una para probar
-export function rafagas(seed, list, prac) {
-  if (!list.length) return [];
-  const R = seeded(((Number(seed) >>> 0) || 7) ^ 0x5bd1e995), fin = list[list.length - 1].t, q = [];
-  if (prac) return [Math.max(1.5, fin - D_RAF)];
-  for (let t = list[0].t + 4 + R() * 2; t < fin - 3; t += D_RAF + 5 + R() * 5) q.push(t);
-  return q;
+// Mete las ráfagas en la lista: quita las flechas normales de ese rato y pone de 8 a 12 seguidas, cada tanda con un dibujo que se lee de un
+// vistazo (parejas, vaivén, dando la vuelta o tríos). raf: [cuándo acelera, cuánto dura, cuántas flechas son]
+function rafagas(list, seed, B) {
+  const R = seeded(((Number(seed) >>> 0) || 7) ^ 0x5bd1e995), P = (B * 2) / 3 < 0.33 ? B : (B * 2) / 3, t9 = list[0].t, fin = list[list.length - 1].t, raf = [];
+  let l = list, t = t9 + 4 + R() * 2;
+  for (;;) {
+    const t0 = t9 + Math.round((t - t9) / (2 * B)) * 2 * B, n = 8 + Math.floor(R() * 5), t1 = t0 + (n - 1) * P, d0 = Math.floor(R() * 4), s = R() < 0.5 ? 1 : 3, pat = Math.floor(R() * 4);
+    if (t1 > fin - 1) break;
+    l = l.filter((a) => a.t < t0 - HUECO || a.t > t1 + HUECO);
+    for (let i = 0; i < n; i++) l.push({ t: t0 + i * P, r: 1, d: (d0 + (pat === 0 ? s * (i >> 1) : pat === 1 ? (i % 2) * 2 + s * (i >> 2) : pat === 2 ? s * i : s * Math.floor(i / 3))) % 4 });
+    raf.push([t0 - PRE, t1 - t0 + PRE + 0.1, n]); t = t1 + 5 + R() * 5;
+  }
+  l.sort((a, b) => a.t - b.t); l.raf = raf; return l;
 }
 // Camino que ha bajado la columna entera en el instante t: todas las flechas van siempre a la misma velocidad y ninguna adelanta a otra
-const camino = (raf, t) => { let s = V * t; for (const a of raf) { const q = t - a; if (q > 0) s += V * (X_RAF - 1) * (area(q) - area(q - D_RAF)); } return s; };
+const camino = (raf, t) => { let s = V * t; for (const [a, d] of raf) { const q = t - a; if (q > 0) s += V * (X_RAF - 1) * (area(q) - area(q - d)); } return s; };
 const area = (q) => (q <= 0 ? 0 : q < RAMPA ? (q * q) / (2 * RAMPA) : q - RAMPA / 2);
 const MY = 1.2, TOP_Y = MY + LANE, PLAT_Y = TOP_Y + 0.44;
 const LATE = 2.4;                                     // s que espera la tablet el resultado de un móvil antes de dar la flecha por perdida
@@ -54,7 +60,7 @@ const lagMs = () => clamp((LAG.rtt === null ? 90 : LAG.rtt) * 0.45, 0, 200);
 // y 6 con contratiempos (separaciones de 1, 1,5 o 2 tiempos; nunca menos de 0,5 s entre flechas) y una flecha final.
 // Con una canción, la tablet manda sg: [ms de un cuarto de pulso, separaciones entre flechas en cuartos, una letra cada una].
 const encSg = (q, sl) => [Math.round(q * 1e6) / 1e3, sl.map((j, i) => OFS[clamp(j - (i ? sl[i - 1] : 0), 0, 63)]).join('')];
-export function chart(seed, prac, sg = null) {
+export function chart(seed, prac, sg = null, vr = 0) {
   const R = seeded((Number(seed) >>> 0) || 7);
   const beats = [], song = Array.isArray(sg) && Number(sg[0]) > 0 && typeof sg[1] === 'string' && sg[1].length > 0;
   if (song) { let j = 0; for (const c of sg[1]) { j += Math.max(0, OFS.indexOf(c)); beats.push(j); } } else if (prac) for (let b = 4; b <= 16; b += 2) beats.push(b);
@@ -66,12 +72,14 @@ export function chart(seed, prac, sg = null) {
     beats.push(96);
   }
   let last = -1, rep = 0;
-  return beats.map((b) => {
+  const l = beats.map((b) => {
     let d;
     do { d = Math.floor(R() * 4) % 4; } while (d === last && rep >= 1);
     rep = d === last ? rep + 1 : 0; last = d;
     return { t: song ? (b * sg[0]) / 1000 : b * BEAT, d };
   });
+  l.raf = [];
+  return vr && !prac && l.length ? rafagas(l, seed, song ? (4 * sg[0]) / 1000 : BEAT) : l;
 }
 // Veredicto de un gesto hecho `off` segundos después (negativo: antes) del centro: 2, 1 o 0.
 const verdict = (off, okDir) => (off < -W_OK || off > W_OK || !okDir ? 0 : Math.abs(off) <= W_GEN ? 2 : 1);
@@ -459,8 +467,8 @@ export async function play(stage, info) {
   const startChart = (isPrac) => {
     prac = isPrac; round = isPrac ? 0 : 1;
     sg = song ? encSg(song.q, isPrac ? song.en : song.sl) : null;
-    list = chart(seed, isPrac, sg); raf = RAF ? rafagas(seed, list, isPrac) : [];
-    for (const a of list) { a.s = camino(raf, a.t); a.en = raf.some((q) => a.t > q && a.t < q + D_RAF); }
+    list = chart(seed, isPrac, sg, RAF); raf = list.raf;
+    for (const a of list) { a.s = camino(raf, a.t); a.en = !!a.r; }
     spawn = 0; freeChips();
     for (const r of rig) {
       Object.assign(r, { done: 0, res: '', of: '', log: [], streak: 0, lab: null, react: null });
@@ -530,6 +538,7 @@ export async function play(stage, info) {
         else break;
         if (t < a.t + off - 0.05) break;
         applyVerdict(r, i, v, off);
+        if (info.dedo && v > 0) { const [x, y] = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[a.d] || [0, 0]; info.dedo.arrastra(r.p.id, '#blpad', [0.5 - x * 0.1, 0.52 - y * 0.12], [0.5 + x * 0.3, 0.52 + y * 0.3], 120); }
         r.done++;
       }
     }
@@ -670,8 +679,8 @@ export async function play(stage, info) {
     clock.value = sec; beat.value = bt; glint.material.opacity = 0.6 + 0.4 * kickP;
     world.userData.phones.position.y = 1.02 + Math.abs(Math.sin(Math.PI * bt * 0.5)) * 0.1;
     if (RAF) {   // cartel: un segundo antes avisa y durante la ráfaga cuenta lo que queda
-      const q = run ? raf.find((a) => t > a - 1 && t < a + D_RAF) : undefined, st = q === undefined ? 0 : t < q ? 1 : 2;
-      if (st !== rafSt) { rafSt = st; fastEl.style.visibility = st ? 'visible' : 'hidden'; if (st === 1) { fastB.innerHTML = '¡QUE<br>VIENEN!'; tone(440, 0.12, 'square', 0.03); tone(660, 0.12, 'square', 0.03, 0.14); tone(880, 0.2, 'square', 0.035, 0.28); } else if (st === 2) { fastB.innerHTML = '¡RÁFAGA<br>X3!'; for (const x of xs) emit(x, PLAT_Y + 0.6, 0.5, 5, '#ff3d7f', 1.1, 0.8); } }
+      const q = run ? raf.find((a) => t > a[0] - 1 && t < a[0] + a[1]) : undefined, st = !q ? 0 : t < q[0] ? 1 : 2;
+      if (st !== rafSt) { rafSt = st; fastEl.style.visibility = st ? 'visible' : 'hidden'; if (st === 1) { fastB.innerHTML = '¡QUE<br>VIENEN!'; tone(440, 0.12, 'square', 0.03); tone(660, 0.12, 'square', 0.03, 0.14); tone(880, 0.2, 'square', 0.035, 0.28); } else if (st === 2) { fastB.innerHTML = `¡RÁFAGA!<br>${q[2]} flechas`; for (const x of xs) emit(x, PLAT_Y + 0.6, 0.5, 5, '#ff3d7f', 1.1, 0.8); } }
     }
     if (rafSt) fastEl.style.transform = `rotate(-3deg) scale(${((rafSt > 1 ? 1.08 : 0.9) + 0.09 * kickP).toFixed(3)})`;
     if (run && list.length && quedan() !== seg) { seg = quedan(); dirty = true; }
@@ -681,7 +690,7 @@ export async function play(stage, info) {
 
   // ---------- Desarrollo ----------
   drawHud();
-  stage.big(RAF ? '¡Ráfagas!' : 'Bailarín profesional', 'pop'); stage.sub(RAF ? 'Cada poco, 6 segundos con las flechas al triple de velocidad' : 'Desliza cuando la flecha esté dentro del margen');
+  stage.big(RAF ? '¡Ráfagas!' : 'Bailarín profesional', 'pop'); stage.sub(RAF ? 'Cada poco viene una ráfaga: de 8 a 12 flechas seguidas' : 'Desliza cuando la flecha esté dentro del margen');
   stage.help('Deslizad el dedo en el móvil hacia donde apunta la flecha: dentro del margen, GENIAL (2); tocando el borde, BIEN (1); fuera, MAL (0)');
   sendLive(true);
   await wait(2600);
@@ -797,7 +806,7 @@ export function ctrl(c) {
     const pad = el.querySelector('#blpad'), vEl = el.querySelector('#blv'), st = el.querySelector('#blst'), ptsEl = el.querySelector('#blpts'), rapEl = el.querySelector('#blrap');
     const arrows = [...el.querySelectorAll('.blx path')];
     // list: flechas de esta tanda; base: comienzo de la música en el reloj de este móvil; res/of: resultado acumulado
-    Object.assign(g, { seq: Date.now(), r: -1, sd: 0, list: [], base: 0, raw: 0, res: '', of: '', jn: 0, raf: [], rs: 0, tch: null, lastG: -9e9, host: 0, cal: calGet(), calN: 0, raws: [] });
+    Object.assign(g, { seq: Date.now(), r: -1, sd: 0, list: [], base: 0, raw: 0, res: '', of: '', jn: 0, rfs: [], rs: 0, tch: null, lastG: -9e9, host: 0, cal: calGet(), calN: 0, raws: [] });
     const show = (v) => {
       vEl.textContent = TXT[v]; vEl.style.color = VCOL[v];
       vEl.classList.remove('pop'); void vEl.offsetWidth; vEl.classList.add('pop');
@@ -891,8 +900,8 @@ export function ctrl(c) {
       if (!g.base || !g.list.length) return;
       const now = nowMs();
       if (rapEl) {   // ráfagas: el aviso sale también aquí, por si estás mirando el móvil
-        const t = (now - g.base) / 1000, q = g.raf.find((a) => t > a - 1 && t < a + D_RAF), s = q === undefined ? 0 : t < q ? 1 : 2;
-        if (s !== g.rs) { g.rs = s; rapEl.hidden = !s; rapEl.textContent = s === 1 ? '¡Que vienen!' : '▶▶ ¡Ráfaga x3! ▶▶'; if (s === 1) vibrate([30, 60, 30]); }
+        const t = (now - g.base) / 1000, q = g.rfs.find((a) => t > a[0] - 1 && t < a[0] + a[1]), s = !q ? 0 : t < q[0] ? 1 : 2;
+        if (s !== g.rs) { g.rs = s; rapEl.hidden = !s; rapEl.textContent = s === 1 ? '¡Que vienen!' : `¡Ráfaga de ${q?.[2]}!`; if (s === 1) vibrate([30, 60, 30]); }
       }
       if (g.pass((now - g.base) / 1000)) {
         // Se ha escapado una flecha: solo se avisa si estás jugando (si el móvil está en la mesa, no vibra cada vez)
@@ -912,7 +921,7 @@ export function ctrl(c) {
     // Comienzo de la música según este aviso, por si no hay reloj común: vale el más temprano de los que llegan
     const cand = nowMs() - (Number(lv.el) || 0);
     if (lv.r !== g.r || lv.sd !== g.sd) {
-      Object.assign(g, { r: lv.r, sd: lv.sd, list: chart(lv.sd, lv.r === 0, lv.sg), raw: cand, res: '', of: '' }); g.raf = mg.vr === 1 ? rafagas(lv.sd, g.list, lv.r === 0) : [];
+      Object.assign(g, { r: lv.r, sd: lv.sd, list: chart(lv.sd, lv.r === 0, lv.sg, mg.vr === 1), raw: cand, res: '', of: '' }); g.rfs = g.list.raf;
       st.textContent = lv.r === 0 ? 'Ensayo: desliza cuando entre en el margen' : '¡A bailar!';
       vibrate(40);
     } else if (cand < g.raw) g.raw = cand;

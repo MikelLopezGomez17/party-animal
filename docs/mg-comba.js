@@ -665,7 +665,7 @@ export async function play(stage, info) {
           r.botBeat = nb;
           const dbl = !TWO && beats.some((b) => b !== nb && Math.abs(b - nb) < 0.7), lv = lvOf(r.p);
           const lead = rand(0.1, 0.3), bad = (0.02 + round * 0.02 + (dbl ? 0.05 : 0)) * (TWO ? 0.9 : 1);
-          if (Math.random() > (lv === 0 ? bad * 2.6 + 0.08 : lv === 2 ? bad * 0.62 : bad)) setTimeout(() => jump(r.p.id), Math.max(0, nb - lead - tt, r.jt + AIR + 0.015 - tt) * 1000);
+          if (Math.random() > (lv === 0 ? bad * 2.6 + 0.08 : lv === 2 ? bad * 0.62 : bad)) setTimeout(() => { jump(r.p.id); info.dedo?.toca(r.p.id, '#cbbtn'); }, Math.max(0, nb - lead - tt, r.jt + AIR + 0.015 - tt) * 1000);
         }
       }
     }

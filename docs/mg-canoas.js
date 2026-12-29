@@ -868,7 +868,7 @@ export async function play(stage, info) {
     dist = car.d; speed = car.v;
     for (const e of car.ev) {
       const c = byId.get(e.id), r = car.can[c.i];
-      if (e.k === 'cambia') { if (!c.p.bot) hiss(0.12, 0.05, 'bandpass', 900, 0, 1500); splash(riverX(r.x, dist - r.z - 1), 0, dist - r.z - 1, 2, 0.7); }
+      if (e.k === 'cambia') { info.dedo?.toca(e.id, `[data-c="${r.k}"]`); if (!c.p.bot) hiss(0.12, 0.05, 'bandpass', 900, 0, 1500); splash(riverX(r.x, dist - r.z - 1), 0, dist - r.z - 1, 2, 0.7); }
       else if (e.k === 'vuelve') { saca(c, r.x, r.z); sfx.pop(); sendLive(true); }
       else {   // golpe
         race.lives[e.id] = shown.lives[e.id] = r.vi; if (e.fuera) race.out[e.id] = shown.out[e.id] = Math.round(e.s);
@@ -1152,7 +1152,7 @@ export async function play(stage, info) {
       await wait(50);
       const now = performance.now(), left = (cdEnd - now) / 1000;
       if (dist >= goal - 0.8) speedGoal = V_SLOW;
-      for (const c of canoes) if (c.botAt && now >= c.botAt && race.lives[c.p.id] > 0 && picks[c.p.id] === undefined) { picks[c.p.id] = MGDBG.dbg?.cn?.botPick ?? botPick(c.p); c.botAt = 0; sendLive(true); }
+      for (const c of canoes) if (c.botAt && now >= c.botAt && race.lives[c.p.id] > 0 && picks[c.p.id] === undefined) { picks[c.p.id] = MGDBG.dbg?.cn?.botPick ?? botPick(c.p); c.botAt = 0; sendLive(true); info.dedo?.toca(c.p.id, `[data-c="${picks[c.p.id]}"]`, 300); }
       if (up.every((id) => picks[id] !== undefined)) { if (!allAt) allAt = now; if (now - allAt > 650) break; }
       if (left <= 0) break;
       if (left < beep - 1 && beep > 1) { beep--; sfx.tick(); }

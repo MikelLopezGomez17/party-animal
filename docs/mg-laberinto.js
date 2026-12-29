@@ -81,7 +81,7 @@ export async function play(stage, info) {
   // ---------- Estado ----------
   const E = { n: 0, pis: false }, dentro = () => rig.filter((r) => !r.sa);
   const J = {
-    id: 'laberinto', world, rig, L, T: TOPE, clock, titulo: MAD ? '¡Madrigueras!' : 'El laberinto', sub: MAD ? 'Entras por una y sales por la otra del mismo color' : 'Encuentra la salida antes que nadie', ayuda: 'Cada uno, en su trozo de pantalla · El laberinto es el mismo para todos · Cada vez es distinto: fíjate por dónde pasas', ya: '¡A buscar!',
+    id: 'laberinto', trozos: () => rig.map((r) => ({ r: r.v.rect, pl: [r.p], c: info.teams[r.ti]?.col || r.p.co })), world, rig, L, T: TOPE, clock, titulo: MAD ? '¡Madrigueras!' : 'El laberinto', sub: MAD ? 'Entras por una y sales por la otra del mismo color' : 'Encuentra la salida antes que nadie', ayuda: 'Cada uno, en su trozo de pantalla · El laberinto es el mismo para todos · Cada vez es distinto: fíjate por dónde pasas', ya: '¡A buscar!',
     prepara() { E.n = 0; E.pis = false; warn(''); pista.visible = false; rig.forEach((r) => { Object.assign(r, { x: CX(L.ini), z: CZ(L.ini), vx: 0, vz: 0, y: 0, g: Math.PI, c: L.ini, sa: 0, te: 0, alive: true, tu: null, mad: -1, pis: false, ob: L.ini, pr: -1, mal: 0, pi: rand(0.1, 0.7), es: 1, vis: new Set([L.ini]) }); r.v.x = r.x; r.v.z = r.z; r.v.k = 1.12; r.v.el.className = 'lbv'; r.v.el.querySelector('span').textContent = ''; }); },
     marca: () => rig.map((r) => (r.sa ? `${r.sa}.º` : '–')), lider: () => rig.map((r, i) => (r.sa === 1 ? i : -1)).filter((i) => i >= 0), acaba: () => dentro().length <= (rig.length > 1 ? 1 : 0), valor: (p) => { const r = byPid.get(p); return r.sa ? 100 - r.sa : 0; },
     vivo: () => ({ el: rig.map((r) => [r.p.id, r.sa, Math.round(r.te)]), pi: E.pis ? 1 : 0 }),

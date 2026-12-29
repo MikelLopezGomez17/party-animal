@@ -117,27 +117,27 @@ body .ctab{width:min(540px,100%)}
 body #legal>.optbox{width:min(760px,100%)}.lgt p,.lgt li{font-size:15px}.lgt h3{font-size:20px}
 /* Entrenamiento: el juego y el mando en la misma pantalla. «Pausa» y la barra del mando, para tocarlas con el dedo */
 .trti b{font-size:18px}.trti small{font-size:13px}.trsa p{font-size:15px}.trr .mode b{font-size:17px}#trd .trdb{width:min(700px,100%)}.trt{grid-template-columns:minmax(150px,240px) 1fr}
-body #cmg .cmgt{min-height:50px;padding:5px 12px}body #cmg .cmgt .tt{font-size:17px}body #cmg .cmgt .tt small{font-size:13px}
+body>#cmg .cmgt{min-height:50px;padding:5px 12px}body>#cmg .cmgt .tt{font-size:17px}body>#cmg .cmgt .tt small{font-size:13px}
 @container cmg (min-width:341px){body.aqui #cmg .cmgt{min-height:52px;padding-left:124px!important}body.aqui #cmg .cmgt .tt{display:flex;flex-wrap:wrap;column-gap:8px;align-items:baseline;white-space:normal;line-height:1.15}body.aqui #cmg .cmgt .tt small{margin-left:0;white-space:nowrap}}
 @media (orientation:portrait),(min-width:860px){body.aqui #trsal{min-height:38px;padding:3px 14px;font-size:15px}}
 @media (orientation:portrait){body.aqui #trsal{top:calc(100% - var(--mdo) + 9px)}}
 @media (orientation:landscape){#trd .trdb{width:min(1120px,100%);grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px 26px}#trd .hhead{grid-column:1/-1}#trd .tra{display:grid;gap:14px;align-content:start}#trd .trres:not([hidden]){grid-column:1}#trd .trres:not([hidden])+.tra{grid-column:1;grid-row:3}#trd .trres:not([hidden])~.tra:last-child{grid-column:2;grid-row:2/span 2}}
 #trd .trr .modes:not(.uno){grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 @media (orientation:landscape) and (min-width:860px){body.aqui #trsal{right:calc(var(--mdo) - 118px)}}
-@container cmg (max-aspect-ratio:1/1){body #cmg .cbwrap{gap:clamp(12px,6cqh,46px)}}
+@container cmg (max-aspect-ratio:1/1){body>#cmg .cbwrap{gap:clamp(12px,6cqh,46px)}}
 /* La guía en el mando y las frases de ayuda: los dibujos y la letra, más grandes */
-body #cmg p{font-size:clamp(13px,3.2cqmin,17px)}body #cmg .tmn{font-size:15px}
-body #cmg .gui .gmg,body #cmg .gui .gmb{max-width:680px}body #cmg .gui .gmc p{font-size:clamp(14px,3.4cqw,22px)}
-body #cmg .gui .pose b{font-size:16px}body #cmg .gui .gmb button{font-size:20px}body #cmg .gui .vrb b{font-size:23px}body #cmg .gui .vrb span{font-size:15px}
-body #cmg .gui.h .gmg,body #cmg .gui.h .gmb{max-width:1160px}body #cmg .gui.h .gmg.c2{grid-template-columns:repeat(2,minmax(0,400px))}
-body #cmg .gui.h .gmc p,body #cmg .gui.h .gmg.c4 .gmc p{font-size:clamp(13px,1.7cqw,20px)}
-body #cmg .gui.h .gmg.c2 .gmc svg{height:min(44cqh,25cqw)}body #cmg .gui.h .vrb~.gmg.c2 .gmc svg{height:min(34cqh,22cqw)}
+body>#cmg p{font-size:clamp(13px,3.2cqmin,17px)}body>#cmg .tmn{font-size:15px}
+body>#cmg .gui .gmg,body>#cmg .gui .gmb{max-width:680px}body>#cmg .gui .gmc p{font-size:clamp(14px,3.4cqw,22px)}
+body>#cmg .gui .pose b{font-size:16px}body>#cmg .gui .gmb button{font-size:20px}body>#cmg .gui .vrb b{font-size:23px}body>#cmg .gui .vrb span{font-size:15px}
+body>#cmg .gui.h .gmg,body>#cmg .gui.h .gmb{max-width:1160px}body>#cmg .gui.h .gmg.c2{grid-template-columns:repeat(2,minmax(0,400px))}
+body>#cmg .gui.h .gmc p,body>#cmg .gui.h .gmg.c4 .gmc p{font-size:clamp(13px,1.7cqw,20px)}
+body>#cmg .gui.h .gmg.c2 .gmc svg{height:min(44cqh,25cqw)}body>#cmg .gui.h .vrb~.gmg.c2 .gmc svg{height:min(34cqh,22cqw)}
 /* Palanca y dos botones con la tablet de pie: en diagonal, que uno al lado del otro no caben */
 @container cmg (min-aspect-ratio:1/1) and (max-width:900px){
-  body #cmg .cbwrap{padding-right:4cqw}
-  body #cmg .pq2{gap:0}body #cmg .pq2 .pqj{width:min(21cqw,40cqh,170px)}
-  body #cmg .pq2 #pqbt{margin-right:-2cqw;transform:translateY(38%)}body #cmg .pq2 #pqb2{margin-left:-2cqw;transform:translateY(-38%)}
-  body #cmg .pq2 #pqbt.dn{transform:translateY(calc(38% + 6px))}body #cmg .pq2 #pqb2.dn{transform:translateY(calc(-38% + 6px))}
+  body>#cmg .cbwrap{padding-right:4cqw}
+  body>#cmg .pq2{gap:0}body>#cmg .pq2 .pqj{width:min(21cqw,40cqh,170px)}
+  body>#cmg .pq2 #pqbt{margin-right:-2cqw;transform:translateY(38%)}body>#cmg .pq2 #pqb2{margin-left:-2cqw;transform:translateY(-38%)}
+  body>#cmg .pq2 #pqbt.dn{transform:translateY(calc(38% + 6px))}body>#cmg .pq2 #pqb2.dn{transform:translateY(calc(-38% + 6px))}
 }
 /* Sala de la partida y Minijuegos */
 .lobcode small{font-size:13.5px}.lobcode .status{font-size:13px}.gob .sub{font-size:13px}.mode small,.len small{font-size:13px}

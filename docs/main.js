@@ -2,7 +2,7 @@
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
 import { MANO, TABLET, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
-import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE, modoNm, modoCabe, cabe } from './rules.js';
+import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
@@ -31,6 +31,7 @@ import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { monta as montaTele } from './tele.js';
 import { guiaCartas, guiaBarra } from './guiamg.js';
+import { explica, paraDemo, pausaDemo } from './demo.js';
 import { guiaMovil, guiaMesa, guiaBoton, guiaFila, guiaPon, guiaOn, guiaInicio } from './guia.js';
 
 const $ = (id) => document.getElementById(id);
@@ -175,7 +176,7 @@ function show(mode) {
   $('gcorner').hidden = !inGame;
   $('rside').hidden = !inGame;
   if (!inGame) for (const id of ['roul', 'mgi', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
-  if (!inGame && MG) { MG.stop(); MG = null; }
+  if (!inGame) { paraDemo(); if (MG) { MG.stop(); MG = null; } }
   if (!inGame) { $('mpau').hidden = true; document.body.classList.remove('conmg'); }
   if (!inGame) board?.sleep(mode === 'train');
   if ($('escan').classList.contains('on')) closeScan();
@@ -954,7 +955,7 @@ function setPause(on, an = 0) {
   if (S.pause) return;
   const m = MG ? 1 : 0, a = Math.round(nowReal());
   S.pause = Date.now();
-  if (m) { RJ.para(a - (nowReal() - performance.now())); pausaAudio(true); } else setMusic(null);
+  if (m) { RJ.para(a - (nowReal() - performance.now())); pausaAudio(true); } else { pausaDemo(true); setMusic(null); }
   sfx.close();
   $('pausa').classList.remove('cta'); $('pausa').classList.add('on'); document.body.classList.add('pausado');
   $('pausm').hidden = false; $('pausn').hidden = true; $('pausa').classList.toggle('anun', !!an);
@@ -994,7 +995,7 @@ function finPausa(bien) {
   const st = S.st, d = Date.now() - S.pause, p = S.pau;
   S.pause = 0; clearInterval(pauT); pauT = 0;
   $('pausa').classList.remove('on', 'cta'); document.body.classList.remove('pausado');
-  if (p?.m) { RJ.sigue(bien ? p.o + p.r - p.a : undefined); pausaAudio(false); }
+  if (p?.m) { RJ.sigue(bien ? p.o + p.r - p.a : undefined); pausaAudio(false); } else pausaDemo(false);
   if (bien && st) {
     if (st.until) st.until += d;
     if (st.botAt) st.botAt += d;
@@ -1041,15 +1042,16 @@ function backList() {
   return l.length ? l : null;
 }
 
+// Quienes juegan el minijuego, con lo que lleva puesto su animal. Sin móvil (o si se ha ido), empieza un bot en su sitio
+const juegan = (st) => st.mg.tm.flat().map((id) => {
+  const p = byId(st, id), away = p.ty === 'remote' && !online.has(p.cid);
+  return { id: p.id, nm: p.nm, ...lleva(p), mo: p.mo, bot: p.ty === 'bot' || p.ty === 'local' || away, away, cid: p.ty === 'remote' ? p.cid : null, pad: false };
+});
 async function runMinigame() {
   const st = S.st;
   const mg = st.mg;
   mgRunning = mg.n;
-  const pl = mg.tm.flat().map((id) => {
-    const p = byId(st, id);
-    const away = p.ty === 'remote' && !online.has(p.cid);   // tiene móvil, pero ahora no está: empieza un bot en su sitio
-    return { id: p.id, nm: p.nm, ...lleva(p), mo: p.mo, bot: p.ty === 'bot' || p.ty === 'local' || away, away, cid: p.ty === 'remote' ? p.cid : null, pad: false };
-  });
+  const pl = juegan(st);
   // En los retos, quien pierde no puede pagar más de lo que tiene.
   const prizes = (rank) => {
     const pz = mgPrizes(mg, rank, rank.pos);
@@ -1062,7 +1064,7 @@ async function runMinigame() {
   S.mgl = null;
   let rank = null, stats = null;
   if (!st.tr) await new Promise((r) => wipe(r));   // (en el entrenamiento la cortina ya está echada)
-  $('mgi').classList.remove('on');   // la presentación se queda hasta que la cortina lo tapa todo (sin destello del tablero en medio)
+  paraDemo(); setMusic(null); $('mggu').innerHTML = ''; $('mgi').classList.remove('on');   // la presentación se queda hasta que la cortina lo tapa todo (sin destello del tablero en medio)
   if (S.st !== st || st.ph !== 'mg' || st.mg !== mg) return;
   // El tablero deja de dibujarse y suelta su lienzo mientras dura el minijuego; vuelve con la cortina de salida echada.
   board?.sleep(true);
@@ -1463,12 +1465,15 @@ function effects(st) {
       // Con la guía, en vez del texto salen los dibujos con movimiento, la barra del tiempo y «Saltar»
       mi.classList.toggle('gui', !!mg.gu);
       $('mggu').hidden = !mg.gu;
-      $('mggu').innerHTML = mg.gu ? guiaCartas(g, undefined, mg.vr) + guiaBarra(T.guia, T.guia - (st.until - Date.now())) : '';
-      if (mg.gu) guiaCuenta(mg);
+      // Con la explicación: el minijuego de verdad jugándose, con el mando al lado (demo.js); si no se puede, los dibujos
+      const dura = guiaMs(mg), barra = () => guiaBarra(dura, dura - (st.until - Date.now()));
+      const cartas = () => { mi.classList.remove('vid'); $('mggu').innerHTML = guiaCartas(g, undefined, mg.vr) + barra(); guiaCuenta(mg); if (S.st === st && st.ph === 'mgintro') board?.sleep(false); };
+      paraDemo(); mi.classList.toggle('vid', !!mg.gu);
+      if (!mg.gu) $('mggu').innerHTML = ''; else try { explica({ caja: $('mggu'), barra: barra(), g, mg, pl: juegan(st), dura: st.until - Date.now(), monta: () => board?.sleep(true), roto: cartas }); guiaCuenta(mg); } catch (e) { console.error(e); cartas(); }
       sfx.whoosh(); setTimeout(() => sfx.stamp(), 740); setTimeout(() => sfx.alert(), 1150);
     }
     mi.classList.add('on');
-  } else if (st.ph !== 'mg' || mgRunning !== st.mg?.n) { if (mi.classList.contains('on')) $('mggu').innerHTML = ''; mi.classList.remove('on'); }   // al empezar el minijuego la quita la cortina
+  } else if (st.ph !== 'mg' || mgRunning !== st.mg?.n) { if (mi.classList.contains('on')) { paraDemo(); $('mggu').innerHTML = ''; if (st.ph !== 'mg') board?.sleep(false); } mi.classList.remove('on'); }   // al empezar el minijuego la quita la cortina
   for (const id of OVS) { const el = $(id); if (el.classList.contains('on') && !ovWas.includes(id)) el.classList.toggle('swap', ovWas.length > 0); }
   // Fin
   // Fin: primero suben al podio y luego sale el panel abajo, sin taparlo.
@@ -1698,7 +1703,7 @@ function helpPart(t) {
     h = `<div class="hgrid">${order.filter((k) => SQ[k]).map((k) => `<div class="hitem"><img src="${icon(k)}" alt=""><div><b>${esc(SQ[k].nm)}</b><span>${esc(SQ[k].txt)}</span></div></div>`).join('')}</div>`;
   } else if (t === 'obj') h = `<p class="muted" style="margin:0">Se compran al caer o al pasar por una tienda (como mucho llevas ${MAX_CARDS}) y se usan en tu turno, antes de tirar. El escudo se pone solo.</p>
       <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)} · ${c.price} ${COIN}</b><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
-  else h = `<p class="muted" style="margin:0">Antes de cada uno sale una guía de 10 segundos con dibujos que se mueven. De vez en cuando toca la versión sorpresa.</p>
+  else h = `<p class="muted" style="margin:0">Antes de cada uno se ve una partida de ejemplo de 20 segundos, con el juego y el mando. Si es uno contra los demás dura 30 y enseña las dos partes. De vez en cuando toca la versión sorpresa.</p>
       <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
 }

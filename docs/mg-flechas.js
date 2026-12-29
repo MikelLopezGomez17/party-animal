@@ -680,7 +680,7 @@ export async function play(stage, info) {
         while (!r.fin && r.bi < r.plan.at.length && el >= r.plan.at[r.bi]) {
           const i = r.bi++;
           if (i === r.plan.fail) finish(r, 2);
-          else { step(r, i + 1, r.plan.at[i]); if (i + 1 >= curPat.length) finish(r, 1); }
+          else { step(r, i + 1, r.plan.at[i]); info.dedo?.toca(r.p?.id ?? r.id, `[data-d="${curPat[i]}"]`); if (i + 1 >= curPat.length) finish(r, 1); }
         }
       }
       const left = rig.filter((r) => !r.fin);

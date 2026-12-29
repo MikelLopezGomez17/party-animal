@@ -28,7 +28,7 @@ export const cleanGoal = (g) => GOALS.find((o) => g && o.k === g.k && o.v === g.
 
 export const T = {
   turn: 2400, turnBot: 1150, isle: 5600,
-  intro: 7400, zip: 4300, dice: 2500, step: 300, msg: 2300, short: 1400, roul: 3300, mgintro: 7500, guia: 10000, bot: 950, round: 3700, drum: 1500, award: 3700,
+  intro: 7400, zip: 4300, dice: 2500, step: 300, msg: 2300, short: 1400, roul: 3300, mgintro: 7500, guia: 20000, guia1: 30000, bot: 950, round: 3700, drum: 1500, award: 3700,
 };
 // Premios finales: se entregan al acabar la partida, antes del podio. En «Por rondas» dan monedas;
 // en «Carrera de monedas» y «Por vueltas» son de honor (ya ha ganado quien llegó a la meta).
@@ -130,7 +130,7 @@ export const MINIGAMES = [
   {
     id: 'baile', nm: 'Bailarín profesional', pose: 'v', md: ['todos', '1v1'],
     br: 'Desliza el dedo al ritmo de la música.',
-    vr: { nm: 'Ráfagas', txt: 'Cada 5 o 10 segundos hay una ráfaga: durante 6 segundos las flechas bajan al triple de velocidad. Un aviso sale un segundo antes.' },
+    vr: { nm: 'Ráfagas', txt: 'Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.' },
     txt: 'Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.',
     ph: 'Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.',
   },
@@ -257,7 +257,7 @@ export const MINIGAMES = [
     id: 'camuflados', nm: 'Camuflados', ro: ['el buscador', 'capibara'], pose: 'h', md: ['1vN'],
     br: 'Haz lo mismo que la manada o te descubrirán.',
     vr: { nm: 'De noche', txt: 'Se apaga la luz y solo se ve lo que alumbra la linterna de quien busca.' },
-    txt: 'Los que se esconden son capibaras en medio de una manada de capibaras iguales. Cada pocos segundos toda la manada hace lo mismo: salta, da una vuelta, se tumba o se va corriendo a una de las dos charcas. Hay que imitarla enseguida: a quien se equivoca o llega tarde le sale un «¿?» encima. Ese aviso nunca engaña: solo les sale a los jugadores. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos. Gana quien busca si los pilla a todos antes de que se acabe el tiempo; si queda alguno, ganan los escondidos.',
+    txt: 'Los que se esconden son capibaras en medio de una manada de capibaras iguales. Cada pocos segundos toda la manada hace lo mismo: salta, da una vuelta, se tumba o se va corriendo a una de las dos charcas. Hay que imitarla enseguida, y tu móvil te avisa segundo y medio antes de lo que viene: a quien se equivoca o llega tarde le sale un «¿?» encima. Ese aviso nunca engaña: solo les sale a los jugadores. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos. Gana quien busca si los pilla a todos antes de que se acabe el tiempo; si queda alguno, ganan los escondidos.',
     ph: 'Si te escondes, tu móvil te enseña cuál eres: muévete con el joystick y pulsa SALTA, GIRA o TÚMBATE cuando lo haga la manada. Si buscas, arrastra la lupa por el prado y pulsa ATRAPA.',
   },
   {
@@ -1112,12 +1112,15 @@ function startMinigameIntro(st) {
   st.mg = { n: (st.mg?.n || 0) + 1, id: g.id, mode, tm, bet, src, res: null, prac: false, gu: st.op.pr ? 1 : 0, vr: surprise(st, g), lv: st.op.bd };
   st.ph = 'mgintro';
   st.pr = null;
-  st.until = Date.now() + (st.mg.gu ? T.guia : T.mgintro + (st.mg.vr ? 2200 : 0));   // con la guía (guiamg.js), 10 segundos como mucho
+  st.until = Date.now() + (st.mg.gu ? guiaMs(st.mg) : T.mgintro + (st.mg.vr ? 2200 : 0));
   st.after = 'mg';
 }
 
 // Entrenamiento: un minijuego suelto, sin tablero ni monedas. rol: 'todos', 'par' (los que juegan, juntos), 'riv' (uno en cada pareja), 'uno',
 // 'bueno' (el malo es un bot) o el identificador de quien hace de malo.
+/** Lo que dura la explicación (demo.js): 20 segundos, y 30 en los de uno contra los demás, que enseñan las dos partes. «Saltar» la acorta. */
+export const guiaMs = (mg) => (mg.mode === '1vN' ? T.guia1 : T.guia);
+
 export function trainGame(players, o) {
   // 1 contra 1: los dos que juegan, o uno contra un bot
   const duo = String(o.rol).split('|');   // «id|id»: esos dos, y los demás miran

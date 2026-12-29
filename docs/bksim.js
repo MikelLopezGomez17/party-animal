@@ -88,6 +88,7 @@ export function canDunk(g, p) {
 // ---------- Botón ----------
 export function press(g, p) {
   if (g.over || p.stun > 0 || p.dk) return;
+  if (p.bot) g.ded?.(p.id, p.b >= 0 ? 1 : 2);   // (la explicación, demo.js)
   if (p.b >= 0) {
     if (canDunk(g, p)) {
       const fly = p.pad && p.y > 0.25, d = hoopD(g, p);
@@ -120,6 +121,7 @@ export function press(g, p) {
 }
 // res: 2 dentro, 1 casi, 0 fuera; null = el móvil no sabía que tenía la pelota (se cancela)
 export function release(g, p, res) {
+  if (p.bot) g.ded?.(p.id, 0);
   if (p.ch < 0 || p.b < 0 || p.dk) { p.ch = -1; return; }
   p.ch = -1;
   if (res === null || res === undefined) return;
@@ -387,13 +389,13 @@ function think(g, p, dt) {
     if (gap < 1.7 && p.th <= 0) {
       p.th = 0.5;
       const m = mateFor(g, p);
-      if (m && R() < 0.3 + L * 0.1 && rivals.every((o) => Math.hypot(o.x - m.x, o.z - m.z) > 1.8)) { pass(g, p, m); return; }
+      if (m && R() < 0.3 + L * 0.1 && rivals.every((o) => Math.hypot(o.x - m.x, o.z - m.z) > 1.8)) { (g.ded?.(p.id, 3), pass(g, p, m)); return; }
     }
     // Un compañero suelto y mejor colocado: se la pasa aunque nadie le apriete, y más a menudo si es una persona
     if (p.ht > 0.7 && !p.ps) {
       p.ps = 1;
       const m = mateFor(g, p);
-      if (m && R() < (m.bot ? 0.25 : 0.6) && hoopD(g, m) < d - 0.8 && rivals.every((o) => Math.hypot(o.x - m.x, o.z - m.z) > 1.6)) { pass(g, p, m); return; }
+      if (m && R() < (m.bot ? 0.25 : 0.6) && hoopD(g, m) < d - 0.8 && rivals.every((o) => Math.hypot(o.x - m.x, o.z - m.z) > 1.6)) { (g.ded?.(p.id, 3), pass(g, p, m)); return; }
     }
     if (p.ht > P.HOLD - 2.6 - R() * 0.4 && !canDunk(g, p)) { fire(); return; }
     if (canDunk(g, p) && p.plan !== 'three') { if (p.re < 0) p.re = 0.1 + R() * (0.5 - L * 0.1); p.re -= dt; go(hx, P.HZ + 0.6); if (p.re <= 0) { p.re = -1; press(g, p); } return; }

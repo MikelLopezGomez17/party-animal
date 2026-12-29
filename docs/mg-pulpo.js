@@ -241,7 +241,11 @@ export async function play(stage, info) {
     C.next -= dt; const al = rig.filter((r) => r.alive); if (C.next > 0 || !al.length || C.en < C.save) return;
     const L = lvOf(bossP), n = unl(), opt = [0, 1, 2, 3].filter((i) => i < n && C.en >= ATK[i].e), w = [2.4, 1.1, 0.6, 1.4]; let q = Math.random() * opt.reduce((a, i) => a + w[i], 0), k = opt[0]; for (const i of opt) { q -= w[i]; if (q <= 0) { k = i; break; } }
     const r = al[Math.floor(Math.random() * al.length)], e = [1.4, 0.75, 0.4][L], mx = al.reduce((a, b) => a + b.x, 0) / al.length;
-    attack(k, k === 3 ? mx || 1 : r.x + r.vx * [0, 0.3, 0.5][L] + rand(-e, e), r.z + r.vz * [0, 0.3, 0.5][L] + rand(-e, e), OCHO[Math.floor(Math.random() * 8)]); C.next = rand(0.3, 1) * [1.5, 1, 0.75][L]; C.save = Math.random() < 0.3 ? rand(45, 80) : rand(17, 40);
+    const x = k === 3 ? mx || 1 : r.x + r.vx * [0, 0.3, 0.5][L] + rand(-e, e), z = r.z + r.vz * [0, 0.3, 0.5][L] + rand(-e, e), d = OCHO[Math.floor(Math.random() * 8)];
+    if (!info.dedo) attack(k, x, z, d); else {   // en la explicación, primero se ve el dedo (elige el ataque y arrastra) y luego sale
+      const v = k === 1 ? [[-d[0] * 1.6, -d[1] * 1.6], [d[0] * 1.6, d[1] * 1.6]] : k === 3 ? [[Math.sign(x) * 2.6, 0], [Math.sign(x) * 2.6, 0]] : [[x * 0.5, z * 0.5], [x, z]];
+      info.dedo.sigue(bossId, [['toca', `[data-f="${k}"]`, 170], ['mapa', '#pqm', v[0], v[1], 420]]); setTimeout(() => { if (go) attack(k, x, z, d); }, 760);
+    } C.next = rand(0.3, 1) * [1.5, 1, 0.75][L]; C.save = Math.random() < 0.3 ? rand(45, 80) : rand(17, 40);
   }
   // ---------- Física ----------
   function sim(dt) {

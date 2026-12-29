@@ -251,12 +251,15 @@ const CSS = `
 .gmb button.ok{background:#2fcf76;color:#fff}
 .pausado .gmb u{animation-play-state:paused}`;
 export function guiaCss() { if (document.getElementById('gmcss')) return; const s = document.createElement('style'); s.id = 'gmcss'; s.textContent = (self.PAz || String)(CSS); document.head.appendChild(s); }
-const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+export const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Las tarjetas de un minijuego (g = su ficha de rules.js). rol: 0 el malo, 1 los demás; sin rol salen las de los dos bandos
 // vr: es la versión sorpresa; si se juega de otra manera, tiene su propia guía («id*»)
 export function guiaCartas(g, rol, vr) {
   guiaCss(); const l = ((vr && GUIA[g.id + '*']) || GUIA[g.id] || []).filter((c) => c[2] === undefined || rol === undefined || c[2] === rol), ro = g.ro || ['el malo', 'los demás'];
   return `<div class="gmg c${l.length}">${l.map(([f, t, r]) => `<div class="gmc">${r !== undefined && rol === undefined ? `<em class="${r ? '' : 'm'}">${mayus(ro[r])}</em>` : ''}<svg viewBox="0 0 160 100" aria-hidden="true">${f()}</svg><p>${t}</p></div>`).join('')}</div>`;
 }
+/** Los pasos de un minijuego para la explicación con partida (demo.js): el dibujo y la frase de cada uno. */
+export function guiaPasos(g, rol, vr) { guiaCss(); return ((vr && GUIA[g.id + '*']) || GUIA[g.id] || []).filter((c) => c[2] === undefined || rol === undefined || c[2] === rol).map(([f, t]) => ({ dib: f(), txt: t })); }
+export const DEDO = `<svg viewBox="-16 -4 52 52" aria-hidden="true">${dedo}</svg>`;
 // La barra del tiempo que queda, con el botón de saltar. ms = lo que dura entera; ya = lo que ha pasado
 export const guiaBarra = (ms, ya = 0, txt = 'Saltar') => `<div class="gmb"><i><u style="animation-duration:${ms}ms;animation-delay:${-Math.max(0, ya)}ms"></u></i><button type="button">${txt}</button></div>`;

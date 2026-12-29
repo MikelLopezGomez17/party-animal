@@ -13,7 +13,7 @@ import { splats } from './mgequipo.js';
 import { LEN, CW, CX, BR, LIM, DRAG, STR, CURVA_GL, curva, rumbo, course, cajaX, paso } from './rmsim.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
-import { esc, wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, holdBtn, nowMs, hostNow, toLocal, clockOk, MGDBG } from './mgkit.js';
+import { esc, wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, nombres, holdBtn, nowMs, hostNow, toLocal, clockOk, MGDBG } from './mgkit.js';
 import { performance, setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
 const TMAX = 110;                                              // tope de la carrera (s)
@@ -283,7 +283,7 @@ export async function play(stage, info) {
   const carga = (b, n) => { b.ammo = clamp(b.ammo + n, 0, CARGA); b.amE?.forEach((e, i) => e.classList.toggle('on', i < b.ammo)); };
   function fuego(b) {
     const riv = boats[1 - b.ti], n = nowMs(); if (!go || !WAR || b.fin || riv.fin || b.ammo < 1 || b.spin > 0 || n - b.fireAt < 450) return;
-    b.fireAt = n; carga(b, -1); b.fT = rand(0.8, 2.6);
+    b.fireAt = n; carga(b, -1); b.fT = rand(0.8, 2.6); if (info.dedo) for (const q of b.row) if (q.p.bot) info.dedo.toca(q.p.id, '#rmf');
     // Va adonde estará el rival si sigue igual: con un giro o un acelerón se esquiva
     const x = clamp(riv.x + riv.v * Math.sin(riv.th + riv.turn) * (1 - Math.exp(-STR * VUELO)) / STR + rand(-0.3, 0.3), -CW + 0.8, CW - 0.8), s = riv.s + Math.max(0, riv.v) * (1 - Math.exp(-DRAG * VUELO)) / DRAG + 0.9;
     const m = new THREE.Mesh(cocoG, ink), mk = new THREE.Mesh(marcaG, noInk(new THREE.MeshBasicMaterial({ map: marcaT, transparent: true, depthWrite: false }))); mk.position.set(riv.cx + x + curva(s), 0.07, -s); mk.renderOrder = 3; world.add(m, mk);
@@ -309,6 +309,7 @@ export async function play(stage, info) {
   // Una remada: lado k (0 izquierdo, 1 derecho) a la hora ta del reloj común
   function stroke(b, k, ta) {
     if (!go || b.fin || b.spin > 0 || ta - b.last[k] < REST) return false;
+    if (b.row[k].p.bot) info.dedo?.toca(b.row[k].p.id, '#rmb');
     const o = 1 - k; b.last[k] = ta; b.row[k].t = 0; b.pend[k] = nowMs(); b.paired[k] = false; spray(b, k, 6); aro(...pala(b, k));
     if (!b.paired[o] && Math.abs(ta - b.last[o]) <= SYNC) {
       b.paired[0] = b.paired[1] = true; b.combo++; b.best = Math.max(b.best, b.combo); b.syn++;
@@ -395,7 +396,7 @@ export async function play(stage, info) {
   };
   // ---------- Partida ----------
   reset(); drawHud(); stage.big(WAR ? '¡Batalla naval!' : 'Remo a dúo', 'pop'); stage.sub(WAR ? 'Coged cajas de cocos y ¡fuego al otro equipo!' : '¡Remad los dos a la vez!');
-  stage.help(WAR ? 'Remad a la vez para correr. Si veis una diana en el agua, ¡apartaos!' : 'El remo izquierdo gira a la derecha y el derecho, a la izquierda. Seguid el tambor para coincidir'); sendLive(true); await wait(3400);
+  stage.help(WAR ? 'Remad a la vez para correr. Si veis una diana en el agua, ¡apartaos!' : 'El remo izquierdo gira a la derecha y el derecho, a la izquierda. Seguid el tambor para coincidir'); sendLive(true); await wait(2800); await nombres(stage, boats.map((b) => ({ r: b.rect, pl: b.row.map((r) => r.p), c: info.teams[b.ti].col })));
   if (mg.prac && pl.some((p) => !p.bot) && !MGDBG.noprac) { stage.big(''); stage.sub(''); prac = go = true; T0 = nowMs(); phase = 'prac'; reset(); sendLive(true); await practice(stage, info, () => sendLive()); prac = go = false; }
   reset(); boats.forEach((b) => { b.lab.className = 'rmc'; b.syn = b.solo = 0; }); phase = 'count'; hudK = ''; stage.sub(''); sendLive(true);
   for (let i = 3; i > 0 && stage.alive; i--) { stage.big(String(i), 'pop'); sfx.count(); await wait(700); }

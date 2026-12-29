@@ -92,6 +92,7 @@
 "pas/{0}",
 "presence() necesita un objeto",
 "px",
+"px;font-size:{0}px;--c:{1};--b:{2}px;--t:{3}ms",
 "quedan{0}/{1}",
 "rec/{0}",
 "rotateZ(0deg) rotateX(0deg) rotateY(0deg)",

@@ -3551,5 +3551,22 @@ CCi.pon('pt', {
 "También pone trampas invisibles (guarda 2 y cada una tarda 5 segundos en volver): quien pisa una queda eliminado 5 segundos y pierde la joya.": "Ele também coloca armadilhas invisíveis (guarda 2 e cada uma demora 5 segundos para voltar): quem pisar em uma fica eliminado por 5 segundos e perde a joia.",
 "Ganan los ladrones si sacan 14 joyas (10 si son dos) en un minuto.": "Ganham os ladrões se levarem 14 joias (10 se forem dois) em um minuto.",
 "Es de noche y los ladrones cogen joyas (casi todas al fondo) y las sacan por las alfombras verdes, donde no llega la luz. Con una joya en la mano se va bastante más lento. El vigilante puede encender todas las luces de golpe cada 10 segundos: suena la alarma y, medio segundo después, a quien no esté de ESTATUA lo pillan y vuelve a la entrada sin la joya. De estatua aguantas 5 segundos, y se recarga en 3. También pone trampas invisibles (guarda 2 y cada una tarda 5 segundos en volver): quien pisa una queda eliminado 5 segundos y pierde la joya. Ganan los ladrones si sacan 14 joyas (10 si son dos) en un minuto.": "É de noite e os ladrões pegam joias (quase todas no fundo) e as levam para fora pelos tapetes verdes, onde a luz não chega. Com uma joia na mão se anda bem mais devagar. O vigia pode acender todas as luzes de surpresa a cada 10 segundos: toca o alarme e, meio segundo depois, quem não estiver de ESTÁTUA é pego e volta à entrada sem a joia. De estátua você aguenta 5 segundos, e ela recarrega em 3. Ele também coloca armadilhas invisíveis (guarda 2 e cada uma demora 5 segundos para voltar): quem pisar em uma fica eliminado por 5 segundos e perde a joia. Ganham os ladrões se levarem 14 joias (10 se forem dois) em um minuto.",
-"Río abajo a toda velocidad: esquiva todo lo que venga.": "Rio abaixo a toda velocidade: desvie de tudo o que vier."
+"Río abajo a toda velocidad: esquiva todo lo que venga.": "Rio abaixo a toda velocidade: desvie de tudo o que vier.",
+"Los que se esconden son capibaras en medio de una manada de capibaras iguales. Cada pocos segundos toda la manada hace lo mismo: salta, da una vuelta, se tumba o se va corriendo a una de las dos charcas. Hay que imitarla enseguida, y tu móvil te avisa segundo y medio antes de lo que viene: a quien se equivoca o llega tarde le sale un «¿?» encima. Ese aviso nunca engaña: solo les sale a los jugadores. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos. Gana quien busca si los pilla a todos antes de que se acabe el tiempo; si queda alguno, ganan los escondidos.": "Quem se esconde é uma capivara no meio de um bando de capivaras iguais. A cada poucos segundos o bando inteiro faz a mesma coisa: pula, dá uma volta, deita ou corre para uma das duas lagoas. É preciso imitar logo, e o seu celular avisa um segundo e meio antes do que vem: quem erra ou se atrasa fica com um “?” em cima. Esse aviso nunca engana: só aparece nos jogadores. Quem procura move uma lupa e tem redes sem limite, uma a cada 2 segundos. Quem procura ganha se pegar todos antes do tempo acabar; se sobrar alguém, ganham os escondidos.",
+"Así se juega": "Assim se joga",
+"El móvil de {0}": "O celular de {0}",
+"Antes de cada uno se ve una partida de ejemplo de 20 segundos, con el juego y el mando. Si es uno contra los demás dura 30 y enseña las dos partes. De vez en cuando toca la versión sorpresa.": "Antes de cada um aparece uma partida de exemplo de 20 segundos, com o jogo e os controles. Se for um contra os demais, dura 30 e mostra os dois lados. De vez em quando sai a versão surpresa.",
+"Antes de cada uno, 20 segundos de partida de ejemplo con el juego y el mando (30 si es uno contra los demás)": "Antes de cada um, 20 segundos de partida de exemplo com o jogo e os controles (30 se for um contra os demais)",
+"¡RÁFAGA!": "RAJADA!",
+"flechas": "setas",
+"Cada poco viene una ráfaga: de 8 a 12 flechas seguidas": "De vez em quando vem uma rajada: de 8 a 12 setas seguidas",
+"¡Ráfaga de {0}!": "Rajada de {0}!",
+"¡Charca izquierda!": "Lagoa da esquerda!",
+"¡Charca derecha!": "Lagoa da direita!",
+"Prepárate: salta": "Prepare-se: pule",
+"Prepárate: gira": "Prepare-se: gire",
+"Prepárate: túmbate": "Prepare-se: deite",
+"Prepárate: charca izquierda": "Prepare-se: lagoa da esquerda",
+"Prepárate: charca derecha": "Prepare-se: lagoa da direita",
+"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "A cada 5 ou 10 segundos vem uma rajada: de 8 a 12 setas seguidas, sem descanso e um pouco mais rápidas. Um aviso aparece um segundo antes."
 });

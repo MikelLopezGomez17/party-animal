@@ -106,9 +106,30 @@
     if (v.indexOf('"') < 0 && v.indexOf("'") < 0) return d.slice(0, i + 1) + valor(prop, v);
     return d.slice(0, i + 1) + v.split(/("[^"]*"|'[^']*')/).map(function (t) { return /^["']/.test(t) ? t : valor(prop, t); }).join('');
   }
+  // Los estilos del mando, como en un móvil, solo para el que se dibuja en la explicación (demo.js): lo de #cmg, dentro de .dmf
+  var guarda = [], MOV = 0.86;
+  function soloMando(css) {
+    var out = '', i = 0, n = css.length, ini, c, com, par, p, sel, cue;
+    css = css.replace(/\/\*(?!fijo)[\s\S]*?\*\//g, ''); n = css.length;
+    while (i < n) {
+      for (ini = i, com = par = 0; i < n; i++) { c = css.charAt(i); if (com) { if (c === com) com = 0; } else if (c === '"' || c === "'") com = c; else if (c === '(') par++; else if (c === ')') par--; else if (!par && (c === '{' || c === ';')) break; }
+      if (i >= n) break;
+      if (css.charAt(i) === ';') { i++; continue; }
+      sel = css.slice(ini, i).trim(); ini = ++i;
+      for (p = 1, com = 0; i < n && p; i++) { c = css.charAt(i); if (com) { if (c === com) com = 0; } else if (c === '"' || c === "'") com = c; else if (c === '{') p++; else if (c === '}') p--; }
+      cue = css.slice(ini, i - 1);
+      if (sel.charAt(0) === '@') { if (/^@(media|container|supports)/.test(sel) && (cue = soloMando(cue))) out += sel + '{' + cue + '}'; continue; }
+      sel = trozos(sel).filter(function (s) { return s.indexOf('#cmg') >= 0 && !/\.aqui|body>/.test(s); }).map(function (s) { return s.replace('#cmg', '.dmf #cmg'); });
+      if (sel.length) { K = MOV; out += sel.join(',') + '{' + cue.split(/;(?![^(]*\))/).map(decl).join(';') + '}'; }
+    }
+    return out;
+  }
+  // Una lista de selectores, por las comas de fuera de los paréntesis
+  function trozos(s) { var l = [], p = 0, a = 0, i = 0; for (; i < s.length; i++) { var c = s.charAt(i); if (c === '(') p++; else if (c === ')') p--; else if (c === ',' && !p) { l.push(s.slice(a, i)); a = i + 1; } } l.push(s.slice(a)); return l.map(function (x) { return x.trim(); }); }
   // q: 1 si son estilos de los menús. Dentro de los minijuegos, lo del mando (#cmg) lleva también la medida de los menús
   W.PAz = function (css, q) {
     if (Z === 1 && M === 1) return css;
+    if (M !== Z && css.indexOf('#cmg') >= 0) guarda.push(css);
     K = q ? M : Z;
     var out = '', ini = 0, par = 0, com = 0, i = 0, n = css.length, c, sel;
     for (; i < n; i++) {
@@ -129,6 +150,8 @@
   };
   W.PAz.k = Z;                                                       // para las medidas que calcula el código en la pantalla que aloja
   W.PAz.m = M;                                                       // … y en los menús y el mando
+  W.PAz.movil = function () { var l = guarda; guarda = []; var t = l.map(soloMando).join('\n'); K = Z; return t; };   // lo que haya nuevo desde la última vez
+  W.PAz.mm = M === Z ? M : MOV;                                       // la medida del mando dibujado
   W.PAz.v = function (v) { K = Z; return Z === 1 ? v : valor('font-size', v); };   // para un tamaño suelto: 'clamp(26px,4vw,60px)'
   var e = document.querySelector('style');
   if (e) e.textContent = W.PAz(e.textContent, 1);

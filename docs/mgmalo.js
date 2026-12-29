@@ -21,6 +21,7 @@ export function vista(c, map, play) {
   c.onLeave(() => stage.dispose());
   const ray = new THREE.Raycaster(), p2 = new THREE.Vector2(), pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), at = new THREE.Vector3();
   let ult = null;
+  map.donde = (x, z, y = 0) => { stage.camera.updateMatrixWorld(); at.set(x, y, z).project(stage.camera); return [clamp((at.x + 1) / 2, 0.02, 0.98), clamp((1 - at.y) / 2, 0.02, 0.98)]; };   // (para el dedo de la explicación)
   return {
     E, stage,
     pon(lv) { if (lv === ult || !stage.alive) return; ult = lv; try { callado(() => E.aplica(lv)); } catch (e) { console.warn(e); } },

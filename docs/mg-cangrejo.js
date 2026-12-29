@@ -68,7 +68,7 @@ export async function play(stage, info) {
     if (fase === 'nada') { if (ft >= 0 && vivos().length > 1 || (J.E.prac && ft >= 0)) nueva(); return; }
     if (fase === 'amago') { if (ft >= abre) { pinza[amago].obj = 0; suelta(); } return; }
     if (fase === 'abre') {
-      for (const r of vivos()) if (r.p.bot && r.el < 0 && ft >= r.bt) { if (r.be >= 0) elige(r, r.be); r.bt = 99; }
+      for (const r of vivos()) if (r.p.bot && r.el < 0 && ft >= r.bt) { if (r.be >= 0) { elige(r, r.be); info.dedo?.toca(r.p.id, `[data-b="${r.be}"]`); } r.bt = 99; }
       if (ft >= W || (orden !== 2 && vivos().every((r) => r.el >= 0) && ft > 0.25)) { fase = 'cierra'; ft = 0; pinza.forEach((g) => { g.obj = 0; }); tone(180, 0.09, 'square', 0.12); tone(140, 0.12, 'square', 0.12, 0.07); }
       return;
     }

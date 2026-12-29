@@ -3551,5 +3551,22 @@ CCi.pon('en', {
 "También pone trampas invisibles (guarda 2 y cada una tarda 5 segundos en volver): quien pisa una queda eliminado 5 segundos y pierde la joya.": "The guard also sets invisible traps (up to 2 in store, and each one takes 5 seconds to come back): anyone who steps on one is out for 5 seconds and loses the jewel.",
 "Ganan los ladrones si sacan 14 joyas (10 si son dos) en un minuto.": "The thieves win if they get 14 jewels out (10 if there are two of them) within a minute.",
 "Es de noche y los ladrones cogen joyas (casi todas al fondo) y las sacan por las alfombras verdes, donde no llega la luz. Con una joya en la mano se va bastante más lento. El vigilante puede encender todas las luces de golpe cada 10 segundos: suena la alarma y, medio segundo después, a quien no esté de ESTATUA lo pillan y vuelve a la entrada sin la joya. De estatua aguantas 5 segundos, y se recarga en 3. También pone trampas invisibles (guarda 2 y cada una tarda 5 segundos en volver): quien pisa una queda eliminado 5 segundos y pierde la joya. Ganan los ladrones si sacan 14 joyas (10 si son dos) en un minuto.": "It’s night-time and the thieves grab jewels (almost all of them at the far end) and take them out over the green carpets, where the light doesn’t reach. You’re quite a bit slower with a jewel in your hand. The guard can switch on all the lights at once every 10 seconds: the alarm sounds and, half a second later, anyone who isn’t a STATUE gets caught and goes back to the entrance without the jewel. You can stay a statue for 5 seconds, and it recharges in 3. The guard also sets invisible traps (up to 2 in store, and each one takes 5 seconds to come back): anyone who steps on one is out for 5 seconds and loses the jewel. The thieves win if they get 14 jewels out (10 if there are two of them) within a minute.",
-"Río abajo a toda velocidad: esquiva todo lo que venga.": "Full speed downriver: dodge everything that comes your way."
+"Río abajo a toda velocidad: esquiva todo lo que venga.": "Full speed downriver: dodge everything that comes your way.",
+"Los que se esconden son capibaras en medio de una manada de capibaras iguales. Cada pocos segundos toda la manada hace lo mismo: salta, da una vuelta, se tumba o se va corriendo a una de las dos charcas. Hay que imitarla enseguida, y tu móvil te avisa segundo y medio antes de lo que viene: a quien se equivoca o llega tarde le sale un «¿?» encima. Ese aviso nunca engaña: solo les sale a los jugadores. Quien busca mueve una lupa y tiene redes sin límite, una cada 2 segundos. Gana quien busca si los pilla a todos antes de que se acabe el tiempo; si queda alguno, ganan los escondidos.": "The hiders are capybaras in the middle of a herd of identical capybaras. Every few seconds the whole herd does the same thing: jumps, spins round, lies down or runs to one of the two ponds. Copy it right away, and your phone warns you a second and a half before what’s coming: whoever gets it wrong or is late gets a “?” above their head. That sign never lies: it only appears over players. The seeker moves a magnifying glass and has unlimited nets, one every 2 seconds. The seeker wins by catching everyone before time runs out; if anyone is left, the hiders win.",
+"Así se juega": "How to play",
+"El móvil de {0}": "{0}’s phone",
+"Antes de cada uno se ve una partida de ejemplo de 20 segundos, con el juego y el mando. Si es uno contra los demás dura 30 y enseña las dos partes. De vez en cuando toca la versión sorpresa.": "Before each one you’ll see a 20-second sample match, with the game and the controls. If it’s one against the rest it lasts 30 and shows both sides. Now and then you get the surprise version.",
+"Antes de cada uno, 20 segundos de partida de ejemplo con el juego y el mando (30 si es uno contra los demás)": "Before each one, a 20-second sample match with the game and the controls (30 if it’s one against the rest)",
+"¡RÁFAGA!": "BURST!",
+"flechas": "arrows",
+"Cada poco viene una ráfaga: de 8 a 12 flechas seguidas": "Every so often a burst comes: 8 to 12 arrows in a row",
+"¡Ráfaga de {0}!": "Burst of {0}!",
+"¡Charca izquierda!": "Left pond!",
+"¡Charca derecha!": "Right pond!",
+"Prepárate: salta": "Get ready: jump",
+"Prepárate: gira": "Get ready: spin",
+"Prepárate: túmbate": "Get ready: lie down",
+"Prepárate: charca izquierda": "Get ready: left pond",
+"Prepárate: charca derecha": "Get ready: right pond",
+"Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.": "Every 5 or 10 seconds a burst comes: 8 to 12 arrows in a row, with no rest and a bit faster. A warning appears one second before."
 });

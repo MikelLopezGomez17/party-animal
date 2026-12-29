@@ -197,6 +197,7 @@ export async function play(stage, info) {
 
   // Mando del móvil: joystick (x, y) y contador de saltos (j)
   info.fuera = () => rig.filter((r) => !r.q.alive).map((r) => r.p.id); info.sigue = true; info.figura = (id) => byPid.get(id);   // al palco (aquí se sigue aunque quede uno solo subiendo)
+  info.quien = (id) => { const r = byPid.get(id); if (!r) return null; const d = r.q.s / RA - camA, c = Math.cos(d), n = Math.sin(d); return { ix: r.q.is * c + r.q.ix * n, iz: r.q.is * n - r.q.ix * c, alive: r.q.alive }; };
   info.onSeat = (pid, bot) => { const r = byPid.get(pid); if (!r) return; r.jn = null; r.jx = r.jy = 0; r.q.ix = r.q.is = 0; r.q.buf = 0; r.q.lv = bot ? 2 : 0; r.q.bot = bot ? newBrain() : null; };
   info.input = (pid, mi) => {
     if (!mi || mi.k !== 'pk') return;
@@ -212,7 +213,7 @@ export async function play(stage, info) {
   function onEvents() {
     for (const e of g.ev) {
       const r = e.id ? byPid.get(e.id) : null;
-      if (e.k === 'jump') { if (r.p.bot) tone(430, 0.05, 'triangle', 0.035); else sfx.hop(); r.hopT = 0; }
+      if (e.k === 'jump') { if (r.p.bot) tone(430, 0.05, 'triangle', 0.035); else sfx.hop(); r.hopT = 0; info.dedo?.toca(r.p.id, '#pkjump'); }
       else if (e.k === 'land') burstL(r.q.x, r.q.y + 0.05, r.q.s, 3, ['#cfc6d6', '#a79fb0'], 1.6, 1.2, 0.09, 6, 0.35);
       else if (e.k === 'bounce') {
         const pd = pads.get(e.i);

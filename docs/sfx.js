@@ -10,11 +10,14 @@ const cfg = { sfxOn: true, sfxVol: 0.8, musOn: true, musVol: 0.7, vibOn: true, v
   else { if (rd('pa.mute') === true) cfg.sfxOn = false; if (rd('pa.mus') === false) cfg.musOn = false; }
   cfg.sfxVol = Math.min(1, Math.max(0, cfg.sfxVol)); cfg.musVol = Math.min(1, Math.max(0, cfg.musVol)); cfg.vibLvl = [0, 1, 2].includes(cfg.vibLvl) ? cfg.vibLvl : 1;
 }
+// La explicación de los minijuegos (demo.js) suena más floja y no hace vibrar nada: 1 es lo normal
+let flo = 1;
+export const flojo = (k) => { flo = k; applyVol(); };
 const applyVol = () => {
   if (!ctx) return;
   const t = ctx.currentTime;
-  if (sfxOut) sfxOut.gain.setTargetAtTime(cfg.sfxOn ? cfg.sfxVol * 1.25 : 0, t, 0.03);
-  if (musOut && !base) musOut.gain.setTargetAtTime(cfg.musOn || forced ? cfg.musVol * 1.45 : 0, t, 0.08);
+  if (sfxOut) sfxOut.gain.setTargetAtTime(cfg.sfxOn ? cfg.sfxVol * 1.25 * flo : 0, t, 0.03);
+  if (musOut && !base) musOut.gain.setTargetAtTime(cfg.musOn || forced ? cfg.musVol * 1.45 * flo : 0, t, 0.08);
 };
 export function unlockAudio() {
   try {
@@ -67,7 +70,7 @@ export function isMuted() { return !cfg.sfxOn; }
 export const canVibrate = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
 const VIB_K = [0.55, 1, 1.7];
 export function haptic(p, force = false) {
-  if (!cfg.vibOn && !force) return;
+  if ((!cfg.vibOn && !force) || flo < 1) return;
   try {
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     const k = VIB_K[cfg.vibLvl] ?? 1;

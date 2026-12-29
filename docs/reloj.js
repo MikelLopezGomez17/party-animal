@@ -5,13 +5,15 @@
 // La tablet y los móviles paran y siguen a la misma hora, y lo que se ha parado en total (desfase) es el mismo en todos: por eso las
 // horas que se mandan unos a otros siguen cuadrando después de una pausa. Para el ping hace falta la hora de verdad: la da mgkit.nowReal().
 const W = window;
-let off = 0, at = 0, on = false;   // off: lo parado hasta ahora (ms); at: hora de verdad en la que se paró; on: está parado
-const virt = () => (on ? at : W.performance.now()) - off;
+let off = 0, at = 0, on = false, ade = 0;   // off: lo parado hasta ahora (ms); at: hora de verdad en la que se paró; on: está parado; ade: lo que se ha adelantado la explicación (demo.js)
+const virt = () => (on ? at : W.performance.now()) - off + ade;
 export const performance = { now: virt, get timeOrigin() { return W.performance.timeOrigin; } };
 export const desfase = () => off;
+/** Lo que hay que restarle a la hora de verdad para tener la de este reloj. */
+export const corrido = () => off - ade;
 export const enPausa = () => on;
 /** La hora de un toque (e.timeStamp), en este reloj. */
-export const sello = (e) => (e && e.timeStamp > 0 ? e.timeStamp - off : 0);
+export const sello = (e) => (e && e.timeStamp > 0 ? e.timeStamp - off + ade : 0);
 
 // ---------- Temporizadores ----------
 const TM = new Map(), RF = new Map();
@@ -31,7 +33,7 @@ export const setTimeout = (f, ms = 0, ...x) => pon1(f, Math.max(0, Number(ms) ||
 export const setInterval = (f, ms = 0, ...x) => { const c = Math.max(4, Number(ms) || 0); return pon1(f, c, x, c); };
 export const clearTimeout = (id) => { const t = TM.get(id); if (t) { W.clearTimeout(t.h); TM.delete(id); } };
 export const clearInterval = clearTimeout;
-const armaF = (id) => { const r = RF.get(id); r.h = on ? 0 : W.requestAnimationFrame((t) => { RF.delete(id); r.f(t - off); }); };
+const armaF = (id) => { const r = RF.get(id); r.h = on ? 0 : W.requestAnimationFrame((t) => { RF.delete(id); r.f(t - off + ade); }); };
 export const requestAnimationFrame = (f) => { RF.set(++n, { f, h: 0 }); armaF(n); return n; };
 export const cancelAnimationFrame = (id) => { const r = RF.get(id); if (r) { W.cancelAnimationFrame(r.h); RF.delete(id); } };
 
@@ -54,6 +56,15 @@ export function sigue(total = off + W.performance.now() - at) {
   for (const id of [...RF.keys()]) armaF(id);
   for (const a of anis) try { a.play(); } catch { /* ya no está */ }
   anis = [];
+}
+// ---------- La explicación (demo.js): pasa deprisa las esperas de un minijuego y luego no deja rastro ----------
+export function adelanta(ms) { ade += ms; todos(); }
+export const marca = () => n;
+/** Tira lo que haya quedado pendiente desde la marca y vuelve a la hora de siempre. */
+export function barre(m) {
+  for (const id of [...TM.keys()]) if (id > m) clearTimeout(id);
+  for (const id of [...RF.keys()]) if (id > m) cancelAnimationFrame(id);
+  if (ade) { ade = 0; todos(); }
 }
 /** Pone lo parado en total (un móvil que entra cuando ya ha habido pausas). */
 export function pon(total) { if (on || total === off) return; off = total; todos(); }

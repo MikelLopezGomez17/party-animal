@@ -2,9 +2,9 @@
 import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
-import { animateAnimal, textSprite, toon, mesh, G, flat } from './scene.js';
+import { animateAnimal, textSprite, toon, mesh, G, flat, portrait } from './scene.js';
 import { sfx, haptic, callado } from './sfx.js';
-import { performance, setTimeout, clearTimeout, requestAnimationFrame, enPausa, desfase } from './reloj.js';
+import { performance, setTimeout, clearTimeout, requestAnimationFrame, enPausa, corrido } from './reloj.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -77,6 +77,14 @@ export function injectCss() {
 .mgx .big.pop{animation:mgpop .45s cubic-bezier(.2,1.6,.4,1)}
 .mgx .big.go{color:#ffd23f;font-size:clamp(68px,16vw - 2px,218px)}
 .mgx .sub{position:absolute;left:50%;top:calc(27% + clamp(44px,7vw,96px));transform:translateX(-50%);font:400 clamp(20px,3.6vw - 2px,42px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1d1b3a;paint-order:stroke fill;text-shadow:0 4px 0 #1d1b3a;text-align:center;pointer-events:none;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box}
+/* El nombre de cada cual, en grande, en su trozo de pantalla */
+.mgx .nmz{position:absolute;box-sizing:border-box;z-index:7;pointer-events:none;border:var(--b) solid var(--c);background:rgba(29,27,58,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.16em;color:#fff;animation:nmz var(--t) linear both}
+.mgx .nmz>span{display:flex;align-items:center;justify-content:center;gap:.26em;animation:nmc .42s cubic-bezier(.3,1.5,.5,1) both}.mgx .nmz>span+span{animation-delay:.12s}
+.mgx .nmz img{width:1.5em;height:1.5em;border-radius:.4em;border:.08em solid #1d1b3a;box-sizing:border-box;box-shadow:0 .08em 0 #1d1b3a}
+.mgx .nmz b{font:400 1em/1.15 "Lilita One",sans-serif;-webkit-text-stroke:.15em #1d1b3a;paint-order:stroke fill;text-shadow:0 .08em 0 #1d1b3a;white-space:nowrap}
+.mgx .nmz.uno>span{flex-direction:column;gap:.08em}.mgx .nmz.uno img{width:1.9em;height:1.9em}
+.mgx.connom>.hud{opacity:0}
+@keyframes nmz{0%,100%{opacity:0}9%,88%{opacity:1}}@keyframes nmc{0%{transform:scale(.3)}100%{transform:none}}
 @keyframes mgpop{0%{transform:translate(-50%,-50%) scale(.2)}100%{transform:translate(-50%,-50%) scale(1)}}
 .mgx .pads{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px;justify-content:center;pointer-events:none;transition:opacity .3s}
 .mgx .pads:not(:empty){background:#2b2560;border-top:3px solid #1d1b3a}
@@ -251,6 +259,8 @@ export const glInfo = () => (GL ? { ...GL.renderer.info.memory, programs: GL.ren
 // que es media carga menos. Lo que elija cada uno en Opciones manda: «Alta» no baja nunca y «Ahorro» empieza en el 3.
 const QDPR = [9, 1.1, 0.85, 0.85, 0.65];
 const gfxOpt = () => { try { return (localStorage.getItem('pa.gfx') || 'auto').replace(/"/g, '') || 'auto'; } catch { return 'auto'; } };
+// La ventana de la explicación (demo.js): dónde se pone el siguiente escenario y cuánto se encoge (así no dibuja más puntos de los que se ven)
+export const MARCO = { el: null, k: 1 };
 export class Stage {
   // en: dentro de qué elemento se pone (la vista del malo en su móvil, con su propio motor). Sin él, a pantalla completa
   constructor(id = '', en = null) {
@@ -260,14 +270,14 @@ export class Stage {
     el.className = en ? 'mgx esp' : 'mgx';
     el.innerHTML = '<div class="hud"></div><div class="big"></div><div class="sub"></div><div class="bars"></div><div class="pads"></div><div class="help"></div><div class="pod"></div>';
     const gl = en ? nuevoGL() : sharedGL();
-    if (en) en.prepend(el); else document.body.appendChild(el);
+    const mk = !en && MARCO.el ? MARCO.k : 1; if (en) en.prepend(el); else (MARCO.el || document.body).appendChild(el);
     const q = (s) => el.querySelector(s);
     this.hud = q('.hud'); this.bigEl = q('.big'); this.subEl = q('.sub'); this.bars = q('.bars'); this.pads = q('.pads'); this.pod = q('.pod'); this.helpEl = q('.help');
     this.canvas = gl.canvas;
     this.canvas.style.cssText = '';
     el.prepend(this.canvas);
     this.renderer = gl.renderer;
-    this.dpr = Math.min(devicePixelRatio || 1, MANO ? nitido() : en && document.body.classList.contains('aqui') ? 1 : 1.5);   // (con el juego y la vista del malo a la vez en un solo móvil, 1) con 2 se dibujaba casi el doble de píxeles sin que se notase
+    this.dpr = Math.min(devicePixelRatio || 1, MANO ? nitido() : en && document.body.classList.contains('aqui') ? 1 : 1.5) * mk;   // (con el juego y la vista del malo a la vez en un solo móvil, 1) con 2 se dibujaba casi el doble de píxeles sin que se notase
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setScissorTest(false);
     this.renderer.autoClear = true;
@@ -294,7 +304,7 @@ export class Stage {
     if (MGDBG.dbg && !en) MGDBG.stage = this;   // solo para las pruebas
     const setQ = (lvl) => {
       Q.lvl = lvl; Q.n = 0; Q.acc = 0;
-      if (MANO) this.dpr = Math.min(devicePixelRatio || 1, nitido());
+      if (MANO) this.dpr = Math.min(devicePixelRatio || 1, nitido()) * mk;
       const pr = Math.min(this.dpr, MANO ? 9 : QDPR[lvl]);
       if (pr !== this.renderer.getPixelRatio()) { this.renderer.setPixelRatio(pr); if (this.w) this.renderer.setSize(this.w, this.h, false); }
     };
@@ -313,8 +323,8 @@ export class Stage {
       window.requestAnimationFrame(loop);
       const quieto = enPausa();
       if (quieto && this.canvas.clientWidth === this.w && this.canvas.clientHeight === this.h) return;
-      if (last === null) last = t - desfase();
-      const now = quieto ? last : Math.max(last, t - desfase());
+      if (last === null) last = t - corrido();
+      const now = quieto ? last : Math.max(last, t - corrido());
       const raw = (now - last) / 1000;
       const dt = Math.min(0.05, raw); last = now;
       this.t += dt;
@@ -583,6 +593,21 @@ export function liveSender(info, g, ms = 66) {
 // Ensayo: 10 s para probar los mandos la primera vez que sale cada minijuego en la partida.
 // Mientras dura, info.prac está activo; se corta antes si todos los que tienen móvil pulsan «Saltar».
 // tick() se llama cada 100 ms para que el juego reenvíe su estado. Devuelve true si hubo ensayo.
+// Cuando la pantalla se divide, antes de empezar sale en grande de quién es cada trozo, para saber dónde hay que mirar.
+// l: [{ r: [x, y, ancho, alto], pl: [jugadores], c: color }]
+export async function nombres(stage, l, ms = 2700) {
+  if (!stage.alive || l.length < 2 || MARCO.el || stage.esp || MGDBG.sinnom) return;
+  stage.big(''); stage.sub(''); stage.help('');
+  const els = l.map(({ r: [x, y, w, h], pl, c }) => {
+    const e = document.createElement('div'), n = pl.length, lar = Math.max(...pl.map((p) => [...p.nm].length), 3), uno = n === 1 && h > w * 0.42;
+    // Lo más grande que quepa: a lo ancho, el nombre (y el retrato, si va al lado) y a lo alto, todas las filas
+    const f = Math.min((w * 0.86) / (lar * 0.62 + (uno ? 0 : 1.8)), (h * 0.74) / (uno ? 3.2 : 1.75 * n), 170);
+    e.className = uno ? 'nmz uno' : 'nmz'; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${f.toFixed(1)}px;--c:${c};--b:${clamp(Math.min(w, h) * 0.022, 5, 14).toFixed(1)}px;--t:${ms}ms`;
+    e.innerHTML = pl.map((p) => { const u = portrait(p); return `<span>${u ? `<img src="${u}" alt="" style="background:${esc(p.co)}">` : ''}<b>${esc(p.nm)}</b></span>`; }).join('');
+    stage.el.append(e); return e;
+  });
+  stage.el.classList.add('connom'); sfx.turn(); await wait(ms); els.forEach((e) => e.remove()); stage.el.classList.remove('connom');
+}
 export async function practice(stage, info, tick, secs = 10) {
   const humans = info.pl.filter((p) => !p.bot);
   if (!info.mg.prac || !humans.length || MGDBG.noprac) return false;
@@ -640,9 +665,9 @@ export const toLocal = (hostMs) => hostMs - (CLOCK.off || 0);
 const rotated = (el) => !!el.closest('.rot');
 // Posición de un toque dentro de un elemento: [u, v] de 0 a 1 y [ancho, alto] del elemento, en su propio sentido.
 export function relXY(el, e) {
-  const r = el.getBoundingClientRect();
-  if (rotated(el)) return [(e.clientY - r.top) / r.height, (r.right - e.clientX) / r.width, r.height, r.width];
-  return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r.width, r.height];
+  const r = el.getBoundingClientRect(), W = el.offsetWidth, H = el.offsetHeight;   // (el tamaño propio: en la explicación el mando está encogido)
+  if (rotated(el)) return [(e.clientY - r.top) / r.height, (r.right - e.clientX) / r.width, W || r.height, H || r.width];
+  return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, W || r.width, H || r.height];
 }
 // Joystick grande y flotante. Tiene su sitio fijo, pero si se toca fuera de él, salta a donde está el dedo (y vuelve a su
 // sitio al soltar). Si el dedo se aleja mucho, la base lo va siguiendo. Se puede tocar en toda la fila de alrededor
@@ -662,7 +687,7 @@ export function dpad(zone, onMove, label = '') {
   const size = () => {
     const W = zone.clientWidth, H = zone.clientHeight, fr = zone.querySelector('.lab')?.offsetHeight, lab = fr ? fr + 11 : 6, m = Math.min(W, H - lab);   // la frase de abajo puede ocupar dos líneas: el joystick no la pisa
     if (!(m > 0)) return;
-    const k = self.PAz?.m || 1;   // el tamaño del mando (escala.js); con un botón al lado, un pelín menos
+    const k = (zone.closest('.dmf') ? self.PAz?.mm : self.PAz?.m) || 1;   // el tamaño del mando (escala.js); con un botón al lado, un pelín menos
     S = clamp(m * 0.98 * Math.min(1, k) * (area.querySelector('button') ? 0.91 : 1), 104, 300 * k);
     const tall = H > S * 1.5, side = document.body.classList.contains('ctl-r') ? 1 : -1;
     qx = side * Math.max(0, W / 2 - S / 2 - 6);
@@ -733,7 +758,7 @@ export function cruceta(zone, onMove) {
   const size = () => {
     const W = zone.clientWidth, H = zone.clientHeight;
     if (!(Math.min(W, H) > 0)) return;
-    const k = self.PAz?.m || 1;
+    const k = (zone.closest('.dmf') ? self.PAz?.mm : self.PAz?.m) || 1;
     S = clamp(Math.min(W, H) * 0.98 * Math.min(1, k), 132, 320 * k);
     const side = document.body.classList.contains('ctl-r') ? 1 : -1;
     qx = side * Math.max(0, Math.min(W / 2 - S / 2 - 4, W * 0.16));

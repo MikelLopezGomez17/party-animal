@@ -476,6 +476,7 @@ export async function play(stage, info) {
           r.lastK = k; r.n[k]++;
           if (ATA && mareado(gd, r.d, r.next * 1000)) r.x++;
           if (r.q.length < 5) r.q.push(k);
+          info.dedo?.toca(r.p.id, k ? '#scr' : '#scl', 70, !k);
           const rate = (MGDBG.saco || r.base * [0.62, 1, 1.22][lvOf(r.p)]) * (0.82 + 0.18 * (1 + Math.sin(tt * r.w + r.ph0))) * (1 - 0.1 * clamp(tt / TIME, 0, 1));
           r.next += rand(0.55, 1.45) / rate;
         }

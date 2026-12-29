@@ -71,7 +71,7 @@ export async function play(stage, info) {
   function sim(dt) {
     if (J.borra > 0) { J.borra -= dt; if (J.borra <= 0) { stage.big(''); J.cartel = false; } }
     const n = performance.now(); tf -= Math.min(0.5, Math.max(0, n - (J.tp || n)) / 1000); J.tp = n;   // el tiempo para elegir va con el reloj, no con los fotogramas
-    if (fase === 'elige') { const p = ELIGE - tf; for (const r of rig) if (r.p.bot && !r.el && p > r.bt) { r.el = elige(r); r.lt = 0; J.envia(true); } if (rig.every((r) => r.el) && tf > 0.35) tf = 0.35; if (tf <= 3 && Math.ceil(tf) !== J.pi && tf > 0.4) { J.pi = Math.ceil(tf); sfx.count(); } }
+    if (fase === 'elige') { const p = ELIGE - tf; for (const r of rig) if (r.p.bot && !r.el && p > r.bt) { r.el = elige(r); r.lt = 0; J.envia(true); info.dedo?.toca(r.p.id, `[data-n="${r.el}"]`, 280); } if (rig.every((r) => r.el) && tf > 0.35) tf = 0.35; if (tf <= 3 && Math.ceil(tf) !== J.pi && tf > 0.4) { J.pi = Math.ceil(tf); sfx.count(); } }
     if (tf > 0) return; if (fase === 'elige') mira(); else if (fase === 'mira') sube(); else if (fase === 'sube') { for (const r of rig) { r.h = r.h1; r.coco.visible = false; } fase = 'pausa'; tf = 0.55; J.envia(true); } else if (fase !== 'fin') abre();
   }
   // ---------- Dibujo ----------

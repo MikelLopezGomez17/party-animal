@@ -696,7 +696,7 @@ export async function play(stage, info) {
     const r0 = round;
     for (const p of pl) if (p.bot) {
       const at = Math.max(250, target + gauss() * (r0 ? sdOf(p, target) : 230));
-      setTimeout(() => { if (round === r0) press(p.id, at); }, Math.max(0, at - late));
+      setTimeout(() => { if (round !== r0) return; press(p.id, at); info.dedo?.toca(p.id, '#cmbtn', 260); }, Math.max(0, at - late));
     }
     if (dbg) dbg.go.push({ r: round, at: performance.timeOrigin + performance.now(), go: goHost, late: Math.round(late * 10) / 10 });
     const f = goDone; goDone = null;

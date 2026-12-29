@@ -348,7 +348,8 @@ export async function play(stage, info) {
     const L = lvOf(chefP), n = unl(), opt = FOOD.map((f, i) => i).filter((i) => i < n && C.en >= FOOD[i].e), w = [1, 1.25, 1.1], tot = opt.reduce((a, i) => a + w[i], 0); let q = Math.random() * tot, k = opt[0];
     for (const i of opt) { q -= w[i]; if (q <= 0) { k = i; break; } }
     const r = Math.random() < 0.75 ? al.reduce((a, b) => (b.z * sen > a.z * sen ? b : a)) : al[Math.floor(Math.random() * al.length)], e = [1.5, 0.85, 0.5][L];
-    toss(k, r.x + r.vx * [0, 0.2, 0.4][L] + rand(-e, e), r.z + (k === 2 ? rand(-e, e) * 0.7 : -rand(0.2, [4.5, 3, 2.2][L])));
+    const x = r.x + r.vx * [0, 0.2, 0.4][L] + rand(-e, e), z = r.z + (k === 2 ? rand(-e, e) * 0.7 : -rand(0.2, [4.5, 3, 2.2][L]));
+    if (!info.dedo) toss(k, x, z); else { info.dedo.sigue(chefP.id, [['lleva', `[data-f="${k}"]`, '#cfm', [x, z], 520]]); setTimeout(() => { if (go) toss(k, x, z); }, 560); }
     C.next = rand(0.45, 1.25) * [2.2, 1.6, 1.1][L] * (WILD ? 1 : 1.45); C.save = Math.random() < 0.35 ? rand(50, 88) : rand(14, 40);
   }
   // ---------- Física ----------

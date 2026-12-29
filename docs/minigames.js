@@ -2,7 +2,7 @@
 // Cada minijuego vive en su mg-*.js y ofrece play(stage, info) para la tablet y ctrl(c) para el móvil.
 // La tablet dibuja el minijuego en 3D y manda; los móviles son el mando.
 import { haptic, sfx } from './sfx.js';
-import { MINIGAMES, T } from './rules.js';
+import { MINIGAMES, T, guiaMs } from './rules.js';
 import * as Ya from './mg-ya.js';
 import * as Mates from './mg-mates.js';
 import * as Lava from './mg-lava.js';
@@ -75,6 +75,7 @@ export function playMinigame(opts) {
     // Un baile, un emoji o una frase de alguien que está en el palco. Devuelve true si se ha visto
     gesto: (pid, re) => { try { return pc.gesto(pid, re); } catch (e) { console.warn(e); return false; } },
     stats: info.stats,
+    figura: (pid) => info.quien?.(pid) || info.figura?.(pid),   // (para la explicación: hacia dónde mueve la palanca)
     stop: () => { if (stopped) return; stopped = true; stage.dispose(); finish(null); },
     done,
   };
@@ -101,6 +102,12 @@ function rotPref() { try { return JSON.parse(localStorage.getItem(ROT_KEY)) || {
 function saveRot(pose, on) { if (pose === 'any') return; try { localStorage.setItem(ROT_KEY, JSON.stringify({ ...rotPref(), [pose]: on })); } catch { /* */ } }
 // En el entrenamiento con un solo aparato, el mando ocupa un trozo de la pantalla: su postura es la de ese trozo y no se gira
 export function ponAqui(v) { CM.aqui = !!v; }
+/** El mando de la explicación (demo.js): el de verdad, dentro del elemento en. Con en = null se quita y todo queda como antes. */
+export function mandoDemo(en, s, mine, live) {
+  if (en) { if (!CM.en) { ctrlMinigame(null); CM.era = CM.aqui; } CM.en = en; CM.aqui = true; ctrlMinigame(s, mine, live, () => {}, () => {}, null); return; }
+  if (!CM.en) return;
+  ctrlMinigame(null); CM.en = null; CM.aqui = !!CM.era;
+}
 const natural = () => (CM.aqui && CM.el ? (CM.el.clientWidth > CM.el.clientHeight ? 'h' : 'v') : innerWidth > innerHeight ? 'h' : 'v');
 // Cómo queda el mando ahora mismo: 'h' apaisado o 'v' de pie (contando el giro a mano)
 const layoutNow = () => ((natural() === 'h') !== CM.rot ? 'h' : 'v');
@@ -200,7 +207,7 @@ function pintaMarca(el, mk, mg, mine, s, nmOf) {
 export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const mg = s && s.mg;
   const playing = !!(mine && mg && Array.isArray(mg.tm) && (s.ph === 'mgintro' || s.ph === 'mg') && mg.tm.some((t) => Array.isArray(t) && t.includes(mine.id)));
-  document.body.classList.toggle('inmg', playing);
+  if (!CM.en) document.body.classList.toggle('inmg', playing);
   if (!playing) { if (CM.el) { cmReset(); CM.el.remove(); CM.el = null; CM.key = ''; CM.rot = false; } return false; }
   injectCss();
   const g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
@@ -209,7 +216,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
     CM.el.id = 'cmg';
     CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><button class="rotb" id="cmsal" aria-label="Salir de la partida">${EXIT_ICON}<span>Salir</span></button><div class="tt" id="cmtt"></div><div class="cmgh" id="cmgh" hidden></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span></div>
       <div class="cmgc" id="cmgc"></div></div>`;
-    document.body.appendChild(CM.el);
+    (CM.en || document.body).appendChild(CM.el);
     CM.el.querySelector('#cmrot').addEventListener('click', toggleRot);
     CM.el.querySelector('#cmside').addEventListener('click', () => { setCtlSide(ctlSide() === 'r' ? 'l' : 'r'); haptic(15); sfx.tap(); });
     CM.el.querySelector('#cmsal').hidden = !!CM.aqui;   // (en el entrenamiento con un solo aparato se sale desde la pausa)
@@ -247,7 +254,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
       el.className = 'cmgc intro' + (mg.gu ? ' gui' : '');
       if (mg.gu) {   // La guía: solo lo que me toca a mí, y «Saltar» si ya me lo sé
         el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' ? (ti ? 1 : 0) : undefined, mg.vr)}
-          ${g.pose && g.pose !== 'any' ? `<div class="pose">${poseSvg(g.pose)}<div><b>${esc(POSE_TXT[g.pose])}</b><span id="cmposet"></span><button id="cmposeb" hidden>Girar mando</button></div></div>` : ''}${guiaBarra(T.guia)}`;
+          ${g.pose && g.pose !== 'any' ? `<div class="pose">${poseSvg(g.pose)}<div><b>${esc(POSE_TXT[g.pose])}</b><span id="cmposet"></span><button id="cmposeb" hidden>Girar mando</button></div></div>` : ''}${guiaBarra(guiaMs(mg))}`;
         el.querySelector('#cmposeb')?.addEventListener('click', toggleRot);
         el.querySelector('.gmb button').addEventListener('click', () => {
           if (CM.skipped === mg.n) return;

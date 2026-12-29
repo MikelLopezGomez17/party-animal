@@ -8,7 +8,7 @@ import { PAL } from './mg-mates.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, setMusic, musicCut } from './sfx.js';
-import { esc, wait, rand, clamp, lerp, podium, liveSender, marcaMovil, vibrate, practice, holdBtn, nameTag, MGDBG } from './mgkit.js';
+import { esc, wait, rand, clamp, lerp, podium, liveSender, marcaMovil, vibrate, practice, nombres, holdBtn, nameTag, MGDBG } from './mgkit.js';
 import { Race, TRACK, LAPS, VMAX, HALF, EDGE, RAMPS, RAMP_IN, RAMP_BIG, PAD_W, PAD_L, FLAT_T, driftLevel, yAt, RAIL_GAP, DRIFT_CHARGE, MILK_T, MILK_FULL, OUT_T, ITEMS, END_AFTER, trackPoint, teamRank, PTS, wrapA } from './kartsim.js';
 import { performance, setTimeout, setInterval, clearInterval } from './reloj.js';
 
@@ -1920,6 +1920,7 @@ export async function play(stage, info) {
   const kartOf = new Map(order.map((p, i) => [p.id, i]));
   const lv = mg.lv;
   let race = new Race(defs, { free: true, lv });
+  info.quien = (id) => { const k = race.karts[kartOf.get(id)]; return k ? { k } : null; };
 
   // Cestas de fruta con los objetos
   const boxes = new THREE.InstancedMesh(cestaGeo(), toon('#ffffff', { vc: true, outline: false, fresh: true }), T.boxes.length);
@@ -1947,7 +1948,7 @@ export async function play(stage, info) {
 
   // ---------- Vistas: una por jugador con móvil ----------
   const humans = rig.filter((r) => person(r.p));
-  const watch = humans.length ? humans.slice(0, 4) : [rig[0]];
+  const watch = humans.length ? humans.slice(0, 4) : [rig.find((r) => r.p.id === info.yo) || rig[0]];
   const views = watch.map((r, vi) => {
     const el = document.createElement('div');
     el.className = vi ? 'ktv' : 'ktv v0';
@@ -2883,6 +2884,7 @@ export async function play(stage, info) {
     if (k === finK) return; finK = k; stage.hud.innerHTML = n >= 0 ? `<div class="sc clock hurry">${n} s</div>` : ''; };
 
   // ---------- Desarrollo ----------
+  const trozos = () => nombres(stage, views.map((v) => ({ r: [v.rect.x, v.rect.y, v.rect.w, v.rect.h], pl: [v.r.p], c: v.r.col })));
   const movie = !MGDBG.nocine;   // nocine: solo para las pruebas
   newRace({ free: true });
   const rule = mg.mode === '2v2' ? 'por parejas: 3, 2, 1 y 0 puntos según el puesto, y se suman'
@@ -2900,7 +2902,7 @@ export async function play(stage, info) {
   if (mg.prac && stage.alive) {
     // Ensayo: conducción libre, con cajas y objetos, sin vueltas ni meta
     cineOn(false);
-    stage.big(''); stage.sub('');
+    stage.big(''); stage.sub(''); await trozos();
     phase = 'prac';
     race.start();
     touch();
@@ -2916,7 +2918,7 @@ export async function play(stage, info) {
   if (movie && stage.alive) await gridShow();
   cineOn(false);
   phase = 'grid';
-  stage.sub('');
+  stage.sub(''); await trozos();
   for (cd = 3; cd >= 1 && stage.alive; cd--) {
     stage.big(String(cd), 'pop');
     sfx.count();

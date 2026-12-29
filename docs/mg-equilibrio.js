@@ -430,6 +430,7 @@ export async function play(stage, info) {
               at = stepBal(r.b, uu, ts, h, gusts, prac);
               ts += h; left -= h;
             }
+            if (info.dedo) { info.dedo.pon(r.p.id, '#eql', uu < 0 && at < 0, true); info.dedo.pon(r.p.id, '#eqr', uu > 0 && at < 0); }
             if (at >= 0) { if (prac) { r.oops = 1.1; } else fallen(r, at); }
           } else {
             // Entre aviso y aviso del móvil se sigue la misma física; si el móvil calla 2 s, manda la tablet (sin pulsar nada)

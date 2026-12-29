@@ -1052,7 +1052,7 @@ export async function play(stage, info) {
     // Sobre hielo cuentan con lo que van a patinar: apuntan descontando la velocidad que ya llevan
     const lead = ice ? 0.36 : 0, dx = b.tx - r.x - r.vx * lead, dz = b.tz - r.z - r.vz * lead, d = Math.hypot(dx, dz);
     if (d > 0.18) { const k = ice ? Math.min(1, d / 0.7) : 1; r.ix = (dx / d) * k; r.iz = (dz / d) * k; } else { r.ix = r.iz = 0; }
-    if (b.leap && d > CELL * 0.9 && r.cd <= 0 && !r.air) { b.leap = false; r.wantAt = performance.now(); }
+    if (b.leap && d > CELL * 0.9 && r.cd <= 0 && !r.air) { b.leap = false; r.wantAt = performance.now(); info.dedo?.toca(r.p.id, '#lvjump'); }
   }
 
   const tmp = new THREE.Vector3();

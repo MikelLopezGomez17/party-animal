@@ -92,12 +92,12 @@ export async function play(stage, info) {
   function bloquea(r) { const s = r.s; J.cu.blo++; b.x = -s * 0.32; b.vx = -s * rand(2.4, 4.4); b.vy = rand(-1.4, 0.8); b.vz = b.vz * 0.3 + rand(-1.3, 1.3); b.g = GR; const T = (b.vy + Math.sqrt(b.vy * b.vy + 2 * GR * (b.y - RAD))) / GR; b.tx = b.x + b.vx * T; b.tz = b.z + b.vz * T; b.tt = T; b.rem = true; b.fuerte = b.pasa = false; b.eq = r.ti; b.n = 0; b.he = 0; b.rally++; r.bq = 0; r.toc = 0.3; for (const q of rig) q.dec = q.arm = null; sfx.punch(); hiss(0.18, 0.2); splat(b.x, b.y, b.z, '#ffffff', 14); let3.pon('¡BLOQUEO!', r.x, b.y + 0.8, b.z, '#ffd23f', 1.15); J.envia?.(true); }
   function punto(ti, txt) { b.on = false; saca = 1 - ti; if (!J.E.prac) pt[ti]++; esp = 1.75; hop.value = 1; est = rig.filter((r) => r.ti === ti); stage.big(txt, 'pop'); J.cartel = true; sfx.good(); hiss(0.7, 0.12, 'bandpass', 900, 0, 1400); if (pt[ti] >= PUNTOS) finT = J.E.t() + 1.2; J.envia?.(true); }
   // ---------- Los dos botones ----------
-  function salta(r) {   // quieto, salta; con la palanca, se tira a ese lado
+  function salta(r) { if (r.p.bot) info.dedo?.toca(r.p.id, '#pqbt');   // quieto, salta; con la palanca, se tira a ese lado
     if (r.pla > 0 || r.tum > 0) return;
     if (apunta(r) && !r.arm) { const m = mide(r); let a = Math.atan2(r.iz, r.ix); if (m && m.pl) { const w = Math.atan2(m.z - r.z, m.x - r.x), d = Math.atan2(Math.sin(w - a), Math.cos(w - a)); if (Math.abs(d) < 1) a += d * 0.8; } J.cu.pla++; r.pla = TUMBA; r.pt = r.pg = 0; r.pa = a; r.pv = V0; sfx.whoosh(); splat(r.x, 0.1, r.z, '#ffe6b0', 10); return; }
     if (r.y === 0) { r.vy = SALTO; r.bq = 1; sfx.hop(); }
   }
-  function pega(r) {   // manda el coco al otro campo: si aún viene, el golpe espera a que llegue
+  function pega(r) { if (r.p.bot) info.dedo?.toca(r.p.id, '#pqb2');   // manda el coco al otro campo: si aún viene, el golpe espera a que llegue
     if (r.arm || r.tum > 0) return; if (r.pla > 0) { r.pg = 1; return; }
     if (r.rec && performance.now() - r.rec < 300 && b.on && b.vy > 0 && r.ant) { Object.assign(b, r.ant); r.rec = 0; golpea(r, 2, 0); if (r.y === 0) r.vy = SALTO * 0.6; return; }   // pulsó a la vez que le daba en el cuerpo: cuenta como golpe
     const m = mide(r); if (m && !m.pl && m.t < 1) { r.arm = { q: cali(m.t), j: Math.max(0, m.t - 0.3), t: m.t + 0.5, x: m.x, z: m.z, salta: m.y > 1.7 }; return; }

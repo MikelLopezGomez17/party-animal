@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { bag, turned, paint, skin, noInk, rng, D, AGUA, LUZ, PAL } from './mg-mates.js';
 import { buildAnimal, animateAnimal, flat, mesh, G } from './scene.js';
 import { sfx } from './sfx.js';
-import { wait, rand, clamp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, practice, rankBy, teamAvg, setGhost, ghostOpacity, MGDBG } from './mgkit.js';
+import { wait, rand, clamp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, practice, nombres, rankBy, teamAvg, setGhost, ghostOpacity, MGDBG } from './mgkit.js';
 import { cuenta } from './mgequipo.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 
@@ -100,7 +100,7 @@ export async function partido(stage, info, J) {
     clock.value = t; if (E.go) { for (let q = dt; q > 1e-4; q -= 1 / 60) J.sim(Math.min(q, 1 / 60), E.t()); } J.pinta(dt, t); stepFx(stage, dt); hud();
     if (E.ph === 'go' && !J.reloj) { const l = Math.ceil(J.T - E.t()); if (l < beep && l > 0) { beep = l; sfx.count(); } }
   };
-  J.prepara(); hud(); stage.big(J.titulo, 'pop'); stage.sub(J.sub); stage.help(J.ayuda); envia(true); await wait(3200);
+  J.prepara(); hud(); stage.big(J.titulo, 'pop'); stage.sub(J.sub); stage.help(J.ayuda); envia(true); await wait(J.trozos ? 2600 : 3200); if (J.trozos) await nombres(stage, J.trozos());
   if (mg.prac && pl.some((p) => !p.bot) && !MGDBG.noprac && stage.alive) { stage.big(''); stage.sub(''); E.prac = E.go = true; E.T0 = performance.now(); E.ph = 'prac'; envia(true); await practice(stage, info, () => envia()); E.prac = E.go = false; }
   if (!stage.alive) return null;
   J.prepara(); E.ph = 'count'; hudK = ''; stage.sub(''); envia(true); await cuenta(stage, J.ya || '¡YA!'); if (!stage.alive) return null;
