@@ -1,6 +1,306 @@
 {
  "reels": [
   {
+   "id": "busca",
+   "nm": "Encuentra a Karen",
+   "sub": "Corto · Busca a la que no se tumba",
+   "fmt": "Encuentra al escondido",
+   "pj": "Karen",
+   "gan": "¿Dónde está?",
+   "mj": "camuflados",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Todas se tumban menos una. ¿La viste antes que el pato? 🐐🔍 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #encuentra #reto #juegosconamigos #humor",
+    "yt": {
+     "titulo": "¿Encuentras a Karen? Tienes 3 segundos 🐐🔍",
+     "descripcion": "Karen se ha disfrazado de capibara en medio de la manada. Todas se tumban... menos una.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #reto",
+     "etiquetas": [
+      "coco party",
+      "encuentra",
+      "busca y encuentra",
+      "reto visual",
+      "escondite",
+      "capibara",
+      "cabra",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿La viste antes que el pato?"
+    },
+    "peso": 4365706
+   },
+   "en": {
+    "v": 1,
+    "texto": "They all lie down except one. Did you see her before the duck? 🐐🔍 Out mid-January. Follow us to play it first 🥥 #cocoparty #findit #challenge #partygame #funny",
+    "yt": {
+     "titulo": "Can you find Karen? You have 3 seconds 🐐🔍",
+     "descripcion": "Karen is disguised as a capybara in the middle of the herd. They all lie down... except one.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #challenge",
+     "etiquetas": [
+      "coco party",
+      "find it",
+      "spot the odd one out",
+      "visual challenge",
+      "hide and seek",
+      "capybara",
+      "goat",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Did you see her before the duck?"
+    },
+    "peso": 4387356
+   }
+  },
+  {
+   "id": "cuenta",
+   "nm": "Cuando llega la cuenta",
+   "sub": "Corto · Espera al final",
+   "fmt": "Situación de la vida real",
+   "pj": "Kevin",
+   "gan": "¿Quién paga?",
+   "mj": "bomba",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Kevin fue el primero en soltarla. Mira quién acaba pagando 💸💥 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #amigos #restaurante #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Cuando llega la cuenta y nadie quiere pagar 💸",
+     "descripcion": "Uno se la pasa a otro, el otro al siguiente... y la cuenta siempre vuelve.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #amigos",
+     "etiquetas": [
+      "coco party",
+      "la cuenta",
+      "restaurante",
+      "amigos",
+      "cosas de amigos",
+      "patata caliente",
+      "espera al final",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "Etiqueta al que nunca paga"
+    },
+    "peso": 8877647
+   },
+   "en": {
+    "v": 1,
+    "texto": "Kevin passed it first. Watch who ends up paying 💸💥 Out mid-January. Follow us to play it first 🥥 #cocoparty #friends #restaurant #partygame #funny",
+    "yt": {
+     "titulo": "When the check arrives and nobody wants to pay 💸",
+     "descripcion": "One passes it to the next, then the next... and the check always comes back.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #friends",
+     "etiquetas": [
+      "coco party",
+      "the check",
+      "restaurant",
+      "friends",
+      "relatable",
+      "hot potato",
+      "wait for it",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Tag the friend who never pays"
+    },
+    "peso": 8827453
+   }
+  },
+  {
+   "id": "aguanta",
+   "nm": "Doce segundos",
+   "sub": "Corto · Un solo plano",
+   "fmt": "Un plano sin cortes",
+   "pj": "Paco",
+   "gan": "¿Aguanta?",
+   "mj": "apisona",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Le quedaban 12 segundos y una vida. Aguantó 11,3 🥥😭 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #sincortes #tension #juegosconamigos #humor",
+    "yt": {
+     "titulo": "¿Aguanta Paco 12 segundos? Sin cortes 🥥",
+     "descripcion": "Un coco gigante, una capibara con una sola vida y doce segundos por delante. Todo en un plano.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #sincortes",
+     "etiquetas": [
+      "coco party",
+      "sin cortes",
+      "un solo plano",
+      "persecución",
+      "capibara",
+      "coco gigante",
+      "tensión",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú habrías aguantado los 12?"
+    },
+    "peso": 10113227
+   },
+   "en": {
+    "v": 1,
+    "texto": "12 seconds and one life left. He lasted 11.3 🥥😭 Out mid-January. Follow us to play it first 🥥 #cocoparty #nocuts #intense #partygame #funny",
+    "yt": {
+     "titulo": "Can Paco survive 12 seconds? No cuts 🥥",
+     "descripcion": "One giant coconut, one capybara with a single life left, and twelve seconds to go. All in one shot.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #nocuts",
+     "etiquetas": [
+      "coco party",
+      "no cuts",
+      "one shot",
+      "chase",
+      "capybara",
+      "giant coconut",
+      "so close",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Would you have lasted all 12?"
+    },
+    "peso": 10075436
+   }
+  },
+  {
+   "id": "ultimo",
+   "nm": "El último intento",
+   "sub": "Corto · Final en el último segundo",
+   "fmt": "Final en el último segundo",
+   "pj": "Nugget",
+   "gan": "A 0,4 segundos",
+   "mj": "pesca",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Iba el último y le quedaba tiempo para un intento. Uno 🎣🦆 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #remontada #pesca #juegosconamigos #gaming",
+    "yt": {
+     "titulo": "Va el último y quedan 5 segundos 🎣",
+     "descripcion": "El pato va cuarto de cuatro. Le da tiempo a echar el anzuelo una vez más.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #remontada",
+     "etiquetas": [
+      "coco party",
+      "remontada",
+      "último segundo",
+      "final ajustado",
+      "pesca",
+      "pato",
+      "pez",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuál ha sido tu mejor remontada?"
+    },
+    "peso": 4760931
+   },
+   "en": {
+    "v": 1,
+    "texto": "Dead last, with time for one more try. Just one 🎣🦆 Out mid-January. Follow us to play it first 🥥 #cocoparty #comeback #fishing #partygame #gaming",
+    "yt": {
+     "titulo": "Dead last with 5 seconds to go 🎣",
+     "descripcion": "The duck is fourth out of four. He has time to drop the hook one more time.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #comeback",
+     "etiquetas": [
+      "coco party",
+      "comeback",
+      "last second",
+      "close finish",
+      "fishing",
+      "duck",
+      "fish",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What was your best comeback ever?"
+    },
+    "peso": 4696652
+   }
+  },
+  {
+   "id": "boda",
+   "nm": "Los cuatro de la boda",
+   "sub": "Corto con voz · ¿Cuál eres tú?",
+   "fmt": "Etiqueta a un amigo",
+   "pj": "Todos",
+   "gan": "¿Tú cuál eres?",
+   "mj": "baile",
+   "voz": 1,
+   "es": {
+    "v": 1,
+    "texto": "El padre del novio, la tía, el primo... y uno que no conoce nadie 💃🕺 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #bodas #bailar #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Los cuatro que bailan en todas las bodas 💃",
+     "descripcion": "En toda boda bailan cuatro. Etiqueta a los tuyos.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #bodas",
+     "etiquetas": [
+      "coco party",
+      "bodas",
+      "bailar",
+      "baile",
+      "tipos de personas",
+      "familia",
+      "primo",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú cuál eres: el padre, la tía, el primo o el que no conoce nadie?"
+    },
+    "peso": 10236055
+   },
+   "en": {
+    "v": 1,
+    "texto": "The groom's dad, the aunt, the cousin... and one guy nobody invited 💃🕺 Out mid-January. Follow us to play it first 🥥 #cocoparty #wedding #dance #partygame #funny",
+    "yt": {
+     "titulo": "The four dancers at every wedding 💃",
+     "descripcion": "Every wedding has the same four dancers. Tag yours.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #wedding",
+     "etiquetas": [
+      "coco party",
+      "wedding",
+      "dancing",
+      "dance",
+      "types of people",
+      "family",
+      "relatable",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Which one are you: the dad, the aunt, the cousin or the uninvited guy?"
+    },
+    "peso": 10011090
+   }
+  },
+  {
    "id": "cruza",
    "nm": "¿Cruza el pato?",
    "sub": "Corto · Para antes de cruzar y vota",
