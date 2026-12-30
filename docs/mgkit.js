@@ -1,7 +1,7 @@
 // Piezas comunes de los minijuegos: escenario 3D, textos, botones de la tablet, confeti y podio.
 import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
-import { ahora, ahoraDia, dentroQ, ponHora, neutro, factor, tinta2, marca, cercanas, sinFaroles, Acabado, SombraSol, LZ } from './luz.js';
+import { ahora, ahoraDia, dentroQ, ponHora, ponLamparas, neutro, factor, tinta2, marca, cercanas, sinFaroles, Acabado, SombraSol, LZ } from './luz.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat, portrait } from './scene.js';
 import { sfx, haptic, callado } from './sfx.js';
@@ -292,7 +292,7 @@ export class Stage {
     sun.position.set(-6, 14, 12);
     this.scene.add(sun);
     // La luz de la hora que sea (luz.js). dentro: bajo techo, la luz no cambia · hora: siempre a la misma hora · solar: dónde caen las sombras del sol ({ x, y, z, r }; false, sin ellas)
-    this.gl = gl; this.dentro = false; this.hora = null; this.solar = null; this.mira = new THREE.Vector3(); sinFaroles();
+    this.gl = gl; this.dentro = false; this.hora = null; this.solar = null; this.lejos = 15; this.mira = new THREE.Vector3(); sinFaroles();
     this.t = 0;
     this.alive = true;
     this.frame = null;
@@ -375,11 +375,16 @@ export class Stage {
     window.requestAnimationFrame(loop);
   }
   // Un fotograma con la luz de ahora: colores de la hora en luces, niebla y fondo (solo mientras se dibuja), sombras del sol y acabado
+  // El punto del suelo que mira una cámara: de ahí salen los faroles que se encienden y el centro de las sombras. lejos: lo más lejos que puede quedar cuando la cámara mira de frente
+  lampas(cam) {
+    const m = this.mira, e = cam.matrixWorld.elements, h = cam.position.y - 0.2, dy = -e[9], k = dy < -0.3 ? Math.min(60, h / -dy) : Math.min(this.lejos || 15, dy < -0.02 ? h / -dy : 15); m.set(cam.position.x - e[8] * k, Math.max(0, cam.position.y - e[9] * k), cam.position.z - e[10] * k);
+    return cercanas(m, [m.x, m.y + 6, m.z + 2, this.pista || 16]);
+  }
+  /** Con varias vistas a la vez, cada una enciende lo que tiene cerca: se llama justo antes de dibujarla. */
+  alumbra(cam) { if (!this.dentro) { cam.updateMatrixWorld(); ponLamparas(this.lampas(cam)); } }
   pinta(dibuja) {
-    const S = this.scene, q = this.dentro ? dentroQ : ahora(this.hora ? HORA_FIJA[this.hora] : undefined), fuera = !this.dentro, gl = this.gl, lv = this.q.lvl, cam = this.camera, vuelve = [];
-    // El punto del suelo que se está mirando: de ahí salen los faroles que se encienden y el centro de las sombras
-    const m = this.mira, e = cam.matrixWorld.elements, dy = -e[9], k = dy < -0.3 ? Math.min(60, (cam.position.y - 0.2) / -dy) : Math.min(15, dy < -0.02 ? (cam.position.y - 0.2) / -dy : 15); m.set(cam.position.x - e[8] * k, Math.max(0, cam.position.y - e[9] * k), cam.position.z - e[10] * k);
-    ponHora(q, { mini: true, cielo: fuera, t: this.t, lamp: cercanas(m, [m.x, m.y + 6, m.z + 2, this.pista || 16]), fino: lv < 3 ? CAL.agua : 0 });
+    const S = this.scene, q = this.dentro ? dentroQ : ahora(this.hora ? HORA_FIJA[this.hora] : undefined), fuera = !this.dentro, gl = this.gl, lv = this.q.lvl, m = this.mira, vuelve = [];
+    ponHora(q, { mini: true, cielo: fuera, t: this.t, lamp: this.lampas(this.camera), fino: lv < 3 ? CAL.agua : 0 });
     if (fuera) {
       const f = factor(q), n = ahoraDia();
       for (const l of S.children) if (l.isLight) {

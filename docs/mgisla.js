@@ -27,6 +27,27 @@ export function mar(clock, hx, hz, r, off = 1, otras = []) {
 ${AGUA}void main() { float d = length(max(abs(vW.xz) - (uB.xy - uB.z), 0.0)) - uB.z, e = d; ${n ? `for (int i = 0; i < ${n}; i++) e = min(e, length(vW.xz - uI[i].xy) - uI[i].z); ` : ''}vec3 c = aguaCoco(vW.xz, e - ${off.toFixed(2)}, uT, 22.0, 1.0 - smoothstep(12.0, 40.0, d)); gl_FragColor = vec4(mix(c, uHor, 0.28 * smoothstep(26.0, 66.0, d)), 1.0); ${FIN_AGUA}}` }));
   const x = new THREE.Mesh(new THREE.PlaneGeometry(170, 130).rotateX(-Math.PI / 2), m); x.position.y = -0.42; x.position.z = -18; return x;
 }
+// ---------- Agua dulce: charcas y arroyos, con la orilla y la corriente de verdad ----------
+// aD: metros que hay hasta la orilla; corre: metros por segundo que baja el agua (el largo va en uv.y)
+const dulce = (world, clock, P, U, A, I, y, corre) => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aD', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(I);
+  const m = new THREE.Mesh(g, noInk(new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...HORA, uT: clock }, vertexShader: 'attribute float aD; varying vec3 vW; varying float vD; varying vec2 vU; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vD = aD; vU = uv; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uT; varying vec3 vW; varying float vD; varying vec2 vU;
+${AGUA}void main() { vec2 p = ${corre ? `vec2(vU.x, vU.y - uT * ${corre.toFixed(2)})` : 'vW.xz'}; vec3 c = aguaBase(p, clamp(vD * 0.42, 0.0, 0.6), uT, 2.4, 1.0, normalize(cameraPosition - vW)); gl_FragColor = vec4(mix(c, colEspuma(), espuma(p * 1.5, vD * 2.3 + 0.12, uT)), 1.0); ${FIN_AGUA}}` })));
+  m.position.y = y; world.add(m); return m;
+};
+export function charca(world, clock, x, z, rx, rz, y = 0.02) {
+  const P = [x, 0, z], U = [x, z], A = [Math.min(rx, rz)], I = [], N = 34;
+  for (const k of [0.5, 0.8, 1]) for (let i = 0; i < N; i++) { const g = (i / N) * Math.PI * 2, a = x + Math.cos(g) * rx * k, b = z + Math.sin(g) * rz * k; P.push(a, 0, b); U.push(a, b); A.push((1 - k) * Math.min(rx, rz)); }
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N; I.push(0, 1 + j, 1 + i); for (const o of [1, 1 + N]) I.push(o + i, o + j, o + N + i, o + j, o + N + j, o + N + i); }
+  return dulce(world, clock, P, U, A, I, y, 0);
+}
+/** L: por dónde va, de arriba abajo: [x de una orilla, x de la otra, z, y] */
+export function arroyo(world, clock, L, corre = 0.9, y = 0.02) {
+  const P = [], U = [], A = [], I = []; let s = 0;
+  L.forEach(([a, b, z, h = 0], i) => { if (i) s += Math.hypot(z - L[i - 1][2], (a + b - L[i - 1][0] - L[i - 1][1]) / 2); for (let k = 0; k < 5; k++) { const q = k / 4; P.push(a + (b - a) * q, h, z); U.push((q - 0.5) * (b - a), s); A.push(Math.min(q, 1 - q) * (b - a)); if (i && k) { const n = i * 5 + k; I.push(n, n - 1, n - 6, n, n - 6, n - 5); } } });
+  return dulce(world, clock, P, U, A, I, y, corre);
+}
 // ---------- Isla: arena plana de medio lado hx, hz con la orilla que baja al agua ----------
 export function isla(world, clock, hx, hz, r, o = {}) {
   const P = [], C = [], I = [], anillos = o.anillos || [[0, 0, '#ffe2a0'], [0.7, -0.05, '#fbd68e'], [1.5, -0.24, '#e9bd76'], [2.3, -0.55, '#c9a46c']], N = borde(hx, hz, r, 0).length, c = new THREE.Color();

@@ -6,7 +6,8 @@
 // Los momentos van en el estado en vivo (gd, en ms desde el comienzo). Cada móvil decide con su reloj si se cubrió (d: '1' sí, '0' no)
 // y lleva aparte los puntos de más o de menos (x), que se suman a los golpes.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, frond, palmTree, glows, motes, crowd, sea, gulls, thatch, puff, planks, paint, skin, noInk, rng, D, SUELO, LUZ } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, frond, palmTree, glows, motes, crowd, sea, gulls, thatch, planks, paint, skin, noInk, rng, D, SUELO, LUZ } from './mg-mates.js';
+import { domo, farola } from './luz.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, confetti, stepFx, scoreHud, podium, rankBy, fmtV, liveSender, vibrate, practice, MGDBG } from './mgkit.js';
@@ -90,22 +91,10 @@ function gym(S, W, BZ, n, X0) {
   const clock = { value: 0 }, hop = { value: 0.25 }, H = W / 2, LX = H + 0.85;
   const sun = LUZ.tarde;
   const B = bag(sun), F = bag({ ...sun, k: 0.95 }), L = bag();   // piezas quietas, hojas y telas, y lo que luce
-  // Cielo: del añil al dorado, con el sol metido entre nubes
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(190, 76), skin(paint(1024, 410, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h);
-    for (const [k, v] of [[0, '#4a55b8'], [0.34, '#7f6cc8'], [0.55, '#e58ba0'], [0.72, '#ffb37c'], [0.86, '#ffdc94'], [1, '#fff0c0']]) g.addColorStop(k, v);
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const X = w * 0.41, Y = h * 0.745;
-    let r = c.createRadialGradient(X, Y, 6, X, Y, 210); r.addColorStop(0, 'rgba(255,248,205,.95)'); r.addColorStop(0.25, 'rgba(255,226,150,.5)'); r.addColorStop(1, 'rgba(255,200,130,0)');
-    c.fillStyle = r; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#fff6cf'; c.beginPath(); c.arc(X, Y, 23, 0, 7); c.fill();
-    for (const [x, y, s, o] of [[330, 232, 15, 0.9], [520, 214, 20, 0.95], [640, 268, 12, 0.9], [250, 290, 9, 0.8], [735, 220, 17, 0.9], [175, 205, 19, 0.9], [440, 306, 9, 0.75], [860, 250, 16, 0.9], [60, 250, 16, 0.9], [590, 150, 13, 0.6], [380, 130, 15, 0.55]]) puff(c, x, y, s, '#ffe3bd', '#d98aa6', o);
-    c.fillStyle = 'rgba(255,238,200,.55)'; for (const [x, y, l] of [[470, 262, 60], [350, 276, 44], [600, 296, 70], [240, 256, 40], [790, 290, 60]]) { c.beginPath(); c.ellipse(x, y, l, 2.4, 0, 0, 7); c.fill(); }
-  }), { depthWrite: false }));
-  sky.position.set(0, 28, -62); sky.renderOrder = -5;
-  S.add(sky, sea(clock, { y: SY - 0.12, near: -13.5, far: -60, w: 200, sunX: -17.5, sunW: 4.5 }));
+  // Cielo y mar de la hora que sea
+  S.add(domo(), sea(clock, { y: SY - 0.12, near: -13.5, far: -60, w: 200, sunX: -17.5, sunW: 4.5 }));
   // Cabos a lo lejos, barcas y boya
-  for (const [x, z, a, b, h, c] of [[-46, -57, 15, 5, 5.6, '#8a6bb4'], [-60, -55, 14, 6, 8.5, '#7a5ba8'], [36, -57, 16, 5, 6.4, '#9a72b4'], [52, -55, 16, 6, 10, '#7f5ea9'], [25, -58, 9, 3, 2.8, '#b487b8']]) B.add(lump(x | 0, 1, 0.3), c, [x, SY, z], [a, h, b], null, { low: '#d79aa8', lk: 0.75 });
+  for (const [x, z, a, b, h, c] of [[-46, -57, 15, 5, 5.6, '#7fb0c8'], [-60, -55, 14, 6, 8.5, '#6f9fc0'], [36, -57, 16, 5, 6.4, '#86b6c4'], [52, -55, 16, 6, 10, '#74a4be'], [25, -58, 9, 3, 2.8, '#9ac0cc']]) B.add(lump(x | 0, 1, 0.3), c, [x, SY, z], [a, h, b], null, { low: '#cfe6ee', lk: 0.75 });
   for (const [x, z, s, c] of [[-27, -47, 1.5, '#fff3df'], [15, -50, 1.9, '#ff8fa8'], [6, -40, 1.1, '#fff3df']]) {
     B.add(cbox(2.4, 0.5, 0.8, 0.2), '#8a4a55', [x, SY + 0.15, z], s);
     const v = new THREE.BufferGeometry(); v.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.5, 0, 1.3, 0.5, 0, 0, 3.2, 0, -0.12, 0.6, 0, -0.12, 2.7, 0, -0.95, 0.6, 0], 3)); v.computeVertexNormals();
@@ -174,7 +163,7 @@ function gym(S, W, BZ, n, X0) {
   for (const s of [-1, 1]) B.add(turned([[0, 0], [0.12, 0], [0.08, 0.12], [0.08, 1.62], [0.11, 1.66], [0, 1.78]], 10), '#5a4a86', [s * (H + 1.1), 0.12, 2.24]);
   // Celosía de metal de la que cuelgan los sacos, con tornillos, bandas de aviso y banderines
   const beam = (x0, y0, z0, x1, y1, z1, r, c) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); B.add(g, c, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]); };
-  const TY = TOP + 0.03, m = Math.round((W + 2) / 0.62);
+  const TY = TOP + 0.03, m = Math.round((W + 2) / 0.62); for (let i = 0; i < n; i++) farola(X0(i), TY, BZ + 1, 5.5);
   for (const [dy, dz] of [[0, -0.16], [0, 0.16], [0.34, 0]]) beam(-LX - 0.25, TY + dy, BZ + dz, LX + 0.25, TY + dy, BZ + dz, 0.05, dy ? '#9a92cc' : '#7d76b4');
   for (let i = 0; i < m; i++) { const a = -LX + (2 * LX * i) / m, b = -LX + (2 * LX * (i + 1)) / m, c = (a + b) / 2; for (const dz of [-0.16, 0.16]) { beam(a, TY, BZ + dz, c, TY + 0.34, BZ, 0.022, '#6a629e'); beam(c, TY + 0.34, BZ, b, TY, BZ + dz, 0.022, '#6a629e'); } }
   for (const s of [-1, 1]) {

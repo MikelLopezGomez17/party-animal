@@ -233,7 +233,7 @@ export async function play(stage, info) {
   css();
   const { pl, teams, mg } = info, S = stage.scene, WILD = mg.vr === 1, ESP = info.espejo;
   const chefId = mg.tm[0][0], lv = [0, 2].includes(mg.lv) ? mg.lv : 1, lvOf = (p) => (!p.bot || p.away ? 1 : lv);
-  S.background = new THREE.Color('#5a2a4a');
+  stage.dentro = true; S.background = new THREE.Color('#5a2a4a');
   for (const l of S.children) if (l.isDirectionalLight) l.color.set('#ffe6bd'); else if (l.isHemisphereLight) { l.color.set('#fff0e2'); l.groundColor.set('#b0808a'); }
   const todo = new THREE.Group(), sala = new THREE.Group(), world = new THREE.Group(); world.rotation.y = Math.PI; todo.add(sala, world); S.add(todo);   // world: el chef en z negativo; al darle la vuelta queda delante
   const set = kitchen(sala, world, WILD), GEO = foodGeos(), MK = marcas(), sp0 = splats(stage), splat = (x, y, z, c, n) => sp0(-x, y, -z, c, n), foodM = new THREE.MeshBasicMaterial({ vertexColors: true });

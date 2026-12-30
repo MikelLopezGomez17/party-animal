@@ -532,7 +532,7 @@ export async function play(stage, info) {
   css();
   const { pl, team, teams } = info;
   const S = stage.scene;
-  S.background = new THREE.Color('#2a0d14');
+  stage.dentro = true; S.background = new THREE.Color('#2a0d14');
   S.fog = new THREE.Fog('#2a0d14', 26, 60);
   const ice = info.mg.vr === 1, lvBot = BOT[info.mg.lv] ? info.mg.lv : 1;
   const botLv = (p) => BOT[p.away || p.cid ? 1 : lvBot];   // el bot que sustituye a alguien desconectado juega como los normales

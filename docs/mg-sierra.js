@@ -8,7 +8,8 @@
 // Gana la pareja que más trozos corte en un minuto. Versión sorpresa «Queso legendario» (mg.vr = 1): hay trozos de queso dorado
 // repartidos al azar, los mismos para las dos parejas, que valen el doble.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, motes, glows, crowd, FUR, paint, puff, skin, noInk, rng, D, SUELO, LUZ } from './mg-mates.js';
+import { domo, farola } from './luz.js';
+import { bag, cbox, turned, tube, motes, glows, crowd, FUR, paint, lejania, skin, noInk, rng, D, SUELO, LUZ } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { wait, rand, clamp, lerp, gauss, confetti, stepFx, scoreHud, podium, nameTag, liveSender, vibrate, practice, holdBtn, nowMs, hostNow, clockOk, rankBy, MGDBG } from './mgkit.js';
@@ -39,15 +40,13 @@ const estilo = () => {
 function feria(S) {
   const clock = { value: 0 }, sun = LUZ.dia, B = bag(sun), F = bag({ ...sun, k: 0.92 }), R = rng(12);
   const hop = { value: 0.25 }, PI2 = Math.PI * 2;
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(90, 30), skin(paint(1024, 341, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5fb4f5'); g.addColorStop(0.6, '#c5e9ff'); g.addColorStop(1, '#fff0c9'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    for (const [x, y, s] of [[120, 74, 24], [430, 50, 18], [760, 82, 26], [940, 40, 16]]) puff(c, x, y, s, '#ffffff', '#d3e3f8', 0.95);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(90, 30), lejania(paint(1024, 341, (c, w, h) => {
     const hill = (y, a, col, sd) => { const q = rng(sd); c.fillStyle = col; c.beginPath(); c.moveTo(0, h); c.lineTo(0, y); for (let x = 0; x <= w; x += 64) c.quadraticCurveTo(x + 32, y - a * (0.4 + q() * 0.8), x + 64, y); c.lineTo(w, h); c.fill(); };
     hill(h * 0.76, 74, '#a5d8d2', 4); hill(h * 0.86, 40, '#8fd08a', 9);
     // Prados con vaquitas y tejados a lo lejos
     const q = rng(6); for (let i = 0; i < 12; i++) { const x = q() * w, y = h * (0.8 + q() * 0.06); c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(x, y, 7, 4.5, 0, 0, 7); c.fill(); c.fillStyle = '#4a4058'; c.beginPath(); c.ellipse(x - 2, y - 1, 2.6, 2, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x + 7, y - 3, 2.6, 0, 7); c.fill(); }
     for (let i = 0; i < 46; i++) { const x = i * 23 + q() * 10, t = 16 + q() * 18, y = h * 0.97; c.fillStyle = ['#ffe3bd', '#ffd0c4', '#d6e9fa', '#fff3cf'][i % 4]; c.fillRect(x, y - t, 20, t + 12); c.fillStyle = ['#d9675a', '#c8794a', '#6a8fc0'][i % 3]; c.beginPath(); c.moveTo(x - 3, y - t); c.lineTo(x + 10, y - t - 13); c.lineTo(x + 23, y - t); c.fill(); }
-  }), { depthWrite: false })); sky.position.set(0, 8, -22); sky.renderOrder = -5; S.add(sky);
+  }))); sky.position.set(0, 8, -22); sky.renderOrder = -5; S.add(domo(), sky);
   // Plaza empedrada con un mosaico de colores bajo cada pareja
   const fl = new THREE.Mesh(SUELO(60, 34), skin(paint(1536, 870, (c, w, h) => {
     const k = w / 60, X = (x) => w / 2 + x * k, Z = (z) => h / 2 + z * k, q = rng(3); c.fillStyle = '#c9b190'; c.fillRect(0, 0, w, h);
@@ -61,7 +60,7 @@ function feria(S) {
     const f = z + 1.22; B.add(cbox(w, h, 2.4, 0.06), col, [x, h / 2, z], 1, null, { low: '#c9a680', lk: 0.5 });
     for (const s of [-1, 1]) B.add(cbox(0.16, h, 0.1, 0.02), '#8a5a3a', [x + s * (w / 2 - 0.1), h / 2, f]).add(cbox(w * 0.66, 0.16, 2.9, 0.04), tej, [x + s * w * 0.27, h + 0.76, z], 1, [0, 0, -s * 0.72]);
     B.add(cbox(w, 0.15, 0.1, 0.02), '#8a5a3a', [x, h * 0.52, f]).add(cbox(w, 0.15, 0.1, 0.02), '#8a5a3a', [x, h - 0.05, f]); { const t = new THREE.Shape(); t.moveTo(-w / 2, 0); t.lineTo(w / 2, 0); t.lineTo(0, w * 0.44); B.add(new THREE.ExtrudeGeometry(t, { depth: 2.3, bevelEnabled: false }), col, [x, h - 0.02, z - 1.15]); }
-    for (const s of [-1, 1]) { B.add(cbox(0.62, 0.7, 0.1, 0.03), '#fff2c0', [x + s * w * 0.24, h * 0.76, f], 1, null, { glow: 0.9 }).add(cbox(0.74, 0.1, 0.22, 0.03), '#fffaf0', [x + s * w * 0.24, h * 0.76 - 0.4, f + 0.06]); for (let i = 0; i < 3; i++) B.add(D.dot, ['#ff5f8a', '#ffd23f', '#ffffff'][(i + sd) % 3], [x + s * w * 0.24 - 0.22 + i * 0.22, h * 0.76 - 0.28, f + 0.14], 0.11); }
+    for (const s of [-1, 1]) { B.add(cbox(0.62, 0.7, 0.1, 0.03), '#ffeeb0', [x + s * w * 0.24, h * 0.76, f], 1, null, { glow: 1 }).add(cbox(0.74, 0.1, 0.22, 0.03), '#fffaf0', [x + s * w * 0.24, h * 0.76 - 0.4, f + 0.06]); for (let i = 0; i < 3; i++) B.add(D.dot, ['#ff5f8a', '#ffd23f', '#ffffff'][(i + sd) % 3], [x + s * w * 0.24 - 0.22 + i * 0.22, h * 0.76 - 0.28, f + 0.14], 0.11); }
     B.add(cbox(0.8, h * 0.42, 0.1, 0.05), sd % 2 ? '#5f9f7a' : '#c4604e', [x + (sd % 3 - 1) * 0.5, h * 0.21, f]).add(D.dot, '#ffd23f', [x + (sd % 3 - 1) * 0.5 + 0.26, h * 0.2, f + 0.08], 0.06);
   };
   [[-14.6, 3.4, '#ffd9a8', '#d9574c'], [-11, 4.2, '#ffb9a8', '#8a5fb0'], [-7.4, 3.3, '#fff0c4', '#d97a3c'], [-3.7, 4, '#bfe0ff', '#d9574c'], [0.1, 3.5, '#ffe3b0', '#4f86c4'], [7.7, 3.6, '#ffc4b4', '#d97a3c'], [11.3, 4.3, '#d8f0c4', '#d9574c'], [14.9, 3.3, '#fff0c4', '#8a5fb0']].forEach(([x, h, c, t], i) => casa(x, -8.6 - (i % 2) * 0.5, 3.3, h, c, t, i));
@@ -91,7 +90,7 @@ function feria(S) {
     // Valla de atrás, con el público detrás
     for (let i = 0; i < 6; i++) { const fx = 5.9 + i * 1.2; B.add(cbox(0.16, 0.84, 0.14, 0.04), '#fffaf0', [s * fx, 0.4, -4.1]); if (i < 5) B.add(cbox(1.2, 0.12, 0.08, 0.02), i % 2 ? '#ffd257' : '#ff8fb4', [s * (fx + 0.6), 0.6, -4.1]).add(cbox(1.2, 0.12, 0.08, 0.02), '#fffaf0', [s * (fx + 0.6), 0.3, -4.1]); }
     // Farolas con bombillas de colores
-    B.add(D.pole, '#5a4a6a', [s * 8.3, 1.7, -2.9], [0.08, 3.4, 0.08]).add(D.ball, '#ffe9a0', [s * 8.3, 3.5, -2.9], 0.2, null, { glow: 1 });
+    B.add(D.pole, '#5a4a6a', [s * 8.3, 1.7, -2.9], [0.08, 3.4, 0.08]).add(D.ball, '#ffe9a0', [s * 8.3, 3.5, -2.9], 0.2, null, { glow: 1 }); farola(s * 8.3, 3.5, -2.9, 8);
   }
   // Primer plano: macetas, cajas de fruta y globos atados
   for (const [x, z, k, n] of [[-2.6, 5, 1, 0], [3, 5.5, 1.1, 1], [-8.8, 5.6, 1.15, 2], [9.6, 6, 1.1, 3]]) { B.add(turned([[0, 0], [0.3, 0], [0.42, 0.5], [0.48, 0.5], [0.48, 0.62], [0, 0.62]], 12), '#d9743a', [x, 0, z], k, null, { low: '#a04a22' }); for (let i = 0; i < 9; i++) F.add(D.ball, [['#ff5f8a', '#ffc0d6'], ['#ffd23f', '#fff3a0'], ['#b98aff', '#e2d0ff'], ['#ff8a3d', '#ffd9a0']][n][i % 2], [x + Math.cos(i * 0.7) * 0.3 * k, (0.8 + (i % 3) * 0.12) * k, z + Math.sin(i * 0.7) * 0.28 * k], 0.15 * k, null, { sw: 0.06 }).add(D.cone, '#4aa856', [x + Math.cos(i * 0.7 + 0.4) * 0.26 * k, 0.72 * k, z + Math.sin(i * 0.7 + 0.4) * 0.26 * k], [0.09, 0.36, 0.09], null, { sw: 0.05 }); }

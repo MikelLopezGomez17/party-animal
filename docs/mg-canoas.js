@@ -6,7 +6,10 @@
 // Si caen a la vez todos los que quedan, esa ronda no cuenta. Los que caen juntos se reparten el premio de sus puestos.
 // Versión sorpresa «¡Rápidos!» (mg.vr = 1): sin niebla, sin secretos y sin rondas. Río abajo cada vez más deprisa, esquivando lo que viene:
 // tocar un cartel del móvil cambia de camino al momento. Las reglas están en cnsim.js (pasoRap); aquí solo se dibujan.
-import { PAL, frond } from './mg-mates.js';
+import { PAL, LUZ, frond, bag as saco, AGUA, HORA } from './mg-mates.js';
+import { domo } from './luz.js';
+import { CAL } from './calidad.js';
+import { luciernagas } from './decor.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
 import { sfx, hiss } from './sfx.js';
@@ -284,14 +287,15 @@ export async function play(stage, info) {
   const flowT = flowTexture(rnd), flowU = { value: 0 };
   const waterM = noLine(new THREE.MeshBasicMaterial({ vertexColors: true, map: flowT, side: THREE.DoubleSide }));
   waterM.onBeforeCompile = (sh) => {
-    sh.uniforms.uFlow = flowU;
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uFlow;\nvoid main() {').replace('#include <map_fragment>', `#ifdef USE_MAP
+    Object.assign(sh.uniforms, HORA); sh.uniforms.uFlow = flowU;
+    sh.vertexShader = 'varying vec3 vPW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vPW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform float uFlow; uniform float uT; varying vec3 vPW;\n' + AGUA + sh.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `
 	vec4 w1 = texture2D( map, vMapUv );
 	vec4 w2 = texture2D( map, vMapUv * vec2( 0.57, 0.61 ) + vec2( 0.37, uFlow ) );
-	diffuseColor.rgb *= 1.0 - 0.15 * max( w1.r, w2.r * 0.8 );
-	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 1.0, 0.95 ), 0.42 * max( w1.g, w2.g * 0.7 ) );
-	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0 ), smoothstep( 0.35, 0.8, w1.b * w2.b ) * 0.85 );
-#endif`);
+	diffuseColor.rgb = aguaBase( vMapUv * vec2( 9.0, 18.0 ), vColor.r, uT, 1.6, 1.0 - smoothstep( 16.0, 46.0, distance( cameraPosition, vPW ) ), normalize( cameraPosition - vPW ) );
+	diffuseColor.rgb *= 1.0 - 0.13 * max( w1.r, w2.r * 0.8 );
+	diffuseColor.rgb = mix( diffuseColor.rgb, colEspuma(), 0.13 * max( w1.g, w2.g * 0.7 ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, colEspuma(), smoothstep( 0.35, 0.8, w1.b * w2.b ) * 0.8 );`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = mix( 1.0, 1.0 - briAgua, uMasc );');
   };
   // Espuma de las orillas: una tira blanca recortada por una textura; el corte sube y baja y la espuma parece ir y venir
   const foamT = foamTexture(rnd);
@@ -301,7 +305,7 @@ export async function play(stage, info) {
   const skyFog = (m) => {
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uSkyFog = skyU;
-      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uSkyFog;\nvoid main() {').replace('#include <fog_fragment>', '#ifdef USE_FOG\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, uSkyFog );\n#endif');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uSkyFog;\nvoid main() {').replace('#include <fog_fragment>', '#ifdef USE_FOG\n\tgl_FragColor = vec4( fogColor, max( uSkyFog, vColor.r ) );\n#endif');
     };
     return noLine(m);
   };
@@ -321,7 +325,8 @@ export async function play(stage, info) {
   const gy = (d) => { if (d <= 0.45) return 0.14; for (let k = 2; k < PROF.length; k++) if (d <= PROF[k][0]) { const a = PROF[k - 1], b = PROF[k]; return a[1] + (b[1] - a[1]) * ((d - a[0]) / (b[0] - a[0])); } return 0.9 + (d - 9) * 0.03; };
 
   // --- Plantas ---
-  const blob = (B, x, y, z, r, col, sq = 0.75, low = 0.62, geo = T.sph) => B.add(geo, [x, y, z], [r, r * sq, r], [0, rnd() * 3, 0], col, low);
+  const blob = (B, x, y, z, r, col, sq = 0.75, low = 0.62, geo = T.sph) => { const a = rnd() * 3; if (geo === T.sph && r > 0.3) (B.H ||= saco(LUZ.dia)).add(geo, col, [x, y, z], [r, r * sq, r], [0, a, 0], { low: PAL.copaBaja, hoja: 0, solo: true }); return B.add(geo, [x, y, z], [r, r * sq, r], [0, a, 0], col, low); };
+  const conHojas = (m, B) => { const h = B.H?.copas(); if (h) m.add(h); return m; };
   // Árbol: tronco algo torcido y copa de varias bolas
   const tree = (B, x, y, z, h, far) => {
     const r = h * rr(0.3, 0.4), tr = h * 0.04 + 0.08, la = rnd() * TAU, lt = rr(0, 0.12), col = far ? pick(DEEPG) : pick(GREEN), geo = far ? T.sph6 : T.sph, ox = Math.sin(la) * Math.sin(lt), oz = Math.cos(la) * Math.sin(lt);
@@ -402,34 +407,21 @@ export async function play(stage, info) {
     }
   };
 
-  // --- Cielo: cúpula con degradado y nubes gordas en el horizonte ---
+  // --- Cielo: el de la hora que sea (luz.js) y, delante, un velo de bruma ---
   const sky = new THREE.Group();
   {
-    const geo = new THREE.SphereGeometry(330, 20, 10, 0, TAU, 0, Math.PI * 0.56), p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
-    const stops = [[-0.2, HAZE], [0.015, HAZE], [0.11, '#c6ecdf'], [0.34, '#7fd0ee'], [1, '#3fa6e8']].map(([h, x]) => [h, new THREE.Color(x)]);
+    const geo = new THREE.SphereGeometry(330, 20, 10, 0, TAU, 0, Math.PI * 0.56), p = geo.attributes.position, col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
-      const h = p.getY(i) / 330;
-      let k = 1; while (k < stops.length - 1 && h > stops[k][0]) k++;
-      c.copy(stops[k - 1][1]).lerp(stops[k][1], clamp((h - stops[k - 1][0]) / (stops[k][0] - stops[k - 1][0]), 0, 1));
-      col.set([c.r, c.g, c.b], i * 3);
+      const a = 1 - sstep(0.0, 0.3, p.getY(i) / 330);
+      col.set([a, a, a], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const dome = new THREE.Mesh(geo, skyFog(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false })));
+    const dome = new THREE.Mesh(geo, skyFog(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, transparent: true })));
     dome.renderOrder = -5; dome.frustumCulled = false;
-    sky.add(dome);
+    sky.add(dome, domo()); if (CAL.fx > 0.5) sky.add(luciernagas(46, 13, 4.5));
   }
   const cloudG = (() => { const B = bag(); for (const [x, y, z, s] of [[0, 0, 0, 1], [-0.95, -0.14, 0.1, 0.72], [0.98, -0.18, -0.08, 0.76], [-0.42, 0.42, -0.05, 0.62], [0.46, 0.5, 0.1, 0.66], [0.05, -0.12, 0.55, 0.7]]) B.add(T.puff, [x, y, z], [s, s * 0.86, s], null, '#ffffff', '#bfcdf2'); return B.geo(); })();
   const O3 = new THREE.Object3D();
-  {
-    const im = new THREE.InstancedMesh(cloudG, skyFog(new THREE.MeshBasicMaterial({ vertexColors: true })), 10);
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * TAU + rr(-0.2, 0.2), R = rr(215, 285), s = rr(20, 34);
-      O3.position.set(Math.sin(a) * R, rr(24, 52), Math.cos(a) * R); O3.rotation.set(0, a + Math.PI, 0); O3.scale.set(s * 1.35, s * 0.8, s); O3.updateMatrix();
-      im.setMatrixAt(i, O3.matrix);
-    }
-    im.frustumCulled = false;
-    sky.add(im);
-  }
   world.add(sky);
 
   // --- Lo que no se mueve: el fondo de las cataratas y la selva que sigue más allá de las orillas ---
@@ -437,13 +429,12 @@ export async function play(stage, info) {
   const backM = toon('#236c3c', { outline: false });
   for (const sx of [-1, 1]) world.add(mesh(G.box, backM, [sx * 101, 1.55 - 4, 0], [120, 8, 500]));
 
-  // Color del agua: verde jade de río de selva, con zonas más turbias (oliva) y otras más limpias (turquesa); junto a la orilla, la sombra de los árboles
-  const WCOL = ['#2fb3e2', '#1d92d4', '#57cbe6', '#6fe3de'].map((h) => new THREE.Color(h)), wc = new THREE.Color();
+  // Lo hondo que es el agua en cada sitio (va en el rojo del vértice): menos en las orillas y en algún bajío
+  const wc = new THREE.Color();
   const waterCol = (u, s) => {
     const a = (TAU * s) / LOOP;
     const n1 = 0.5 + 0.5 * Math.sin(a * 9 + u * 0.42 + 1.3 * Math.sin(a * 4 + u * 0.2)), n2 = 0.5 + 0.5 * Math.sin(a * 6 - u * 0.55 + 2.1);
-    wc.copy(WCOL[0]).lerp(WCOL[1], sstep(0.45, 0.95, n1) * 0.85).lerp(WCOL[2], sstep(0.5, 1, n2) * 0.8);
-    return wc.lerp(WCOL[3], sstep(WE - 2.4, WE + 0.6, Math.abs(u)) * 0.7);
+    return wc.setRGB(clamp((0.5 + sstep(0.45, 0.95, n1) * 0.2 - sstep(0.5, 1, n2) * 0.2) * (1 - sstep(WE - 2.6, WE + 0.6, Math.abs(u)) * 0.86), 0.04, 1), n1, n2);
   };
   // Tira de espuma a lo largo de una línea de orilla: cada punto es [x en tierra, z, x en el agua, z]
   const foamStrip = (B, pts, y = 0.02) => {
@@ -556,7 +547,7 @@ export async function play(stage, info) {
         else reeds(iV, x, y, -sl, rr(0.7, 1.1));
       }
     }
-    isles.add(new THREE.Mesh(iG.geo(true), groundM), new THREE.Mesh(iF.geo(), edgeM), new THREE.Mesh(iV.geo(), vegM));
+    isles.add(new THREE.Mesh(iG.geo(true), groundM), new THREE.Mesh(iF.geo(), edgeM), conHojas(new THREE.Mesh(iV.geo(), vegM), iV));
     // --- Selva de las orillas, en cuatro trozos (así solo se dibujan los que caen a la vista) ---
     const chunks = [], lianas = [];
     const LIANA = [rr(-52, -48), rr(-44, -40), rr(31.5, 34)];   // ninguna entre medias: colgarían entre la cámara y los tres caminos
@@ -603,7 +594,7 @@ export async function play(stage, info) {
         for (let i = 0; i < N(0.3); i++) { const sl = rr(z0, z1), d = rr(6.5, 30), p = at(side, sl, d); tree(aB, p[0], p[1], p[2], rr(7, 12.5) + (d > 14 ? rr(0, 3) : 0), true); }
         for (let i = 0; i < N(0.22); i++) { const sl = rr(z0, z1), d = rr(3.5, 22), p = at(side, sl, d); bush(aB, p[0], p[1] - 0.2, p[2], rr(1, 2.2), true); }
       }
-      const o = new THREE.Group(), near = new THREE.Mesh(nB.geo(), vegM);
+      const o = new THREE.Group(), near = conHojas(new THREE.Mesh(nB.geo(), vegM), nB);
       o.add(near, new THREE.Mesh(aB.geo(), farM));
       g.add(o);
       chunks.push({ o, near, z0: -z1 - 7, z1: -z0 + 7 });

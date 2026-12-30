@@ -2,6 +2,8 @@
 // arcos de piedra por los que pasa la cuerda, montañas lejanas, globos y pájaros. Todo va fundido en pocas mallas.
 import * as THREE from './vendor/three.module.min.js';
 import { toon, mesh, G, fuse } from './scene.js';
+import { LZ, domo } from './luz.js';
+import { bag as saco, LUZ, PAL } from './mg-mates.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const noOut = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
@@ -20,35 +22,31 @@ export function buildMundo(S, { W, SNOW, seed = 7 }) {
     ? { top: '#7f98bd', mid: '#aebfd8', low: '#d5dfec', m1: '#8fa3c0', m2: '#a3b4cd', grass: '#f4f8ff', grass2: '#e3ecf8', rock: ['#8d8f9d', '#7c7e8e', '#9b9dab'], leaf: ['#dfeaf5', '#cfe0ee', '#f4f9ff'], pine: ['#5f9a86', '#e9f2fa'] }
     : { top: '#3f9df0', mid: '#8fd6ff', low: '#e6f8ff', m1: '#6fb0dc', m2: '#93cbea', grass: '#58c86a', grass2: '#7ddc6e', rock: ['#b98f6c', '#a37a5a', '#cba27c'], leaf: ['#3fae5a', '#58c46a', '#2f9a52'], pine: ['#2f8f5a', '#3fa66a'] };
 
-  // ---------- cielo: degradado, sol, nubes altas y dos filas de montañas ----------
+  // ---------- cielo de la hora que sea (luz.js) y, delante, dos filas de montañas entre bruma ----------
   {
-    const m = noOut(new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { time, a: { value: new THREE.Color(C.top) }, b: { value: new THREE.Color(C.mid) }, c: { value: new THREE.Color(C.low) }, m1: { value: new THREE.Color(C.m1) }, m2: { value: new THREE.Color(C.m2) }, sn: { value: SNOW ? 1 : 0 } },
+    const m = noOut(new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, transparent: true, uniforms: { uHor: LZ.uHor, uTin: LZ.uTin, c: { value: new THREE.Color(C.low) }, m1: { value: new THREE.Color(C.m1) }, m2: { value: new THREE.Color(C.m2) } },
       vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform float time,sn; uniform vec3 a,b,c,m1,m2; varying vec3 vD;${NOISE}
+      fragmentShader: `uniform vec3 uHor,uTin,c,m1,m2; varying vec3 vD;${NOISE}
 float ridge(float x,float s){ return abs(fract(x*0.5)-0.5)*1.3+abs(fract(x*1.13+s)-0.5)*0.6+vn(vec2(x*5.,s))*0.16; }
 void main(){ vec3 d=normalize(vD); float e=d.y, az=atan(d.x,-d.z);
-  vec3 col=mix(b,a,smoothstep(0.08,0.55,e)); col=mix(c,col,smoothstep(-0.08,0.16,e));
-  vec3 sun=normalize(vec3(-0.3,0.27,-1.)); float q=dot(d,sun);
-  col+=(1.-sn)*(vec3(1.,0.93,0.68)*smoothstep(0.93,1.,q)*0.45); col=mix(col,vec3(1.,0.97,0.8),(1.-sn)*smoothstep(0.9978,0.9984,q));
-  vec2 p=vec2(az*5.+time*0.012,e*15.); float n=vn(p)*0.6+vn(p*2.1+3.)*0.3+vn(p*4.3)*0.1; float cl=smoothstep(0.55,0.62,n)*smoothstep(0.06,0.14,e)*smoothstep(0.6,0.3,e);
-  col=mix(col,mix(vec3(0.86,0.93,1.),vec3(1.),smoothstep(0.58,0.72,n)),cl*0.85);
+  vec3 br=mix(uHor,c*uTin,0.35),col=br; float al=0.75*(1.-smoothstep(-0.05,0.16,e));
   float r2=0.015+ridge(az*3.1+0.4,0.3)*0.135, r1=-0.03+ridge(az*4.3+1.7,0.71)*0.12;
-  if(e<r2){ col=mix(m2,vec3(1.),smoothstep(r2-0.035,r2-0.02,e+0.012*sin(az*90.))*0.85); col=mix(c,col,smoothstep(-0.05,0.09,e)); }
-  if(e<r1){ col=mix(c,m1,smoothstep(-0.07,0.06,e)); }
-  gl_FragColor=vec4(col,1.);
+  if(e<r2){ col=mix(m2,vec3(1.),smoothstep(r2-0.035,r2-0.02,e+0.012*sin(az*90.))*0.85)*uTin; col=mix(br,mix(col,uHor,0.12),smoothstep(-0.05,0.09,e)); al=1.; }
+  if(e<r1){ col=mix(br,m1*uTin,smoothstep(-0.07,0.06,e)); al=1.; }
+  gl_FragColor=vec4(col,al);
   #include <colorspace_fragment>
 }` }));
-    const o = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 20), m); o.renderOrder = -5; o.frustumCulled = false; S.add(o);
+    const o = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 20), m); o.renderOrder = -5; o.frustumCulled = false; S.add(domo(), o);
   }
 
   // ---------- mar de nubes ----------
   {
-    const m = noOut(new THREE.ShaderMaterial({ transparent: true, uniforms: { time, run, hi: { value: new THREE.Color(SNOW ? '#e9f0fa' : '#ffffff') }, lo: { value: new THREE.Color(SNOW ? '#aebfd8' : '#a9d8f5') }, far: { value: new THREE.Color(C.low) } },
+    const m = noOut(new THREE.ShaderMaterial({ transparent: true, uniforms: { time, run, uHor: LZ.uHor, uTin: LZ.uTin, uMid: LZ.uMid, hi: { value: new THREE.Color(SNOW ? '#e9f0fa' : '#ffffff') }, lo: { value: new THREE.Color(SNOW ? '#aebfd8' : '#a9d8f5') }, far: { value: new THREE.Color(C.low) } },
       vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `uniform float time,run; uniform vec3 hi,lo,far; varying vec3 vW;${NOISE}
+      fragmentShader: `uniform float time,run; uniform vec3 hi,lo,far,uHor,uTin,uMid; varying vec3 vW;${NOISE}
 void main(){ vec2 p=vec2(vW.x,vW.z-run)*0.085; float n=vn(p+time*0.02)*0.58+vn(p*2.3-time*0.03)*0.28+vn(p*5.1)*0.14;
-  vec3 col=mix(lo,hi,smoothstep(0.34,0.44,n)*0.55+smoothstep(0.52,0.6,n)*0.45);
-  float d=length(vW.xz); col=mix(col,far,smoothstep(50.,150.,d)); gl_FragColor=vec4(col,1.-smoothstep(170.,205.,d));
+  vec3 col=mix(mix(lo*uTin,uHor,0.25),mix(hi*uTin,uHor,0.12),smoothstep(0.34,0.44,n)*0.55+smoothstep(0.52,0.6,n)*0.45);
+  float d=length(vW.xz); col=mix(col,mix(uHor,far*uTin,0.35),smoothstep(50.,150.,d)); gl_FragColor=vec4(col,1.-smoothstep(170.,205.,d));
   #include <colorspace_fragment>
 }` }));
     const o = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), m); o.rotation.x = -Math.PI / 2; o.position.set(0, -19, -40); o.renderOrder = -4; S.add(o);
@@ -71,9 +69,9 @@ void main(){ vec2 p=vec2(vW.x,vW.z-run)*0.085; float n=vn(p+time*0.02)*0.58+vn(p
   }
 
   // ---------- pilares de roca ----------
-  const water = noOut(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform float time; varying vec2 vUv;${NOISE}
-void main(){ float n=vn(vec2(vUv.x*7.,vUv.y*5.+time*2.6)), s=smoothstep(0.52,0.62,n); vec3 col=mix(vec3(0.38,0.78,0.96),vec3(1.),s*0.85); float e=smoothstep(0.,0.16,vUv.x)*smoothstep(1.,0.84,vUv.x); col=mix(vec3(1.),col,smoothstep(0.1,0.32,min(vUv.x,1.-vUv.x))); gl_FragColor=vec4(col,e*smoothstep(0.,0.3,vUv.y)*0.95);
+  const water = noOut(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time, uTin: LZ.uTin }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform float time; uniform vec3 uTin; varying vec2 vUv;${NOISE}
+void main(){ float n=vn(vec2(vUv.x*7.,vUv.y*5.+time*2.6)), s=smoothstep(0.52,0.62,n); vec3 col=mix(vec3(0.38,0.78,0.96),vec3(1.),s*0.85); float e=smoothstep(0.,0.16,vUv.x)*smoothstep(1.,0.84,vUv.x); col=mix(vec3(1.),col,smoothstep(0.1,0.32,min(vUv.x,1.-vUv.x))); gl_FragColor=vec4(col*mix(uTin,vec3(1.),0.12),e*smoothstep(0.,0.3,vUv.y)*0.95);
   #include <colorspace_fragment>
 }` }));
   const T = (c, o) => toon(c, o);
@@ -97,8 +95,9 @@ void main(){ float n=vn(vec2(vUv.x*7.,vUv.y*5.+time*2.6)), s=smoothstep(0.52,0.6
     if (SNOW || rnd() < 0.45) { g.add(mesh(CYL8, T('#7b4f30'), [x, y + s * 0.35, z], [s * 0.13, s * 0.8, s * 0.13])); for (let k = 0; k < 3; k++) { g.add(mesh(CONE8, T(C.pine[0]), [x, y + s * (0.95 + k * 0.5), z], [s * (0.72 - k * 0.17), s * 0.85, s * (0.72 - k * 0.17)], [0, k, 0])); if (SNOW) g.add(mesh(CONE8, T(C.pine[1]), [x, y + s * (1.12 + k * 0.5), z], [s * (0.5 - k * 0.12), s * 0.55, s * (0.5 - k * 0.12)], [0, k, 0])); } return; }
     const c = rnd() < 0.3 ? ['#ff9cc0', '#ffb7d2', '#ff86ae'] : C.leaf;
     g.add(mesh(TAPER, T('#8a5a38'), [x, y + s * 0.5, z], [s * 0.15, s * 1.1, s * 0.15], [0, 0, rr(-0.12, 0.12)]));
-    for (const [a, b, d, q] of [[0, 1.35, 0, 0.72], [0.48, 1.1, 0.15, 0.5], [-0.45, 1.15, -0.1, 0.52], [0.05, 1.05, 0.45, 0.48]]) g.add(mesh(LEAF, T(pick(c)), [x + a * s, y + b * s, z + d * s], [q * s, q * s * 0.86, q * s], [rr(0, 3), rr(0, 3), 0]));
+    for (const [a, b, d, q] of [[0, 1.35, 0, 0.72], [0.48, 1.1, 0.15, 0.5], [-0.45, 1.15, -0.1, 0.52], [0.05, 1.05, 0.45, 0.48]]) { const k = pick(c), P = [x + a * s, y + b * s, z + d * s], Z = [q * s, q * s * 0.86, q * s], G0 = [rr(0, 3), rr(0, 3), 0]; g.add(mesh(LEAF, T(k), P, Z, G0)); (g.H ||= saco(LUZ.dia)).add(LEAF, k, P, Z, [0, G0[1], 0], { low: c === C.leaf ? PAL.copaBaja : PAL.rosaBaja, hoja: 0, solo: true }); }
   };
+  const hojas = (g) => { const h = g.H?.copas(); if (h) { h.name = 'hojas'; g.add(h); } };
   const house = (g, x, y, z, s, ry) => {
     const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.y = ry; h.scale.setScalar(s);
     h.add(mesh(G.box, T('#fff1d8'), [0, 0.6, 0], [1.5, 1.2, 1.2])); h.add(mesh(G.box, T('#a8734a'), [0, 0.06, 0], [1.66, 0.2, 1.36]));
@@ -114,12 +113,12 @@ void main(){ float n=vn(vec2(vUv.x*7.,vUv.y*5.+time*2.6)), s=smoothstep(0.52,0.6
     const top = y + 0.42;
     if (kind === 1) house(g, -r * 0.1, top, r * 0.1, r * 0.42, rr(-0.5, 0.5));
     if (kind === 2) {   // columna partida: un segundo pico más alto detrás
-      const q = new THREE.Group(); strata(q, r * 0.5, 7, y + 5.4); cap(q, r * 0.5, y + 5.4); tree(q, 0, y + 5.7, 0, r * 0.3); q.position.set(r * 0.35, 0, -r * 0.35); g.add(q);
+      const q = new THREE.Group(); strata(q, r * 0.5, 7, y + 5.4); cap(q, r * 0.5, y + 5.4); tree(q, 0, y + 5.7, 0, r * 0.3); hojas(q); q.position.set(r * 0.35, 0, -r * 0.35); g.add(q);
     }
     const n = kind === 1 ? 3 : 4; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rr(-0.4, 0.4), d = r * rr(0.5, 0.78); if (kind === 2 && a > 4 && a < 6) continue; tree(g, Math.cos(a) * d * sx, top - 0.1, Math.sin(a) * d * sz, r * rr(0.24, 0.4)); }
     for (let i = 0; i < 7; i++) { const a = rr(0, 6.28), d = r * rr(0.3, 0.95), x = Math.cos(a) * d * sx, z = Math.sin(a) * d * sz; if (i < 3) g.add(mesh(STONE, T(C.rock[i]), [x, top + 0.05, z], rr(0.2, 0.42), [rr(0, 3), rr(0, 3), 0])); else g.add(mesh(LEAF, T(SNOW ? '#ffffff' : pick(['#ff6fa3', '#ffd23f', '#ffffff', C.leaf[1]]), { outline: false }), [x, top + 0.12, z], rr(0.1, 0.24))); }
     if (!SNOW) for (let i = 0; i < 9; i++) { const a = rr(-0.4, 3.5), l = rr(1.6, 5); g.add(mesh(G.box, T(pick(C.leaf), { outline: false }), [Math.cos(a) * r * 1.09 * sx, y - l / 2, Math.sin(a) * r * 1.09 * sz], [0.13, l, 0.1], [0, -a, 0])); }
-    fuse(g);
+    fuse(g); hojas(g);
     if (kind === 0 && !SNOW) { const w = r * 0.62, f = new THREE.Mesh(new THREE.PlaneGeometry(w, 21, 1, 1), water); f.position.set(0, y - 10.2, r * 1.16 * sz); g.add(f); const f2 = new THREE.Mesh(new THREE.PlaneGeometry(w, r * 0.7), water); f2.rotation.x = -Math.PI / 2; f2.position.set(0, top + 0.12, r * 0.82 * sz); g.add(f2); }
     if (kind === 0 && SNOW) for (let i = 0; i < 5; i++) g.add(mesh(CONE8, T('#d8f0ff', { outline: false }), [-r * 0.5 + i * r * 0.25, y - 1.4 - (i % 2), r * 1.05 * sz], [0.24, 3 + (i % 3), 0.24], [Math.PI, 0, 0]));
     return g;
@@ -140,7 +139,7 @@ void main(){ float n=vn(vec2(vUv.x*7.,vUv.y*5.+time*2.6)), s=smoothstep(0.52,0.6
     const col = ['#ff3d7f', '#ffd23f', '#3f8cff', '#2fcf76'], N = 15; let p = null;
     for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, x = u * (R - 1.5), y = H - 4.3 + (u * u - 1) * -0.2 - (1 - u * u) * 0.9 + 1.1; if (p) { const d = V(x - p.x, y - p.y, 0), l = d.length(); g.add(mesh(G.box, T('#fff4dc', { outline: false }), [(x + p.x) / 2, (y + p.y) / 2, 1.4], [l, 0.06, 0.06], [0, 0, Math.atan2(d.y, d.x)])); g.add(mesh(CONE8, T(col[i % 4], { outline: false }), [(x + p.x) / 2, (y + p.y) / 2 - 0.36, 1.4], [0.26, 0.66, 0.05], [Math.PI, 0, 0])); } p = { x, y }; }
     if (!SNOW) for (let i = 0; i < 12; i++) { const a = rr(0.5, 2.6), l = rr(0.8, 2.2); g.add(mesh(G.box, T(pick(C.leaf), { outline: false }), [Math.cos(a) * R * 0.95, H - 4.6 + Math.sin(a) * 4 - l / 2, rr(-1, 1)], [0.14, l, 0.1])); }
-    fuse(g); g.position.z = -58; add(g, -140, 156);
+    fuse(g); hojas(g); g.position.z = -58; add(g, -140, 156);
   }
 
   // ---------- globos aerostáticos y pájaros ----------

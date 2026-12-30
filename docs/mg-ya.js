@@ -174,7 +174,7 @@ export async function play(stage, info) {
   const obDiv = darkDiv.appendChild(Object.assign(document.createElement('div'), { className: 'yaob' }));
   if (DARK) stage.el.insertBefore(darkDiv, stage.hud);
   const S = stage.scene;
-  S.background = new THREE.Color('#150f3d');
+  stage.dentro = true; S.background = new THREE.Color('#150f3d');
   const n = pl.length, gap = 3.4, span = (n - 1) * gap + 3.2, X = span / 2;
   const root = new THREE.Group(), decor = new THREE.Group(), world = new THREE.Group();
   root.add(decor, world);

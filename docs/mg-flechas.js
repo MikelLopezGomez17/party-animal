@@ -7,7 +7,8 @@
 // El móvil comprueba cada toque al momento (la respuesta no espera a la red) y manda siempre el estado entero
 // (ronda y flechas pulsadas hasta ahora), así que da igual que un aviso llegue dos veces o desordenado.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, frond, glows, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO, PAL } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, frond, glows, beams, motes, crowd, paint, skin, lejania, noInk, rng, D, SUELO, PAL } from './mg-mates.js';
+import { domo, farola } from './luz.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, tone, hiss, seq } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, ease, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, vibrate, seeded, liveSender, practice, MGDBG } from './mgkit.js';
@@ -76,12 +77,11 @@ function decor(S, night, spots) {
   S.background = new THREE.Color(night ? '#3b2a86' : '#2a8f96');
   if (night) for (const l of S.children) if (l.isDirectionalLight) l.color.set('#e6d8ff'); else if (l.isHemisphereLight) l.groundColor.set('#a070c0');
   // Cielo, sol o luna, y la selva perdiéndose en la bruma con otra pirámide a lo lejos
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(96, 48), skin(paint(1024, 512, (c, w, h) => {
-    let g = c.createLinearGradient(0, 0, 0, h);
-    for (const [k, v] of night ? [[0, '#1b1250'], [0.4, '#4a2a9a'], [0.7, '#b04fb8'], [1, '#ff9ad0']] : [[0, '#2f9fb0'], [0.35, '#7fd0b8'], [0.62, '#f4e6a0'], [1, '#e9f0b4']]) g.addColorStop(k, v);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(96, 48), (night ? skin : lejania)(paint(1024, 512, (c, w, h) => {
+    let g; if (night) { g = c.createLinearGradient(0, 0, 0, h); for (const [k, v] of [[0, '#1b1250'], [0.4, '#4a2a9a'], [0.7, '#b04fb8'], [1, '#ff9ad0']]) g.addColorStop(k, v);
     c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const X = w * 0.31, Y = h * 0.3; g = c.createRadialGradient(X, Y, 4, X, Y, 230); g.addColorStop(0, night ? 'rgba(235,225,255,.9)' : 'rgba(255,253,220,1)'); g.addColorStop(0.2, night ? 'rgba(200,170,255,.35)' : 'rgba(255,240,170,.6)'); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = night ? '#fbf4ff' : '#fffbe0'; c.beginPath(); c.arc(X, Y, 25, 0, 7); c.fill();
+    const X = w * 0.31, Y = h * 0.3; g = c.createRadialGradient(X, Y, 4, X, Y, 230); g.addColorStop(0, 'rgba(235,225,255,.9)'); g.addColorStop(0.2, 'rgba(200,170,255,.35)'); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fbf4ff'; c.beginPath(); c.arc(X, Y, 25, 0, 7); c.fill(); }
     if (night) for (let i = 0; i < 110; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.7})`; const q = 0.8 + R() * 1.6; c.fillRect(R() * w, R() * h * 0.6, q, q); }
     const py = (x, y, s, col) => { c.fillStyle = col; for (let i = 0; i < 5; i++) c.fillRect(x - s * (1 - i * 0.18), y - (i + 1) * s * 0.26, 2 * s * (1 - i * 0.18), s * 0.27); c.fillRect(x - s * 0.16, y - s * 1.6, s * 0.32, s * 0.4); };
     py(w * 0.77, h * 0.66, 62, night ? '#6a3aa8' : '#9ccfae');
@@ -91,8 +91,8 @@ function decor(S, night, spots) {
       c.fillRect(0, y0 + 4, w, h);
       g = c.createLinearGradient(0, y0 - 30, 0, y0 + 70); g.addColorStop(0, 'rgba(255,255,230,0)'); g.addColorStop(1, night ? 'rgba(230,120,220,.22)' : 'rgba(255,250,205,.35)'); c.fillStyle = g; c.fillRect(0, y0 - 30, w, 100);
     });
-  }), { depthWrite: false }));
-  sky.position.set(0, 13, -34); sky.renderOrder = -5; S.add(sky);
+  }), night ? { depthWrite: false } : 0.12));
+  sky.position.set(0, 13, -34); sky.renderOrder = -5; S.add(sky); if (!night) S.add(domo()); for (const [x, y, z] of bowls) farola(x, y + 0.9, z + 0.7, 7.5);
   // Hierba y explanada de losas con musgo en las juntas (y la sombra de cada animal ya pintada)
   const lawn = new THREE.Mesh(SUELO(90, 50), noInk(new THREE.MeshBasicMaterial({ color: night ? '#3a3a86' : '#6fae52' }))); lawn.position.set(0, -0.11, -4);
   const FW = 18.4, FD = 17.4, FZ = 2.4, floor = new THREE.Mesh(SUELO(FW, FD), skin(paint(1024, 968, (c, w, h) => {
@@ -420,7 +420,7 @@ export async function play(stage, info) {
   }
   const side = (k, sg) => Array.from({ length: k }, (_, i) => sg * (k === 1 ? 3.6 : 3.0 + i * (k === 2 ? 2.2 : 1.7)));
   const xs = [...side(nl, -1).reverse(), ...side(order.length - nl, 1)];
-  const set = decor(S, info.mg.vr === 1, xs);
+  stage.dentro = info.mg.vr === 1; const set = decor(S, info.mg.vr === 1, xs);   // (en la sorpresa, su propia noche)
   const H = buildHand();
   H.root.position.copy(HC);
   H.root.visible = false;

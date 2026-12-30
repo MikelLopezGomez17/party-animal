@@ -6,9 +6,9 @@
 //   · Tinta: mancha grande que resbala mucho; tres a la vez como mucho.
 //   · Ola: se elige hacia qué lado empuja; arrastra a todo el que no corra hacia el contrario.
 // A los 45 segundos ganan los náufragos si queda alguno. Versión sorpresa «Mala mar» (mg.vr = 1): la balsa no para de balancearse.
-import { TINTA } from './luz.js';
+import { TINTA, domo, farola } from './luz.js';
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, glows, beams, motes, crowd, FUR, paint, skin, noInk, rng, D, SUELO, gulls, puff, AGUA, LUZ } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, glows, beams, motes, crowd, FUR, paint, skin, noInk, rng, D, SUELO, gulls, lejania, AGUA, FIN_AGUA, HORA, LUZ } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
 import { sfx, hiss } from './sfx.js';
 import { vista, encuadra, hacia, sigue } from './mgmalo.js';
@@ -31,7 +31,7 @@ const ICON = [
 // ---------- Mar con olas de verdad: la malla sube y baja, hace espuma alrededor de la balsa y del pulpo, y la Ola es un lomo que la cruza ----------
 function mar(clock) {
   const g = new THREE.PlaneGeometry(2, 1, 130, 74).rotateX(-Math.PI / 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = 0.5 - P.getZ(i); P.setXYZ(i, 22 * u + 66 * u * u * u, 0, 15 - 30 * v - 50 * v * v * v); }
-  const c = (x) => ({ value: new THREE.Color(x) }), U = { uT: clock, uW: { value: new THREE.Vector4(0, 0, 1, 0) }, cA: c('#3fd0cf'), cB: c('#2a8fcb'), cC: c('#8b93e6'), cD: c('#14559c'), cG: c('#ffeec2') };
+  const U = { ...HORA, uT: clock, uW: { value: new THREE.Vector4(0, 0, 1, 0) } };
   const m = noInk(new THREE.ShaderMaterial({ uniforms: U,
     vertexShader: `uniform float uT; uniform vec4 uW; varying vec3 vW; varying float vH;
 void main() { vec3 p = position; float far = smoothstep(18.0, 60.0, abs(p.z) + abs(p.x) * 0.4);
@@ -39,29 +39,25 @@ void main() { vec3 p = position; float far = smoothstep(18.0, 60.0, abs(p.z) + a
   float raft = 1.0 - smoothstep(0.0, 1.4, length(max(abs(p.xz) - vec2(${BX.toFixed(2)}, ${BZ.toFixed(2)}), 0.0)));
   float q = (p.x - uW.x) * uW.z, w = exp(-q * q * (q > 0.0 ? 0.42 : 0.16)) * uW.y; p.y = h * (1.0 - 0.85 * far) * (1.0 - 0.6 * raft) + w * mix(2.5, 1.15, raft); vH = h; vW = p;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
-    fragmentShader: `uniform float uT; uniform vec3 cA; uniform vec3 cB; uniform vec3 cC; uniform vec3 cD; uniform vec3 cG; uniform vec4 uW; varying vec3 vW; varying float vH;
+    fragmentShader: `uniform float uT; uniform vec4 uW; varying vec3 vW; varying float vH;
 ${AGUA}float red(vec2 p) { return abs(sin(p.x * 1.5 + 1.2 * sin(p.y * 1.1 + uT * 0.7)) * sin(p.y * 1.8 + 1.3 * sin(p.x * 0.9 - uT * 0.55))); }
-void main() { float lq = (vW.x - uW.x) * uW.z, vL = exp(-lq * lq * (lq > 0.0 ? 0.42 : 0.16)) * uW.y; float d = smoothstep(8.0, -58.0, vW.z); float cerca = 1.0 - smoothstep(14.0, 40.0, length(vW.xz)); float orilla = length(max(abs(vW.xz) - vec2(${BX.toFixed(2)}, ${BZ.toFixed(2)}), 0.0)); vec3 c = pow(aguaCoco(vW.xz, orilla + 2.4, uT, 30.0, cerca), vec3(2.2)); c = mix(c, cC, smoothstep(0.35, 1.0, d) * 0.75);
-  c = mix(c, cD, 0.42 * smoothstep(0.02, -0.26, vH) * (1.0 - d)); c += vec3(0.05, 0.09, 0.09) * smoothstep(0.1, 0.3, vH); float l = red(vW.xz * 0.8);
+void main() { float lq = (vW.x - uW.x) * uW.z, vL = exp(-lq * lq * (lq > 0.0 ? 0.42 : 0.16)) * uW.y; float d = smoothstep(8.0, -58.0, vW.z); float cerca = 1.0 - smoothstep(14.0, 40.0, length(vW.xz)); float orilla = length(max(abs(vW.xz) - vec2(${BX.toFixed(2)}, ${BZ.toFixed(2)}), 0.0)); vec3 c = aguaCoco(vW.xz, orilla + 2.4, uT, 30.0, cerca); c = mix(c, mix(uHor, uMid, 0.3), smoothstep(0.35, 1.0, d) * 0.7);
+  c = mix(c, uDeep * 0.8, 0.42 * smoothstep(0.02, -0.26, vH) * (1.0 - d)); c += uShal * 0.14 * smoothstep(0.1, 0.3, vH); float l = red(vW.xz * 0.8);
   float a = atan(vW.z, vW.x), t1 = 0.16 * sin(a * 9.0 + uT * 1.7) + 0.1 * sin(a * 23.0 - uT * 2.3);
   float d0 = length(max(abs(vW.xz) - vec2(${(BX - 0.1).toFixed(2)}, ${(BZ - 0.3).toFixed(2)}), 0.0)); float db = d0 + t1; float dp = abs(length((vW.xz - vec2(0.0, ${OZ.toFixed(2)})) * vec2(0.86, 1.0)) - 3.0 + t1);
-  float es = max(1.0 - smoothstep(0.28, 0.5, db), 1.0 - smoothstep(0.22, 0.42, dp)); es = max(es, 0.65 * (1.0 - smoothstep(0.03, 0.12, abs(db - 0.95 - 0.25 * sin(uT * 1.1))))); float bajo = 1.0 - smoothstep(0.0, 0.05, d0); c = mix(c, mix(cD, vec3(0.05, 0.16, 0.36), 0.55) + vec3(0.12, 0.3, 0.34) * (1.0 - smoothstep(0.0, 0.1, l)), bajo); c = mix(c, vec3(1.0), es * 0.92 * (1.0 - bajo));
-  float sol = exp(-pow((vW.x - 17.0 + vW.z * 0.12) / (4.5 + d * 9.0), 2.0)) * smoothstep(-4.0, -34.0, vW.z); c = mix(c, cG, sol * (1.0 - smoothstep(0.05, 0.13, red(vec2(vW.x * 0.45, vW.z * 1.1)))) * 0.9); c = mix(c, cG, sol * 0.32);
-  c = mix(c, vec3(0.75, 0.97, 1.0), smoothstep(0.12, 0.8, vL) * 0.5); c = mix(c, vec3(1.0), smoothstep(0.7, 0.86, vL + 0.1 * sin(vW.z * 5.0 + uT * 6.0) + 0.06 * sin(vW.z * 11.0 - uT * 9.0)));
-  gl_FragColor = vec4(c, 1.0);
-  #include <colorspace_fragment>
-}` }));
+  float es = max(1.0 - smoothstep(0.28, 0.5, db), 1.0 - smoothstep(0.22, 0.42, dp)); es = max(es, 0.65 * (1.0 - smoothstep(0.03, 0.12, abs(db - 0.95 - 0.25 * sin(uT * 1.1))))); float bajo = 1.0 - smoothstep(0.0, 0.05, d0); c = mix(c, uDeep * 0.6 + uShal * 0.3 * (1.0 - smoothstep(0.0, 0.1, l)), bajo); c = mix(c, colEspuma(), es * 0.92 * (1.0 - bajo));
+  float sol = exp(-pow((vW.x - 17.0 + vW.z * 0.12) / (4.5 + d * 9.0), 2.0)) * smoothstep(-4.0, -34.0, vW.z); c = mix(c, uSolC, sol * (1.0 - smoothstep(0.05, 0.13, red(vec2(vW.x * 0.45, vW.z * 1.1)))) * 0.6); c = mix(c, uSolC, sol * 0.16);
+  c = mix(c, mix(uShal, colEspuma(), 0.5), smoothstep(0.12, 0.8, vL) * 0.5); c = mix(c, colEspuma(), smoothstep(0.7, 0.86, vL + 0.1 * sin(vW.z * 5.0 + uT * 6.0) + 0.06 * sin(vW.z * 11.0 - uT * 9.0)));
+  gl_FragColor = vec4(c, 1.0); ${FIN_AGUA}}` }));
   const x = new THREE.Mesh(g, m); x.position.y = -0.62; x.frustumCulled = false; return { x, U };
 }
 // ---------- Puerto al atardecer ----------
 function harbor(S) {
   const clock = { value: 0 }, hop = { value: 0.25 }, sun = { ...LUZ.tarde, key: [0.45, 0.7, 0.4] }, B = bag(sun), F = bag({ ...sun, k: 0.9 });
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(190, 58), skin(paint(1280, 391, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5f6fdc'); g.addColorStop(0.4, '#c08ff0'); g.addColorStop(0.68, '#ff9fae'); g.addColorStop(0.86, '#ffcf96'); g.addColorStop(1, '#ffe9b4'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    for (const [q, a] of [[110, 0.22], [78, 0.35], [56, 0.55]]) { c.fillStyle = `rgba(255,248,214,${a})`; c.beginPath(); c.arc(w * 0.66, h * 0.82, q, 0, 7); c.fill(); } c.fillStyle = '#fffbe2'; c.beginPath(); c.arc(w * 0.66, h * 0.82, 46, 0, 7); c.fill();
-    for (const [x, y, s] of [[150, 110, 26], [470, 74, 20], [1080, 96, 28], [700, 150, 16], [930, 190, 13], [300, 200, 14]]) puff(c, x, y, s, '#fff1f4', '#e0a9d6', 0.95); c.fillStyle = 'rgba(255,240,225,.5)'; for (let i = 0; i < 9; i++) c.fillRect((i * 173) % w, h * (0.6 + (i % 4) * 0.07), 120 + (i % 3) * 60, 4);
-    for (const [col, y, a] of [['#a08ad6', 0.8, 0.13], ['#7d6cc2', 0.88, 0.09]]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 16) c.lineTo(x, h * (y - a * Math.max(0, Math.sin(x * 0.0075 + y * 9)) * (0.7 + 0.3 * Math.sin(x * 0.03)))); c.lineTo(w, h); c.fill(); }
-  }), { depthWrite: false })); sky.position.set(0, 16, -66); sky.renderOrder = -5; S.add(sky); const agua = mar(clock); S.add(agua.x);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(190, 58), lejania(paint(1280, 391, (c, w, h) => {
+    for (const [col, y, a] of [['#8fb4d8', 0.8, 0.13], ['#6f93c4', 0.88, 0.09]]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 16) c.lineTo(x, h * (y - a * Math.max(0, Math.sin(x * 0.0075 + y * 9)) * (0.7 + 0.3 * Math.sin(x * 0.03)))); c.lineTo(w, h); c.fill(); }
+  }))); sky.position.set(0, 16, -66); sky.renderOrder = -5; S.add(domo(), sky); const agua = mar(clock); S.add(agua.x);
+  for (const s of [-1, 1]) for (const z of [-6.6, 0.8]) farola(s * 8.8, 3.22, z, 7);
   // Los dos muelles, con sus pilotes, farolas, barriles, cajas, redes, flotadores y público
   const wood = ['#c2824a', '#b3743c', '#d09356', '#bb7c44'], barr = (x, y, z, c, k = 1) => B.add(turned([[0, 0], [0.42, 0], [0.54, 0.45], [0.42, 0.9], [0, 0.9]], 14), c, [x, y, z], k, null, { low: '#6d3322' }).add(D.ring, '#8f97ad', [x, y + 0.2 * k, z], [0.49 * k, 0.49 * k, 0.4 * k], [Math.PI / 2, 0, 0]).add(D.ring, '#8f97ad', [x, y + 0.7 * k, z], [0.49 * k, 0.49 * k, 0.4 * k], [Math.PI / 2, 0, 0]), caja = (x, y, z, k, a, c = '#e0a45c') => { B.add(cbox(k, k * 0.8, k, 0.04), c, [x, y + k * 0.4, z], 1, [0, a, 0], { low: '#a8703a' }); for (const q of [0.14, 0.66]) B.add(cbox(k * 1.05, 0.09, k * 1.05, 0.02), '#8a5a30', [x, y + k * q, z], 1, [0, a, 0]); };
   for (const s of [-1, 1]) {

@@ -41,7 +41,7 @@ const noOutline = (m) => { m.userData.outlineParameters = { visible: false }; re
 export async function play(stage, info) {
   css();
   const { pl, team, teams } = info;
-  const S = stage.scene;
+  const S = stage.scene; stage.dentro = true;
   const moon = info.mg.vr === 1, course = makeCourse(1 + Math.floor(Math.random() * 1e6), moon);
   const lvs = [...(LVS[info.mg.lv] || LVS[1])].sort(() => Math.random() - 0.5);
   let nb = 0;

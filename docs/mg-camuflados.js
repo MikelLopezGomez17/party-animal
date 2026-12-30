@@ -9,7 +9,7 @@ import { animateAnimal, mesh } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate, holdBtn, dpad } from './mgkit.js';
 import { css, splats, giro, estado, pips, plano } from './mgequipo.js';
-import { SOL, lisa, isla, cielo, pintaArena, cosas, figuras, nivel, suelta, leeMando, partido, camara, letreros } from './mgisla.js';
+import { SOL, lisa, isla, charca, cielo, pintaArena, cosas, figuras, nivel, suelta, leeMando, partido, camara, letreros } from './mgisla.js';
 import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { vista, encuadra, hacia, sigue } from './mgmalo.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
@@ -22,6 +22,7 @@ export async function play(stage, info) {
   const { pl, mg } = info, S = stage.scene, NOCHE = mg.vr === 1, ESP = info.espejo, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, splat = splats(stage), let3 = letreros(stage, world), SOLO = mg.tm[0][0], NE = mg.tm[1].length, TOPE = (NE > 2 ? 60 : 50) + (NOCHE ? 15 : 0);
   S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 13.4, 9, 4.6); cieloCoco(world, NOCHE ? 'noche' : 'dia', { y: 13 });
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(18.8, 11.6).rotateX(-Math.PI / 2), skin(paint(1504, 928, (c, w, h) => { pintaArena(c, w, h, '#ffe2a0', 12); const px = (x) => ((x + 9.4) / 18.8) * w, pz = (z) => ((z + 5.8) / 11.6) * h; c.fillStyle = '#93dd62'; c.beginPath(); c.roundRect(px(-HX - 0.7), pz(-HZ - 0.6), px(HX + 0.7) - px(-HX - 0.7), pz(HZ + 0.6) - pz(-HZ - 0.6), 150); c.fill(); c.strokeStyle = '#7ccc5e'; c.lineWidth = 12; c.stroke(); for (let i = 0; i < 240; i++) { const x = px(rand(-HX - 0.3, HX + 0.3)), y = pz(rand(-HZ - 0.2, HZ + 0.3)); c.strokeStyle = i % 3 ? '#79c652' : '#b6ee8a'; c.lineWidth = 4; c.beginPath(); c.moveTo(x - 6, y - 8); c.lineTo(x, y); c.lineTo(x + 6, y - 9); c.stroke(); } for (const [mx, mz] of CHARCA) for (const [k, col] of [[1.17, '#7ccc5e'], [1.1, '#fff1d2'], [1, '#2aa6cc'], [0.93, '#3fc0e2'], [0.6, '#6fd6ee']]) { c.fillStyle = col; c.beginPath(); c.ellipse(px(mx), pz(mz), (CX * k * w) / 18.8, (CZ * k * h) / 11.6, 0, 0, 7); c.fill(); } }))); m.position.y = 0.005; world.add(m); }
+  for (const [mx, mz] of CHARCA) charca(world, clock, mx, mz, CX, CZ, 0.018); charca(world, clock, -8.6, 6.2, 1.6, 0.82, 0.042);
   // ---------- La granja de los capibaras: valla, huerto, charca con nenúfares, casetas y arboleda alrededor ----------
   { const d = decorado(NOCHE ? LUZ.noche : LUZ.dia, 21), { B, Q } = d; for (const [mx, mz] of CHARCA) { for (let i = 0; i < 9; i++) { const g = i * 0.698 + mx; d.roca(mx + Math.cos(g) * CX * 1.1, mz + Math.sin(g) * CZ * 1.12, 0.2 + (i % 3) * 0.05); } for (const g of [0.6, 2.3, 4.4]) Q.add(D.cyl, PAL.mata[0], [mx + Math.cos(g) * CX * 0.84, 0.035, mz + Math.sin(g) * CZ * 0.84], [0.26, 0.02, 0.22]).add(D.dot, '#ff8fd0', [mx + Math.cos(g) * CX * 0.84, 0.1, mz + Math.sin(g) * CZ * 0.84], 0.09); }
     for (const [x, z, a, b] of [[-7, -7.2, 5, 2.4], [7, -7.2, 5, 2.4], [0, -7.6, 5, 2], [-10.8, 0, 2.4, 6], [10.8, 0, 2.4, 6], [-6.6, 6.4, 4.6, 1.9], [6.6, 6.4, 4.6, 1.9], [0, 6.8, 4, 1.6]]) d.prado(x, z, a, b);

@@ -128,7 +128,7 @@ function museum(S) {
 export async function play(stage, info) {
   css(); estilo();
   const { pl, teams, mg } = info, S = stage.scene, VR = mg.vr === 1, ESP = info.espejo, TRES = mg.tm[1].length > 2, bossId = mg.tm[0][0], lv = [0, 2].includes(mg.lv) ? mg.lv : 1, lvOf = (p) => (!p.bot || p.away ? 1 : lv);
-  S.background = new THREE.Color('#14133a');
+  stage.dentro = true; S.background = new THREE.Color('#14133a');
   const lights = S.children.filter((l) => l.isLight).map((l) => [l, l.intensity, l.color.clone(), l.groundColor?.clone()]);
   const world = new THREE.Group(); S.add(world);
   const set = museum(world), splat = splats(stage), warn = aviso(stage), hemi = lights.find(([l]) => l.isHemisphereLight)[0], dir = lights.find(([l]) => l.isDirectionalLight)[0];

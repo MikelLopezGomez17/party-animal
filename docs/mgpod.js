@@ -78,7 +78,7 @@ export async function podium(stage, info, rank, animals) {
   // Escenario limpio: fuera todo lo que quede del minijuego, en 3D y en pantalla
   for (const o of S.children) if (!o.isCamera) o.visible = false;
   for (const o of stage.el.children) if (o !== stage.canvas && o !== stage.pod && o !== stage.bigEl && o !== stage.subEl) o.style.display = 'none';
-  stage.fx = []; stage.draw = null; stage.camGoal = null;
+  stage.fx = []; stage.draw = null; stage.camGoal = null; stage.dentro = true;
   S.fog = null; S.background = new THREE.Color('#3a1f8f');
   const O = new THREE.Vector3(300, 0, 0);
   const grp = new THREE.Group();

@@ -4,6 +4,7 @@
 // La simulación (pksim.js) trabaja con el camino desenrollado: aquí se enrolla. giro(s) = ángulo; lugar(x, y, s) = sitio de verdad.
 import * as THREE from './vendor/three.module.min.js';
 import { toon } from './scene.js';
+import { ahora } from './luz.js';
 import { noiseTex, lavaUniforms, BANDS, fallMaterial } from './mg-lava.js';
 
 export const RA = 11, TR = 6.3;                // radio del camino y de la torre
@@ -141,7 +142,7 @@ export function buildVolcan(S, { course, moon, seed }) {
   let sd = ((seed || 5) % 2147483646) + 1;
   const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, rr = (a, b) => a + rnd() * (b - a), pick = (l) => l[Math.floor(rnd() * l.length)];
   const cima = course.plats[course.top], YT = cima.y, HT = YT + 9;
-  const F0 = new THREE.Color(moon ? '#1b1450' : '#5a1f16'), F1 = new THREE.Color(moon ? '#4a5fc8' : '#ff9d5c'), F2 = new THREE.Color(moon ? '#7f9cff' : '#8fd8ff'), FC = F0.clone();
+  const F0 = new THREE.Color(moon ? '#1b1450' : '#5a1f16'), F1 = new THREE.Color(moon ? '#4a5fc8' : '#ff9d5c'), F2 = new THREE.Color(moon ? '#7f9cff' : '#8fd8ff'), FC = F0.clone(); if (!moon) { const q = ahora(); F2.copy(q.hor).lerp(q.cen, 0.25); F1.lerp(q.hor, 0.55 * q.noche); }   // arriba se ve el cielo de la hora que sea
   S.background = FC; S.fog = new THREE.Fog(FC, 40, 95);
   const tN = noiseTex(), U = lavaUniforms(tN); if (moon) MOONLAVA.forEach((c, i) => U['c' + i].value.set(c));
   const lm = lakeMaterial(tN, U, '#000'), lake = new THREE.Mesh(new THREE.CircleGeometry(RW + 12, 48), lm); lm.uniforms.cF.value = FC; lake.rotation.x = -Math.PI / 2; lake.frustumCulled = false; S.add(lake);

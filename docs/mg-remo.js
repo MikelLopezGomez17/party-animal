@@ -6,10 +6,10 @@
 //   · Un bot con un compañero humano rema cuando rema él; si hay que girar, para o rema solo según haga falta.
 // Versión sorpresa «Batalla naval» (mg.vr = 1): hay cajas de cocos flotando. Cada caja carga el cañón y cualquiera de los dos
 // dispara al otro equipo con el botón ¡FUEGO! En el agua se ve dónde va a caer el coco; si acierta, la barca da vueltas y se para.
-import { TINTA } from './luz.js';
+import { TINTA, domo, farola } from './luz.js';
 import { MANO, CAL, calMano, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, AGUA, FUR, grupo, franja, tejado, LD, D, PAL, LUZ } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, lejania, AGUA, FIN_AGUA, HORA, FUR, grupo, franja, tejado, LD, D, PAL, LUZ } from './mg-mates.js';
 import { splats } from './mgequipo.js';
 import { LEN, CW, CX, BR, LIM, DRAG, STR, CURVA_GL, curva, rumbo, course, cajaX, paso } from './rmsim.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G } from './scene.js';
@@ -58,39 +58,35 @@ const EDGE = CX + CW, MID = CX - CW, SEG = 44, HILO = 6.7;
 const BOLA = new THREE.SphereGeometry(1, 9, 6), COPA = Object.assign(new THREE.IcosahedronGeometry(1, 1), { userData: { keep: true } }), PINK = [PAL.rosa[0], '#ffb7d5', PAL.rosa[1], '#ffcfe3'];
 const ola = (z, o) => 0.5 * Math.sin(z * 0.31 + o) + 0.32 * Math.sin(z * 0.83 + o * 2.1) + 0.18 * Math.sin(z * 1.9 + o * 3.7);
 function cielo() {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(156, 62), skin(paint(1600, 636, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h * 0.8); g.addColorStop(0, '#2f8be6'); g.addColorStop(0.42, '#5fbdf6'); g.addColorStop(0.76, '#aee6fb'); g.addColorStop(1, '#f4fdf4'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const s = c.createRadialGradient(w * 0.39, h * 0.6, 8, w * 0.39, h * 0.6, 250); s.addColorStop(0, 'rgba(255,250,214,1)'); s.addColorStop(0.13, 'rgba(255,244,190,.95)'); s.addColorStop(0.16, 'rgba(255,226,170,.5)'); s.addColorStop(1, 'rgba(255,226,170,0)'); c.fillStyle = s; c.fillRect(0, 0, w, h);
-    for (const [x, y, k, o] of [[0.2, 0.42, 26, 0.95], [0.33, 0.35, 16, 0.85], [0.68, 0.38, 30, 0.95], [0.84, 0.5, 20, 0.9], [0.5, 0.29, 18, 0.8], [0.07, 0.52, 20, 0.9]]) puff(c, x * w, y * h, k, '#ffffff', '#d9dcf8', o);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(156, 62), lejania(paint(1600, 636, (c, w, h) => {
     // El monte nevado, con la nieve escurriendo por la ladera
     const bx = w * 0.545, by = h * 0.8, pk = h * 0.415; c.beginPath(); c.moveTo(bx - 330, by); c.quadraticCurveTo(bx - 110, h * 0.68, bx - 42, pk); c.quadraticCurveTo(bx, pk + 13, bx + 42, pk); c.quadraticCurveTo(bx + 120, h * 0.68, bx + 350, by); c.closePath(); const f = c.createLinearGradient(bx - 200, 0, bx + 240, 0); f.addColorStop(0, '#8ea4e4'); f.addColorStop(0.5, '#7288d6'); f.addColorStop(1, '#5c70c2'); c.fillStyle = f; c.fill(); c.save(); c.clip();
     c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(bx - 130, pk - 20); c.lineTo(bx - 112, pk + 112); [[-88, 92], [-66, 116], [-40, 88], [-14, 124], [14, 94], [38, 120], [62, 90], [90, 114], [122, 88]].forEach(([x, y], i, l) => { const [a, b] = l[i - 1] || [-112, 112]; c.quadraticCurveTo(bx + (a + x) / 2, pk + (i % 2 ? Math.max(b, y) + 8 : Math.min(b, y) - 6), bx + x, pk + y); }); c.lineTo(bx + 140, pk - 20); c.fill(); c.fillStyle = 'rgba(120,140,214,.35)'; c.beginPath(); c.moveTo(bx + 14, pk); c.lineTo(bx + 30, pk + 140); c.lineTo(bx + 160, pk + 150); c.lineTo(bx + 60, pk); c.fill(); c.restore();
     const monte = (y, a, col, sd) => { const q = rng(sd); c.beginPath(); c.moveTo(0, h); c.lineTo(0, y); for (let x = 0; x < w + 60; x += 70) { const t = a * (0.4 + q() * 0.6); c.quadraticCurveTo(x + 35, y - t, x + 70, y - t * 0.25); } c.lineTo(w, h); c.fillStyle = col; c.fill(); };
     monte(h * 0.79, 54, '#a9b4ec', 3); monte(h * 0.805, 40, '#c6a6dc', 8); monte(h * 0.815, 28, '#f0a2c4', 5);
     for (const [x, k] of [[0.3, 1], [0.72, 1.25], [0.88, 0.8]]) { c.fillStyle = '#b06fae'; for (let i = 0; i < 4; i++) { const W = (30 - i * 5) * k, Y = h * 0.8 - i * 17 * k; c.fillRect(x * w - W * 0.6, Y - 11 * k, W * 1.2, 12 * k); c.beginPath(); c.moveTo(x * w - W * 1.25, Y - 8 * k); c.quadraticCurveTo(x * w - W * 0.6, Y - 13 * k, x * w - W * 0.4, Y - 19 * k); c.lineTo(x * w + W * 0.4, Y - 19 * k); c.quadraticCurveTo(x * w + W * 0.6, Y - 13 * k, x * w + W * 1.25, Y - 8 * k); c.fill(); } c.fillRect(x * w - 1.5 * k, h * 0.8 - 92 * k, 3 * k, 24 * k); }
-  }), { depthWrite: false, fog: false })); m.renderOrder = -5; return m;
+  }), 0.14)); m.renderOrder = -5; return m;
 }
 // Agua: fondo claro en la orilla, espuma que lame las piedras, reflejos de los cerezos, brillos del sol y la estela de cada barca
-const agua = (clock, uB) => new THREE.Mesh(new THREE.PlaneGeometry(70, 150).rotateX(-Math.PI / 2), noInk(new THREE.ShaderMaterial({ uniforms: { uT: clock, uC: { value: new THREE.Vector3() }, uB },
+const agua = (clock, uB) => new THREE.Mesh(new THREE.PlaneGeometry(70, 150).rotateX(-Math.PI / 2), noInk(new THREE.ShaderMaterial({ uniforms: { ...HORA, uT: clock, uC: { value: new THREE.Vector3() }, uB },
   vertexShader: 'varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `uniform float uT; uniform vec3 uC; uniform vec4 uB[2]; varying vec2 vP;
 ${AGUA}${CURVA_GL}
 void main(){ float d = distance(vP, uC.xz), ax = abs(vP.x - curva(-vP.y)), e = min(abs(ax - ${EDGE.toFixed(1)}), abs(ax - ${MID.toFixed(1)})); vec2 p = vP + vec2(0.0, -uT * 0.45); float cer = 1.0 - smoothstep(16.0, 52.0, d);
- float dn = e + 0.35; vec3 c = aguaCoco(p, dn + 1.6, uT, 8.0, cer); c = mix(vec3(0.36, 0.86, 0.86), c, smoothstep(0.0, 1.5, e));
- float rf = smoothstep(2.4, 0.5, e + 0.3 * sin(p.y * 2.6 + uT * 1.4)) * (0.5 + 0.5 * sin(vP.y * 0.42 + sin(vP.y * 1.3) * 0.8)); c = mix(c, vec3(0.98, 0.62, 0.80), rf * 0.24);
+ float dn = e + 0.35; vec3 c = aguaCoco(p, dn + 1.6, uT, 8.0, cer); c = mix(uShal, c, smoothstep(0.0, 1.5, e));
+ float rf = smoothstep(2.4, 0.5, e + 0.3 * sin(p.y * 2.6 + uT * 1.4)) * (0.5 + 0.5 * sin(vP.y * 0.42 + sin(vP.y * 1.3) * 0.8)); c = mix(c, vec3(0.95, 0.35, 0.60) * mix(1.0, 0.3, uEst), rf * 0.2);
  float l = 0.16 + 0.1 * sin(vP.y * 1.4 + uT * 1.1) + 0.07 * sin(vP.y * 3.3 - uT); float fo = smoothstep(l + 0.05, l, e), q = fract(e * 0.75 - uT * 0.16 + 0.12 * sin(vP.y * 0.9)); fo = max(fo, smoothstep(0.86, 0.9, q) * smoothstep(1.7, 0.5, e) * smoothstep(-0.3, 0.3, sin(vP.y * 2.1 + floor(e * 0.75 - uT * 0.16) * 2.0)) * 0.7);
  for (int i = 0; i < 2; i++) { vec2 o = vP - uB[i].xy; float s = sin(uB[i].z), k = cos(uB[i].z); float al = o.y * k - o.x * s, la = abs(o.x * k + o.y * s), v = clamp(uB[i].w / 3.5, 0.0, 1.25);
   float n = 0.12 * sin(al * 4.0 - uT * 9.0), ar = 0.75 + al * 0.3 + n, br = 1.0 - smoothstep(1.0, 11.0, al); fo = max(fo, smoothstep(0.2 + 0.02 * al, 0.05, abs(la - ar)) * step(-1.4, al) * br * min(1.0, v * 1.3)); fo = max(fo, smoothstep(0.55, 0.2, la + n) * step(1.6, al) * (1.0 - smoothstep(1.6, 7.5, al)) * v * (0.55 + 0.45 * sin(al * 5.0 - uT * 11.0 + la * 9.0)));
   fo = max(fo, smoothstep(0.16, 0.03, abs(length(vec2(la * 1.75, al)) - 2.15 - 0.09 * sin(uT * 3.0))) * 0.75); }
- c = mix(c, vec3(0.97, 1.0, 1.0), clamp(fo, 0.0, 1.0) * 0.92); c = mix(c, vec3(0.86, 0.90, 0.98), smoothstep(23.0, 68.0, d)); gl_FragColor = vec4(c, 1.0);
-}` })));
+ c = mix(c, colEspuma(), clamp(fo, 0.0, 1.0) * 0.92); c = mix(c, uHor * vec3(1.12, 0.94, 0.99), smoothstep(23.0, 68.0, d)); gl_FragColor = vec4(c, 1.0); ${FIN_AGUA}}` })));
 // El río hace curvas pequeñas: cada cosa se corre lo mismo que el agua a su altura
 const dobla = (m) => { m.traverse?.((o) => { if (!o.isMesh || o.isInstancedMesh || o.geometry.isInstancedBufferGeometry || o.geometry.userData.curva) return; const X = new THREE.Vector3(); o.updateMatrix(); const a = o.geometry.attributes.position, inv = o.matrix.clone().invert(); for (let i = 0; i < a.count; i++) { X.fromBufferAttribute(a, i).applyMatrix4(o.matrix); X.x += curva(-X.z); X.applyMatrix4(inv); a.setXYZ(i, X.x, X.y, X.z); } a.needsUpdate = true; o.geometry.userData.curva = 1; o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox(); }); return m; };
 const corre = (l) => l.map((q) => [q[0] + curva(-q[2]), ...q.slice(1)]);
 function lake(S, crs) {
   const clock = { value: 0 }, hop = { value: 0.25 }, uB = { value: [new THREE.Vector4(-CX, 0, 0, 0), new THREE.Vector4(CX, 0, 0, 0)] }, sun = LUZ.dia, R = rng(21), zonas = [], ROJO = '#e8453c', ORO = '#ffd23f';
   S.background = new THREE.Color('#dbe6fa'); S.fog = new THREE.Fog('#dbe6fa', 30, 69);
-  const sky = cielo(), water = agua(clock, uB); S.add(sky, water);
+  const sky = cielo(), water = agua(clock, uB); S.add(domo(), sky, water);
   const zona = (z0, z1, ...m) => { for (const x of m.flat()) S.add(x); zonas.push({ z0, z1, m: m.flat() }); };
   // Farol de papel con sus tapas
   const FAR = turned([[0, -0.32], [0.17, -0.3], [0.28, -0.12], [0.28, 0.12], [0.17, 0.3], [0, 0.32]], 8), farol = (F, x, y, z, c, k = 1, o = {}) => F.add(FAR, c, [x, y, z], k, null, { glow: 1.02, ...o }).add(LD.cyl, '#3a2440', [x, y + 0.33 * k, z], [0.14 * k, 0.07 * k, 0.14 * k], null, o).add(LD.cyl, '#3a2440', [x, y - 0.33 * k, z], [0.14 * k, 0.07 * k, 0.14 * k], null, o).add(LD.pole, '#ff5a4a', [x, y - 0.5 * k, z], [0.03 * k, 0.28 * k, 0.03 * k], null, o);
@@ -101,7 +97,7 @@ function lake(S, crs) {
   };
   const pino = (B, F, x, y, z, s) => { const G = grupo(B, x, y, z, R() * 6, s), H = grupo(F, x, y, z, R() * 6, s); G.add(tube([[0, -0.2, 0], [0.3, 1, 0], [-0.15, 2.1, 0.1], [0.2, 3.1, 0]], 0.18, 6, 5), '#8a5a44', [0, 0, 0], 1, null, { low: '#5e3a38' }); [[0.95, 1.55, 0.1, 0.95], [-0.95, 2.15, 0.2, 0.9], [0.6, 2.75, -0.2, 0.85], [0, 3.35, 0, 0.8]].forEach(([p, q, r, w], i) => H.add(COPA, PAL.pino[2 + (i % 2)], [p, q, r], [w, w * 0.42, w * 0.85], [0, i, 0], { low: '#1b6038', jit: 0.06, sw: 0.05 })); };
   const bambu = (B, N, F, x, y, z, h) => { const l = (R() - 0.5) * 0.24, c = R() < 0.5 ? '#7ccf5a' : '#9adf6a'; B.add(new THREE.CylinderGeometry(0.085, 0.11, h, 6), c, [x + l * h * 0.5, y + h / 2, z], 1, [0, 0, -l], { low: '#4f9a4a' }); for (let i = 1; i < 5; i++) N.add(LD.pole, '#e2f5b0', [x + l * h * (i / 5), y + (h * i) / 5, z], [0.13, 0.06, 0.13]); for (let i = 0; i < 6; i++) { const q = 0.55 + i * 0.09, a = i * 2.4; F.add(LD.cone, i % 2 ? '#5fbf5a' : '#86d86a', [x + l * h * q + Math.cos(a) * 0.42, y + h * q, z + Math.sin(a) * 0.42], [0.15, 0.95, 0.06], [Math.sin(a) * 1.9, 0, -Math.cos(a) * 1.9], { sw: 0.25 }); } };
-  const piedraluz = (B, x, y, z, s = 1) => { const G = grupo(B, x, y, z, 0, s), g = '#c3c8da'; G.add(cbox(0.7, 0.16, 0.7, 0.05), g, [0, 0.08, 0], 1, null, { low: '#8a90ac' }).add(LD.cyl, g, [0, 0.52, 0], [0.15, 0.8, 0.15]).add(cbox(0.62, 0.12, 0.62, 0.04), g, [0, 0.96, 0]).add(cbox(0.4, 0.36, 0.4, 0.04), '#ffdf8a', [0, 1.2, 0], 1, null, { glow: 1 }).add(tejado(0.62, 0.38), '#9aa2c0', [0, 1.4, 0]).add(LD.ball, g, [0, 1.82, 0], 0.09); };
+  const piedraluz = (B, x, y, z, s = 1) => { const G = grupo(B, x, y, z, 0, s), g = '#c3c8da'; farola(x + curva(-z), y + 1.4 * s, z, 6.5); G.add(cbox(0.7, 0.16, 0.7, 0.05), g, [0, 0.08, 0], 1, null, { low: '#8a90ac' }).add(LD.cyl, g, [0, 0.52, 0], [0.15, 0.8, 0.15]).add(cbox(0.62, 0.12, 0.62, 0.04), g, [0, 0.96, 0]).add(cbox(0.4, 0.36, 0.4, 0.04), '#ffdf8a', [0, 1.2, 0], 1, null, { glow: 1 }).add(tejado(0.62, 0.38), '#9aa2c0', [0, 1.4, 0]).add(LD.ball, g, [0, 1.82, 0], 0.09); };
   const grulla = (B, x, z, a) => { const G = grupo(B, x, 0, z, a, 0.9); G.add(LD.pole, '#3a3050', [0.07, 0.5, 0], [0.025, 1.1, 0.025]).add(LD.pole, '#3a3050', [-0.07, 0.5, 0.08], [0.025, 1.1, 0.025]).add(BOLA, '#ffffff', [0, 1.2, -0.05], [0.24, 0.24, 0.44], [0.2, 0, 0], { low: '#cfd6f0' }).add(LD.cone, '#2b2550', [0, 1.14, -0.52], [0.16, 0.4, 0.1], [-1.9, 0, 0]).add(tube([[0, 1.3, 0.3], [0, 1.65, 0.5], [0, 2, 0.36], [0, 2.2, 0.48]], 0.06, 8, 6), '#ffffff').add(LD.ball, '#ffffff', [0, 2.22, 0.52], [0.1, 0.1, 0.13]).add(LD.ball, '#ff3d4a', [0, 2.31, 0.5], [0.07, 0.04, 0.09]).add(LD.cone, '#ffb02a', [0, 2.2, 0.78], [0.035, 0.36, 0.035], [Math.PI / 2, 0, 0]); };
   // Casa de té sobre pilotes, con puertas de papel encendidas y tejado curvo
   const casa = (B, L, s, z, col, k = 1) => {
@@ -109,7 +105,7 @@ function lake(S, crs) {
     G.add(cbox(3.8, 2, 2.6, 0.05), '#fff3dc', [0, 1.72, -0.45], 1, null, { low: '#e8c6a4' }); for (const x of [-1.9, -0.65, 0.65, 1.9]) G.add(cbox(0.16, 2.05, 0.14, 0.03), '#8a4a3a', [x, 1.74, 0.87]); G.add(cbox(4, 0.16, 0.16, 0.03), '#8a4a3a', [0, 2.62, 0.88]); for (const x of [-1.27, 0, 1.27]) { G.add(cbox(1.02, 1.5, 0.06, 0.02), '#ffe7a4', [x, 1.56, 0.86], 1, null, { glow: 1 }); for (const q of [-0.25, 0.25]) G.add(cbox(1.02, 0.05, 0.08, 0.01), '#a8604a', [x, 1.56 + q, 0.88]); G.add(cbox(0.05, 1.5, 0.08, 0.01), '#a8604a', [x, 1.56, 0.88]); }
     G.add(tejado(3.9, 1.5), col, [0, 2.62, -0.25], [1, 1, 0.78], null, { low: '#4a3a7a', lk: 0.35 }).add(cbox(5.6, 0.12, 4.36, 0.04), '#fff3dc', [0, 2.62, -0.25]).add(cbox(1.5, 0.26, 0.4, 0.08), ORO, [0, 4.02, -0.25]); for (const x of [-1, 1]) for (const q of [-1, 1]) G.add(LD.ball, ORO, [x * 2.75, 2.74, -0.25 + q * 2.14], 0.13);
     for (const x of [-2.4, -1.2, 1.2, 2.4]) G.add(LD.pole, ROJO, [x, 1.05, 2.25], [0.05, 0.75, 0.05]); for (const x of [-1.8, 1.8]) G.add(cbox(1.3, 0.08, 0.08, 0.02), ROJO, [x, 1.4, 2.25]);
-    for (const x of [-2.1, 2.1]) { const X = s * (EDGE + 3.1) + (x * Math.cos(a) + 1.75 * Math.sin(a)) * k, Z = z + (1.75 * Math.cos(a) - x * Math.sin(a)) * k; farol(B, X, 0.55 + 2.15 * k, Z, '#ff7a5a', 0.9); L.push([X, 0.55 + 2.15 * k, Z, 1.9, 1.9, '#ff8a4a', 0.55]); }
+    for (const x of [-2.1, 2.1]) { const X = s * (EDGE + 3.1) + (x * Math.cos(a) + 1.75 * Math.sin(a)) * k, Z = z + (1.75 * Math.cos(a) - x * Math.sin(a)) * k; farol(B, X, 0.55 + 2.15 * k, Z, '#ff7a5a', 0.9); farola(X + curva(-Z), 0.55 + 2.15 * k, Z, 7); L.push([X, 0.55 + 2.15 * k, Z, 1.9, 1.9, '#ff8a4a', 0.55]); }
   };
   // Portada de vigas curvas sobre un canal
   const portada = (B, cx, z, c1, h = 6.6) => { const w = CW + 0.35; for (const s of [-1, 1]) B.add(LD.cyl, c1, [cx + s * w, h / 2 - 0.3, z], [0.24, h + 0.6, 0.24]).add(LD.cyl, '#2b2550', [cx + s * w, 0.3, z], [0.31, 0.9, 0.31]).add(cbox(0.4, 0.7, 0.4, 0.05), c1, [cx + s * w * 0.99, h - 1, z]); B.add(tube([[cx - w - 1.1, h + 0.62, z], [cx - w * 0.5, h + 0.28, z], [cx, h + 0.2, z], [cx + w * 0.5, h + 0.28, z], [cx + w + 1.1, h + 0.62, z]], 0.24, 18, 8), c1).add(tube([[cx - w - 1.25, h + 0.92, z], [cx - w * 0.5, h + 0.55, z], [cx, h + 0.47, z], [cx + w * 0.5, h + 0.55, z], [cx + w + 1.25, h + 0.92, z]], 0.16, 18, 8), '#2b2550').add(cbox(w * 2 + 1, 0.3, 0.26, 0.05), c1, [cx, h - 0.95, z]); };
@@ -222,7 +218,7 @@ export async function play(stage, info) {
   css();
   const { pl, teams, mg } = info, S = stage.scene, WAR = mg.vr === 1, lvl = [0, 2].includes(mg.lv) ? mg.lv : 1, seed = 1 + Math.floor(Math.random() * 1e9), crs = course(seed, WAR);
   const world = new THREE.Group(); S.add(world);
-  for (const l of S.children) if (l.isDirectionalLight) l.color.set('#fff3e0'); else if (l.isHemisphereLight) { l.color.set('#fbf3ff'); l.groundColor.set('#a08fae'); }
+  stage.lejos = 8; for (const l of S.children) if (l.isDirectionalLight) l.color.set('#fff3e0'); else if (l.isHemisphereLight) { l.color.set('#fbf3ff'); l.groundColor.set('#a08fae'); }
   const bgHost = { add: (...a) => world.add(...a), set background(v) { S.background = v; }, set fog(v) { S.fog = v; } }, set = lake(bgHost, crs);
   const ink = new THREE.MeshBasicMaterial({ vertexColors: true }); ink.userData.outlineParameters = { thickness: 0.0035, color: TINTA, alpha: 1, visible: true };
   const arrG = (() => { const s = new THREE.Shape(); s.moveTo(0.95, 0); s.lineTo(0.1, 0.72); s.lineTo(0.1, 0.32); s.lineTo(-0.8, 0.32); s.lineTo(-0.8, -0.32); s.lineTo(0.1, -0.32); s.lineTo(0.1, -0.72); s.closePath(); return new THREE.ShapeGeometry(s); })();
@@ -265,7 +261,7 @@ export async function play(stage, info) {
     if (!boats[0].rect) return;
     q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MANO && calMano())) { q.l++; if (q.l > 1) stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7), stage.renderer.setSize(stage.w, stage.h, false); } }
     const r = stage.renderer; r.setScissorTest(true);
-    for (const b of boats) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); set.view(b.cam, b.cam.position.z - 6); if (q.l) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
+    for (const b of boats) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); set.view(b.cam, b.cam.position.z - 6); stage.alumbra?.(b.cam); if (q.l) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
   };
   // ---------- Estado ----------
   let phase = 'intro', prac = false, go = false, T0 = 0, clockT = 0, lastBeat = -1, hudK = '';

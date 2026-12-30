@@ -111,8 +111,9 @@ export function ponHora(q, { mini = false, cielo = true, t = 0, lamp = null, llu
   LZ.uFar.value.copy(mini ? FAROLM : FAROL).multiplyScalar(q.far * (mini ? 0.55 : 1)); if (mini && cielo) LZ.uTin.value.setRGB(nivelTin(q, 'r') / nivelTin(HN.dia, 'r'), nivelTin(q, 'g') / nivelTin(HN.dia, 'g'), nivelTin(q, 'b') / nivelTin(HN.dia, 'b')); else LZ.uTin.value.set('#ffffff'); LZ.uAlt.value = mini ? 0.34 : 0.62; LZ.uNoc.value = mini && cielo ? Math.min(1, q.est * 1.2) : 0; LZ.uNube.value = q.nube; LZ.uEst.value = q.est; LZ.uMk.value = 0; LZ.uSmK.value = 0; LZ.uMoj.value = moj; LZ.uLlu.value = llu; LZ.uVi.value = CAL.viento ? 1 + llu * 1.1 : 0; LZ.uLuc.value = cielo ? 0.45 + 0.55 * Math.min(1, q.far) : 1;
   LZ.uRl.value = mini && cielo ? 1 : 0; if (mini) { cop('uKeyC', q.mk); cop('uCieC', q.ms); cop('uTieC', q.mg); }
   entinta(cielo ? q.tin : 1); const p = q.p ?? 280; sol(p, LZ.uSolD.value); const v = p < 604 ? p / 604 : (p - 604) / 296; LZ.uAst.value.set(mix(0.75, -0.7, v), 0.07 + 0.5 * Math.sin(v * Math.PI), -0.72).normalize();
-  LZ.uLam.value.forEach((l, i) => { const a = lamp?.[i]; if (a) l.set(a[0], a[1], a[2], a[3] || 6); else l.set(0, -99, 0, 0.001); });
+  ponLamparas(lamp);
 }
+export const ponLamparas = (lamp) => LZ.uLam.value.forEach((l, i) => { const a = lamp?.[i]; if (a) l.set(a[0], a[1], a[2], a[3] || 6); else l.set(0, -99, 0, 0.001); });
 export const dentroQ = DN;
 /** Sin hora: para lo que se dibuja aparte (el vestuario, el dado del móvil…). */
 export function neutro() { entinta(1); LZ.uTin.value.set('#ffffff'); LZ.uTop.value.set('#ffffff'); LZ.uBot.value.set('#ffffff'); LZ.uRim.value.set('#fff3dc').multiplyScalar(0.5); LZ.uFar.value.set('#000000'); LZ.uNube.value = LZ.uMk.value = LZ.uSmK.value = LZ.uMoj.value = LZ.uLlu.value = LZ.uMasc.value = LZ.uRl.value = 0; }
@@ -193,11 +194,11 @@ const CIELO_FS = `uniform sampler2D uN; uniform float uT; uniform float uFin; un
 float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 void main() { vec3 d = normalize(vD); float y = max(d.y, 0.0); vec3 c = mix(uHor, uCen, pow(smoothstep(0.0, uAlt, y), uAlt > 0.5 ? 0.8 : 0.6)); float s = max(dot(d, uAst), 0.0), bri = 0.0;
   c += uSolC * (pow(s, 6.0) * 0.16 + pow(s, 48.0) * 0.3) * (1.0 - uEst * 0.55); float az = atan(d.x, -d.z);
-  if (uEst > 0.02) { vec2 g = vec2(az * 26.0, d.y * 30.0), k = floor(g); float h = h2(k); vec2 e = fract(g) - 0.5 - (vec2(h2(k + 3.1), h2(k + 7.7)) - 0.5) * 0.6; float st = smoothstep(0.09 * h, 0.0, length(e)) * step(0.62, h) * smoothstep(0.02, 0.2, d.y) * uEst * (0.65 + 0.35 * sin(uT * (1.0 + h * 2.0) + h * 40.0)); c += vec3(0.9, 0.95, 1.0) * st; bri = st * 0.6; }
+  if (uEst > 0.02) { vec2 g = vec2(az * 26.1014, d.y * 30.0), k = floor(g); float h = h2(k); vec2 e = fract(g) - 0.5 - (vec2(h2(k + 3.1), h2(k + 7.7)) - 0.5) * 0.6; float st = smoothstep(0.09 * h, 0.0, length(e)) * step(0.62, h) * smoothstep(0.02, 0.2, d.y) * uEst * (0.65 + 0.35 * sin(uT * (1.0 + h * 2.0) + h * 40.0)); c += vec3(0.9, 0.95, 1.0) * st; bri = st * 0.6; }
   float ds = smoothstep(mix(0.99880, 0.99915, uEst), mix(0.99895, 0.99930, uEst), s); vec3 as = mix(vec3(1.0, 0.97, 0.84), vec3(0.93, 0.96, 1.0), uEst); if (uEst > 0.5) as *= 1.0 - 0.16 * smoothstep(0.5, 0.62, texture2D(uN, d.xy * 6.0).r); c = mix(c, as, ds); bri = max(bri, ds * 0.85);
   { vec3 cl = mix(vec3(1.0), uHor, 0.12 + 0.5 * uEst), so = mix(uCen, uHor, 0.62) * mix(1.02, 0.8, uEst); cl *= mix(1.0, 0.42, uEst);
-    vec2 p = vec2(az * 0.42 + uT * 0.0011, d.y * 1.25); float w = texture2D(uN, p * vec2(1.0, 1.9)).r * 0.62 + texture2D(uN, p * vec2(2.7, 5.2) + 0.3).g * 0.38; float ba = smoothstep(0.0, 0.05, d.y) * (1.0 - smoothstep(0.24, 0.5, d.y)), k = smoothstep(0.545, 0.575, w + ba * 0.09 - 0.055 + uLlu * 0.12) * ba;
-    float lu = smoothstep(0.0, 0.075, texture2D(uN, (p + vec2(0.012, 0.02)) * vec2(1.0, 1.9)).r * 0.62 + texture2D(uN, (p + vec2(0.012, 0.02)) * vec2(2.7, 5.2) + 0.3).g * 0.38 - w + 0.045); c = mix(c, mix(cl, so, lu * 0.72) * (1.0 - uLlu * 0.3), k * 0.94); bri *= 1.0 - k;
+    vec2 p = vec2(az * 0.477465 + uT * 0.0011, d.y * 1.25); float w = textureLod(uN, p * vec2(1.0, 1.9), 0.0).r * 0.62 + textureLod(uN, p * vec2(2.666667, 5.2) + 0.3, 0.0).g * 0.38; float ba = smoothstep(0.0, 0.05, d.y) * (1.0 - smoothstep(0.24, 0.5, d.y)), k = smoothstep(0.545, 0.575, w + ba * 0.09 - 0.055 + uLlu * 0.12) * ba;
+    float lu = smoothstep(0.0, 0.075, textureLod(uN, (p + vec2(0.012, 0.02)) * vec2(1.0, 1.9), 0.0).r * 0.62 + textureLod(uN, (p + vec2(0.012, 0.02)) * vec2(2.666667, 5.2) + 0.3, 0.0).g * 0.38 - w + 0.045); c = mix(c, mix(cl, so, lu * 0.72) * (1.0 - uLlu * 0.3), k * 0.94); bri *= 1.0 - k;
     vec2 v = d.xz / (d.y + 0.2); float a = smoothstep(0.55, 0.78, texture2D(uN, v * vec2(0.05, 0.13) + uT * 0.0006).g) * smoothstep(0.3, 0.6, d.y); c = mix(c, cl, a * 0.3); }
   gl_FragColor = vec4(c, mix(1.0, 1.0 - bri, uMasc));
 #include <colorspace_fragment>

@@ -85,7 +85,7 @@ export function partida(stage, S, vs, before) {
     if (!vs[0].rect) return;
     q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MANO && calMano())) { q.l++; if (q.l > 1) { stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7); stage.renderer.setSize(stage.w, stage.h, false); } } }
     const r = stage.renderer; r.setScissorTest(true);
-    for (const b of vs) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); before(b); if (q.l) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
+    for (const b of vs) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); before(b); stage.alumbra?.(b.cam); if (q.l) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
   };
   return () => { vs.forEach((b) => b.el.remove()); stage.draw = null; stage.onResize = null; S.fog = null; try { const r = stage.renderer; r.setScissorTest(false); r.setViewport(0, 0, stage.w || 1, stage.h || 1); r.setPixelRatio(stage.dpr); if (stage.w) r.setSize(stage.w, stage.h, false); } catch { /* */ } };
 }

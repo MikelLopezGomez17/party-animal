@@ -12,7 +12,8 @@
 // En la tablet el animal salta cuando llega la pulsación, que trae su instante: si llega con retraso, despega más deprisa
 // hasta ponerse donde le toca, en vez de aparecer ya arriba.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, cbox, turned, tube, lump, frond, palmTree, motes, crowd, sea, gulls, thatch, parasol, beachBall, puff, planks, paint, skin, noInk, rng, D, FUR, SUELO, LUZ } from './mg-mates.js';
+import { bag, cbox, turned, tube, lump, frond, palmTree, motes, crowd, sea, gulls, thatch, parasol, beachBall, planks, paint, skin, noInk, rng, D, FUR, SUELO, LUZ } from './mg-mates.js';
+import { domo, farola } from './luz.js';
 import { buildAnimal, animateAnimal, textSprite, toon, flat, mesh, fuse, G, COLORS } from './scene.js';
 import { sfx, hiss } from './sfx.js';
 import { wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, setGhost, ghostOpacity, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
@@ -154,17 +155,7 @@ function decor(S) {
   const day = LUZ.dia;
   const B = bag(day), Q = bag(day), F = bag({ ...day, k: 0.85 });   // B: con contorno; Q: lejanías y menudencias, sin él; F: lo que mueve el viento
   S.background = new THREE.Color('#5cb8f5');
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(230, 84), skin(paint(1024, 374, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h);
-    for (const [k, v] of [[0, '#2478d8'], [0.45, '#4fb0f4'], [0.75, '#a4e2fb'], [0.92, '#eafcf4'], [1, '#fffbe2']]) g.addColorStop(k, v);
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const X = w * 0.4, Y = h * 0.6, r = c.createRadialGradient(X, Y, 4, X, Y, 150); r.addColorStop(0, 'rgba(255,255,235,1)'); r.addColorStop(0.13, 'rgba(255,253,225,1)'); r.addColorStop(0.16, 'rgba(255,248,205,.55)'); r.addColorStop(1, 'rgba(255,250,220,0)');
-    c.fillStyle = r; c.fillRect(0, 0, w, h);
-    for (const [x, y, s, o] of [[230, 300, 30, 1], [318, 326, 19, 1], [560, 312, 24, 1], [648, 296, 33, 1], [742, 326, 20, 1], [860, 290, 30, 1], [90, 312, 27, 1], [470, 230, 12, 0.9], [360, 190, 10, 0.75], [690, 190, 13, 0.8], [980, 326, 22, 1]]) puff(c, x, y, s, '#ffffff', '#b9dcf6', o);
-    const hz = c.createLinearGradient(0, h * 0.84, 0, h); hz.addColorStop(0, 'rgba(240,255,250,0)'); hz.addColorStop(1, 'rgba(240,255,250,.75)'); c.fillStyle = hz; c.fillRect(0, h * 0.84, w, h * 0.16);
-  }), { depthWrite: false }));
-  sky.position.set(0, 33, -78); sky.renderOrder = -5;
-  root.add(sky, sea(clock, { y: -0.12, near: -11.4, far: -76, w: 240, sunX: -20, sunW: 7 }));
+  root.add(domo(), sea(clock, { y: -0.12, near: -11.4, far: -76, w: 240, sunX: -20, sunW: 7 }));
   // Peñones cubiertos de selva: roca clara con vetas, copete verde y matas colgando. Los del fondo, más azulados
   const crag = (x, z, w, h, d, sd, far = 0) => {
     const mix = (a, b) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), far).getHexString(), rk = mix('#e0c9a6', '#8fc4e6'), lo = mix('#8f8a86', '#6fb0dc'), g1 = mix('#4fb558', '#7cc2d6'), g2 = mix('#2f8f55', '#5fa8cc');
@@ -173,13 +164,13 @@ function decor(S) {
     K.add(lump(sd + 1, 1, 0.3), rk, [x + w * 0.38, h * 0.12, z + d * 0.1], [w * 0.3, h * 0.36, d * 0.42], [0, sd * 2, 0], { low: lo, jit: 0.16 });
     K.add(lump(sd + 2, 2, 0.24), g1, [x, h * 0.9, z], [w * 0.52, h * 0.2, d * 0.52], null, { low: g2, jit: 0.12 }).add(lump(sd + 3, 1, 0.24), g1, [x - w * 0.24, h * 0.8, z + d * 0.2], [w * 0.3, h * 0.16, d * 0.32], null, { low: g2, jit: 0.12 }).add(lump(sd + 4, 1, 0.24), g1, [x + w * 0.4, h * 0.42, z + d * 0.12], [w * 0.29, h * 0.12, d * 0.38], null, { low: g2, jit: 0.12 });
     for (let i = 0; i < 6; i++) { const a = -0.3 + i * 0.75; K.add(D.dot, i % 2 ? g1 : g2, [x + Math.cos(a) * w * 0.42, h * (0.66 + 0.05 * (i % 3)), z + Math.abs(Math.sin(a)) * d * 0.42], [w * 0.09, h * 0.11, d * 0.09]); }
-    Q.add(D.cyl, '#eafffb', [x, -0.1, z], [w * 0.62, 0.04, d * 0.62], null, { glow: 1 });
+    Q.add(D.cyl, '#eafffb', [x, -0.1, z], [w * 0.62, 0.04, d * 0.62], null, { glow: 0.98 });
   };
   crag(-27, -40, 11, 13, 9, 3); crag(-39, -52, 15, 20, 10, 5, 0.3); crag(-17.5, -60, 8, 8.5, 6, 9, 0.5); crag(28.5, -43, 9, 11, 8, 13); crag(40, -50, 14, 18, 10, 17, 0.28); crag(17, -66, 9, 7, 6, 21, 0.62); crag(3, -72, 13, 4.4, 5, 25, 0.75);
   // Arco de roca que une los dos peñones de la derecha y cascada en el de la izquierda
   B.add(tube([[29, 7.6, -42.5], [31.5, 9.4, -43.5], [35, 9.6, -46], [38, 8, -48]], 1.35, 12, 7), '#dcc4a0', [0, 0, 0], 1, null, { jit: 0.16 }).add(lump(31, 1, 0.3), '#4fb558', [33, 10.6, -44.6], [3.8, 0.9, 1.6], [0, -0.6, 0], { low: '#2f8f55', jit: 0.12 });
-  Q.add(new THREE.PlaneGeometry(1.5, 9), '#e6fdff', [-25.4, 4.3, -34.7], 1, null, { glow: 1 }).add(new THREE.PlaneGeometry(0.4, 8.6), '#9fe6f4', [-25.7, 4.2, -34.6], 1, null, { glow: 1 }).add(new THREE.PlaneGeometry(0.22, 7), '#9fe6f4', [-25, 4.6, -34.6], 1, null, { glow: 1 });
-  for (const [a, b] of [[-26.2, 0.8], [-25.3, 1.1], [-24.5, 0.8]]) Q.add(D.dot, '#ffffff', [a, 0, -34.4], [b, b * 0.6, b * 0.6], null, { glow: 1 });
+  Q.add(new THREE.PlaneGeometry(1.5, 9), '#e6fdff', [-25.4, 4.3, -34.7], 1, null, { glow: 0.98 }).add(new THREE.PlaneGeometry(0.4, 8.6), '#9fe6f4', [-25.7, 4.2, -34.6], 1, null, { glow: 0.98 }).add(new THREE.PlaneGeometry(0.22, 7), '#9fe6f4', [-25, 4.6, -34.6], 1, null, { glow: 0.98 });
+  for (const [a, b] of [[-26.2, 0.8], [-25.3, 1.1], [-24.5, 0.8]]) Q.add(D.dot, '#ffffff', [a, 0, -34.4], [b, b * 0.6, b * 0.6], null, { glow: 0.98 });
   // Barcas de colores y bañistas con flotador
   for (const [x, z, s, c, v] of [[-9, -34, 1.3, '#ff6a4d', '#fff6e2'], [12.5, -46, 1.6, '#3f7fd8', '#ffd23f']]) {
     B.add(cbox(2.6, 0.55, 0.9, 0.24), c, [x, 0.15, z], s); Q.add(D.box, '#fff6e2', [x, 0.33 * s, z + 0.47 * s], [2.4 * s, 0.09, 0.02]);

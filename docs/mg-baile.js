@@ -203,7 +203,7 @@ export async function play(stage, info) {
   const { pl, teams } = info;
   const S = stage.scene, n = pl.length;
   musicCut();
-  S.background = new THREE.Color('#130c30');
+  stage.dentro = true; S.background = new THREE.Color('#130c30');
   const world = new THREE.Group();
   S.add(world);
   const gap = n <= 2 ? 3.3 : n === 3 ? 2.9 : 2.5;

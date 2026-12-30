@@ -2,7 +2,7 @@
 // el anzuelo y se suelta para subirlo. Solo cuenta lo que llega arriba. Versión sorpresa «Tiburón a la vista» (mg.vr = 1):
 // cruza casi a ras de agua y, a quien tenga el anzuelo más abajo que él, le rompe la caña.
 import * as THREE from './vendor/three.module.min.js';
-import { bag, tube, turned, frond, skin, paint, noInk, motes, cbox, rng, D } from './mg-mates.js';
+import { bag, tube, turned, frond, skin, paint, noInk, motes, cbox, rng, D, HORA } from './mg-mates.js';
 import { animateAnimal, textSprite, toon, mesh } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate } from './mgkit.js';
@@ -30,7 +30,7 @@ export async function play(stage, info) {
     c.globalCompositeOperation = 'source-over'; const R = rng(9); for (const [col, y, a] of [['rgba(24,84,150,.75)', 0.74, 0.16], ['rgba(16,62,120,.85)', 0.86, 0.12]]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 10) c.lineTo(x, h * (y - a * Math.abs(Math.sin(x * 0.013 + y * 20)) * (0.6 + 0.4 * Math.sin(x * 0.05 + y)))); c.lineTo(w, h); c.fill(); } for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(220,255,255,.16)'; c.beginPath(); c.arc(R() * w, R() * h, 1 + R() * 3, 0, 7); c.fill(); }
   }))); mar.position.set(0, -6.5, -5); world.add(mar);
   // La superficie: una cinta con olas, delante y detrás del muelle
-  const olaM = (col, op) => noInk(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, uC: { value: new THREE.Color(col) }, uO: { value: op } }, vertexShader: 'uniform float uT; varying vec2 vU; void main() { vU = uv; vec3 p = position; p.y += (0.08 * sin(p.x * 1.3 + uT * 1.7) + 0.05 * sin(p.x * 2.9 - uT * 2.3)) * uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }', fragmentShader: 'uniform vec3 uC; uniform float uO; varying vec2 vU; void main() { float e = smoothstep(0.72, 0.8, vU.y); gl_FragColor = vec4(mix(uC, vec3(1.0), e * 0.95), max(e, uO * vU.y)); \n#include <colorspace_fragment>\n}' }));
+  const olaM = (col, op) => noInk(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, uC: HORA.uShal, uH: HORA.uHor, uE: HORA.uEst, uO: { value: op } }, vertexShader: 'uniform float uT; varying vec2 vU; void main() { vU = uv; vec3 p = position; p.y += (0.08 * sin(p.x * 1.3 + uT * 1.7) + 0.05 * sin(p.x * 2.9 - uT * 2.3)) * uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }', fragmentShader: 'uniform vec3 uC; uniform vec3 uH; uniform float uE; uniform float uO; varying vec2 vU; void main() { float e = smoothstep(0.72, 0.8, vU.y); gl_FragColor = vec4(mix(uC, mix(vec3(1.0), uH, 0.25) * (1.0 - uE * 0.5), e * 0.95), max(e, uO * vU.y)); \n#include <colorspace_fragment>\n}' }));
   for (const [z, op, y] of [[-3.4, 0.55, 0.12], [1.5, 0.22, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(64, 0.95, 160, 1), olaM('#7fe8ea', op)); m.position.set(0, y - 0.36, z); m.renderOrder = z > 0 ? 6 : 1; world.add(m); }
   { // Encima del agua: el embarcadero con su caseta, banderines y farolillos, el faro y los peñones con selva detrás
     const d = decorado(LU.dia, 21), { B, Q } = d, L = (N - 1) * SEP / 2 + 2.6, X1 = L + 3.1;

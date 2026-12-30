@@ -1,6 +1,6 @@
 // Mates Salvajes: partido callejero en tiempo real con una sola canasta para todos. La tablet lleva el partido (bksim.js)
 // a paso fijo con reloj propio; la barra de tiro se juzga en el móvil de cada uno, así la red no la retrasa.
-import { TINTA, LZ as HORA, relumbra } from './luz.js';
+import { TINTA, LZ as HORA, relumbra, domo, farola } from './luz.js';
 import { hojasTex, bolaHojas, flecoPino, palma } from './plantas.js';
 import { aguaGL } from './agua.js';
 import { CAL, cabe } from './calidad.js';
@@ -138,7 +138,7 @@ export const frond = (len = 1.9, wid = 0.42, drop = 0.7, n = 6) => palma(len, wi
 // Las bolas de una copa o de una mata, por su color, salen con hojas recortadas alrededor (0: redondas, 1: de punta, 2: brotes) y los pisos de un pino, con sus agujas
 const COPAS = new Map(); for (const [l, k] of [[PAL.copa, 0], [PAL.rosa, 1], [PAL.lima, 0], [PAL.mata, 2]]) for (const c of l) COPAS.set(c, k); for (const c of PAL.pino) COPAS.set(c, 3);
 // Saco de piezas: se van echando con su color y sale una sola malla con la luz pintada.
-// Pieza: [geometría, color, posición, escala, giro, extra]; extra = { low: color de abajo, lk: hasta dónde llega, glow: luce solo, sw: cuánto la mueve el viento, jit: variación por cara, hoja: dibujo de hojas (o -1, sin hojas) }
+// Pieza: [geometría, color, posición, escala, giro, extra]; extra = { low: color de abajo, lk: hasta dónde llega, glow: luce solo, sw: cuánto la mueve el viento, jit: variación por cara, hoja: dibujo de hojas (o -1, sin hojas), solo: nada más que las hojas }
 export function bag(L = {}) {
   const P = [], N = [], C = [], W = [], G = [], R = rng(L.seed || 7), H = { P: [], N: [], C: [], U: [], W: [], I: [] };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color(), lo = new THREE.Color(), pp = new THREE.Vector3(), ss = new THREE.Vector3(), q = new THREE.Vector3();
@@ -160,7 +160,7 @@ export function bag(L = {}) {
       const g = geo.index ? geo.toNonIndexed() : geo, gp = g.attributes.position, gn = g.attributes.normal;
       if (typeof s === 'number') s = [s, s, s];
       M.compose(pp.set(...p), Q.setFromEuler(E.set(r ? r[0] : 0, r ? r[1] : 0, r ? r[2] : 0, 'YXZ')), ss.set(...s)); N3.getNormalMatrix(M); const dib = CAL.agua ? o.hoja ?? COPAS.get(col) ?? -1 : -1;
-      if (dib >= 0 && (dib === 3 ? /Cone/.test(geo.type) : /Icosa|Sphere|Dodeca/.test(geo.type) && Math.max(s[0], s[1], s[2]) > 0.2)) hojas(geo, s, col, o, dib);
+      if (dib >= 0 && (dib === 3 ? /Cone/.test(geo.type) : /Icosa|Sphere|Dodeca/.test(geo.type) && Math.max(s[0], s[1], s[2]) > 0.2)) hojas(geo, s, col, o, dib); if (o.solo) return B;
       const brilla = o.glow === true || o.glow >= 1 ? 1 : 0; if (brilla) luz = true;
       let y0 = 0, yh = 1;
       if (o.low) { g.computeBoundingBox(); y0 = g.boundingBox.min.y; yh = (g.boundingBox.max.y - y0) * (o.lk || 0.7) || 1; lo.set(o.low); }
@@ -373,6 +373,8 @@ ${AGUA}void main() {
   s.position.set(x, y, (near + far) / 2);
   return s;
 }
+/** Lo pintado en el horizonte (montañas, pueblos…) por delante del cielo de la hora (domo): el lienzo va sin cielo. bru: cuánto se lo come la bruma */
+export const lejania = (map, bru = 0.2) => { const m = noInk(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.onBeforeCompile = (h) => { h.uniforms.uTin = HORA.uTin; h.uniforms.uHor = HORA.uHor; h.fragmentShader = 'uniform vec3 uTin; uniform vec3 uHor;\n' + h.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight * uTin, uHor, ${bru.toFixed(2)});\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'lejania' + bru; return m; };
 // Gaviotas que dan vueltas a lo lejos: [radio, altura, fondo, velocidad, tamaño]
 export function gulls(list, col = '#ffffff') {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.17, 0, 0, -0.17, 1, 0.28, -0.06, 0, 0, -0.17, 0, 0, 0.17, -1, 0.28, -0.06], 3)); g.computeVertexNormals();
@@ -521,16 +523,6 @@ function wallTex() {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,205,130,.38)'); g.addColorStop(0.45, 'rgba(255,170,130,.05)'); g.addColorStop(1, 'rgba(50,10,80,.5)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
   });
 }
-function skyTex() {
-  return canvasTex(1024, 512, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a2a86'); g.addColorStop(0.3, '#8d3f9c'); g.addColorStop(0.52, '#ff6f73'); g.addColorStop(0.7, '#ffb65f'); g.addColorStop(0.8, '#ffe3a0'); g.addColorStop(1, '#ffe3a0');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const X = 600, Y = 372, s = c.createRadialGradient(X, Y, 8, X, Y, 230); s.addColorStop(0, 'rgba(255,252,220,1)'); s.addColorStop(0.2, 'rgba(255,244,180,.95)'); s.addColorStop(0.23, 'rgba(255,222,140,.55)'); s.addColorStop(1, 'rgba(255,200,110,0)');
-    c.fillStyle = s; c.fillRect(0, 0, w, h);
-    for (const [x, y, r, o] of [[140, 250, 30, 0.9], [330, 170, 24, 0.75], [860, 200, 34, 0.85], [560, 110, 18, 0.55], [980, 330, 22, 0.8], [40, 120, 20, 0.5]]) puff(c, x, y, r, '#ffc9b0', '#c66a9c', o);
-    c.strokeStyle = 'rgba(255,214,190,.5)'; for (const [x, y, l] of [[420, 260, 150], [700, 230, 120], [80, 330, 170], [820, 300, 130]]) { c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(x + 30, y + 12); c.lineTo(x + l * 0.8, y + 12); c.stroke(); }
-  });
-}
 const netTex = () => {
   const t = canvasTex(256, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 7; for (let i = -4; i < 14; i++) { c.beginPath(); c.moveTo(i * 32, 0); c.lineTo(i * 32 + 64, h); c.moveTo(i * 32 + 64, 0); c.lineTo(i * 32, h); c.stroke(); } });
   return t;
@@ -550,8 +542,8 @@ function barrio(S, fever) {
   const street = new THREE.Mesh(SUELO(GW, GD), skin(streetTex())); street.position.set(0, -0.06, GZ);
   const court = new THREE.Mesh(SUELO(X1 - X0, ZB - ZA), skin(courtTex(fever))); court.position.set(0, 0, (ZA + ZB) / 2);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(WW, 3.4), skin(wallTex())); wall.position.set(0, 1.65, -4.9);
-  const sky = new THREE.Group(), dome = new THREE.Mesh(new THREE.PlaneGeometry(130, 60), skin(skyTex(), { depthWrite: false })); dome.position.set(0, 18, -46); dome.renderOrder = -5;
-  sky.add(dome, sea(clock, { y: -0.5, near: -10, far: -46, w: 130, sunX: 12, sunW: 5, tarde: 0.6 }));
+  const sky = new THREE.Group();
+  sky.add(domo(), sea(clock, { y: -0.5, near: -10, far: -46, w: 130, sunX: 12, sunW: 5, tarde: 0.6 }));
   const land = new THREE.Mesh(SUELO(130, 60), noInk(new THREE.MeshBasicMaterial({ color: '#b9745a' }))); land.position.set(0, -0.09, 19);
   S.add(sky, land, street, court, wall);
   // Bordillo de la cancha
@@ -571,7 +563,7 @@ function barrio(S, fever) {
   for (const s of [-1, 1]) stand((x, y, z) => [s * (9.9 + z), y, 5.4 + x], 7, 2, 0.4, 0.64, s * Math.PI / 2, [-1, 1]);
   // Tapia: albardilla, pilares con farol y buganvilla que rebosa
   for (let i = 0; i < 17; i++) B.add(cbox(1.98, 0.2, 0.5, 0.06), i % 2 ? '#c98a78' : '#b97a6c', [-16 + i * 2, 3.42, -4.98]);
-  for (const x of [-16, -8.6, -4.2, 4.2, 8.6, 16]) { B.add(cbox(0.62, 3.7, 0.5, 0.07), '#b06a62', [x, 1.8, -4.86], 1, null, { low: '#6b3550' }).add(cbox(0.8, 0.2, 0.72, 0.06), '#e0a88a', [x, 3.72, -4.86]); L.add(D.dot, '#fff0b8', [x, 4.02, -4.86], 0.2, null, { glow: true }); Q.add(D.cone, '#4a3a6e', [x, 4.27, -4.86], [0.2, 0.18, 0.2]); halo.push([x, 4.02, -4.6, 2, 2, '#ffb95a', 0.45]); }
+  for (const x of [-16, -8.6, -4.2, 4.2, 8.6, 16]) { B.add(cbox(0.62, 3.7, 0.5, 0.07), '#b06a62', [x, 1.8, -4.86], 1, null, { low: '#6b3550' }).add(cbox(0.8, 0.2, 0.72, 0.06), '#e0a88a', [x, 3.72, -4.86]); L.add(D.dot, '#fff0b8', [x, 4.02, -4.86], 0.2, null, { glow: true }); farola(x, 4.02, -4.4, 5.5); Q.add(D.cone, '#4a3a6e', [x, 4.27, -4.86], [0.2, 0.18, 0.2]); halo.push([x, 4.02, -4.6, 2, 2, '#ffb95a', 0.45]); }
   for (let i = 0; i < 30; i++) { const x = (R() < 0.5 ? -1 : 1) * (5 + R() * 11.6), y = 3.5 - R() * R() * 1.3; F.add(lump(i % 6, 1, 0.4), R() < 0.4 ? '#4fa05a' : R() < 0.5 ? '#e8559a' : '#ff7ab4', [x, y, -4.72], [0.35 + R() * 0.35, 0.22 + R() * 0.2, 0.2], [0, R() * 3, 0], { low: '#8a2f6a', sw: 0.08, jit: 0.1 }); }
   // Casas: ventanas con marco y contraventanas, balcones, tejado de hileras de tejas y chimenea
   const house = (x, z, w, h, col, roof, sh, far) => {
@@ -598,8 +590,8 @@ function barrio(S, fever) {
     for (const e of [-1, 1]) B.add(D.pole, '#6d66a6', [s * 8.95 + e * 0.17, 2.3, -0.75], [0.055, 4.6, 0.055]);
     for (let i = 0; i < 8; i++) Q.add(D.pole, '#8d86c8', [s * 8.95, 0.5 + i * 0.52, -0.75], [0.025, 0.62, 0.025], [0, 0, i % 2 ? 0.62 : -0.62]);
     B.add(cbox(0.8, 0.3, 0.7, 0.06), NAVY, [s * 8.95, 0.12, -0.75]).add(cbox(1.8, 0.95, 0.28, 0.07), '#3d3672', [s * 8.75, 4.75, -0.55], 1, [0.35, -s * 0.4, 0]);
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const lx = s * 8.75 + (i - 1) * 0.5, ly = 4.58 + j * 0.38, lz = -0.36 + (s < 0 ? i - 1 : 1 - i) * 0.2; L.add(D.dot, '#fff8dc', [lx, ly, lz], [0.18, 0.17, 0.1]); Q.add(D.ring, '#c9c3ee', [lx, ly, lz - 0.02], [0.2, 0.2, 0.2], [0.35, -s * 0.4, 0]); }
-    halo.push([s * 8.75, 4.8, 0.1, 3.6, 2.8, '#ffdf9a', 0.4]);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const lx = s * 8.75 + (i - 1) * 0.5, ly = 4.58 + j * 0.38, lz = -0.36 + (s < 0 ? i - 1 : 1 - i) * 0.2; L.add(D.dot, '#fff8dc', [lx, ly, lz], [0.18, 0.17, 0.1], null, { glow: true }); Q.add(D.ring, '#c9c3ee', [lx, ly, lz - 0.02], [0.2, 0.2, 0.2], [0.35, -s * 0.4, 0]); }
+    halo.push([s * 8.75, 4.8, 0.1, 3.6, 2.8, '#ffdf9a', 0.4]); farola(s * 7.2, 4.6, 1.6, 11);
     // Valla: postes con bola, larguero y lonas pintadas
     for (let i = 0; i < 5; i++) Q.add(D.pole, '#6d66a6', [s * 8.75, 0.66, 0.4 + i * 2.7], [0.06, 1.34, 0.06]).add(D.dot, GOLD, [s * 8.75, 1.38, 0.4 + i * 2.7], 0.1);
     Q.add(D.pole, '#8d86c8', [s * 8.75, 1.3, 5.8], [0.045, 10.8, 0.045], [Math.PI / 2, 0, 0]).add(D.pole, '#8d86c8', [s * 8.75, 0.12, 5.8], [0.035, 10.8, 0.035], [Math.PI / 2, 0, 0]);

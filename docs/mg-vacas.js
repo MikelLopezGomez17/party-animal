@@ -28,7 +28,7 @@ const mod = (a, n) => ((a % n) + n) % n;
 let HECHOS = null;
 function bichos() {
   if (HECHOS) return HECHOS;
-  const L = { ...SOL, k: 0.8 }, ojo = (B, x, y, z, s = 0.085) => { for (const q of [-1, 1]) B.add(D.dot, '#ffffff', [x, y, q * z], s, null, { glow: 1 }).add(D.dot, '#1d1b3a', [x + s * 0.62, y + 0.01, q * z * 1.03], s * 0.62, null, { glow: 1 }); };
+  const L = { ...SOL, k: 0.8 }, ojo = (B, x, y, z, s = 0.085) => { for (const q of [-1, 1]) B.add(D.dot, '#ffffff', [x, y, q * z], s, null, { glow: 0.98 }).add(D.dot, '#1d1b3a', [x + s * 0.62, y + 0.01, q * z * 1.03], s * 0.62, null, { glow: 0.98 }); };
   const patas = (l, col, casco, r = 0.11, h = 0.5) => { const B = bag(L); for (const [x, z] of l) B.add(D.pole, col, [x, h / 2 + 0.07, z], [r, h, r]).add(D.pole, casco, [x, 0.07, z], [r * 1.12, 0.14, r * 1.12]); return suelta(B.mesh({ ink: 0.003 })); };
   const vaca = (man, bajo) => {
     const B = bag(L);
@@ -83,7 +83,7 @@ export async function play(stage, info) {
   for (const { f, i } of caminos) { f.g = new THREE.Group(); f.g.position.z = -i; for (const a of f.an) { a.g = monta(f.k, a.q); a.g.rotation.y = f.d > 0 ? 0 : Math.PI; f.g.add(a.g); } if (f.k === 'a') { f.luz = mesh(D.ball, luzM[0], [-f.d * 5.9, 1.18, 0.46], 0.17); f.g.add(f.luz); } world.add(f.g); }
   // ---------- Los jugadores ----------
   const rig = figuras(stage, info, world, 0.6), byPid = new Map(rig.map((r) => [r.p.id, r])), CO = N < 3 ? [-2, 2] : N < 4 ? [-3, 0, 3] : [-3, -1, 1, 3];
-  for (const r of rig) { r.aro = new THREE.Mesh(ARO, lisa(r.p.co, 0.95)); r.aro.position.y = 0.035; world.add(r.aro); const g = new THREE.Group(), B = bag(SOL); B.add(D.ball, r.p.co, [0, 3.5, 0], [0.78, 0.9, 0.78], null, { low: mezcla(r.p.co, '#2a2050', 0.3) }).add(D.cone, r.p.co, [0, 2.58, 0], [0.12, 0.16, 0.12]).add(D.dot, '#ffffff', [-0.28, 3.9, 0.52], [0.16, 0.22, 0.1], null, { glow: 1 }); for (const q of [-0.3, 0.3]) B.add(D.pole, '#fff3dc', [q * 0.8, 2, 0], [0.018, 1.2, 0.018], [0, 0, q * 0.7]); g.add(B.mesh({ ink: 0.003 })); g.visible = false; r.a.add(g); r.glob = g; }
+  for (const r of rig) { r.aro = new THREE.Mesh(ARO, lisa(r.p.co, 0.95)); r.aro.position.y = 0.035; world.add(r.aro); const g = new THREE.Group(), B = bag(SOL); B.add(D.ball, r.p.co, [0, 3.5, 0], [0.78, 0.9, 0.78], null, { low: mezcla(r.p.co, '#2a2050', 0.3) }).add(D.cone, r.p.co, [0, 2.58, 0], [0.12, 0.16, 0.12]).add(D.dot, '#ffffff', [-0.28, 3.9, 0.52], [0.16, 0.22, 0.1], null, { glow: 0.98 }); for (const q of [-0.3, 0.3]) B.add(D.pole, '#fff3dc', [q * 0.8, 2, 0], [0.018, 1.2, 0.018], [0, 0, q * 0.7]); g.add(B.mesh({ ink: 0.003 })); g.visible = false; r.a.add(g); r.glob = g; }
   let llegan = 0, finT = 0, est = null, estT = 0, muge = 1; const T0 = EST ? 85 : 75;
   // ---------- La cámara: inclinada, con las once columnas siempre dentro; con la pantalla de pie se aleja y se pone más alta ----------
   const cam = { f: 2.3, ini: 2.3, p: 0.98, d: 15, nb: 6, nf: 11 }, V = new THREE.Vector3(), A = new THREE.Vector3();

@@ -150,7 +150,7 @@ export async function play(stage, info) {
   const SNOW = info.mg.vr === 1;
   const lvOf = (p) => (p.away || ![0, 2].includes(info.mg.lv) ? 1 : info.mg.lv);   // dificultad: 0 fácil, 1 normal, 2 difícil
   const mkBot = (p, a = 0.15) => { const [x, y] = [[-0.55, -0.1], [a, 0.75], [0.85, 1.2]][lvOf(p)]; return newBot(rand(x, y)); };
-  S.background = new THREE.Color(SNOW ? '#aebfd8' : SKY);
+  stage.lejos = 6; S.background = new THREE.Color(SNOW ? '#aebfd8' : SKY);
   S.fog = SNOW ? new THREE.Fog('#aebfd8', 20, 82) : new THREE.Fog('#c9ecff', 40, 150);
   const world = buildMundo(S, { W, SNOW, seed });
 
