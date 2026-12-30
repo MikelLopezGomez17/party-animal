@@ -17,17 +17,16 @@ const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch {
 let n = 'alto', mano = false;   // mano: lo ha elegido quien juega
 if (MANO) {
   const g = lee('pa.cal'), viejo = lee('pa.gfx');
-  mano = !!(g && NIV[g.n] && g.m);
+  mano = !!(g && NIV[g.n] && g.m && g.v);   // (v: elegido con los gráficos de la 4.0, que pesan más. Lo de antes vale para empezar, pero si el aparato va justo se baja solo)
   const nucleos = navigator.hardwareConcurrency || 4, memoria = navigator.deviceMemory || (/iPhone|iPod/.test(navigator.userAgent) ? 8 : 4);
   n = g && NIV[g.n] ? g.n : viejo === 'baja' ? 'bajo' : viejo === 'alta' ? 'alto' : nucleos >= 6 && memoria >= 6 ? 'alto' : 'medio';
-  if (!g && (viejo === 'baja' || viejo === 'alta')) mano = true;   // ya lo había elegido con los botones de antes
   Object.assign(CAL, NIV[n]); document.documentElement.dataset.cal = n;
 }
 export const calN = () => n;
 export const calMano = () => mano;
 function cambia(q, m) {
   if (!MANO || !NIV[q]) return;
-  n = q; mano = m; Object.assign(CAL, NIV[q]); document.documentElement.dataset.cal = q; pon('pa.cal', { n: q, m: m ? 1 : 0 });
+  n = q; mano = m; Object.assign(CAL, NIV[q]); document.documentElement.dataset.cal = q; pon('pa.cal', { n: q, m: m ? 1 : 0, v: 4 });
   dispatchEvent(new CustomEvent('pa-gfx', { detail: 'cal' }));
 }
 /** Lo elige quien juega en Opciones. */
