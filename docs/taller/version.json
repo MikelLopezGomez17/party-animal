@@ -1,13 +1,13 @@
 {
- "v": 35,
- "dir": "v35",
- "juego": "3.8",
- "fecha": "2026-12-29",
+ "v": 36,
+ "dir": "v36",
+ "juego": "3.9",
+ "fecha": "2026-12-30",
  "app": 1,
  "notas": [
-  "Versión 3.8: dos minijuegos nuevos, Paso de vacas y El coro de los loros",
-  "La explicación de cada minijuego es ahora una partida de ejemplo de 20 segundos con el móvil al lado",
-  "Candado del giro de la pantalla y nombre en grande cuando se divide la pantalla"
+  "Versión 3.9: en las tiendas se compra todo lo que quieras y los objetos se usan todos al empezar el turno",
+  "Los precios suben un 50 % cada 5 rondas, cuatro veces como mucho",
+  "La ficha del móvil, con el puesto, la vuelta y los botones algo más pequeños"
  ],
  "cambian": []
 }
