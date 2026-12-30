@@ -1,13 +1,12 @@
 {
- "v": 36,
- "dir": "v36",
- "juego": "3.9",
+ "v": 37,
+ "dir": "v37",
+ "juego": "4.0",
  "fecha": "2026-12-30",
  "app": 1,
  "notas": [
-  "Versión 3.9: en las tiendas se compra todo lo que quieras y los objetos se usan todos al empezar el turno",
-  "Los precios suben un 50 % cada 5 rondas, cuatro veces como mucho",
-  "La ficha del móvil, con el puesto, la vuelta y los botones algo más pequeños"
+  "Versión 4.0: gráficos nuevos en la isla y en los 33 minijuegos, con día, noche y alguna tormenta",
+  "La tienda de Cocotazos, con sus seis packs"
  ],
  "cambian": []
 }
