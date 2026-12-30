@@ -7,7 +7,8 @@ import {
   TILES, EDGES, MAIN_N, BRANCHES, SUMMIT, blocksView, biomeW, subD, SUB_BOX, flooded, tideL } from './board.js';
 import { buildTiles, buildTide, LavaPools } from './casillas.js';
 import { buildDeep, plankway, seaMap, subAt } from './fondo.js';
-import { enciende, luce, LZ, RAMPA, valorRuido, TINTA } from './luz.js';
+import { enciende, planta, luce, LZ, RAMPA, valorRuido, leeRuido, ruido, suave, TINTA } from './luz.js';
+import { suelda, versionLejos } from './ligero.js';
 import { aguaGL } from './agua.js';
 import { bolaHojas, flecoPino, palma, hojasTex, arbolFractal } from './plantas.js';
 import { ponFaroles, buildAmbiente } from './ambiente.js';
@@ -136,48 +137,49 @@ function glyph(x, t) {
 }
 
 const WATER_VS = 'varying vec3 vW; varying vec2 vUv; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
-const WATER_FS = (q) => `
-uniform int mode; uniform float time; uniform sampler2D smap; uniform vec4 sbox; uniform sampler2D uRefl; uniform mat4 uRM; uniform float uRK; varying vec3 vW; varying vec2 vUv;
+// modo: mar · tunel (el trozo de mar que hay encima del túnel submarino) · lago · rio. Cada uno lleva solo lo suyo
+const WATER_FS = (q, modo) => `
+uniform float time; uniform sampler2D smap; uniform vec4 sbox; uniform sampler2D uRefl; uniform mat4 uRM; uniform float uRK; varying vec3 vW; varying vec2 vUv;
 ${aguaGL(q)}
-float islandD(vec2 p){ float a=atan(p.y,-p.x); return length(vec2(p.x/${RX}.,p.y/${RZ}.))+0.035*sin(3.*a+0.5)+0.025*sin(5.*a+1.3)+0.012*sin(11.*a+2.); }
 void main(){
-  float s;
-  if(mode==0){ float m=1.-islandD(vW.xz); if(m>0.26) discard; s=clamp((0.075-m)/0.32,0.,1.); }
-  else if(mode==1){ float r=length(vUv-0.5)*2.; s=clamp((1.-r)/0.75,0.,1.); }
-  else { float r=abs(vUv.y-0.5)*2.; s=clamp((1.-r)/0.9,0.,1.); }
-  vec3 V=normalize(cameraPosition-vW); float lejos=length(cameraPosition-vW);
-  vec3 col=aguaBase(mode==2?vW.xz-vec2(vUv.x*26.-time*1.1,0.)*0.35:vW.xz,s,time,1.,1.-smoothstep(45.,150.,lejos),V); vec2 d=rizo(vW.xz,time);
-  if(mode==1&&uRK>0.01){ vec4 q=uRM*vec4(vW,1.); vec4 rr=texture2D(uRefl,q.xy/q.w+d*vec2(.03,.05)); float fr=pow(1.-max(V.y,0.),3.); col=mix(col,rr.rgb,clamp(.30+fr*.7,0.,.8)*uRK*rr.a*smoothstep(.02,.25,s)); }
-  float fo=espuma(vW.xz,s*(mode==2?7.:9.9),time); if(mode==2){ float n=texture2D(uN,vec2(vUv.x*9.-time*.12,vUv.y*.7)).r; fo=max(fo*.7,smoothstep(.62,.72,n)*.55*smoothstep(.1,.5,s)); }
-  col=mix(col,colEspuma(),fo); col=mix(col,uHor,mode==0?smoothstep(150.,420.,lejos)*.75:0.);
-  float a=mode==0?mix(.62,.97,smoothstep(0.,.35,s)):.96; a=max(a,fo);
-  if(mode==0){
-    // Laguna transparente encima del túnel submarino y hueco donde asoma la bóveda
-    vec2 q=(vW.xz-sbox.xy)*sbox.zw;
-    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){
-      vec4 t=texture2D(smap,q);
-      if(t.g>0.5) discard;
-      float net=${q ? 'smoothstep(.22,.05,texture2D(uN,vW.xz*.075+d*.10).b)' : '0.'};
-      col=mix(col,uShal+net*0.2,t.r*0.8*smoothstep(0.02,0.2,s));
-      a=mix(a,0.34+net*0.16,t.r*smoothstep(0.02,0.2,s));
-      float rim=smoothstep(0.2,0.42,t.g+d.x*.1); col=mix(col,colEspuma(),rim*0.9); a=max(a,rim*0.85);
-    }
-  }
+  float s=${modo === 'lago' ? 'clamp((1.-length(vUv-0.5)*2.)/0.75,0.,1.)' : modo === 'rio' ? 'clamp((1.-abs(vUv.y-0.5)*2.)/0.9,0.,1.)' : 'clamp((vUv.x-0.925)/0.32,0.,1.)'};
+  vec3 V=cameraPosition-vW; float lejos=length(V); V/=lejos;
+  vec3 col=aguaBase(${modo === 'rio' ? 'vW.xz-vec2(vUv.x*26.-time*1.1,0.)*0.35' : 'vW.xz'},s,time,1.,1.-smoothstep(45.,150.,lejos),V);
+  ${modo === 'lago' && q > 1 ? 'if(uRK>0.01){ vec4 q=uRM*vec4(vW,1.); vec4 rr=texture2D(uRefl,q.xy/q.w+dAgua*vec2(.03,.05)); float fr=1.-max(V.y,0.); col=mix(col,rr.rgb*rr.rgb,clamp(.30+fr*fr*fr*.7,0.,.8)*uRK*rr.a*smoothstep(.02,.25,s)); }' : ''}
+  float fo=espuma(vW.xz,s*${modo === 'rio' ? '7.' : '9.9'},time); ${modo === 'rio' ? 'float n=texture2D(uN,vec2(vUv.x*9.-time*.12,vUv.y*.7)).r; fo=max(fo*.7,smoothstep(.62,.72,n)*.55*smoothstep(.1,.5,s));' : ''}
+  col=mix(col,colEspuma(),fo);
+  ${modo === 'mar' || modo === 'tunel' ? 'col=mix(col,uHor,smoothstep(150.,420.,lejos)*.75); float a=max(mix(.62,.97,smoothstep(0.,.35,s)),fo);' : 'float a=max(.96,fo);'}
+  ${modo === 'tunel' ? `// Laguna transparente encima del túnel submarino y hueco donde asoma la bóveda
+  vec2 q=(vW.xz-sbox.xy)*sbox.zw;
+  if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){
+    vec4 t=texture2D(smap,q); if(t.g>0.5) discard; float k=t.r*smoothstep(0.02,0.2,s), net=${q ? 'smoothstep(.22,.05,rB.b)' : '0.'};
+    col=mix(col,uShal+net*0.2,k*0.8); a=mix(a,0.34+net*0.16,k);
+    float rim=smoothstep(0.2,0.42,t.g+dAgua.x*.1); col=mix(col,colEspuma(),rim*0.9); a=max(a,rim*0.85);
+  }` : ''}
   gl_FragColor = vec4(col, a);
   #include <colorspace_fragment>
 }`;
-// Lo que se le pinta al suelo encima del color de cada sitio: el borde entre hierba y tierra, manchas, vetas en la roca, piedrecitas y arena mojada
-const SUELO_FS = `#include <alphamap_fragment>
-if (uFin > 0.5) { vec2 p = vPW.xz; vec4 a = texture2D(uN, p*.017), b = texture2D(uN, p*.09), c = texture2D(uN, p*.33);
-  float g = smoothstep(.02,.2, vColor.g - vColor.r), e = g + (b.r-.5)*.75 + (c.g-.5)*.55, m = smoothstep(.44,.53,e), k = 4.*g*(1.-g);
-  vec3 H = mix(vec3(.25,.66,.09), vec3(.06,.37,.08), smoothstep(.5,.25,vColor.g));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb*vec3(1.12,.86,.62), H, m), k*.8); diffuseColor.rgb *= 1. - .3*k*smoothstep(.12,.0,abs(e-.44));
-  diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.80,.95,.92), vec3(1.16,1.08,.86), smoothstep(.3,.7,a.r)), m*g); diffuseColor.rgb *= mix(1., .82+.36*smoothstep(.42,.5,b.g), m*g*.55);
-  float roca = (1.-smoothstep(.0,.05,vColor.g-vColor.r))*smoothstep(1.5,3.5,vPW.y)*smoothstep(.42,.2,vColor.g), es = fract(vPW.y*.42 + b.r*.9 + a.g*.8);
-  diffuseColor.rgb *= mix(1., mix(.74,1.2,smoothstep(.0,.62,es)-smoothstep(.86,1.,es)), roca); diffuseColor.rgb *= 1.-.26*roca*smoothstep(.1,.02,texture2D(uN,p*.071+b.rg*.06).b);
-  float ar = (1.-g)*(1.-roca), sobre = step(-.6,vPW.y); diffuseColor.rgb *= 1.+ar*.5*smoothstep(.16,.09,c.a)*step(.55,b.g); diffuseColor.rgb *= 1.-.05*ar*sobre*smoothstep(.12,.0,abs(fract(p.y*.42+b.r*1.1+a.r*1.6)-.5)-.03);
-  diffuseColor.rgb *= mix(vec3(1.), vec3(.70,.66,.66), smoothstep(.85,.25,vPW.y)*(1.-g)*sobre);
-  if (uMoj > .02) { float ch = smoothstep(.52,.6,a.g*.6+b.r*.4)*smoothstep(.4,.9,vPW.y); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.84,.86,.9), vec3(.64,.72,.86), ch), uMoj*sobre); } }`;
+// El mar es una rueda alrededor de la isla: en cada punto va apuntado lo lejos que está de la costa (islandD), que así no hay que calcular en cada píxel.
+// Devuelve dos trozos: el mar y el que queda encima del túnel, que lleva más dibujo.
+function marGeo(caja) {
+  const N = 168, A = [0.73, 0.83, 0.9, 0.96, 1.02, 1.1, 1.2, 1.36, 1.75, 2.8, 5, 9.5], P = [], U = [], X = [[], []];
+  for (let i = 0; i <= N; i++) { const w = i / N * Math.PI * 2, x = Math.cos(w), z = Math.sin(w), l = Math.hypot(x / RX, z / RZ), f = islandD(x * 50, z * 50) - l * 50; for (const a of A) { const r = (a - f) / l; P.push(x * r, 0, z * r); U.push(a, 0); } }
+  const m = A.length; for (let i = 0; i < N; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, q = [a, a + 1, a + m, a + m + 1], xs = q.map((k) => P[k * 3]), zs = q.map((k) => P[k * 3 + 2]), t = Math.max(...xs) > caja.x0 && Math.min(...xs) < caja.x1 && Math.max(...zs) > caja.z0 && Math.min(...zs) < caja.z1; X[t ? 1 : 0].push(a, a + m, a + 1, a + 1, a + m, a + m + 1); }
+  const pos = new THREE.Float32BufferAttribute(P, 3), uv = new THREE.Float32BufferAttribute(U, 2); return X.map((x) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('uv', uv); g.setIndex(x); return g; });
+}
+// Lo que se le pinta al suelo encima del color de cada sitio: el borde entre hierba y tierra, matas, vetas y grietas en la roca, piedrecitas y ondas en la arena.
+// Lo que cambia despacio (cuánta hierba, dónde hay roca, las manchas grandes) ya viene en cada punto (aS, y en el color): aquí solo se hace lo fino, con dos lecturas.
+const SUELO_FS = (q) => `#include <color_fragment>
+{ vec2 p = vPW.xz; vec4 d1 = texture2D(dt, p*.115); float g = vS.x, y = vPW.y, kd = ${q > 1 ? 'mix(d1.g*.6, d1.r*.65, g) + dot(texture2D(dt, p.yx*.043+.37).rg, vec2(.35*g, .4*(1.-g)))' : 'mix(d1.g, d1.r, g)'} - .5;
+  diffuseColor.rgb *= 1. + kd * mix(mix(.8, .3, smoothstep(.35, .75, vColor.g)), .5, g);
+  if (y < -.6) { float dp = smoothstep(-.6, -3.5, y), ca = texture2D(dt, p*.075 + vec2(time*.012, time*.008)).b * texture2D(dt, p.yx*.06 - vec2(time*.01, -time*.011)).b; diffuseColor.rgb += vec3(.75, 1., .95) * ca * .55 * dp; }
+  ${q ? `else if (uFin > .5) { vec4 b = texture2D(uN, p*.09); float e = g + (b.r-.5)*.75 + (d1.a-.5)*.55, m = smoothstep(.44,.53,e), k = 4.*g*(1.-g), roca = vS.y, ar = (1.-g)*(1.-roca);
+    vec3 H = mix(vec3(.25,.66,.09), vec3(.06,.37,.08), smoothstep(.5,.25,vColor.g));
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb*vec3(1.12,.86,.62), H, m), k*.8); diffuseColor.rgb *= 1. - .3*k*smoothstep(.12,.0,abs(e-.44));
+    diffuseColor.rgb *= mix(1., .82+.36*smoothstep(.42,.5,b.g), m*g*.55);
+    float es = fract(y*.42 + b.r*.9 + vS.w*.8); diffuseColor.rgb *= mix(1., (mix(.74,1.2,smoothstep(.0,.62,es)-smoothstep(.86,1.,es))) * (1.-.26*smoothstep(.6,.9,d1.b)), roca);
+    diffuseColor.rgb *= 1. + ar*(.4*smoothstep(.72,.8,d1.g)*step(.5,b.g) - .05*smoothstep(.12,.0,abs(fract(p.y*.42+b.r*1.1+vS.z*1.6)-.5)-.03));
+    if (uMoj > .02) { float ch = smoothstep(.52,.6,vS.w*.6+b.r*.4)*smoothstep(.4,.9,y); chG = b.g; diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.84,.86,.9), vec3(.64,.72,.86), ch), uMoj); } }` : ''} }`;
 // Material del suelo: color por vértice más un dibujo fino (briznas en la hierba, granos en la arena y la roca) y, bajo el agua, luz que baila.
 function groundMat(grad, time) {
   const N = 256, layer = (draw) => { const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#808080'; x.fillRect(0, 0, N, N); draw(x); return x.getImageData(0, 0, N, N).data; };
@@ -187,28 +189,19 @@ function groundMat(grad, time) {
   const grain = layer((x) => { for (let i = 0; i < 620; i++) { const g = r() < 0.5 ? 50 + r() * 50 : 160 + r() * 80, w = 0.6 + r() * r() * 3.4, e = 0.5 + r() * 0.5, a = r() * 3; wrap(x, (c) => { c.fillStyle = `rgb(${g},${g},${g})`; c.beginPath(); c.ellipse(0, 0, w, w * e, a, 0, 7); c.fill(); }); } });
   const M = 64, P = Array.from({ length: 26 }, () => [r() * M, r() * M]), cell = new Float32Array(M * M);
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { let a = 1e9, b = 1e9; for (const [u, v] of P) { let dx = Math.abs(u - i), dy = Math.abs(v - j); dx = Math.min(dx, M - dx); dy = Math.min(dy, M - dy); const q = Math.hypot(dx, dy); if (q < a) { b = a; a = q; } else if (q < b) b = q; } cell[j * M + i] = Math.max(0, 1 - (b - a) / 3.4); }
-  const d = new Uint8Array(N * N * 4);
+  const d = new Uint8Array(N * N * 4), fino = ruido().image.data;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const o = (j * N + i) * 4, u = i / 4, v = j / 4, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, q = (x, y) => cell[(y % M) * M + (x % M)];
-    d[o] = grass[o]; d[o + 1] = grain[o]; d[o + 2] = 255 * ((q(a, b) * (1 - f) + q(a + 1, b) * f) * (1 - g) + (q(a, b + 1) * (1 - f) + q(a + 1, b + 1) * f) * g); d[o + 3] = 255;
+    d[o] = grass[o]; d[o + 1] = grain[o]; d[o + 2] = 255 * ((q(a, b) * (1 - f) + q(a + 1, b) * f) * (1 - g) + (q(a, b + 1) * (1 - f) + q(a + 1, b + 1) * f) * g); d[o + 3] = fino[(((j * 3) & 255) * 256 + ((i * 3) & 255)) * 4 + 1];
   }
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapNearestFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 1; t.needsUpdate = true;
   const m = new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad });
   m.userData.outlineParameters = { visible: false };
   m.onBeforeCompile = (h) => {
-    enciende(h, { suelo: true, f: (f) => f.replace('#include <alphamap_fragment>', SUELO_FS), luz: 'if (uMoj > 0.02) { vec3 r_ = reflect(-normalize(cameraPosition - vPW), nW); outgoingLight += uMoj * step(-0.6, vPW.y) * vec3(0.55, 0.65, 0.8) * pow(clamp(r_.y, 0.0, 1.0), 3.0) * 0.16 * smoothstep(0.35, 0.7, texture2D(uN, vPW.xz * 0.11).g); }' });
+    enciende(h, { suelo: true, vd: 'attribute vec4 aS; varying vec4 vS;\n', v: (v) => v.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = aS;'), fd: 'uniform sampler2D dt; uniform float time; varying vec4 vS; float chG = 0.0;\n', f: (f) => f.replace('#include <color_fragment>', SUELO_FS(CAL.agua)),
+      luz: CAL.agua ? 'if (uMoj > 0.02 && vPW.y > -0.6) { float r_ = clamp(2.0 * ln_.z * (ln_.y * 2.0 - 1.0) - normalize(cameraPosition - vPW).y, 0.0, 1.0); outgoingLight += uMoj * vec3(0.55, 0.65, 0.8) * (r_ * r_ * r_) * 0.16 * smoothstep(0.35, 0.7, chG); }' : '' });
     h.uniforms.dt = { value: t }; h.uniforms.time = time;
-    h.vertexShader = 'varying vec3 vGW;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGW = (modelMatrix * vec4(position, 1.0)).xyz;');
-    h.fragmentShader = 'uniform sampler2D dt; uniform float time; varying vec3 vGW;\n' + h.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  {
-    vec4 d1 = texture2D(dt, vGW.xz * 0.115), d2 = texture2D(dt, vGW.zx * 0.043 + 0.37);
-    float green = smoothstep(0.02, 0.16, vColor.g - vColor.r);
-    float k = mix(d1.g * 0.6 + d2.g * 0.4, d1.r * 0.65 + d2.r * 0.35, green) - 0.5;
-    diffuseColor.rgb *= 1.0 + k * mix(mix(0.8, 0.3, smoothstep(0.35, 0.75, vColor.g)), 0.5, green);
-    float dp = smoothstep(-0.6, -3.5, vGW.y);
-    if (dp > 0.0) { float ca = texture2D(dt, vGW.xz * 0.075 + vec2(time * 0.012, time * 0.008)).b * texture2D(dt, vGW.zx * 0.06 - vec2(time * 0.01, -time * 0.011)).b; diffuseColor.rgb += vec3(0.75, 1.0, 0.95) * ca * 0.55 * dp; }
-  }`);
   };
   return m;
 }
@@ -216,88 +209,88 @@ function groundMat(grad, time) {
 // Fusiona todas las mallas de root por tipo de material y zona. Las piezas que solo cambian de color comparten
 // material (vcOf da el material común y el color pasa a los vértices): cada zona se dibuja con muy pocas llamadas.
 // rec (opcional): apunta qué trozo de cada pieza fusionada es de cada adorno, para poder esconderlo (ver out.props).
-function bake(root, scene, vcOf, rec) {
+// lejosDe (opcional): cada zona se hace dos veces, con todo su detalle y con piezas sencillas para cuando queda lejos (ver out.enfoca). Las sencillas son también las que dan sombra (capa 3).
+function bake(root, scene, vcOf, rec, lejosDe) {
   root.updateMatrixWorld(true);
   const topOf = new Map();
   if (rec) for (const ch of root.children) ch.traverse((o) => topOf.set(o, ch));
-  const B = new Map(), v = V3(0, 0, 0), nm = new THREE.Matrix3();
+  const v = V3(0, 0, 0), nm = new THREE.Matrix3(), out = [], Z = new Map(), poco = new Map(); if (lejosDe) root.traverse((o) => { if (o.isMesh) { const m = vcOf(o.material) || o.material; poco.set(m, (poco.get(m) || 0) + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)); } });
   let verts = 0;
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    v.setFromMatrixPosition(o.matrixWorld);
-    const vm = vcOf(o.material), mat = vm || o.material;
-    const k = `${mat.uuid}|${Math.floor((v.x + 81) / 54)}|${Math.floor((v.z + 60) / 40)}`;
-    let b = B.get(k);
-    if (!b) B.set(k, (b = { mat, vc: !!vm, nv: 0, ni: 0, list: [] }));
-    const g = o.geometry;
-    b.nv += g.attributes.position.count;
-    b.ni += g.index ? g.index.count : g.attributes.position.count;
-    b.list.push(o);
-  });
-  const out = [];
-  for (const b of B.values()) {
-    const pos = new Float32Array(b.nv * 3), nor = new Float32Array(b.nv * 3), col = b.vc ? new Float32Array(b.nv * 3) : null, uvs = b.vc && b.mat.map ? new Float32Array(b.nv * 2) : null;
-    const idx = b.nv > 65535 ? new Uint32Array(b.ni) : new Uint16Array(b.ni);
-    let vo = 0, io = 0;
-    const seg = [];
-    for (const o of b.list) {
-      const i0 = io;
-      const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, m = o.matrixWorld, c = o.material.color;
-      nm.getNormalMatrix(m);
-      for (let i = 0; i < P.count; i++) {
-        const q = (vo + i) * 3;
-        v.fromBufferAttribute(P, i).applyMatrix4(m);
-        pos[q] = v.x; pos[q + 1] = v.y; pos[q + 2] = v.z;
-        if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[q] = v.x; nor[q + 1] = v.y; nor[q + 2] = v.z; }
-        if (col) { col[q] = c.r; col[q + 1] = c.g; col[q + 2] = c.b; }
-        if (uvs && g.attributes.uv) { uvs[(vo + i) * 2] = g.attributes.uv.getX(i); uvs[(vo + i) * 2 + 1] = g.attributes.uv.getY(i); }
-      }
-      if (g.index) { const I = g.index; for (let i = 0; i < I.count; i++) idx[io++] = I.getX(i) + vo; } else for (let i = 0; i < P.count; i++) idx[io++] = vo + i;
-      vo += P.count;
-      if (rec) seg.push([topOf.get(o), i0, io - i0]);
+  for (const nivel of lejosDe ? [0, 1] : [0]) {
+    const B = new Map();
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      v.setFromMatrixPosition(o.matrixWorld);
+      const vm = vcOf(o.material), mat = vm || o.material, g = nivel ? lejosDe(o.geometry, o.matrixWorld, !!vm && !!vm.map) : o.geometry; if (!g) return;
+      const za = poco.get(mat) < 2400 ? 'todas' : `${Math.floor((v.x + 81) / 54)}|${Math.floor((v.z + 60) / 40)}`, k = `${mat.uuid}|${za}`;
+      let b = B.get(k);
+      if (!b) B.set(k, (b = { mat, vc: !!vm, za, nv: 0, ni: 0, list: [], geo: [] }));
+      b.nv += g.attributes.position.count;
+      b.ni += g.index ? g.index.count : g.attributes.position.count;
+      b.list.push(o); b.geo.push(g);
+    });
+    for (const b of B.values()) {
+      const pos = new Float32Array(b.nv * 3), nor = new Float32Array(b.nv * 3), col = b.vc ? new Float32Array(b.nv * 3) : null, uvs = b.vc && b.mat.map ? new Float32Array(b.nv * 2) : null;
+      const idx = b.nv > 65535 ? new Uint32Array(b.ni) : new Uint16Array(b.ni);
+      let vo = 0, io = 0;
+      const seg = [];
+      b.list.forEach((o, w) => {
+        const i0 = io, g = b.geo[w], P = g.attributes.position, N = g.attributes.normal, e = o.matrixWorld.elements, c = o.material.color, pa = P.array, na = N?.array, n = nm.getNormalMatrix(o.matrixWorld).elements;
+        for (let i = 0, a = 0, q = vo * 3; i < P.count; i++, a += 3, q += 3) {
+          let x = pa[a], y = pa[a + 1], z = pa[a + 2]; pos[q] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[q + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[q + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          if (na) { x = na[a]; y = na[a + 1]; z = na[a + 2]; const nx = n[0] * x + n[3] * y + n[6] * z, ny = n[1] * x + n[4] * y + n[7] * z, nz = n[2] * x + n[5] * y + n[8] * z, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nor[q] = nx / l; nor[q + 1] = ny / l; nor[q + 2] = nz / l; }
+          if (col) { col[q] = c.r; col[q + 1] = c.g; col[q + 2] = c.b; }
+        }
+        if (uvs && g.attributes.uv) uvs.set(g.attributes.uv.array, vo * 2);
+        if (g.index) { const I = g.index.array; for (let i = 0; i < I.length; i++) idx[io++] = I[i] + vo; } else for (let i = 0; i < P.count; i++) idx[io++] = vo + i;
+        vo += P.count;
+        if (rec) seg.push([topOf.get(o), i0, io - i0]);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      if (uvs) geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mesh = new THREE.Mesh(geo, b.mat);
+      mesh.matrixAutoUpdate = false;
+      if (lejosDe) { let z = Z.get(b.za); if (!z) Z.set(b.za, (z = { caja: new THREE.Box3(), m: [[], []], ve: 0 })); z.m[nivel].push(mesh); geo.computeBoundingBox(); z.caja.union(geo.boundingBox); if (nivel) { mesh.layers.disable(0); if (b.mat.isMeshToonMaterial && !b.mat.transparent) mesh.layers.enable(3); } }
+      scene.add(mesh);
+      for (const [ch, s, n] of seg) { if (!rec.has(ch)) rec.set(ch, []); const l = rec.get(ch), q = l[l.length - 1]; if (q && q.m === mesh && q.s + q.n === s) q.n += n; else l.push({ m: mesh, s, n }); }
+      out.push(mesh);
+      if (!nivel) verts += b.nv;
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    if (uvs) geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    const mesh = new THREE.Mesh(geo, b.mat);
-    mesh.castShadow = !b.mat.transparent && !uvs; mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    scene.add(mesh);
-    for (const [ch, s, n] of seg) { if (!rec.has(ch)) rec.set(ch, []); const l = rec.get(ch), q = l[l.length - 1]; if (q && q.m === mesh && q.s + q.n === s) q.n += n; else l.push({ m: mesh, s, n }); }
-    out.push(mesh);
-    verts += b.nv;
   }
-  return { meshes: out, verts };
+  return { meshes: out, verts, zonas: [...Z.values()] };
 }
 
 // Parte una malla en rejilla (la de PlaneGeometry) en nx × nz trozos, para no dibujar lo que queda fuera de la pantalla.
 // skip(y0, y1, y2, y3) permite descartar celdas (el fondo plano de mar adentro, que el agua tapa).
 function splitGrid(geo, gx, gz, nx, nz, skip) {
-  const P = geo.attributes.position, N = geo.attributes.normal, K = geo.attributes.color, W = gx + 1, out = [];
+  const P = geo.attributes.position, N = geo.attributes.normal, K = geo.attributes.color, A = geo.attributes.aS.array, W = gx + 1, out = [];
   for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) {
     const x0 = Math.round(a * gx / nx), x1 = Math.round((a + 1) * gx / nx), z0 = Math.round(b * gz / nz), z1 = Math.round((b + 1) * gz / nz);
     const w = x1 - x0 + 1, h = z1 - z0 + 1, n = w * h;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = new Uint16Array((w - 1) * (h - 1) * 6);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), as = new Uint8Array(n * 4), idx = new Uint16Array((w - 1) * (h - 1) * 6);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const src = (z0 + j) * W + x0 + i, d = (j * w + i) * 3;
       pos[d] = P.getX(src); pos[d + 1] = P.getY(src); pos[d + 2] = P.getZ(src);
       nor[d] = N.getX(src); nor[d + 1] = N.getY(src); nor[d + 2] = N.getZ(src);
       col[d] = K.getX(src); col[d + 1] = K.getY(src); col[d + 2] = K.getZ(src);
+      for (let q = 0; q < 4; q++) as[(j * w + i) * 4 + q] = A[src * 4 + q];
     }
     let k = 0;
     for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
-      const A = j * w + i, Bq = (j + 1) * w + i, Cq = Bq + 1, D = A + 1;
-      if (skip && skip(pos[A * 3 + 1], pos[Bq * 3 + 1], pos[Cq * 3 + 1], pos[D * 3 + 1])) continue;
-      idx[k++] = A; idx[k++] = Bq; idx[k++] = D; idx[k++] = Bq; idx[k++] = Cq; idx[k++] = D;
+      const Aq = j * w + i, Bq = (j + 1) * w + i, Cq = Bq + 1, D = Aq + 1;
+      if (skip && skip(pos[Aq * 3 + 1], pos[Bq * 3 + 1], pos[Cq * 3 + 1], pos[D * 3 + 1])) continue;
+      idx[k++] = Aq; idx[k++] = Bq; idx[k++] = D; idx[k++] = Bq; idx[k++] = Cq; idx[k++] = D;
     }
     if (!k) continue;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('aS', new THREE.BufferAttribute(as, 4, true));
     g.setIndex(new THREE.BufferAttribute(idx.subarray(0, k), 1));
     out.push(g);
   }
@@ -331,9 +324,10 @@ export function buildIsland(scene) {
   }
   const frondGeo = () => palma(2.7, 0.62, 1.15, 9);
   // Hojas recortadas: cada color es un material de paso; al fundir la isla van todas en uno solo (HOJA) con el color en los vértices
-  const HOJA = new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, map: hojasTex(), alphaTest: 0.5, side: THREE.DoubleSide, gradientMap: grad }); HOJA.userData.outlineParameters = { visible: false };
-  HOJA.onBeforeCompile = (h) => { enciende(h, { vd: 'uniform float uT; uniform float uVi;\n', v: (v) => v.replace('#include <begin_vertex>', `#include <begin_vertex>
- { float w = sin(uT * 1.4 + position.x * 0.7 + position.y * 0.9 + position.z * 0.5) + 0.4 * sin(uT * 3.3 + position.x * 1.9 + position.z * 1.3); transformed.xyz += vec3(w * 0.05, w * 0.03, w * 0.03) * uVi; }`), f: (f) => f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);') }); };
+  // Las hojas de palmera miran un poco más hacia el cielo de lo que les toca: así les da la luz a todas y no salen unas claras y otras oscuras
+  const alza = (g) => { const n = g.attributes.normal, v = V3(0, 0, 0); for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); if (v.y < 0) v.negate(); v.y += 0.9; v.normalize(); n.setXYZ(i, v.x, v.y, v.z); } return g; };
+  const HOJA = planta(new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, map: hojasTex(), alphaTest: 0.5, side: THREE.DoubleSide }), { clave: 'hoja', sale: 1.2, v: (v) => v.replace('#include <begin_vertex>', `#include <begin_vertex>
+ { float w = sin(uT * 1.4 + position.x * 0.7 + position.y * 0.9 + position.z * 0.5) + 0.4 * sin(uT * 3.3 + position.x * 1.9 + position.z * 1.3); transformed.xyz += vec3(w * 0.05, w * 0.03, w * 0.03) * uVi; }`) }); HOJA.userData.outlineParameters = { visible: false };
   const hojaMats = new Map(), hojaM = (col) => { if (!hojaMats.has(col)) { const m = new THREE.MeshToonMaterial({ color: col, side: THREE.DoubleSide, gradientMap: grad }); m.userData.hoja = true; hojaMats.set(col, m); } return hojaMats.get(col); };
   const _hc = new THREE.Color(), tono = (col, k, d = 0) => '#' + _hc.set(col).offsetHSL(d, 0, 0).multiplyScalar(k).getHexString();
   const G = {
@@ -341,8 +335,9 @@ export function buildIsland(scene) {
     taper: new THREE.CylinderGeometry(0.85, 1, 1, 7), sph: new THREE.SphereGeometry(1, 9, 6), half: new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2),
     cone: new THREE.ConeGeometry(1, 1, 9), cone7: new THREE.ConeGeometry(1, 1, 7), cone4: new THREE.ConeGeometry(1, 1, 4), box: new THREE.BoxGeometry(1, 1, 1),
     rock: new THREE.DodecahedronGeometry(1, 0), disc: new THREE.CircleGeometry(1, 28), ico: new THREE.IcosahedronGeometry(1, 0), ico1: new THREE.IcosahedronGeometry(1, 1),
-    pad: new THREE.CircleGeometry(1, 12, 0.4, Math.PI * 2 - 0.5), frond: frondGeo(), bead: new THREE.SphereGeometry(1, 6, 4),
+    pad: new THREE.CircleGeometry(1, 12, 0.4, Math.PI * 2 - 0.5), frond: alza(suelda(frondGeo(), true)), bead: new THREE.SphereGeometry(1, 6, 4),
   };
+  for (const k of ['cyl', 'cylT', 'cyl6', 'cyl8', 'taper', 'sph', 'half', 'cone', 'cone7', 'cone4', 'rock', 'ico', 'ico1', 'bead']) G[k] = suelda(G[k]);   // (las que no llevan dibujo)
   const root = new THREE.Group();
   function mesh(geo, mat, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) {
     const m = new THREE.Mesh(geo, mat);
@@ -390,17 +385,17 @@ export function buildIsland(scene) {
 
   // ---------- agua ----------
   const time = { value: 0 }, sea = seaMap(), aguas = out.aguas = [], lagos = out.lagos = [], uRM = out.uRM = { value: new THREE.Matrix4() }, uRefl = out.uRefl = { value: null };
-  function waterMat(mode) {
-    const m = new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS(CAL.agua), uniforms: { ...LZ, mode: { value: mode }, time, smap: { value: sea.tex }, sbox: { value: sea.box }, uRM, uRefl, uRK: { value: 0 } }, transparent: true }); aguas.push(m);   // el agua también tapa los contornos de lo que hay debajo
+  function waterMat(modo) {
+    const m = new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS(CAL.agua, modo), uniforms: { ...LZ, time, smap: { value: sea.tex }, sbox: { value: sea.box }, uRM, uRefl, uRK: { value: 0 } }, transparent: true }); m.userData.modo = modo; aguas.push(m);   // el agua también tapa los contornos de lo que hay debajo
     m.userData.outlineParameters = { visible: false };
     return m;
   }
-  const wLake = waterMat(1), wRiver = waterMat(2);
+  const wLake = waterMat('lago'), wRiver = waterMat('rio');
   {
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), waterMat(0));
-    top.rotation.x = -Math.PI / 2; top.renderOrder = 1;
+    const [gm, gt] = marGeo({ x0: sea.box.x, z0: sea.box.y, x1: sea.box.x + 1 / sea.box.z, z1: sea.box.y + 1 / sea.box.w }), top = new THREE.Mesh(gm, waterMat('mar')), tun = new THREE.Mesh(gt, waterMat('tunel'));
+    top.renderOrder = tun.renderOrder = 1; top.add(tun);
     scene.add(top);
-    out.sea = top; out.aguaM = [top];
+    out.sea = top;
     for (const l of LAKES) {
       const w = new THREE.Mesh(G.disc, wLake);
       w.rotation.x = -Math.PI / 2; w.scale.set(l.rx * 1.12, l.rz * 1.12, 1); w.position.set(l.x, 0.5, l.z);
@@ -431,7 +426,7 @@ export function buildIsland(scene) {
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setIndex(idx);
       const r = new THREE.Mesh(geo, wRiver); r.renderOrder = 2;
-      scene.add(r); out.aguaM.push(r);
+      scene.add(r);
     }
   }
 
@@ -439,7 +434,7 @@ export function buildIsland(scene) {
   {
     const geo = new THREE.PlaneGeometry(200, 150, 272, 204);
     geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+    const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), aS = new Uint8Array(pos.count * 4), g0 = new Float32Array(pos.count);
     const c = new THREE.Color(), _k = new THREE.Color(), K = (h) => new THREE.Color(h);
     const cs = {
       sea: K('#86dccf'), deep: K('#3fa4c8'), sand: K('#f6dc9c'), wet: K('#e3c27f'), grass: K('#93dd62'), forest: K('#55b450'), valley: K('#86d65a'), desc: K('#7ccc5e'),
@@ -452,7 +447,7 @@ export function buildIsland(scene) {
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const m = 1 - islandD(x, z);
-      if (m < -0.25 && !inSub(x, z)) { pos.setY(i, -3); col.set([cs.deep.r, cs.deep.g, cs.deep.b], i * 3); continue; }
+      if (m < -0.25 && !inSub(x, z)) { pos.setY(i, -3); col.set([cs.deep.r, cs.deep.g, cs.deep.b], i * 3); aS[i * 4] = 255; continue; }
       let y = ground(x, z);
       if (y < -2.9 && y > -3.04 && inSub(x, z) && subD(x, z)[0] < 22) y = -3.05 - 0.2 * ns(x, z);   // fondo a la vista junto al túnel: no se recorta
       pos.setY(i, y);
@@ -489,16 +484,20 @@ export function buildIsland(scene) {
         if (pe < 2.2) c.lerp(cs.trail[pb], 0.9 * smooth(2.2, 1.5, pe));
       }
       if (riverD(x, z) < 1.9 || LAKES.some((l) => lakeE(l, x, z) < 1.1)) c.copy(cs.bed);
+      // Lo que cambia despacio ya va puesto en cada punto: cuánta hierba y cuánta roca hay, las manchas grandes de la hierba y la arena mojada de la orilla
+      const verde = suave(0.02, 0.2, (g0[i] = c.g - c.r)), n1 = leeRuido(x, z, 0.017), n2 = leeRuido(x, z, 0.017, 1), ma = suave(0.3, 0.7, n1) * 1, moja = y > -0.6 ? (1 - suave(0.25, 0.85, y)) * (1 - verde) : 0;
+      aS[i * 4] = verde * 255; aS[i * 4 + 1] = 255 * (1 - suave(0, 0.05, c.g - c.r)) * suave(1.5, 3.5, y) * (1 - suave(0.2, 0.42, c.g)); aS[i * 4 + 2] = n1 * 255; aS[i * 4 + 3] = n2 * 255;
+      if (y > -0.6) { c.r *= (1 + verde * (0.8 + 0.36 * ma - 1)) * (1 - 0.3 * moja); c.g *= (1 + verde * (0.95 + 0.13 * ma - 1)) * (1 - 0.34 * moja); c.b *= (1 + verde * (0.92 - 0.06 * ma - 1)) * (1 - 0.34 * moja); }
       col.set([c.r, c.g, c.b], i * 3);
     }
-    out.colorEn = (x, z) => { const i = Math.round((x + 100) / 200 * 272), j = Math.round((z + 75) / 150 * 204); if (i < 0 || j < 0 || i > 272 || j > 204) return null; const o = (j * 273 + i) * 3; return [col[o], col[o + 1], col[o + 2]]; };
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    out.colorEn = (x, z) => { const i = Math.round((x + 100) / 200 * 272), j = Math.round((z + 75) / 150 * 204); if (i < 0 || j < 0 || i > 272 || j > 204) return null; const o = (j * 273 + i) * 3; return [col[o], col[o + 1], col[o + 2], g0[j * 273 + i]]; };   // (el cuarto: lo verde que es)
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aS', new THREE.BufferAttribute(aS, 4, true));
     geo.computeVertexNormals();
     const tm = groundMat(grad, time);
     out.tris = 0;
     for (const g of splitGrid(geo, 272, 204, 4, 3, (a, b, c2, d) => a === -3 && b === -3 && c2 === -3 && d === -3)) {
       const t = new THREE.Mesh(g, tm);
-      t.receiveShadow = true; t.castShadow = true; t.matrixAutoUpdate = false;
+      t.matrixAutoUpdate = false; t.layers.enable(3); g.computeBoundingBox(); if (LAKES.some((l) => g.boundingBox.distanceToPoint(V3(l.x, 0.5, l.z)) < 24)) t.layers.enable(5);   // capa 3: da sombra · capa 5: se refleja en los lagos
       scene.add(t);
       out.tris += g.index.count / 3;
     }
@@ -507,68 +506,30 @@ export function buildIsland(scene) {
 
   // ---------- casillas ----------
   const R = TILE_R;
-  const iconCanvas = {}, iconMat = {};
-  function iconMaterial(t) {
-    if (iconMat[t]) return iconMat[t];
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    drawIcon(cv.getContext('2d'), t, true);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    iconCanvas[t] = { cv, tex };
-    const m = new THREE.MeshToonMaterial({ map: tex, gradientMap: grad, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    m.userData.outlineParameters = { visible: false };
-    return (iconMat[t] = m);
-  }
+  // Los dibujos de las casillas van todos en una lámina (LC columnas de cuadros de 256) y se dibujan de una vez: aI dice qué cuadro le toca a cada casilla. Miran siempre a la cámara (uAz)
+  const uAz = { value: 0 }, LC = 5, laminaT = [], lamina = document.createElement('canvas'), laminaX = new THREE.CanvasTexture(lamina); laminaX.colorSpace = THREE.SRGBColorSpace; laminaX.anisotropy = 4;
+  const cuadro = (t) => { let k = laminaT.indexOf(t); if (k < 0) { k = laminaT.push(t) - 1; pintaCuadro(k); } return k; };
+  function pintaCuadro(k) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; drawIcon(cv.getContext('2d'), laminaT[k], true); const x = lamina.getContext('2d'), a = (k % LC) * 256, b = Math.floor(k / LC) * 256; x.clearRect(a, b, 256, 256); x.drawImage(cv, a, b); laminaX.needsUpdate = true; }
   const playa = new THREE.Group(), suelo = new THREE.Group(); scene.add(playa);   // playa: lo que se esconde con la marea alta; suelo: sus piezas sueltas hasta que se funden en una
   const addP = (o) => { suelo.add(o); if (guard) guard.push(o); return o; };
   const plates = buildTiles({ scene, add, addP, playa, mesh, toon, G, R, grad, out });
   TILES.forEach((t, i) => { iconPos.push([t.x, out.tops[i] + 0.066, t.z, t.tide !== undefined]); iconType.push(t.t); plates.color(i, TYPE[t.t].c); });
-  // Iconos de las casillas: una sola pieza por tipo de dibujo (antes eran 177 piezas sueltas, cada una con su llamada de dibujo).
-  const iconSets = new Map();
-  const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _ie = new THREE.Euler(0, 0, 0, 'YXZ'), _ip = V3(0, 0, 0), _is = V3(R * 0.64, R * 0.64, R * 0.64), _iv = V3(0, 0, 0);
-  let iconAz = 0;
-  function iconLayout(set) {
-    _iq.setFromEuler(_ie.set(-Math.PI / 2, iconAz, 0, 'YXZ'));
-    set.ids.forEach((i, k) => { const q = iconPos[i], w = q[3] ? !(out.tide && out.tide.on) : q[5]; set.im.setMatrixAt(k, _im.compose(_ip.set(q[0], q[1] + (q[3] ? (out.tide && out.tide.dy) || 0 : q[4] || 0), q[2]), _iq, _iv.copy(_is).multiplyScalar(w ? 0 : q[6] ?? 1))); });
-    set.im.count = set.ids.length;
-    set.im.instanceMatrix.needsUpdate = true;
-  }
-  function iconSet(t, room = 0) {
-    let set = iconSets.get(t);
-    if (set && set.ids.length + room <= set.cap) return set;
-    const cap = (set ? set.ids.length : 0) + room + 6;
-    const im = new THREE.InstancedMesh(G.disc, iconMaterial(t), cap);
-    im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.renderOrder = 1;
-    scene.add(im);
-    if (set) { scene.remove(set.im); set.im.dispose(); set.im = im; set.cap = cap; } else iconSets.set(t, (set = { im, cap, ids: [] }));
-    return set;
-  }
-  {
-    const per = {};
-    iconType.forEach((t) => { per[t] = (per[t] || 0) + 1; });
-    for (const [t, n] of Object.entries(per)) iconSet(t, n);
-    iconType.forEach((t, i) => iconSets.get(t).ids.push(i));
-    for (const set of iconSets.values()) iconLayout(set);
-  }
+  { const tipos = [...new Set([...Object.keys(TYPE), ...iconType])]; lamina.width = LC * 256; lamina.height = Math.ceil(tipos.length / LC) * 256; laminaT.push(...tipos); tipos.forEach((_, k) => pintaCuadro(k)); }
+  const iconM = new THREE.MeshToonMaterial({ map: laminaX, gradientMap: grad, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); iconM.userData.outlineParameters = { visible: false };
+  const lamF = Math.ceil(laminaT.length / LC); iconM.onBeforeCompile = (h) => { enciende(h, { vd: 'uniform float uAz; attribute float aI;\n', v: (v) => v.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float c = cos(uAz), s = sin(uAz); transformed.xy = vec2(c * transformed.x - s * transformed.y, s * transformed.x + c * transformed.y); }').replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv = vec2((mod(aI, ${LC}.0) + uv.x) / ${LC}.0, 1.0 - (floor(aI / ${LC}.0) + 1.0 - uv.y) / ${lamF}.0);`) }); h.uniforms.uAz = uAz; };
+  const iconG = G.disc.clone(), iconI = new THREE.InstancedBufferAttribute(new Float32Array(iconType.map((t) => cuadro(t))), 1), iconos = new THREE.InstancedMesh(iconG, iconM, iconType.length); iconG.setAttribute('aI', iconI); iconos.frustumCulled = false; iconos.renderOrder = 1; scene.add(iconos);
+  const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), _ip = V3(0, 0, 0), _is = V3(R * 0.64, R * 0.64, R * 0.64), _iv = V3(0, 0, 0);
+  const ponIcono = (i) => { const q = iconPos[i], w = q[3] ? !(out.tide && out.tide.on) : q[5]; iconos.setMatrixAt(i, _im.compose(_ip.set(q[0], q[1] + (q[3] ? (out.tide && out.tide.dy) || 0 : q[4] || 0), q[2]), _iq, _iv.copy(_is).multiplyScalar(w ? 0 : q[6] ?? 1))); iconos.instanceMatrix.needsUpdate = true; };
+  iconType.forEach((_, i) => ponIcono(i));
   // Cambia el dibujo de una casilla (el Botín se coloca en una casilla distinta en cada partida)
-  out.setIcon = (i, t) => {
-    const old = iconType[i];
-    if (old === undefined || old === t) return;
-    const a = iconSets.get(old);
-    a.ids.splice(a.ids.indexOf(i), 1);
-    iconLayout(a);
-    const b = iconSet(t, 1);
-    b.ids.push(i);
-    iconType[i] = t;
-    iconLayout(b);
-    plates.color(i, TYPE[t].c);
-  };
+  out.setIcon = (i, t) => { if (iconType[i] === undefined || iconType[i] === t) return; iconType[i] = t; iconI.setX(i, cuadro(t)); iconI.needsUpdate = true; plates.color(i, TYPE[t].c); };
   // Camino flotante de la marea alta y charcos de lava que hay siempre en el volcán
   out.tide = buildTide({ scene, mesh, toon, glow, G, R, out, time, bakeOne: (r) => { const ms = []; bake(r, { add: (m) => ms.push(m) }, (m) => vcOf(m)); return ms; }, plates });
   out.setTide = (k) => {
     if (k === out.tide.k) return; out.tide.set(k);
     // El dibujo de una casilla de la playa solo se ve cuando ella ya está fuera del agua: así no asoma suelto entre las olas
     for (const i of hondas) iconPos[i][6] = k > 0 ? Math.max(0, Math.min(1, (iconPos[i][1] + (iconPos[i][4] || 0) - nivel[i] - out.tide.dy - 0.1) / 0.2)) : 1;
-    for (const set of iconSets.values()) if (set.ids.some((i) => TILES[i].tide !== undefined || flooded(i))) iconLayout(set);
+    TILES.forEach((t, i) => { if (t.tide !== undefined || flooded(i)) ponIcono(i); });
   };
   // Casillas de la playa y el muelle: con la marea alta se hunden en la arena para no mezclarse con las tablas (k: 1 a la vista, 0 escondidas)
   const hondas = TILES.map((_, i) => i).filter((i) => flooded(i)), nivel = TILES.map((t) => tideL(t.x, t.z)); let playaK = 1;   // nivel: hasta dónde llega el agua en cada una
@@ -578,7 +539,7 @@ export function buildIsland(scene) {
     playa.position.y = dy; playa.visible = on;
     for (const i of hondas) { iconPos[i][4] = dy; iconPos[i][5] = !on; plates.place(i, dy, on); }
     plates.flush();
-    for (const set of iconSets.values()) if (set.ids.some((i) => flooded(i))) iconLayout(set);
+    for (const i of hondas) ponIcono(i);
   };
   const fixedLava = new LavaPools(scene, TILES.filter((t) => t.t === 'V').map((t) => ({ x: t.x, y: out.tops[t.id], z: t.z })), time, grad);
   fixedLava.list.forEach((_, i) => fixedLava.show(i, 1));
@@ -857,7 +818,7 @@ export function buildIsland(scene) {
   // Puentes donde el camino cruza un río: uno solo por cruce, que sigue la curva del camino y pasa por debajo de sus casillas
   {
     const wood = toon('#ffffff', { vertexColors: true, thick: 0.0026 });
-    const lay = (pts, o) => { const m = new THREE.Mesh(plankway(pts, o), wood); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); out.tris += m.geometry.attributes.position.count / 3; };
+    const lay = (pts, o) => { const m = new THREE.Mesh(plankway(pts, o), wood); m.layers.enable(3); m.matrixAutoUpdate = false; scene.add(m); out.tris += m.geometry.attributes.position.count / 3; };
     const line = (ids, y) => { const c = new THREE.CatmullRomCurve3(ids.map((i) => V3(TILES[i].x, y ? y(TILES[i]) : TILES[i].y, TILES[i].z)), false, 'centripetal'); return c.getSpacedPoints(ids.length * 10); };
     const wetAt = (p) => riverD(p.x, p.z) < 2.5;
     let run = [];
@@ -1017,16 +978,20 @@ export function buildIsland(scene) {
     if (m.userData.hoja) return HOJA;
     if (m.map || m.vertexColors || m.transparent) return null;
     if (m.isMeshBasicMaterial) return glowVC;
-    if (!m.isMeshToonMaterial || m.emissive.getHex()) return null;
-    const o = { vertexColors: true };
+    if (!m.isMeshToonMaterial) return null;
+    const o = { vertexColors: true }; if (m.emissive.getHex()) o.emissive = '#2f4283';   // (los cristales, que lucen un poco)
     if (!m.userData.wantOutline) o.outline = false;
     if (m.userData.outlineParameters.thickness !== 0.0032) o.thick = m.userData.outlineParameters.thickness;
     if (m.side !== THREE.FrontSide) o.side = m.side;
     return toon('#ffffff', o);
   }
   const rec = new Map();
-  const baked = bake(root, scene, vcOf, rec);
-  out.hojas = baked.meshes.filter((m) => m.material === HOJA); const chico = (m) => { const b = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox), x = (b.min.x + b.max.x) / 2; return LAKES.every((l) => Math.abs(x - l.x) > 45); }; const lejos = baked.meshes.filter(chico); out.sinReflejo = () => [...lejos, ...amb.zonas, ...amb.sueltos];
+  const baked = bake(root, scene, vcOf, rec, versionLejos(G, alza(suelda(palma(2.7, 0.7, 1.15, 4), true)))), zonasI = baked.zonas;
+  out.hojas = baked.meshes.filter((m) => m.material === HOJA);
+  // En el reflejo de los lagos solo sale lo que tienen alrededor, y con las piezas sencillas
+  for (const z of zonasI) if (LAKES.some((l) => z.caja.distanceToPoint(V3(l.x, 0.5, l.z)) < 16)) for (const m of z.m[1]) if (m.material !== HOJA) m.layers.enable(5);
+  // Cada zona se dibuja con todo su detalle si la cámara está cerca (d metros) y con las piezas sencillas si no. Al alejarse aguanta un poco más, para que no vaya y venga
+  out.enfoca = (p, d) => { for (const z of zonasI) { const c = z.caja.distanceToPoint(p) < d + (z.ve === 1 ? 5 : 0) ? 1 : 2; if (c === z.ve) continue; z.ve = c; for (const m of z.m[0]) if (c === 1) m.layers.enable(0); else m.layers.disable(0); for (const m of z.m[1]) if (c === 2) m.layers.enable(0); else m.layers.disable(0); } };
   for (const m of out.bakeOne(suelo)) playa.add(m);
   // Adornos altos (árboles, tiendas, postes…): se esconden si la cámara de los turnos tiene que pasar por ahí
   out.props = []; out.veg = [];
@@ -1039,11 +1004,13 @@ export function buildIsland(scene) {
   }
   if (out.arcs) out.props.push(...out.arcs);
   const amb = out.amb = buildAmbiente({ scene, out, faroles });
+  // Para la foto de las sombras vuelven un momento los adornos escondidos porque la cámara pasa por ellos
+  const vueltos = []; out.posa = (on) => { if (on) for (const p of out.props) { if (p.off) { p.off = false; quita(p); vueltos.push(p); } } else { for (const p of vueltos) { p.off = true; quita(p); } vueltos.length = 0; } };
   out.hideProp = (p, off) => { if (p.off !== off) { p.off = off; quita(p); } };
   // Con menos gráficos se quitan plantas y piedras repartidas por toda la isla (los árboles, menos que la hierba) y se paran las gaviotas
   let quieto = false; aguas.q = CAL.agua;
   out.setDetail = () => {
-    quieto = !CAL.viento; if (aguas.q !== CAL.agua) { aguas.q = CAL.agua; for (const m of aguas) { m.fragmentShader = WATER_FS(CAL.agua); m.needsUpdate = true; } } amb.nivel();
+    quieto = !CAL.viento; if (aguas.q !== CAL.agua) { aguas.q = CAL.agua; for (const m of aguas) { m.fragmentShader = WATER_FS(CAL.agua, m.userData.modo); m.needsUpdate = true; } } amb.nivel();
     if (out.aves) out.aves.visible = CAL.mod > 0.5;
     const tocan = new Set();
     for (const p of out.veg) { p.no = !cabe(p.i, p.alto > 1.4 ? Math.min(1, CAL.mod + 0.15) : CAL.mod); if (p.no !== p.ya || p.off) { quita(p); for (const q of p.parts) tocan.add(q.m.geometry.index); } }
@@ -1064,7 +1031,7 @@ export function buildIsland(scene) {
 
   // Cuando carga la tipografía se vuelven a dibujar iconos y carteles.
   document.fonts?.load?.('40px "Lilita One"').then(() => {
-    for (const [t, { cv, tex }] of Object.entries(iconCanvas)) { drawIcon(cv.getContext('2d'), t, true); tex.needsUpdate = true; }
+    laminaT.forEach((_, k) => pintaCuadro(k));
     for (const s of signs) { s.draw(); s.tex.needsUpdate = true; }
   }).catch(() => {});
 
@@ -1077,7 +1044,7 @@ export function buildIsland(scene) {
     out.tide.update(t);
     fixedLava.update(t);
     if (!quieto) for (const f of out.moving) f(t);
-    if (Math.abs(az - iconAz) > 1e-4) { iconAz = az; for (const set of iconSets.values()) iconLayout(set); }
+    uAz.value = az;
     for (const s of out.smoke) {
       const u = (t * 0.12 + s.k / 7) % 1;
       s.m.position.set(C.x + s.x - u * 5, s.y0 + u * 16, C.z + s.z - u * 3);

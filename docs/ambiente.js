@@ -2,7 +2,8 @@
 // faro, las gotas de las cascadas y, de vez en cuando, una tormenta. Se mueve todo en la tarjeta gráfica y va por niveles (calidad.js).
 import * as THREE from './vendor/three.module.min.js';
 import { CAL } from './calidad.js';
-import { LZ, enciende, RAMPA, valorRuido, suave, ahora, vuelta, sol } from './luz.js';
+import { LZ, planta, RAMPA, valorRuido, suave, ahora, vuelta, sol } from './luz.js';
+import { suelda } from './ligero.js';
 import { mataGeo, reparte } from './plantas.js';
 import { TILES, LAKES, RIVERS, lakeE, riverD, ground, pathD, islandD, volcanoBase } from './board.js';
 
@@ -32,23 +33,19 @@ export function ponFaroles({ grp, mesh, toon, G, limb, playHit }) {
 }
 
 // ---------- Formas pequeñas ----------
-const junta = (p, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); for (const [k, [v, n]] of Object.entries(extra)) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); return g; };
 // Una flor: tallo, cinco pétalos y el centro. aP dice de qué parte es cada punto (0 tallo, 1 pétalo, 2 centro)
 function florGeo() {
-  const p = [], h = [], a = [], t = (x, k) => { for (const v of x) { p.push(...v); h.push(Math.max(0, v[1] / 0.42)); a.push(k); } }, Y = 0.4;
-  t([[-0.022, -0.05, 0], [0.022, -0.05, 0], [0, Y, 0]], 0); t([[0, -0.05, -0.022], [0, -0.05, 0.022], [0, Y, 0]], 0);
-  for (let i = 0; i < 5; i++) { const b = i / 5 * TAU, P = (r, d, y) => [Math.cos(b + d) * r, Y + y, Math.sin(b + d) * r]; t([P(0.03, 0, 0.01), P(0.15, 0.42, 0.045), P(0.225, 0, 0.03)], 1); t([P(0.03, 0, 0.01), P(0.225, 0, 0.03), P(0.15, -0.42, 0.045)], 1); }
-  for (let i = 0; i < 5; i++) { const b = i / 5 * TAU, c = (i + 1) / 5 * TAU; t([[0, Y + 0.09, 0], [Math.cos(c) * 0.065, Y + 0.05, Math.sin(c) * 0.065], [Math.cos(b) * 0.065, Y + 0.05, Math.sin(b) * 0.065]], 2); }
-  return junta(p, { h: [h, 1], aP: [a, 1] });
+  const p = [], h = [], a = [], I = [], t = (x, k) => { const o = p.length / 3; for (const v of x) { p.push(...v); h.push(Math.max(0, v[1] / 0.42)); a.push(k); } return o; }, Y = 0.4;
+  t([[-0.026, -0.05, 0.012], [0.026, -0.05, -0.012], [0, Y, 0]], 0); I.push(0, 1, 2);
+  for (let i = 0; i < 5; i++) { const b = i / 5 * TAU, P = (r, d, y) => [Math.cos(b + d) * r, Y + y, Math.sin(b + d) * r], o = t([P(0.03, 0, 0.01), P(0.15, 0.42, 0.045), P(0.225, 0, 0.03), P(0.15, -0.42, 0.045)], 1); I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  const o = t([[0, Y + 0.09, 0], ...[0, 1, 2, 3, 4].map((i) => [Math.cos(i / 5 * TAU) * 0.065, Y + 0.05, Math.sin(i / 5 * TAU) * 0.065])], 2); for (let i = 0; i < 5; i++) I.push(o, o + 1 + (i + 1) % 5, o + 1 + i);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('h', new THREE.Float32BufferAttribute(h, 1)); g.setAttribute('aP', new THREE.Float32BufferAttribute(a, 1)); g.setIndex(I); return g;
 }
-// Verde (o flor) que se dibuja de golpe muchas veces: se inclina con el viento y toma la luz del suelo que pisa
+// Verde (o flor) que se dibuja de golpe muchas veces: se inclina con el viento y toma la luz del suelo que pisa (luz.js, planta)
 function verde(flor) {
-  const m = sinTinta(new THREE.MeshToonMaterial({ side: THREE.DoubleSide, gradientMap: RAMPA() }));
-  const v = (s) => s.replace('#include <begin_vertex>', `#include <begin_vertex>\n vH = h; ${flor ? 'vP = aP;' : ''} { float w = sin(uT * 1.7 + instanceMatrix[3].x * 0.55 + instanceMatrix[3].z * 0.35) + 0.35 * sin(uT * 4.1 + instanceMatrix[3].x * 1.7); transformed.x += w * 0.12 * h * h * uVi; transformed.z += w * 0.05 * h * h * uVi; }`);
-  const n = (s) => s.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);');
-  if (flor) m.onBeforeCompile = (h) => enciende(h, { suelo: true, vd: 'attribute float h; attribute float aP; varying float vH; varying float vP; uniform float uT; uniform float uVi;\n', fd: 'varying float vH; varying float vP;\n', v, f: (s) => n(s).replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n diffuseColor.rgb = vP < 0.5 ? vec3(0.13, 0.42, 0.12) : vP < 1.5 ? diffuseColor.rgb : vec3(1.0, 0.62, 0.08);') });
-  else m.onBeforeCompile = (h) => enciende(h, { suelo: true, vd: 'attribute float h; varying float vH; uniform float uT; uniform float uVi;\n', fd: 'varying float vH;\n', v, f: (s) => n(s).replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n diffuseColor.rgb *= mix(0.80, 1.24, vH); diffuseColor.rgb += vec3(0.02, 0.035, 0.0) * vH;') });
-  return m;
+  return sinTinta(planta(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), { clave: flor ? 'flor' : 'mata', mapa: true, vd: 'attribute float h;' + (flor ? ' attribute float aP;' : '') + '\n', v: (s) => {
+    s = s.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float w = sin(uT * 1.7 + instanceMatrix[3].x * 0.55 + instanceMatrix[3].z * 0.35) + 0.35 * sin(uT * 4.1 + instanceMatrix[3].x * 1.7); transformed.xz += vec2(0.12, 0.05) * (w * h * h * uVi); }');
+    return flor ? s.replace('#include <color_vertex>', '#include <color_vertex>\n vColor = aP < 0.5 ? vec3(0.13, 0.42, 0.12) : aP < 1.5 ? vColor : vec3(1.0, 0.62, 0.08);') : s.replace('vLu = l_;', 'vLu = l_ * mix(0.80, 1.28, h);'); } }));
 }
 
 // ---------- Sombra de contacto y charcos de luz ----------
@@ -74,28 +71,29 @@ export function buildAmbiente({ scene, out, faroles }) {
   LZ.uM.value = mapa(out, luces);
 
   // ---- hierba: matas repartidas sin amontonarse, por zonas para no dibujar lo que no se ve
-  const G1 = mataGeo(), G2 = florGeo(), mv = verde(false), mf = verde(true), zonas = [], ZX = 6, ZZ = 4;
+  const G1 = CAL.agua > 1 ? mataGeo() : mataGeo(4, 0.075, 0.4), G2 = florGeo(), mv = verde(false), mf = verde(true), zonas = [], ZX = 4, ZZ = 3;
   {
-    const l = reparte(-73, -53, 73, 53, 9500, (x, z) => { const k = out.colorEn(x, z); if (!k || k[1] - k[0] < 0.12 || !libre(x, z) || ground(x, z) < 0.35) return 0; return 0.36 + (1 - valorRuido(x, z)) * 0.95; }, R), G = Array.from({ length: ZX * ZZ }, () => []);
+    const l = reparte(-73, -53, 73, 53, 9500, (x, z) => { const k = out.colorEn(x, z); if (!k || k[3] < 0.12 || !libre(x, z) || ground(x, z) < 0.35) return 0; return 0.36 + (1 - valorRuido(x, z)) * 0.95; }, R), G = Array.from({ length: ZX * ZZ }, () => []);
     for (const [x, z] of l) G[Math.min(ZZ - 1, Math.floor((z + 53) / 106 * ZZ)) * ZX + Math.min(ZX - 1, Math.floor((x + 73) / 146 * ZX))].push([x, z]);
     G.forEach((g, n) => {
       if (!g.length) return; const im = new THREE.InstancedMesh(G1, mv, g.length);
       g.forEach(([x, z], i) => { const k = out.colorEn(x, z), s = 0.75 + valorRuido(x, z) * 0.75 + R() * 0.25, v = 0.92 + R() * 0.2; pon(im, i, x, ground(x, z), z, R() * TAU, s, s * (0.8 + R() * 0.5)); im.setColorAt(i, c.setRGB(k[0] * v * 1.02, k[1] * v, k[2] * v * 0.8)); });
-      im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); im.userData.n = g.length; im.userData.c = V3((n % ZX + 0.5) / ZX * 146 - 73, 2, (Math.floor(n / ZX) + 0.5) / ZZ * 106 - 53); scene.add(im); zonas.push(im);
+      im.matrixAutoUpdate = false; im.computeBoundingSphere(); im.userData.n = g.length; im.userData.c = V3((n % ZX + 0.5) / ZX * 146 - 73, 2, (Math.floor(n / ZX) + 0.5) / ZZ * 106 - 53); scene.add(im); zonas.push(im);
     });
   }
   // ---- flores (las reparten rincones.js y el reparto de plantas de island.js) y piedrecitas al borde del camino
-  let flores = null; { const l = (out.flores || []).filter(([x, z]) => { const k = out.colorEn(x, z); return k && k[1] - k[0] > 0.09 && libre(x, z, 0.1) && pathD(x, z)[0] > 1.9; }); if (l.length) { flores = new THREE.InstancedMesh(G2, mf, l.length); l.sort(() => R() - 0.5).forEach(([x, z, k, e = 1], i) => { pon(flores, i, x, ground(x, z), z, R() * TAU, (0.95 + R() * 0.55) * e, (0.8 + R() * 0.6) * e); flores.setColorAt(i, c.set(k).multiplyScalar(0.92 + R() * 0.16)); }); flores.receiveShadow = true; flores.userData.n = l.length; flores.frustumCulled = false; scene.add(flores); } }
+  let flores = []; { const l = (out.flores || []).filter(([x, z]) => { const k = out.colorEn(x, z); return k && k[3] > 0.09 && libre(x, z, 0.1) && pathD(x, z)[0] > 1.9; }); const Z = Array.from({ length: 6 }, () => []); l.sort(() => R() - 0.5).forEach((q) => Z[(q[1] > 0 ? 3 : 0) + (q[0] < -24 ? 0 : q[0] < 24 ? 1 : 2)].push(q));   // por zonas, para no dibujar las que no se ven
+    flores = Z.filter((z) => z.length).map((z) => { const im = new THREE.InstancedMesh(G2, mf, z.length); z.forEach(([x, z, k, e = 1], i) => { pon(im, i, x, ground(x, z), z, R() * TAU, (0.95 + R() * 0.55) * e, (0.8 + R() * 0.6) * e); im.setColorAt(i, c.set(k).multiplyScalar(0.92 + R() * 0.16)); }); im.userData.n = z.length; im.matrixAutoUpdate = false; im.computeBoundingSphere(); scene.add(im); return im; }); }
   let cantos = null; {
     const l = []; for (let i = 0; i < 6000 && l.length < 420; i++) { const x = (R() - 0.5) * 140, z = (R() - 0.5) * 100, d = pathD(x, z)[0]; if (d < 1.95 || d > 2.75 || ground(x, z) < 0.35 || riverD(x, z) < 2 || !libre(x, z, 0.1)) continue; l.push([x, z]); }
-    cantos = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), sinTinta(new THREE.MeshToonMaterial({ gradientMap: RAMPA() })), l.length);
-    l.forEach(([x, z], i) => { const s = 0.07 + R() * R() * 0.17, v = volcanoBase(x, z) > 1.4; pon(cantos, i, x, ground(x, z) + s * 0.2, z, R() * 6, s, s * 0.75, R()); cantos.setColorAt(i, c.set(v ? '#6d5c66' : ['#c9c2b2', '#b3aa9c', '#d8cdb4'][i % 3])); }); cantos.receiveShadow = true; cantos.userData.n = l.length; cantos.frustumCulled = false; scene.add(cantos);
+    cantos = new THREE.InstancedMesh(suelda(new THREE.OctahedronGeometry(1.15, 0)), sinTinta(new THREE.MeshToonMaterial({ gradientMap: RAMPA() })), l.length);
+    l.forEach(([x, z], i) => { const s = 0.07 + R() * R() * 0.17, v = volcanoBase(x, z) > 1.4; pon(cantos, i, x, ground(x, z) + s * 0.2, z, R() * 6, s, s * 0.75, R()); cantos.setColorAt(i, c.set(v ? '#6d5c66' : ['#c9c2b2', '#b3aa9c', '#d8cdb4'][i % 3])); }); cantos.userData.n = l.length; cantos.frustumCulled = false; scene.add(cantos);
   }
 
   // ---- bombillas, halos y luciérnagas
   const uLu = { value: 0 }, bomb = sinTinta(new THREE.MeshBasicMaterial({ color: '#ffffff' })); bomb.onBeforeCompile = (h) => { h.uniforms.uMasc = LZ.uMasc; h.uniforms.uLu = uLu; h.fragmentShader = 'uniform float uMasc; uniform float uLu;\n' + h.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = mix(1.0, 1.0 - uLu, uMasc);'); };
   const bola = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 9, 7), bomb, Math.max(1, faroles.length)); bola.frustumCulled = false; faroles.forEach((f, i) => pon(bola, i, f.x, f.y, f.z, 0, 1, 1.12)); scene.add(bola);
-  const verdes = []; for (let i = 0; i < 9000 && verdes.length < 260; i++) { const x = (R() - 0.5) * 136, z = (R() - 0.5) * 98, k = out.colorEn(x, z); if (k && k[1] - k[0] > 0.12 && volcanoBase(x, z) < 1 && (x > 12 || R() < 0.5)) verdes.push([x, ground(x, z) + 0.5 + R() * 2.4, z]); }
+  const verdes = []; for (let i = 0; i < 9000 && verdes.length < 260; i++) { const x = (R() - 0.5) * 136, z = (R() - 0.5) * 98, k = out.colorEn(x, z); if (k && k[3] > 0.12 && volcanoBase(x, z) < 1 && (x > 12 || R() < 0.5)) verdes.push([x, ground(x, z) + 0.5 + R() * 2.4, z]); }
   const LU = { p: [], s: [], c: [], f: [] }; for (const f of luces) { LU.p.push(f.x, f.y, f.z); LU.s.push(f.r ? 6 : 4.2); LU.c.push(1, 0.62, 0.24); LU.f.push(-1); } for (const v of verdes) { LU.p.push(...v); LU.s.push(0.75); LU.c.push(0.78, 1, 0.34); LU.f.push(0.01 + R() * 0.98); }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(LU.p, 3)); lg.setAttribute('aS', new THREE.Float32BufferAttribute(LU.s, 1)); lg.setAttribute('aC', new THREE.Float32BufferAttribute(LU.c, 3)); lg.setAttribute('aF', new THREE.Float32BufferAttribute(LU.f, 1));
   const uP = { value: 400 }, um = { uT: LZ.uT, uP, uFa: { value: 0 }, uLc: { value: 0 } }, luz = new THREE.Points(lg, sinTinta(new THREE.ShaderMaterial({ ...SUMA, uniforms: um,
@@ -139,9 +137,9 @@ void main() { float g = uT * 0.55; vec3 ax = normalize(aM == 0.0 ? uSolD : vec3(
   const suave0 = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), T = { k: 0, moj: 0, sig: 4, fl: 0, tr: -1, ll: 0 }, F = {};
   for (const [k, v] of Object.entries(ahora())) F[k] = v.isColor ? v.clone() : v;
 
-  const amb = { apaga, zonas, sueltos: [flores, cantos, luz, rayos, gotas, lluvia, chispa].filter(Boolean), suena: null, tiembla: null, l: 0, T,
+  const amb = { apaga, zonas, suena: null, tiembla: null, l: 0, T,
     // Cuánto se dibuja según los gráficos: l es el nivel automático de teles y ordenadores
-    nivel(l = amb.l) { amb.l = l; const k = CAL.mod >= 1 ? [1, 1, 0.7, 0.35, 0.2][l] : CAL.mod >= 0.7 ? 0.5 : 0.16; amb.k = k; amb.fx = Math.min(CAL.fx, [1, 1, 0.8, 0.5, 0.3][l]); if (flores) flores.count = Math.round(flores.userData.n * Math.min(1, k + 0.3)); cantos.count = Math.round(cantos.userData.n * Math.min(1, k + 0.2)); lg.setDrawRange(0, luces.length + Math.round(verdes.length * amb.fx)); llg.setDrawRange(0, 6 * Math.round(NL * amb.fx)); gotas.visible = amb.fx > 0.4; for (const m of out.hojas) m.visible = k > 0.3; },
+    nivel(l = amb.l) { amb.l = l; const k = CAL.mod >= 1 ? [0.85, 0.7, 0.5, 0.32, 0.2][l] : CAL.mod >= 0.7 ? 0.45 : 0.16; amb.k = k; amb.fx = Math.min(CAL.fx, [1, 1, 0.8, 0.5, 0.3][l]); for (const f of flores) f.count = Math.round(f.userData.n * Math.min(1, k + 0.3)); cantos.count = Math.round(cantos.userData.n * Math.min(1, k + 0.2)); lg.setDrawRange(0, luces.length + Math.round(verdes.length * amb.fx)); llg.setDrawRange(0, 6 * Math.round(NL * amb.fx)); gotas.visible = amb.fx > 0.4; for (const m of out.hojas) m.visible = k > 0.3; },
     // Prepara lo de este fotograma y devuelve los colores: los de la hora, con la tormenta encima si la hay
     paso(t, dt, cam, foco, bajo, alto) {
       const q = ahora(), s0 = [690, 250, 770, 380][vuelta() % 4], k = T.k = PRUEBA ? 1 : suave(s0, s0 + 9, q.p) * (1 - suave(s0 + 58, s0 + 70, q.p)); for (const i in q) if (q[i].isColor) F[i].copy(q[i]); else F[i] = q[i];
@@ -156,7 +154,7 @@ void main() { float g = uT * 0.55; vec3 ax = normalize(aM == 0.0 ? uSolD : vec3(
       uP.value = cam.projectionMatrix.elements[5] * alto * 0.5; const d = cam.position.distanceTo(foco), no = q.noche; uLu.value = Math.min(1, F.far * 0.6); bomb.color.set(F.far > 0.02 ? '#ffefb4' : '#f4e6c6').multiplyScalar(0.9 + Math.min(0.5, F.far * 0.3)); um.uFa.value = Math.min(1, F.far * 0.42); um.uLc.value = no * (1 - k); luz.visible = !bajo && (F.far > 0.02 || no > 0.02);
       const so = sol(q.p, P).y, ba = 1 - suave(0.45, 0.93, so); uR.value.set((1 - no) * (1 - k) * (0.07 + 0.2 * ba), Math.min(1, F.far * 0.5) * 0.4); rayos.visible = !bajo && amb.fx > 0.4 && uR.value.x + uR.value.y > 0.01;
       lluvia.visible = !bajo && k > 0.02; if (lluvia.visible) { uL.uK.value = k; uL.uB.value = Math.min(170, Math.max(34, d * 1.35)); uL.uC.value.copy(cam.position).lerp(foco, 0.6); }
-      for (const z of zonas) { const f = 0.3 + 0.7 * suave(125, 45, cam.position.distanceTo(z.userData.c)); z.visible = !bajo; z.count = Math.round(z.userData.n * amb.k * f); } if (flores) flores.visible = !bajo; cantos.visible = !bajo; bola.visible = !bajo;
+      for (const z of zonas) { const f = 0.2 + 0.8 * suave(108, 40, cam.position.distanceTo(z.userData.c)); z.visible = !bajo; z.count = Math.round(z.userData.n * amb.k * f); } for (const f of flores) f.visible = !bajo; cantos.visible = !bajo; bola.visible = !bajo;
       return F;
     } };
   amb.nivel(); return amb;

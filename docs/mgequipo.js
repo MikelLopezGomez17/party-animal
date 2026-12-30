@@ -1,6 +1,5 @@
 // Piezas comunes de los minijuegos de «uno contra tres» (museo, pulpo) y de pareja (sierra, tarta): mandos del móvil,
 // salpicaduras, animación de correr, cuenta atrás y pantalla partida.
-import { MANO, CAL, calMano, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { D } from './mg-mates.js';
 import { flat, mesh } from './scene.js';
@@ -79,15 +78,12 @@ export function partida(stage, S, vs, before) {
     vs.forEach((b, i) => { b.rect = [(i % co) * w, Math.floor(i / co) * h, w, h]; Object.assign(b.el.style, { left: `${b.rect[0]}px`, top: `${b.rect[1]}px`, width: `${w}px`, height: `${h}px` }); b.cam.aspect = w / h; b.cam.fov = clamp(46 / Math.sqrt(w / h), 44, 66); b.cam.updateProjectionMatrix(); });
   };
   stage.onResize = layout; if (stage.w) layout();
-  // Si no llega a 30 imágenes por segundo, primero se quitan los contornos y luego se baja la resolución
-  const q = { n: 0, t: 0, l: MANO && !CAL.tinta ? 1 : 0 };
-  stage.draw = (dt) => {
+  stage.draw = () => {
     if (!vs[0].rect) return;
-    q.n++; q.t += dt; if (q.t > 2) { const f = q.n / q.t; q.n = q.t = 0; if (f < pide(30) && q.l < 3 && !MGDBG.dbg && !(MANO && calMano())) { q.l++; if (q.l > 1) { stage.renderer.setPixelRatio(q.l === 2 ? 0.9 : 0.7); stage.renderer.setSize(stage.w, stage.h, false); } } }
     const r = stage.renderer; r.setScissorTest(true);
-    for (const b of vs) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); before(b); stage.alumbra?.(b.cam); if (q.l) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
+    for (const b of vs) { const [x, y, w, h] = b.rect; r.setViewport(x, stage.h - y - h, w, h); r.setScissor(x, stage.h - y - h, w, h); before(b); stage.alumbra?.(b.cam); if (stage.q.lvl >= 3) r.render(S, b.cam); else stage.effect.render(S, b.cam); }
   };
-  return () => { vs.forEach((b) => b.el.remove()); stage.draw = null; stage.onResize = null; S.fog = null; try { const r = stage.renderer; r.setScissorTest(false); r.setViewport(0, 0, stage.w || 1, stage.h || 1); r.setPixelRatio(stage.dpr); if (stage.w) r.setSize(stage.w, stage.h, false); } catch { /* */ } };
+  return () => { vs.forEach((b) => b.el.remove()); stage.draw = null; stage.onResize = null; S.fog = null; try { const r = stage.renderer; r.setScissorTest(false); r.setViewport(0, 0, stage.w || 1, stage.h || 1); } catch { /* */ } };
 }
 
 // ---------- Mandos ----------

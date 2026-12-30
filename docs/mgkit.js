@@ -1,8 +1,8 @@
 // Piezas comunes de los minijuegos: escenario 3D, textos, botones de la tablet, confeti y podio.
-import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
+import { MANO, CAL, calMano, calBaja, Nitidez } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
-import { ahora, ahoraDia, dentroQ, ponHora, ponLamparas, neutro, factor, tinta2, marca, cercanas, sinFaroles, Acabado, SombraSol, LZ } from './luz.js';
-import { OutlineEffect } from './vendor/OutlineEffect.js';
+import { ahora, ahoraDia, dentroQ, ponHora, ponLamparas, neutro, tono, factor, tinta2, sombraDe, cercanas, sinFaroles, Acabado, SombraSol, LZ } from './luz.js';
+import { Contorno } from './contorno.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat, portrait } from './scene.js';
 import { sfx, haptic, callado } from './sfx.js';
 import { performance, setTimeout, clearTimeout, requestAnimationFrame, enPausa, corrido } from './reloj.js';
@@ -233,16 +233,16 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 let GL = null;
 function nuevoGL() {
   const canvas = document.createElement('canvas');
-  const aa = !CAL.agua, renderer = new THREE.WebGLRenderer({ canvas, antialias: aa });   // con el acabado (luz.js), los bordes ya se suavizan antes de llegar aquí
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   // Si el dispositivo le quita el motor a mitad de minijuego, se deja que lo devuelva en vez de quedarse en negro
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-  return { canvas, renderer, aa, aca: new Acabado(renderer), sol: null };
+  return { canvas, renderer, aca: new Acabado(renderer), sol: null };
 }
 function sharedGL() {
   if (GL) {
     let lost = true;
     try { lost = GL.renderer.getContext().isContextLost(); } catch { /* */ }
-    if (!lost && GL.aa === !CAL.agua) return GL;
+    if (!lost) return GL;
     dropGL();
   }
   GL = nuevoGL();
@@ -262,7 +262,7 @@ const QDPR = [9, 1.1, 0.85, 0.85, 0.65];
 const gfxOpt = () => { try { return (localStorage.getItem('pa.gfx') || 'auto').replace(/"/g, '') || 'auto'; } catch { return 'auto'; } };
 // La ventana de la explicación (demo.js): dónde se pone el siguiente escenario y cuánto se encoge (así no dibuja más puntos de los que se ven)
 export const MARCO = { el: null, k: 1 };
-const HORA_FIJA = { alba: 20, dia: 280, dorada: 512, tarde: 560, ocaso: 604, noche: 750 }, foco = new THREE.Vector3();
+const HORA_FIJA = { alba: 20, dia: 280, dorada: 512, tarde: 560, ocaso: 604, noche: 750 }, foco = new THREE.Vector3(), luzS = new THREE.Vector3(), NADA = {};
 export class Stage {
   // en: dentro de qué elemento se pone (la vista del malo en su móvil, con su propio motor). Sin él, a pantalla completa
   constructor(id = '', en = null) {
@@ -284,7 +284,7 @@ export class Stage {
     this.renderer.setScissorTest(false);
     this.renderer.autoClear = true;
     this.renderer.setClearColor('#1d1b3a', 1);
-    this.effect = new OutlineEffect(this.renderer, { defaultThickness: 0.004, defaultColor: [0.11, 0.1, 0.23] });
+    this.effect = new Contorno(this.renderer, { defaultThickness: 0.004, defaultColor: [0.11, 0.1, 0.23] });
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#8a90b8', 1.7));
@@ -300,25 +300,29 @@ export class Stage {
     this.camGoal = null;
     this.fx = [];
     this.w = this.h = 0;
-    // Si la tablet no llega a 26 imágenes por segundo, se baja por escalones la resolución y, al final, se quitan los
-    // contornos: por debajo de 20 el juego iría a cámara lenta y los botones llegarían con retraso. Cada minijuego
-    // recuerda en este aparato el nivel con el que fue bien. Los juegos con dibujo propio (draw) se apañan solos.
+    // Si el aparato no llega, primero se dibuja con algo menos de nitidez y solo si no basta se quitan cosas (los contornos, lo último): por debajo de 20
+    // imágenes por segundo el juego iría a cámara lenta y los botones llegarían con retraso. Cada minijuego recuerda en este aparato lo que le fue bien (calidad.js).
     const gopt = gfxOpt(), qKey = 'pa.mgq.' + (id || 'x');
-    const Q = this.q = { lvl: 0, n: 0, acc: 0, warm: 1.5, sum: 0, cnt: 0, key: qKey, auto: (MANO ? !calMano() : gopt === 'auto') && (!MGDBG.dbg || /[?&]autoq\b/.test(location.search)) };
+    const Q = this.q = { lvl: 0, key: qKey, auto: (MANO ? !calMano() : gopt === 'auto') && (!MGDBG.dbg || /[?&]autoq\b/.test(location.search)) }, nit = this.nit = new Nitidez(id || 'x', MANO ? undefined : () => 'x' + Q.lvl);
     if (MGDBG.dbg && !en) MGDBG.stage = this;   // solo para las pruebas
     const setQ = (lvl) => {
-      Q.lvl = lvl; Q.n = 0; Q.acc = 0;
-      if (MANO) this.dpr = Math.min(devicePixelRatio || 1, nitido()) * mk;
-      const pr = Math.min(this.dpr, MANO ? 9 : QDPR[lvl]);
-      if (pr !== this.renderer.getPixelRatio()) { this.renderer.setPixelRatio(pr); if (this.w) this.renderer.setSize(this.w, this.h, false); }
+      Q.lvl = lvl; if (MANO) this.dpr = Math.min(devicePixelRatio || 1, nitido()) * mk;
+      this.ponPr(Math.min(this.dpr, MANO ? 9 : QDPR[lvl]) * nit.k);
     };
+    // Qué se hace cuando el aparato va justo: r > 0, poner la nitidez nueva; si no, quitar cosas. Los karts tienen lo suyo (alNit)
+    const alNit = (r) => { if (r > 0) setQ(Q.lvl); else if (MANO) { if (calMano() || !calBaja()) setQ(Q.lvl); } else if (Q.lvl < 4) { Q.lvl++; nit.nueva(1); setQ(Q.lvl); try { localStorage.setItem(qKey, String(Q.lvl)); } catch { /* */ } } };
+    const seMide = !en && mk === 1 && (MANO || gopt === 'auto');
     let q0 = document.body.classList.contains('entele') ? 1 : 0;   // en una tele se empieza un punto por debajo
     if (MANO) q0 = CAL.tinta ? 0 : 3;   // en los móviles y las tablets manda lo elegido en Opciones: bajo, medio o alto (calidad.js)
     else if (gopt === 'baja') q0 = 3;
     else if (Q.auto) { try { q0 = clamp(Math.round(Number(localStorage.getItem(qKey) ?? q0) || 0), 0, 4); } catch { /* */ } }
-    if (q0) setQ(q0);
+    if (!MANO) { Q.lvl = q0; nit.nueva(); } if (q0 || nit.k < 1) setQ(q0);
     // Si cambian los gráficos en Opciones con el juego en marcha, se nota al momento
-    const alGfx = (e) => { if (this.gfxAl) { this.gfxAl(e.detail); return; } if (MANO) { Q.auto = Q.auto && !calMano(); Q.warm = 1.5; Q.bad = 0; setQ(CAL.tinta ? 0 : 3); return; } Q.auto = e.detail === 'auto'; Q.warm = 1.5; Q.bad = 0; setQ(e.detail === 'baja' ? 3 : e.detail === 'auto' && document.body.classList.contains('entele') ? 1 : 0); };
+    const agua0 = CAL.agua, alGfx = (e) => {
+      if (this.aguaQ !== CAL.agua && (this.aguaQ !== undefined || CAL.agua !== agua0)) { this.aguaQ = CAL.agua; this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); if (this.gl.sol) this.gl.sol.vale = false; }   // los materiales llevan otra luz
+      if (MANO) { Q.auto = Q.auto && !calMano(); nit.nueva(); } else Q.auto = e.detail === 'auto';
+      if (this.gfxAl) { this.gfxAl(e.detail); return; } if (MANO) { setQ(CAL.tinta ? 0 : 3); return; } Q.lvl = e.detail === 'baja' ? 3 : e.detail === 'auto' && document.body.classList.contains('entele') ? 1 : 0; nit.nueva(); setQ(Q.lvl);
+    };
     addEventListener('pa-gfx', alGfx); this.offGfx = () => removeEventListener('pa-gfx', alGfx);
     let last = null;
     // El dibujo no se para con la pausa (por si cambia el tamaño de la pantalla), pero no avanza nada
@@ -332,24 +336,7 @@ export class Stage {
       const raw = (now - last) / 1000;
       const dt = Math.min(0.05, raw); last = now;
       this.t += dt;
-      if (Q.auto && !this.draw && !quieto && raw < 0.4) {
-        if (Q.warm > 0) Q.warm -= raw;
-        else {
-          Q.n++; Q.acc += raw;
-          if (Q.acc >= 1.2) {
-            const fps = Q.n / Q.acc;
-            Q.sum += fps; Q.cnt++; Q.n = 0; Q.acc = 0;
-            // Hacen falta dos medidas malas seguidas: un tirón suelto (al montar el podio, por ejemplo) no cuenta
-            // Bajar solo la resolución (niveles 1 y 2) casi no se nota y cada fotograma de menos es retraso al pulsar:
-            // ahí se pide ir por encima de 38. Quitar los contornos (nivel 3) solo si no se llega a 26.
-            Q.bad = fps < (MANO ? pide(28) : Q.lvl < 2 ? 38 : 26) ? (Q.bad || 0) + 1 : 0;
-            if (MANO) { if (Q.bad >= 3) { Q.bad = 0; Q.warm = 1.5; calBaja(); } } else if (Q.bad >= 2 && Q.lvl < 4) {
-              setQ(Math.min(4, Q.lvl + (fps < 17 ? 2 : 1))); Q.warm = 0.6; Q.bad = 0;
-              try { localStorage.setItem(qKey, String(Q.lvl)); } catch { /* */ }
-            }
-          }
-        }
-      }
+      if (seMide && !quieto) { const r = nit.mide(raw, this.minF || (MANO ? (CAL.sombra ? 48 : 30) : Q.lvl < 2 ? 38 : 26)); if (r) (this.alNit || alNit)(r); }
       // Los botones de la tablet van debajo del dibujo, sin taparlo.
       const padH = this.pads.childElementCount ? this.pads.offsetHeight : 0, top = this.topPad || 0;
       if (padH !== this.padH || top !== this.topNow) { this.padH = padH; this.topNow = top; this.canvas.style.top = `${top}px`; this.canvas.style.height = `calc(100% - ${padH + top}px)`; }
@@ -374,6 +361,8 @@ export class Stage {
     };
     window.requestAnimationFrame(loop);
   }
+  // Los puntos por punto de pantalla, sin cambiar el lienzo dos veces
+  ponPr(pr) { const r = this.renderer; if (pr === r.getPixelRatio()) return; if (this.w) r.setDrawingBufferSize(this.w, this.h, pr); else r.setPixelRatio(pr); }
   // Un fotograma con la luz de ahora: colores de la hora en luces, niebla y fondo (solo mientras se dibuja), sombras del sol y acabado
   // El punto del suelo que mira una cámara: de ahí salen los faroles que se encienden y el centro de las sombras. lejos: lo más lejos que puede quedar cuando la cámara mira de frente
   lampas(cam) {
@@ -383,30 +372,30 @@ export class Stage {
   /** Con varias vistas a la vez, cada una enciende lo que tiene cerca: se llama justo antes de dibujarla. */
   alumbra(cam) { if (!this.dentro) { cam.updateMatrixWorld(); ponLamparas(this.lampas(cam)); } }
   pinta(dibuja) {
-    const S = this.scene, q = this.dentro ? dentroQ : ahora(this.hora ? HORA_FIJA[this.hora] : undefined), fuera = !this.dentro, gl = this.gl, lv = this.q.lvl, m = this.mira, vuelve = [];
+    const S = this.scene, fuera = !this.dentro, q = fuera ? ahora(this.hora ? HORA_FIJA[this.hora] : undefined) : dentroQ, gl = this.gl, lv = this.q.lvl, G = this._g ||= [], fo = this._fo ||= { a: new THREE.Color(), b: new THREE.Color() }; let n = 0, nie = null, fon = null;
     ponHora(q, { mini: true, cielo: fuera, t: this.t, lamp: this.lampas(this.camera), fino: lv < 3 ? CAL.agua : 0 });
+    // Las luces, la niebla y el fondo toman el color de la hora solo mientras se dibuja: aquí se guarda cómo estaban (siempre en los mismos huecos, sin crear nada en cada fotograma)
     if (fuera) {
-      const f = factor(q), n = ahoraDia();
-      for (const l of S.children) if (l.isLight) {
-        if (l.isHemisphereLight) { const c = l.color.clone(), g = l.groundColor.clone(); vuelve.push(() => { l.color.copy(c); l.groundColor.copy(g); }); l.color.multiply(f.cie); l.groundColor.multiply(f.tie); }
-        else if (l.isDirectionalLight) { const c = l.color.clone(), p = l.position.clone(); vuelve.push(() => { l.color.copy(c); l.position.copy(p); }); l.color.multiply(f.sol); l.position.addScaledVector(LZ.uSolD.value, p.length() * 0.8); }
+      const f = factor(q), D = ahoraDia();
+      for (const l of S.children) {
+        if (l.isLight !== true || !(l.isHemisphereLight || l.isDirectionalLight)) continue; const g = G[n] ||= { l: null, a: new THREE.Color(), b: new THREE.Color(), p: new THREE.Vector3() }; n++; g.l = l; g.a.copy(l.color);
+        if (l.isHemisphereLight) { g.b.copy(l.groundColor); l.color.multiply(f.cie); l.groundColor.multiply(f.tie); } else { g.p.copy(l.position); l.color.multiply(f.sol); l.position.addScaledVector(LZ.uSolD.value, l.position.length() * 0.8); }
       }
-      if (S.fog && !S.fog.fija) { const c = S.fog.color.clone(); vuelve.push(() => S.fog?.color.copy(c)); tinta2(S.fog.color, q.hor, n.hor); }
-      if (S.background?.isColor && !S.background.fija) { const b = S.background, c = b.clone(); vuelve.push(() => b.copy(c)); tinta2(b, q.hor, n.hor); }
+      if (S.fog && !S.fog.fija) { nie = S.fog; fo.a.copy(nie.color); tono(tinta2(nie.color, q.hor, D.hor)); }
+      if (S.background?.isColor && !S.background.fija) { fon = S.background; fo.b.copy(fon); tono(tinta2(fon, q.hor, D.hor)); }
     }
     try {
-      // Sombras del sol: con los animales y en cada fotograma en Alto; en Medio, solo el decorado y cuando el sol se ha movido
-      const k2 = fuera && this.solar !== false && CAL.agua && lv < 3 && !this.esp ? marca(q.p) : 0;
-      if (k2 > 0.01) {
-        const s = gl.sol ||= new SombraSol(gl.renderer, S, 1024), o = this.solar || this.solar0(), viva = CAL.sombra && lv < 1; if (s.s !== S) { s.s = S; s.vale = false; }
-        foco.set(Math.round((o.x ?? m.x) * 2) / 2, o.y ?? 0, Math.round((o.z ?? m.z) * 2) / 2); if (viva || !s.vale || s.dir.angleTo(LZ.uSolD.value) > 0.012 || s.foco.distanceToSquared(foco) > 4) s.haz(LZ.uSolD.value, foco, o.r || 20, viva);
-        s.usa(k2 * 0.85);
-      }
-      gl.aca.nivel(CAL.agua && lv < 3 ? 1 : 0); const fin = gl.aca.abre(); dibuja(); if (fin) gl.aca.cierra(q);
-    } finally { for (const v of vuelve) v(); neutro(); }
+      if (fuera && this.solar !== false && CAL.agua && lv < 3 && !this.esp) this.sombras(q.p);
+      gl.aca.nivel(CAL.agua > 1 && lv < 1 && !this.esp ? 1 : 0); const fin = gl.aca.abre(); dibuja(); if (fin) gl.aca.cierra(q);
+    } finally { for (let i = 0; i < n; i++) { const g = G[i], l = g.l; l.color.copy(g.a); if (l.isHemisphereLight) l.groundColor.copy(g.b); else l.position.copy(g.p); g.l = null; } if (nie) nie.color.copy(fo.a); if (fon) fon.copy(fo.b); neutro(); }
   }
-  // Sin decirle nada, las sombras se hacen alrededor de lo que se mira, hasta donde alcanza la cámara
-  solar0() { const d = this.camera.position.distanceTo(this.mira); return { r: clamp(d * 0.9, 9, 26) }; }
+  // Sombras del sol sobre el decorado: una foto que solo se repite si cambia el tramo del día, si la cámara se va lejos o si el juego dice que ha movido el decorado (sombraVieja)
+  sombras(p) {
+    const s = this.gl.sol ||= new SombraSol(this.gl.renderer, this.scene, 2048), t = sombraDe(p, luzS), o = this.solar || NADA, m = this.mira, r = o.r || 34; if (s.s !== this.scene) { s.s = this.scene; s.vale = false; }
+    foco.set(o.x ?? m.x, o.y ?? 0, o.z ?? m.z);
+    if (!s.vale || s.i !== t.i || this.sombraVieja || s.foco.distanceToSquared(foco) > r * r * 0.2) { s.i = t.i; this.sombraVieja = false; s.haz(luzS, foco, r, r, 80); }
+    s.usa(t.k * 0.85);
+  }
   setCam(pos, look) {
     this.camera.position.copy(pos);
     this.camera.lookAt(look);
@@ -446,8 +435,8 @@ export class Stage {
     if (!this.alive) return;
     this.alive = false; this.offGfx();
     // Si ha ido muy sobrado toda la partida, la próxima vez prueba un nivel mejor
-    const Q = this.q;
-    if (Q && Q.auto && Q.lvl > 0 && Q.cnt >= 5 && Q.sum / Q.cnt > 50) { try { localStorage.setItem(Q.key, String(Q.lvl - 1)); } catch { /* */ } }
+    const Q = this.q, nit = this.nit; nit.fin();
+    if (!MANO && Q.auto && Q.lvl > 0 && nit.cnt >= 5 && nit.k > 0.95 && nit.sum / nit.cnt > 50) { try { localStorage.setItem(Q.key, String(Q.lvl - 1)); } catch { /* */ } }
     this.palco?.cierra();
     this.frame = this.draw = this.onResize = null;
     freeTree(this.scene);

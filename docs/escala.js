@@ -34,8 +34,8 @@
     W.PA_FPS = v === 30 || v === 120 ? v : 60;
     function tic(t) {
       puesto = 0;
-      var paso = 1000 / W.PA_FPS;
-      if (W.PA_FPS < 120 && t - ult < paso - 3) { puesto = pide(tic); return; }
+      var tope = W.PA_TOPE || W.PA_FPS, paso = 1000 / tope;   // (PA_TOPE: calidad.js)
+      if (tope < 120 && t - ult < paso - 3) { puesto = pide(tic); return; }
       ult = Math.max(Math.min(ult + paso, t), t - paso);
       van = cola; cola = [];
       for (var i = 0; i < van.length; i++) if (van[i]) try { van[i][1](t); } catch (e) { falla(e); }

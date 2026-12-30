@@ -3,7 +3,7 @@
 // El móvil es el mando: girar a izquierda y derecha, derrapar y usar el objeto. Los karts aceleran solos.
 // La pista va elevada: quien se sale se cae, su vista se funde a negro y reaparece parado junto a donde se salió.
 // En el puente y por fuera de las dos curvas más cerradas hay quitamiedos: ahí el kart roza la barrera y sigue.
-import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
+import { MANO, CAL, calMano, calBaja } from './calidad.js';
 import { PAL } from './mg-mates.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
@@ -869,14 +869,13 @@ class Trays {
 function decoMat() {
   const m = noOutline(new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: toon('#ffffff').gradientMap, side: THREE.DoubleSide }));
   m.onBeforeCompile = (sh) => {
-    enciende(sh, { vd: 'attribute vec4 aC; varying vec3 vC; varying float vGl; uniform float uT;\n', fd: 'varying vec3 vC; varying float vGl; uniform float uLuc;\n' + (CAL.agua > 1 ? DETALLE : ''),
+    enciende(sh, { vd: 'attribute vec4 aC; varying vec3 vC; varying float vGl;\n', unaCara: true, nW: CAL.agua > 1, fd: 'varying vec3 vC; varying float vGl; uniform float uLuc;\n' + (CAL.agua > 1 ? DETALLE : ''),
       luz: `${CAL.agua > 1 ? 'if (uFin > 0.5) outgoingLight = detalle(outgoingLight, vPW * 0.45, nW, 0.0);' : ''} outgoingLight = mix(outgoingLight, vC * 1.12, vGl);`, luce: '1.0 - vGl * 0.8 * uLuc' });
     sh.uniforms.uT = WT;
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   vC = aC.rgb * aC.rgb; vGl = step(.995, aC.a);
   { float g = sin(uT * 1.5 + position.x * .13 + position.z * .17) + .5 * sin(uT * 2.7 + position.x * .4); transformed += vec3(.26, .1 * sin(uT * 2.1 + position.z * .5), .18) * g * aC.a * (1. - vGl * .7); }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= gl_FrontFacing ? vC : vC * vec3(.8, .92, .7);')
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= gl_FrontFacing ? vC : vC * vec3(.8, .92, .7);');
   };
   m.customProgramCacheKey = () => 'kt-deco' + CAL.agua;
   return m;
@@ -2099,13 +2098,11 @@ export async function play(stage, info) {
   // gráficos del juego mandan: «alta» fija el 0 y «ahorro» empieza en el 3.
   const rdLS = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const gopt = (rdLS('pa.gfx') || '').replace(/"/g, '') || 'auto', qKey = 'pa.ktq' + nViews, QMAX = 4;
-  const Q = { lvl: -1, n: 0, acc: 0, bad: 0, skip: 1, fps: 0, fixed: MANO ? calMano() : gopt === 'alta' };
+  const Q = { lvl: -1 };
   const fogB = [80, 330];
   const applyQ = (lvl, save) => {
     Q.lvl = lvl; stage.q.lvl = lvl >= 3 ? 3 : 0;   // (desde el 3, sin el acabado ni la sombra del sol: mgkit.js)
-    const pr = Math.min(stage.dpr, MANO ? CAL.dpr * (Q.menos || 1) : [9, 1.25, 1, 0.75, 0.6][lvl]);
-    if (pr !== stage.renderer.getPixelRatio()) { stage.renderer.setPixelRatio(pr); if (stage.w) stage.renderer.setSize(stage.w, stage.h, false); }
-    Q.n = 0; Q.acc = 0; Q.bad = 0; Q.skip = 1;
+    stage.ponPr(Math.min(stage.dpr, MANO ? CAL.dpr : [9, 1.25, 1, 0.75, 0.6][lvl]) * stage.nit.k);
     // Con menos calidad, menos partículas; desde el 3, solo las de los golpes y los objetos
     fx.k = [1, 0.8, 0.55, 0.3, 0.2][lvl] * (nViews > 2 ? 0.8 : 1); fx.amb = lvl >= 3 ? 0 : fx.k;
     // Lo que avisa al piloto (humo y chispas del derrape, humo de las ruedas) no se quita nunca: son pocas partículas y van todas en una sola llamada de dibujo
@@ -2135,24 +2132,11 @@ export async function play(stage, info) {
       if ((parseInt(rdLS('pa.glvl'), 10) || 0) >= 3) start = Math.max(start, nViews > 1 ? 2 : 1);
     }
     applyQ(start);
-    stage.gfxAl = (q) => { if (MANO) { stage.dpr = Math.min(devicePixelRatio || 1, CAL.dpr); Q.fixed = calMano(); applyQ(CAL.kt); return; } Q.fixed = q === 'alta'; applyQ(q === 'baja' ? 3 : 0); };   // si cambian los gráficos en Opciones con la carrera en marcha
+    stage.gfxAl = (q) => { if (MANO) { stage.dpr = Math.min(devicePixelRatio || 1, CAL.dpr); applyQ(CAL.kt); return; } applyQ(q === 'baja' ? 3 : 0); };   // si cambian los gráficos en Opciones con la carrera en marcha
+    // Si el aparato va justo, primero algo menos de nitidez y, si no basta, un escalón menos, que se guarda (calidad.js)
+    stage.minF = MANO ? 0 : 28; stage.alNit = (r) => { if (r > 0) applyQ(Q.lvl); else if (MANO) { if (calMano() || !calBaja()) applyQ(Q.lvl); } else if (Q.lvl < QMAX) { stage.nit.nueva(1); applyQ(Q.lvl + 1, true); } };
   }
-  // Se miden los fps de reloj cada segundo. Si no llegan a 28 se baja un escalón (dos o tres si va muy lento) y se guarda.
-  const quality = (dt) => {
-    if (MGDBG.ktq !== undefined) { if (Q.lvl !== MGDBG.ktq) applyQ(MGDBG.ktq); return; }
-    if (Q.fixed || Q.lvl >= QMAX) return;
-    if (dt >= MAX_DT || dt <= 0) { Q.n = 0; Q.acc = 0; return; }   // un parón suelto no cuenta
-    Q.acc += dt; Q.n++;
-    if (Q.acc < 1) return;
-    const fps = Q.n / Q.acc;
-    Q.n = 0; Q.acc = 0; Q.fps = fps;
-    if (Q.skip > 0) { Q.skip--; return; }
-    if (fps >= pide(28)) { Q.bad = 0; return; }
-    // En las cinemáticas (una sola vista y recién cargado) y cuando va algo justo (24–28) se confirma con otra medida; por debajo se baja ya
-    if ((cine.on || fps >= 24) && ++Q.bad < 2) return;
-    if (MANO) { Q.bad = 0; Q.skip = 1; if (!calBaja()) { Q.menos = (Q.menos || 1) * 0.85; applyQ(QMAX); } return; }
-    applyQ(Math.min(QMAX, Q.lvl + (cine.on ? 1 : fps < 10 ? 3 : fps < 17 ? 2 : 1)), true);
-  };
+  const quality = () => { if (MGDBG.ktq !== undefined && Q.lvl !== MGDBG.ktq) applyQ(MGDBG.ktq); };   // (solo en las pruebas)
   stage.draw = () => {
     const r = stage.renderer, Hh = stage.h; if (!night) { const q = ahora(); shafts.material.opacity = 0.22 * (1 - q.noche); shafts.material.color.copy(q.sol); }
     if (cine.on) {
@@ -2775,7 +2759,7 @@ export async function play(stage, info) {
     if (!(dt > 0)) dt = 0; else if (dt > MAX_DT) dt = MAX_DT;
     clock += dt;
     const t = clock;
-    quality(dt);
+    quality();
     TIME.value = t;
     if (phase === 'prac' || phase === 'race' || phase === 'grid') {
       // La simulación va siempre a pasos de 1/60 s y da los que hagan falta para seguir al reloj, vaya la pantalla a 60, a 20 o a 8 fps.
@@ -3033,8 +3017,8 @@ export async function play(stage, info) {
   }
   // El podio usa la cámara y el dibujo normales: fuera vistas, mapa y circuito
   cineOn(false); cineEl.remove(); fadeEl.remove();
-  stage.frame = null; stage.draw = null;
-  try { stage.renderer.setScissorTest(false); stage.renderer.setViewport(0, 0, stage.w || 1, stage.h || 1); stage.renderer.setPixelRatio(stage.dpr); if (stage.w) stage.renderer.setSize(stage.w, stage.h, false); } catch { /* */ }
+  stage.frame = null; stage.draw = null; stage.alNit = stage.gfxAl = null; stage.minF = 0;
+  try { stage.renderer.setScissorTest(false); stage.renderer.setViewport(0, 0, stage.w || 1, stage.h || 1); stage.ponPr(Math.min(stage.dpr, 9) * stage.nit.k); } catch { /* */ }
   res.remove(); mapEl.remove();
   for (const v of views) v.el.remove();
   S.fog = null;

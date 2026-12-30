@@ -1,8 +1,8 @@
 // Escena 3D de CoCo Party: animales chibi, dado, cámara y fichas sobre la isla.
-import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
+import { MANO, CAL, calMano, calBaja, Nitidez } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
-import { RAMPA, LZ, ponHora, neutro, domo, Acabado, sol, marca, TINTA } from './luz.js';
-import { OutlineEffect } from './vendor/OutlineEffect.js';
+import { RAMPA, LZ, ponHora, neutro, tono, domo, Acabado, SombraSol, sombraDe, sol, TINTA } from './luz.js';
+import { Contorno } from './contorno.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz, flooded } from './board.js';
 import { valor, escudo as conEscudo } from './rules.js';
 import { buildIsland } from './island.js';
@@ -26,29 +26,6 @@ export const EYES = [
   { id: 'no', nm: 'Nada' }, { id: 'trapero', nm: 'De trapero' }, { id: 'pixel', nm: 'Pixeladas' }, { id: 'redondas', nm: 'Redondas' },
 ];
 export const NECKS = [{ id: 'no', nm: 'Nada' }, { id: 'cadena', nm: 'Cadena' }, { id: 'pajarita', nm: 'Pajarita' }];
-
-// ---------- Sombras suaves baratas ----------
-// El filtro de sombras de serie lee el mapa 17 veces por píxel: en una tablet es de lo que más pesa del dibujo.
-// Se cambia por uno de 9 lecturas (3 × 3 con pesos) que da el mismo borde suave con un mapa de la mitad de tamaño.
-{
-  const k = 'shadowmap_pars_fragment', src = THREE.ShaderChunk[k] || '';
-  const a = src.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = src.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )');
-  if (a > 0 && b > a) {
-    THREE.ShaderChunk[k] = src.slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
-			vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
-			vec2 suv = shadowCoord.xy * shadowMapSize;
-			vec2 sb = floor( suv );
-			vec2 sf = suv - sb;
-			vec2 sc = ( sb + 0.5 ) * texelSize;
-			float sz = shadowCoord.z;
-			vec3 swx = vec3( 1.0 - sf.x, 1.0, sf.x );
-			float sr0 = swx.x * texture2DCompare( shadowMap, sc + vec2( - texelSize.x, - texelSize.y ), sz ) + texture2DCompare( shadowMap, sc + vec2( 0.0, - texelSize.y ), sz ) + swx.z * texture2DCompare( shadowMap, sc + vec2( texelSize.x, - texelSize.y ), sz );
-			float sr1 = swx.x * texture2DCompare( shadowMap, sc + vec2( - texelSize.x, 0.0 ), sz ) + texture2DCompare( shadowMap, sc, sz ) + swx.z * texture2DCompare( shadowMap, sc + vec2( texelSize.x, 0.0 ), sz );
-			float sr2 = swx.x * texture2DCompare( shadowMap, sc + vec2( - texelSize.x, texelSize.y ), sz ) + texture2DCompare( shadowMap, sc + vec2( 0.0, texelSize.y ), sz ) + swx.z * texture2DCompare( shadowMap, sc + vec2( texelSize.x, texelSize.y ), sz );
-			shadow = ( ( 1.0 - sf.y ) * sr0 + sr1 + sf.y * sr2 ) * 0.25;
-		` + src.slice(b);
-  }
-}
 
 // ---------- Materiales toon ----------
 const gradient = RAMPA();
@@ -552,7 +529,7 @@ function buildTrap(color) {
 
 const wrapAng = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const RING_COL = { U: '#1c6fd0', S: '#ffffff', L: '#3fa9ff', G: '#ffc531', N: '#c3c8d6', P: '#ff4d5e', J: '#3d5a80', Q: '#c99a4b', E: '#8d6e63', C: '#9b5cff', R: '#ff8a1f', F: '#ff5fd2', O: '#ffe14d', A: '#2fcf76', B: '#d6457a', T: '#ffd84a', W: '#22c2e0', K: '#b8652a', Y: '#8fe6ff', V: '#ff5a1f', D: '#8a7dff', X: '#ffffff', Z: '#ffffff', M: '#2f8fe0' };
-const rad = THREE.MathUtils.degToRad;
+const rad = THREE.MathUtils.degToRad, CENTRO = new THREE.Vector3();
 
 // ---------- Vista del tablero ----------
 export class BoardView {
@@ -568,20 +545,16 @@ export class BoardView {
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = performance.now(); this.lostTry = 0; this.losses++; });
     canvas.addEventListener('webglcontextrestored', () => {
       this.lost = 0;
-      this.sun.shadow.map = null;   // el mapa de sombras se fue con el motor perdido
+      if (this.som) this.som.vale = false;   // la foto de las sombras se fue con el motor perdido: se repite
       // Si el dispositivo le ha quitado el motor al tablero es que va justo de memoria gráfica: vuelve en modo ligero
       // (sin sombras y con menos resolución; a la segunda, al mínimo) y lo recuerda, para que no se repita.
       if (MANO) { this.menos = this.losses > 1 ? 0.6 : 0.8; if (!calBaja()) this.setQuality(); } else this.applyLevel(Math.max(this.q.lvl, this.losses > 1 ? 4 : 2), true);
-      this.renderer.shadowMap.needsUpdate = true;
       this.vw = this.vh = 0; this.needResize = true;
     });
     // Resolución: como mucho 1,5 puntos por píxel (con 2 una tablet dibujaba casi el doble de píxeles sin que se notase)
     this.dpr = Math.min(devicePixelRatio || 1, MANO ? CAL.dpr : 1.5);
     this.renderer.setPixelRatio(this.dpr);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.shadowMap.autoUpdate = false;
-    this.effect = new OutlineEffect(this.renderer, { defaultThickness: 0.004, defaultColor: [0.11, 0.1, 0.23] });
+    this.effect = new Contorno(this.renderer, { defaultThickness: 0.004, defaultColor: [0.11, 0.1, 0.23] });
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog('#cdeeff', 170, 420);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 700);
@@ -590,18 +563,12 @@ export class BoardView {
     this.hemi = new THREE.HemisphereLight('#ffffff', '#6aa0c0', 1.5); this.scene.add(this.hemi);
     const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
     sun.position.set(-45, 80, 50);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);   // con 4096 solo las sombras ocupaban más memoria gráfica que el tablero entero
     this.sun = sun;
-    Object.assign(sun.shadow.camera, { left: -88, right: 88, top: 66, bottom: -66, near: 1, far: 240 });
-    sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.1;   // con el mapa a la mitad hace falta algo más de margen para que las hojas no se rayen
     this.scene.add(sun);
     this.island = buildIsland(this.scene);
-    this.cielo = domo(); this.scene.add(this.cielo); this.aca = new Acabado(this.renderer);
+    this.cielo = domo(); this.cielo.layers.enable(5); this.scene.add(this.cielo); this.aca = new Acabado(this.renderer);
     this.island.amb.suena = (n, k) => this.onFx?.(n, k); this.island.amb.tiembla = () => this.shake(0.22);
-    // En la foto de las sombras solo sale la isla: lo que se mueve (animales, dados, cofre…) lleva su mancha debajo
-    { const fijo = new Set(this.scene.children), sm = this.renderer.shadowMap, haz = sm.render; sm.render = (l, e, k) => { if (e !== this.scene || !sm.needsUpdate) return haz.call(sm, l, e, k); const q = this.scene.children.filter((o) => o.visible && !fijo.has(o)); for (const o of q) o.visible = false; haz.call(sm, l, e, k); for (const o of q) o.visible = true; }; }
-    this.renderer.shadowMap.needsUpdate = true;
+    this.som = null; this.luzS = new THREE.Vector3();   // la foto de las sombras de la isla: lo que se mueve (animales, dados, cofre…) lleva su mancha debajo
     this.tokens = new Map();
     this.floats = [];
     this.reacts = [];
@@ -642,7 +609,7 @@ export class BoardView {
     this.t = 0;
     this.last = performance.now();
     this.alive = true;
-    this.q = { acc: 0, n: 0, lvl: 0, skip: 1, bad: 0, stall: 0, fixed: fixedQ, fps: 0, auto: true };
+    this.q = { lvl: 0, fixed: fixedQ, auto: true }; this.nit = new Nitidez('t', MANO ? undefined : () => 'x' + this.q.lvl);
     // El tamaño del lienzo se cambia siempre justo antes de dibujar: si se cambiara al avisar el navegador,
     // el lienzo se quedaría en blanco hasta el fotograma siguiente (un parpadeo).
     this.needResize = true;
@@ -651,10 +618,10 @@ export class BoardView {
     const loop = (now) => {
       if (!this.alive) return;
       requestAnimationFrame(loop);
-      if (this.paused || document.hidden || !this.canvas.getClientRects().length) { this.last = now; this.q.acc = 0; this.q.n = 0; return; }
+      if (this.paused || document.hidden || !this.canvas.getClientRects().length) { this.last = now; this.nit.para(); return; }
       if (this.lost) {
         if (now - this.lost > 250 && now - this.lostTry > 1200) { this.lostTry = now; try { this.loseExt?.restoreContext(); } catch { /* */ } }
-        this.last = now; this.q.acc = 0; this.q.n = 0;
+        this.last = now; this.nit.para();
         return;
       }
       const raw = (now - this.last) / 1000;
@@ -670,56 +637,56 @@ export class BoardView {
 
   // Dibuja el tablero con los colores de la hora: luces, niebla, cielo, reflejo del lago y, al final, el acabado
   pinta(dt) {
-    const r = this.renderer, A = this.island.amb, q = A.paso(this.t, dt, this.camera, this.camTarget, this.isWet, this.canvas.height), d = sol(q.p, this._sd ||= new THREE.Vector3()), f = this.scene.fog, on = this.aca.n > 0;
-    ponHora(q, { t: this.t, llu: A.T.k, moj: A.T.moj }); LZ.uMk.value = 1;
-    this.sun.color.copy(q.sol); this.sun.intensity = q.si; this.sun.position.copy(d).multiplyScalar(105); this.sun.shadow.intensity = marca(q.p) * (1 - 0.75 * A.T.k);
+    const A = this.island.amb, q = A.paso(this.t, dt, this.camera, this.camTarget, this.isWet, this.canvas.height), d = sol(q.p, this._sd ||= new THREE.Vector3()), f = this.scene.fog, on = this.aca.n > 0;
+    ponHora(q, { t: this.t, llu: A.T.k, moj: A.T.moj, fino: this.q.lvl < 3 ? CAL.agua : 0 }); LZ.uMk.value = 1;
+    this.sun.color.copy(q.sol); this.sun.intensity = q.si; this.sun.position.copy(d).multiplyScalar(105);
     this.hemi.color.copy(q.cie); this.hemi.groundColor.copy(q.tie); this.hemi.intensity = q.hi;
-    // El sol se mueve despacio: la foto de las sombras se repite cada pocos segundos
-    if (this.sun.castShadow && (!this._ds || this._ds.angleTo(d) > 0.018)) { (this._ds ||= new THREE.Vector3()).copy(d); r.shadowMap.needsUpdate = true; }
-    if (this.isWet) { const k = 1 - 0.5 * q.noche; f.color.copy(this.deepBg).multiplyScalar(k); (this._bg ||= new THREE.Color()).copy(f.color); this.scene.background = this._bg; } else { f.color.copy(q.nieb); f.near = q.nc; f.far = q.nl; }
+    if (CAL.agua && this.q.lvl < 3) this.sombras(q.p, 1 - 0.75 * A.T.k);
+    this.island.enfoca(this.camera.position, MANO ? (CAL.agua > 1 ? 42 : CAL.agua ? 30 : 15) : [50, 42, 32, 22, 14][this.q.lvl]);
+    if (this.isWet) { f.color.copy(this.deepBg).multiplyScalar(1 - 0.5 * q.noche); tono(f.color); (this._bg ||= new THREE.Color()).copy(f.color); this.scene.background = this._bg; } else { tono(f.color.copy(q.nieb)); f.near = q.nc; f.far = q.nl; }
     this.cielo.visible = !this.isWet;
     if (CAL.agua > 1 && !this.isWet && this.q.lvl < 2 && this.camera.position.distanceTo(this.camTarget) < 90) this.espejo(); else for (const l of this.island.lagos) l.material.uniforms.uRK.value = 0;
     if (on) this.aca.abre(); this.effect.render(this.scene, this.camera); if (on) this.aca.cierra(q); neutro();
   }
-  // El lago refleja de verdad lo que tiene alrededor (solo en Alto): se dibuja la isla del revés, como si se mirara desde debajo del agua
+  // Las sombras de la isla son una foto que se hace una vez para cada tramo del día (luz.js): el resto del tiempo no cuestan nada
+  sombras(p, k) {
+    const s = this.som ||= new SombraSol(this.renderer, this.scene, CAL.agua > 1 ? 3072 : 2048), t = sombraDe(p, this.luzS);
+    if (!s.vale || s.i !== t.i) { s.i = t.i; this.island.posa(true); s.haz(this.luzS, CENTRO, 86, 66, 100); this.island.posa(false); }
+    s.usa(t.k * k);
+  }
+  // El lago refleja de verdad lo que tiene alrededor (solo en Alto): se dibujan en pequeño y del revés las piezas sencillas de su orilla (capa 5), como si se mirara desde debajo del agua
   espejo() {
     const cam = this.camera, I = this.island, r = this.renderer, Y = 0.5, F = (this._fr ||= new THREE.Frustum()), M = (this._mr ||= new THREE.Matrix4()); let ve = false;
     cam.updateMatrixWorld(); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const l of I.lagos) if (F.intersectsObject(l)) ve = true; if (!ve) { for (const l of I.lagos) l.material.uniforms.uRK.value = 0; return; }
-    const W = Math.max(2, this.canvas.width >> 1), H = Math.max(2, this.canvas.height >> 1); if (!this.rtE) { this.rtE = new THREE.WebGLRenderTarget(W, H, { samples: 0 }); this.camE = new THREE.PerspectiveCamera(); this.camE.matrixAutoUpdate = false; } if (this.rtE.width !== W || this.rtE.height !== H) this.rtE.setSize(W, H);
+    const W = Math.max(2, Math.round(this.canvas.width / 3)), H = Math.max(2, Math.round(this.canvas.height / 3)); if (!this.rtE) { const t = (this.rtE = new THREE.WebGLRenderTarget(W, H, { samples: 0 })); t.isXRRenderTarget = true; t.texture.colorSpace = THREE.SRGBColorSpace; t.texture.internalFormat = 'RGBA8'; this.camE = new THREE.PerspectiveCamera(); this.camE.matrixAutoUpdate = false; this.camE.layers.set(5); this.sun.layers.enable(5); this.hemi.layers.enable(5); }   // (con los mismos colores que la pantalla: si no, three rehacía todos los materiales dos veces por fotograma)
+    if (this.rtE.width !== W || this.rtE.height !== H) this.rtE.setSize(W, H);
     const v = this.camE, U = I.lagos[0].material.uniforms, E = (this._es ||= new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * Y, 0, 0, 1, 0, 0, 0, 0, 1)), X = (this._ex ||= new THREE.Matrix4().makeScale(1, -1, 1));
     v.matrixWorld.copy(E).multiply(cam.matrixWorld).multiply(X); v.matrixWorldInverse.copy(v.matrixWorld).invert(); v.projectionMatrix.copy(cam.projectionMatrix);
     // Recorta lo que queda por debajo del agua, moviendo el plano cercano hasta ella
     const pl = (this._pl ||= new THREE.Plane()).setFromNormalAndCoplanarPoint((this._n1 ||= new THREE.Vector3()).set(0, 1, 0), (this._n2 ||= new THREE.Vector3()).set(0, Y - 0.05, 0)).applyMatrix4(v.matrixWorldInverse), P = v.projectionMatrix.elements, cp = (this._cp ||= new THREE.Vector4()).set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), qx = (Math.sign(cp.x) + P[8]) / P[0], qy = (Math.sign(cp.y) + P[9]) / P[5], qw = (1 + P[10]) / P[14], k = 2 / (qx * cp.x + qy * cp.y - cp.z + qw * cp.w);
     P[2] = cp.x * k; P[6] = cp.y * k; P[10] = cp.z * k + 1; P[14] = cp.w * k; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
     I.uRM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
-    const ocu = [...I.aguaM, ...I.lagos, ...I.sinReflejo()].filter((o) => o.visible), sm = r.shadowMap.needsUpdate; for (const o of ocu) o.visible = false; const ca = r.getClearAlpha(); r.setClearAlpha(0); r.shadowMap.needsUpdate = false; U.uRefl.value = null; U.uRK.value = 0; r.setRenderTarget(this.rtE); r.clear(); r.render(this.scene, v); r.setRenderTarget(null); r.setClearAlpha(ca); r.shadowMap.needsUpdate = sm; for (const o of ocu) o.visible = true;
+    const ca = r.getClearAlpha(); r.setClearAlpha(0); U.uRefl.value = null; U.uRK.value = 0; r.setRenderTarget(this.rtE); r.render(this.scene, v); r.setRenderTarget(null); r.setClearAlpha(ca);
     U.uRefl.value = this.rtE.texture; U.uRK.value = 1;
   }
 
-  // Niveles de calidad. 0: completa · 1: algo menos de resolución · 2: sin sombras ·
+  // Niveles de calidad. 0: completa · 1: algo menos de resolución y sin el acabado · 2: plantas más quietas ·
   // 3: decorado sin contornos y un píxel por punto · 4: resolución reducida.
   applyLevel(lvl, save) {
     const q = this.q;
-    if (MANO) { lvl = this.menos ? 4 : CAL.sombra ? 0 : CAL.tinta ? 2 : 4; this.dpr = Math.min(devicePixelRatio || 1, CAL.dpr) * (this.menos || 1); }   // bajo, medio o alto (calidad.js)
+    if (MANO) { lvl = this.menos ? 4 : CAL.sombra ? 0 : CAL.tinta ? 2 : 4; this.dpr = Math.min(devicePixelRatio || 1, CAL.dpr) * (this.menos || 1); }
+    if (this.aguaQ !== CAL.agua) { if (this.aguaQ !== undefined) this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); this.aguaQ = CAL.agua; }   // al cambiar de gráficos, los materiales llevan otra luz   // bajo, medio o alto (calidad.js)
     q.lvl = lvl;
-    const pr = MANO ? this.dpr : [this.dpr, Math.min(this.dpr, 1.25), Math.min(this.dpr, 1.25), Math.min(this.dpr, 1), Math.min(this.dpr, 0.8)][lvl];
-    if (pr !== this.renderer.getPixelRatio()) { this.renderer.setPixelRatio(pr); this.needResize = true; }
-    const sh = lvl < 2;
-    if (this.sun.castShadow !== sh) {
-      this.sun.castShadow = sh;
-      if (sh) this.renderer.shadowMap.needsUpdate = true;
-      else if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }   // suelta la memoria del mapa de sombras
-    }
-    this.island.setOutline(MANO ? CAL.tinta : lvl < 3); this.island.amb.nivel(MANO ? 0 : lvl); this.aca.nivel(CAL.agua && !this.menos && lvl < 3 ? 1 : 0);
-    q.acc = 0; q.n = 0; q.bad = 0; q.skip = 1;
+    this.pr = (MANO ? this.dpr : [this.dpr, Math.min(this.dpr, 1.25), Math.min(this.dpr, 1.25), Math.min(this.dpr, 1), Math.min(this.dpr, 0.8)][lvl]) * this.nit.k; if (this.pr !== this.vpr) this.needResize = true;
+    this.island.setOutline(MANO ? CAL.tinta : lvl < 3); this.island.amb.nivel(MANO ? 0 : lvl); this.aca.nivel(CAL.agua > 1 && !this.menos && lvl < 1 ? 1 : 0);
     if (save && !MANO) { try { localStorage.setItem('pa.glvl', String(lvl)); } catch { /* */ } }
   }
 
   // Calidad elegida en Opciones: automática, alta (fija) o ahorro (fija). fresh: la acaba de elegir el jugador.
   setQuality(mode, fresh) {
     const q = this.q;
-    if (MANO) { q.fixed = calMano(); q.auto = !q.fixed; this.island.setDetail(); this.applyLevel(0); if (this.sun.castShadow) this.renderer.shadowMap.needsUpdate = true; return; }
+    if (MANO) { q.fixed = calMano(); q.auto = !q.fixed; this.nit.nueva(); this.island.setDetail(); if (this.som) { if (this.som.lado === (CAL.agua > 1 ? 3072 : CAL.agua ? 2048 : 0)) this.som.vale = false; else { this.som.suelta(); this.som = null; } } this.applyLevel(0); return; }
     if (fresh) { try { localStorage.removeItem('pa.glvl'); } catch { /* */ } }
     q.auto = mode !== 'alta' && mode !== 'baja';
     if (mode === 'alta') { q.fixed = true; this.applyLevel(0); }
@@ -733,32 +700,20 @@ export class BoardView {
     }
   }
 
-  // Si el dispositivo va justo, baja la calidad por pasos y lo recuerda para la próxima vez.
+  // Si el dispositivo va justo, primero dibuja con algo menos de nitidez y, si no basta, quita cosas. Lo recuerda para la próxima vez (calidad.js).
   quality(raw) {
-    const q = this.q;
-    // Un parón suelto (carga, cambio de pestaña) no cuenta; varios seguidos sí: es que el dispositivo no puede
-    if (raw > 0.25) { if (++q.stall < 4) { q.acc = 0; q.n = 0; return; } } else q.stall = 0;
-    q.acc += raw; q.n++;
-    if (q.acc < 1.5) return;
-    const fps = q.n / q.acc;
-    q.acc = 0; q.n = 0; q.fps = fps;
-    if (q.fixed || (MANO ? this.menos : q.lvl >= 4)) return;
-    if (q.skip > 0) { q.skip--; q.bad = 0; return; }
-    if (fps >= pide(28)) { q.bad = 0; return; }
-    if (MANO) { if (++q.bad >= 2) { q.bad = 0; if (!calBaja()) { this.menos = 0.8; this.applyLevel(4); } } return; }
-    // Flojo pero jugable: se confirma con otra medida antes de bajar. Muy lento: se baja ya, y de dos en dos.
-    if (fps >= 16 && ++q.bad < 2) return;
-    this.applyLevel(Math.min(4, q.lvl + (fps < 12 ? 2 : 1)), true);
+    const q = this.q; if (!MANO && q.fixed) return; const r = this.nit.mide(raw, MANO ? (CAL.sombra ? 48 : 30) : q.lvl < 2 ? 38 : 28); if (!r) return;
+    if (r > 0) this.applyLevel(q.lvl); else if (MANO) { if (q.fixed || !calBaja()) this.applyLevel(q.lvl); } else if (q.lvl < 4) { q.lvl++; this.nit.nueva(1); this.applyLevel(q.lvl, true); }
   }
 
   resize() {
     this.needResize = false;
     const r = this.canvas.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)), pr = this.renderer.getPixelRatio();
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)), pr = this.pr || this.renderer.getPixelRatio();
     if (w === this.vw && h === this.vh && pr === this.vpr) return;
     this.vw = w; this.vh = h; this.vpr = pr;
-    this.renderer.setSize(w, h, false);
+    this.renderer.setDrawingBufferSize(w, h, pr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -774,12 +729,12 @@ export class BoardView {
     } else {
       this.paused = false;
       this.needResize = true;
-      this.q.acc = 0; this.q.n = 0; this.q.skip = Math.max(this.q.skip, 1);
+      this.nit.para(); this.nit.calma = Math.max(this.nit.calma, 1);
     }
   }
 
   // Datos para la línea de diagnóstico de Opciones
-  diag() { const q = this.q; return { lvl: q.lvl, fps: Math.round(q.fps || 0), losses: this.losses, auto: q.auto, pr: this.renderer.getPixelRatio(), w: this.canvas.width, h: this.canvas.height }; }
+  diag() { const q = this.q; return { lvl: q.lvl, fps: Math.round(this.nit.fps || 0), k: this.nit.k, losses: this.losses, auto: q.auto, pr: this.renderer.getPixelRatio(), w: this.canvas.width, h: this.canvas.height }; }
 
   tilePos(i) { const s = TILES[i]; return new THREE.Vector3(s.x, this.island.tops[i], s.z); }
 
@@ -1876,7 +1831,7 @@ export class Preview {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MANO ? Math.max(1.5, CAL.dpr) : 1.5));
-    this.effect = new OutlineEffect(this.renderer, { defaultThickness: 0.005, defaultColor: [0.11, 0.1, 0.23] });
+    this.effect = new Contorno(this.renderer, { defaultThickness: 0.005, defaultColor: [0.11, 0.1, 0.23] });
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     this.camera.position.set(0, 1.75, 7.5);   // con sitio por arriba: ni el gorro más alto se sale al saltar
@@ -2020,7 +1975,7 @@ export function portrait(p, wide = false) {
       scene.add(new THREE.HemisphereLight('#ffffff', '#9ab8d0', 1.9));
       const sun = new THREE.DirectionalLight('#fff6e0', 2); sun.position.set(-3, 6, 5); scene.add(sun);
       const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
-      portraitR = { cv, r, scene, cam, fx: new OutlineEffect(r, { defaultThickness: 0.008, defaultColor: [0.11, 0.1, 0.23] }) };
+      portraitR = { cv, r, scene, cam, fx: new Contorno(r, { defaultThickness: 0.008, defaultColor: [0.11, 0.1, 0.23] }) };
     }
     const P = portraitR, a = buildAnimal({ ...p, au: conAu ? p.au : 0 });   // el aura solo sale en los dibujos de cuerpo entero
     a.rotation.y = -0.25;
@@ -2049,7 +2004,7 @@ export class LobbyStage {
     this.canvas = canvas; this.onLayout = onLayout;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-    this.effect = new OutlineEffect(this.renderer, { defaultThickness: 0.004, defaultColor: [0.11, 0.1, 0.23] });
+    this.effect = new Contorno(this.renderer, { defaultThickness: 0.004, defaultColor: [0.11, 0.1, 0.23] });
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 120);
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#9ab8d0', 1.8));

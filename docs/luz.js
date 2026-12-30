@@ -1,6 +1,7 @@
 // La luz del juego: qué hora es, de qué color se ve todo a esa hora y el acabado de la imagen (brillo suave, color y viñeta).
 // La usan igual el tablero (scene.js, island.js) y los minijuegos (mgkit.js, mg-mates.js). Va por niveles (calidad.js): en Bajo solo
-// cambian los colores de cada hora; en Medio se añaden brillo, detalle y nubes; en Alto, las sombras del sol y el reflejo del lago.
+// cambian los colores de cada hora; en Medio se añaden detalle, nubes y las sombras del sol; en Alto, el brillo de lo que luce y la viñeta.
+// Regla para que vaya fluido: lo que se pueda calcular una vez por fotograma no se calcula en cada punto, y lo que se pueda en cada punto, no en cada píxel.
 import * as THREE from './vendor/three.module.min.js';
 import { CAL } from './calidad.js';
 
@@ -85,6 +86,8 @@ export function RAMPA() {
   for (let i = 0; i < 64; i++) { const x = i / 63; let k = 0; while (k < P.length - 2 && P[k + 1][0] < x) k++; const [a, b] = [P[k], P[k + 1]]; d[i] = mix(a[1], b[1], Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0])))); }
   _rampa = new THREE.DataTexture(d, 64, 1, THREE.RedFormat); _rampa.minFilter = _rampa.magFilter = THREE.LinearFilter; _rampa.needsUpdate = true; return _rampa;
 }
+/** Lo mismo que leería la tarjeta gráfica en ese sitio del ruido, para lo que se deja calculado al construir la isla. c: canal. */
+export const leeRuido = (x, z, k, c = 0) => { const t = ruido().image.data, u = ((x * k) % 1 + 1) % 1 * 256 - 0.5, v = ((z * k) % 1 + 1) % 1 * 256 - 0.5, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, q = (i, j) => t[(((b + j) & 255) * 256 + ((a + i) & 255)) * 4 + c]; return ((q(0, 0) * (1 - f) + q(1, 0) * f) * (1 - g) + (q(0, 1) * (1 - f) + q(1, 1) * f) * g) / 255; };
 export const valorRuido = (x, z, k = 0.05) => { const t = ruido().image.data, i = Math.floor((((x * k) % 1) + 1) % 1 * 256), j = Math.floor((((z * k) % 1) + 1) % 1 * 256); return t[(j * 256 + i) * 4] / 255; };
 
 // ---------- Lo que comparten todos los materiales ----------
@@ -93,7 +96,7 @@ const sinFoto = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); sinFoto.com
 export const LZ = {
   uN: u(null), uM: u(null), uMk: u(0), uT: u(0), uTop: u(C('#fff')), uBot: u(C('#fff')), uRim: u(C('#fff', 0.35)), uSolD: u(V3(0, 1, 0)), uSolC: u(C('#fff')), uFar: u(C('#000')), uNube: u(0),
   uCen: u(C('#2f86e6')), uHor: u(C('#cdeefc')), uDeep: u(C('#1470c4')), uMid: u(C('#22a6dc')), uShal: u(C('#7fe6da')), uEst: u(0), uAst: u(V3(0.4, 0.3, -0.8)), uMoj: u(0), uLlu: u(0), uVi: u(1), uLuc: u(1), uMasc: u(0), uFin: u(1),
-  uRl: u(0), uKeyC: u(C('#fff')), uCieC: u(C('#fff')), uTieC: u(C('#fff')), uSm: u(sinFoto), uSmM: u(new THREE.Matrix4()), uSmK: u(0), uSmC: u(C('#8d99cf')), uTin: u(C('#fff')), uNoc: u(0), uAzu: u(0), uAlt: u(0.62), uLam: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 0.001))),
+  uRl: u(0), uKeyC: u(C('#fff')), uCieC: u(C('#fff')), uTieC: u(C('#fff')), uSm: u(sinFoto), uSmM: u(new THREE.Matrix4()), uSmK: u(0), uSmC: u(C('#8d99cf')), uTin: u(C('#fff')), uNoc: u(0), uAzu: u(0), uAlt: u(0.62), uGra: u(new THREE.Matrix3()), uCol: u(new THREE.Matrix3()), uLs: u(C('#fff')), uLc: u(C('#fff')), uLt: u(C('#fff')), uNu: u(null), uS: u(null), uLam: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 0.001))),
 };
 /** El color de la tinta (los contornos): de noche se oscurece con todo lo demás. Es la misma lista para todos los materiales. */
 export const TINTA = [0.11, 0.1, 0.23]; const entinta = (k) => { TINTA[0] = 0.11 * k; TINTA[1] = 0.1 * k; TINTA[2] = 0.23 * Math.min(1, k * 1.2); };
@@ -105,159 +108,240 @@ export const cercanas = (p, luna) => [luna, ...faros.slice().sort((a, b) => Math
 const F0 = { sol: C('#fff'), cie: C('#fff'), tie: C('#fff') }, divi = (o, a, b) => o.setRGB(a.r / b.r, a.g / b.g, a.b / b.b);
 export function factor(q) { divi(F0.sol, q.mk, HN.dia.mk); divi(F0.cie, q.ms, HN.dia.ms); divi(F0.tie, q.mg, HN.dia.mg); return F0; }
 const nivelTin = (q, k) => 0.72 * (q.ms[k] * 0.75 + q.mg[k] * 0.25) + q.mk[k] * 0.75;
+// El color final de la hora (viveza, tono cálido o frío y, en los materiales, el azul de la noche) es una sola cuenta: una matriz de color
+const _mn = new THREE.Matrix3();
+function gradua(q, azul) {
+  const s = q.sat, n = 1 - s, a = mix(q.som.r, q.gan.r, 0.66), b = mix(q.som.g, q.gan.g, 0.66), c = mix(q.som.b, q.gan.b, 0.66), R = 0.2126 * n, G = 0.7152 * n, B = 0.0722 * n, m = LZ.uGra.value.set((R + s) * a, G * a, B * a, R * b, (G + s) * b, B * b, R * c, G * c, (B + s) * c), k = azul, j = 1 - k;
+  LZ.uCol.value.multiplyMatrices(m, _mn.set(j + 0.16 * k, 0.265 * k, 0.075 * k, 0.2752 * k, j + 0.4558 * k, 0.129 * k, 0.624 * k, 1.0335 * k, j + 0.2925 * k));
+}
+/** Le pone a un color (la niebla, el fondo…) el tono de la hora que ya llevan los materiales. */
+export const tono = (c) => c.applyMatrix3(LZ.uGra.value);
 /** Prepara los colores para lo que se va a dibujar ahora. q: ahora() o DENTRO; mini: es un minijuego (su luz va pintada); cielo: está al aire libre. */
 export function ponHora(q, { mini = false, cielo = true, t = 0, lamp = null, llu = 0, moj = 0, fino = CAL.agua } = {}) {
-  LZ.uN.value ||= ruido(); LZ.uT.value = t; LZ.uFin.value = fino; cop('uTop', q.top); cop('uBot', q.bot); cop('uRim', q.rim); cop('uSolC', q.sol); cop('uCen', q.cen); cop('uHor', q.hor); if (mini) LZ.uHor.value.lerp(q.cen, 0.2); cop('uDeep', q.deep); cop('uMid', q.mid); cop('uShal', q.shal);
+  LZ.uN.value ||= ruido(); LZ.uT.value = t; LZ.uFin.value = fino; cop('uTop', q.top); cop('uBot', q.bot); cop('uRim', q.rim); cop('uCen', q.cen); cop('uHor', q.hor); if (mini) LZ.uHor.value.lerp(q.cen, 0.2); cop('uDeep', q.deep); cop('uMid', q.mid); cop('uShal', q.shal);
+  LZ.uSolC.value.copy(q.sol); LZ.uLs.value.copy(q.sol).multiplyScalar(q.si * 0.31831); LZ.uLc.value.copy(q.cie).multiplyScalar(q.hi * 0.31831); LZ.uLt.value.copy(q.tie).multiplyScalar(q.hi * 0.31831);
   LZ.uFar.value.copy(mini ? FAROLM : FAROL).multiplyScalar(q.far * (mini ? 0.55 : 1)); if (mini && cielo) LZ.uTin.value.setRGB(nivelTin(q, 'r') / nivelTin(HN.dia, 'r'), nivelTin(q, 'g') / nivelTin(HN.dia, 'g'), nivelTin(q, 'b') / nivelTin(HN.dia, 'b')); else LZ.uTin.value.set('#ffffff'); LZ.uAlt.value = mini ? 0.34 : 0.62; LZ.uNoc.value = mini && cielo ? Math.min(1, q.est * 1.2) : 0; LZ.uAzu.value = cielo ? (mini ? Math.min(1, q.est * 1.2) * 0.2 : q.noche * 0.3) : 0; LZ.uNube.value = q.nube; LZ.uEst.value = q.est; LZ.uMk.value = 0; LZ.uSmK.value = 0; LZ.uMoj.value = moj; LZ.uLlu.value = llu; LZ.uVi.value = CAL.viento ? 1 + llu * 1.1 : 0; LZ.uLuc.value = cielo ? 0.45 + 0.55 * Math.min(1, q.far) : 1;
   LZ.uRl.value = mini && cielo ? 1 : 0; if (mini) { cop('uKeyC', q.mk); cop('uCieC', q.ms); cop('uTieC', q.mg); }
+  gradua(q, LZ.uAzu.value); for (const k of ['uCen', 'uHor', 'uDeep', 'uMid', 'uShal']) tono(LZ[k].value);
   entinta(cielo ? q.tin : 1); const p = q.p ?? 280; sol(p, LZ.uSolD.value); const v = p < 604 ? p / 604 : (p - 604) / 296; LZ.uAst.value.set(mix(0.75, -0.7, v), 0.07 + 0.5 * Math.sin(v * Math.PI), -0.72).normalize();
   ponLamparas(lamp);
 }
 export const ponLamparas = (lamp) => LZ.uLam.value.forEach((l, i) => { const a = lamp?.[i]; if (a) l.set(a[0], a[1], a[2], a[3] || 6); else l.set(0, -99, 0, 0.001); });
 export const dentroQ = DN;
 /** Sin hora: para lo que se dibuja aparte (el vestuario, el dado del móvil…). */
-export function neutro() { entinta(1); LZ.uTin.value.set('#ffffff'); LZ.uTop.value.set('#ffffff'); LZ.uBot.value.set('#ffffff'); LZ.uRim.value.set('#fff3dc').multiplyScalar(0.5); LZ.uFar.value.set('#000000'); LZ.uNube.value = LZ.uAzu.value = LZ.uMk.value = LZ.uSmK.value = LZ.uMoj.value = LZ.uLlu.value = LZ.uMasc.value = LZ.uRl.value = 0; }
+export function neutro() { entinta(1); LZ.uTin.value.set('#ffffff'); LZ.uTop.value.set('#ffffff'); LZ.uBot.value.set('#ffffff'); LZ.uRim.value.set('#fff3dc').multiplyScalar(0.5); LZ.uFar.value.set('#000000'); LZ.uNube.value = LZ.uAzu.value = LZ.uMk.value = LZ.uSmK.value = LZ.uMoj.value = LZ.uLlu.value = LZ.uMasc.value = LZ.uRl.value = 0; LZ.uSm.value = sinFoto; LZ.uGra.value.identity(); LZ.uCol.value.identity(); }
 
-const V_SITIO = `#include <project_vertex>
+// Lo que se calcula en cada punto de la malla, y no en cada píxel: el sitio en la foto de las sombras (vSm), las nubes que pasan (vAm.x) y lo que alumbran los faroles (vAm.y)
+const NUBE = 'float nubeSol(vec2 p) { return 1.0 - uNube * smoothstep(0.12, 0.45, sin(p.x * 0.043 + uT * 0.034 + 1.3 * sin(p.y * 0.037)) * sin(p.y * 0.051 - uT * 0.009 + 1.1 * sin(p.x * 0.029 + 1.0))); }\n';
+const LAMP = 'float lamparas(vec3 p) { float s = 0.0; for (int i = 0; i < 4; i++) { float d = max(0.0, 1.0 - length(p - uLam[i].xyz) / uLam[i].w); s += d * d; } return s / (1.0 + s * 0.55); }\n';
+const EN_MAPA = '(vPW.xz + vec2(80.0, 60.0)) * vec2(0.00625, 0.00833333)';
+const V_DEC = () => `uniform float uT; uniform float uNube; uniform vec3 uFar; uniform float uMk; uniform sampler2D uM; uniform mat4 uSmM; uniform vec4 uLam[4]; varying vec3 vPW; varying vec2 vAm;${CAL.agua ? ' varying vec3 vSm;' : ''}\n${NUBE}${LAMP}`;
+const V_SITIO = (am, sale = 0) => `#include <project_vertex>
 { vec4 q_ = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
   q_ = instanceMatrix * q_;
 #endif
-  vPW = (modelMatrix * q_).xyz; }`;
-const F_COMUN = () => `uniform sampler2D uN; uniform float uT; uniform float uFin; uniform float uNube; uniform float uMasc; uniform float uSmK; uniform vec3 uSmC; uniform mat4 uSmM; uniform highp sampler2DShadow uSm; uniform vec3 uSolD; uniform vec3 uFar; uniform float uAzu; uniform vec4 uLam[4]; varying vec3 vPW;
-float sombraSol(vec3 p) { if (uSmK < 0.01) return 1.0; vec3 q = (uSmM * vec4(p, 1.0)).xyz; if (min(q.x, q.y) < 0.002 || max(q.x, q.y) > 0.998 || q.z > 1.0) return 1.0; const float e = 0.00062;
-  float s = ${CAL.agua > 1 ? '0.25 * (texture(uSm, q + vec3(e, e * 0.4, 0.0)) + texture(uSm, q + vec3(-e, -e * 0.4, 0.0)) + texture(uSm, q + vec3(-e * 0.4, e, 0.0)) + texture(uSm, q + vec3(e * 0.4, -e, 0.0)))' : 'texture(uSm, q)'}; return mix(1.0, smoothstep(0.1, 0.9, s), uSmK); }
-float nubeSol(vec3 p) { return uNube < 0.01 ? 1.0 : 1.0 - uNube * smoothstep(0.55, 0.7, texture2D(uN, p.xz * 0.0065 + vec2(uT * 0.004, 0.0)).r); }
-float lamparas(vec3 p) { float s = 0.0; for (int i = 0; i < 4; i++) { float d = length(p - uLam[i].xyz) / uLam[i].w; d = max(0.0, 1.0 - d); s += d * d; } return s / (1.0 + s * 0.55); }
-`;
-/** Los materiales de dibujo (animales y piezas): tinte de cielo y suelo, borde de luz, nubes que pasan, farolas y la sombra del sol en los minijuegos. */
+  vPW = (modelMatrix * q_).xyz; ${CAL.agua ? `vSm = (uSmM * vec4(vPW${sale ? ` + uSolD * ${sale.toFixed(2)}` : ''}, 1.0)).xyz;` : ''} vAm = vec2(${am}); }`;
+const FARO = `uFar.r > 0.004 ? (uMk > 0.5 ? textureLod(uM, ${EN_MAPA}, 0.0).g * exp(-max(vPW.y - 1.2, 0.0) * 0.28) : lamparas(vPW)) : 0.0`;
+// La sombra del sol sale de una foto fija (SombraSol): una sola lectura por píxel, que la tarjeta ya suaviza ella sola; en Alto se hacen cuatro para que el borde quede blando
+const F_DEC = () => `uniform sampler2D uN; uniform float uT; uniform float uFin; uniform float uMasc; uniform vec3 uFar; uniform mat3 uCol; uniform float uNube; varying vec3 vPW; varying vec2 vAm;
+${CAL.agua ? `uniform float uSmK; uniform vec3 uSmC; uniform highp sampler2DShadow uSm; varying vec3 vSm;
+float sombraSol() { if (uSmK < 0.01) return 1.0; ${CAL.agua > 1 ? 'const float e = 0.00036; return mix(1.0, 0.25 * (texture(uSm, vSm + vec3(e, e * 0.4, 0.0)) + texture(uSm, vSm + vec3(-e, -e * 0.4, 0.0)) + texture(uSm, vSm + vec3(-e * 0.4, e, 0.0)) + texture(uSm, vSm + vec3(e * 0.4, -e, 0.0))), uSmK);' : 'return mix(1.0, texture(uSm, vSm), uSmK);'} }
+` : ''}`;
+// Los tres tonos del dibujo animado (lo mismo que RAMPA(), con una cuenta en vez de leer un dibujo)
+const TONOS = 'float tonos(float x) { return 0.306 + 0.17 * x + 0.265 * clamp((x - 0.3) * 16.7, 0.0, 1.0) + 0.25 * clamp((x - 0.6) * 14.3, 0.0, 1.0); }\n';
+/** Los materiales de dibujo (animales y piezas): tinte de cielo y suelo, borde de luz, nubes que pasan, farolas, sombra del sol y el color de la hora.
+ *  Hacia dónde mira cada punto respecto al sol, al cielo y a la cámara (vLn) se calcula en los puntos de la malla; al píxel solo le queda elegir el tono. Se ve igual que con las luces de three y cuesta mucho menos.
+ *  extra: suelo · vd, v: lo suyo en los puntos · fd, f: lo suyo en el píxel · luz: retoque final · luce: cuánto brilla en el acabado · unaCara: las caras de atrás se iluminan como las de delante · nW: pide hacia dónde mira (nW) · rampa: usa su propio dibujo de tonos */
 export function enciende(h, extra = {}) {
-  LZ.uN.value ||= ruido(); Object.assign(h.uniforms, LZ);
-  h.vertexShader = 'varying vec3 vPW;\n' + (extra.vd || '') + h.vertexShader.replace('#include <project_vertex>', V_SITIO); if (extra.v) h.vertexShader = extra.v(h.vertexShader);
-  h.fragmentShader = F_COMUN() + 'uniform sampler2D uM; uniform float uMk; uniform vec3 uTop; uniform vec3 uBot; uniform vec3 uRim; uniform float uMoj;\n' + (extra.fd || '') + h.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 nW = inverseTransformDirection(normal, viewMatrix); outgoingLight *= mix(uBot, uTop, nW.y * 0.5 + 0.5);
-  ${extra.suelo ? 'vec4 mp = texture2D(uM, vec2((vPW.x + 80.0) / 160.0, (vPW.z + 60.0) / 120.0)); outgoingLight *= mix(vec3(1.0), vec3(0.46, 0.52, 0.72), mp.r * uMk);' : ''}
-  outgoingLight *= nubeSol(vPW) * mix(uSmC, vec3(1.0), sombraSol(vPW + nW * 0.05));
-  float bo = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0); outgoingLight += uRim * bo * bo * bo * smoothstep(-0.3, 0.7, dot(nW, uSolD)) * (diffuseColor.rgb * 0.8 + 0.1) * ${extra.suelo ? '0.15' : '0.9'};
-  if (uAzu > 0.0) outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.32, 0.53, 0.15)) * vec3(0.5, 0.86, 1.95), uAzu);   // de noche los colores tiran a azul (menos lo que alumbran las farolas)
-  if (uFar.r > 0.004) { float la = ${extra.suelo ? 'mp.g * uMk' : 'uMk > 0.5 ? texture2D(uM, vec2((vPW.x + 80.0) / 160.0, (vPW.z + 60.0) / 120.0)).g * exp(-max(vPW.y - 1.2, 0.0) * 0.28) : lamparas(vPW)'}; outgoingLight += uFar * diffuseColor.rgb * la; } ${extra.luz || ''} }
-#include <opaque_fragment>`); if (extra.f) h.fragmentShader = extra.f(h.fragmentShader);
+  LZ.uN.value ||= ruido(); Object.assign(h.uniforms, LZ); const q = CAL.agua, su = extra.suelo;
+  h.vertexShader = V_DEC() + `varying vec3 vLn; ${extra.nW ? 'varying vec3 vNW; ' : ''}\n` + (extra.vd || '') + h.vertexShader.replace('#include <common>', `#include <common>
+#include <lights_pars_begin>
+#if NUM_POINT_LIGHTS > 0
+varying vec3 vPu;
+#endif
+${TONOS}`).replace('#include <project_vertex>', V_SITIO(`${q ? 'nubeSol(vPW.xz)' : '1.0'}, ${su ? '0.0' : FARO}`) + `
+{ vec3 n_ = normalize(transformedNormal); vLn = vec3(0.5, 0.5, dot(n_, normalize(-mvPosition.xyz)));${extra.nW ? ' vNW = inverseTransformDirection(n_, viewMatrix);' : ''}
+#if NUM_DIR_LIGHTS > 0
+  vLn.x = dot(n_, directionalLights[0].direction) * 0.5 + 0.5;
+#endif
+#if NUM_HEMI_LIGHTS > 0
+  vLn.y = dot(n_, hemisphereLights[0].direction) * 0.5 + 0.5;
+#else
+  vLn.y = inverseTransformDirection(n_, viewMatrix).y * 0.5 + 0.5;
+#endif
+#if NUM_POINT_LIGHTS > 0
+  vPu = vec3(0.0); IncidentLight pl_; for (int i = 0; i < NUM_POINT_LIGHTS; i++) { getPointLightInfo(pointLights[i], mvPosition.xyz, pl_); vPu += pl_.color * (tonos(dot(n_, pl_.direction) * 0.5 + 0.5) * RECIPROCAL_PI); }
+#endif
+}`); if (extra.v) h.vertexShader = extra.v(h.vertexShader);
+  let f = h.fragmentShader; for (const k of ['bsdfs', 'lights_toon_pars_fragment', 'shadowmap_pars_fragment', 'bumpmap_pars_fragment', 'normalmap_pars_fragment', 'normal_pars_fragment', 'aomap_pars_fragment', 'lightmap_pars_fragment', ...(extra.rampa ? [] : ['gradientmap_pars_fragment'])]) f = f.replace(`#include <${k}>\n`, '');
+  const a = f.indexOf('#include <normal_fragment_begin>'), b = f.indexOf('#include <opaque_fragment>');
+  h.fragmentShader = F_DEC() + `uniform sampler2D uM; uniform float uMk; uniform vec3 uTop; uniform vec3 uBot; uniform vec3 uRim; uniform float uMoj; varying vec3 vLn; ${extra.nW ? 'varying vec3 vNW; ' : ''}\n#if NUM_POINT_LIGHTS > 0\nvarying vec3 vPu;\n#endif\n${extra.rampa ? '' : TONOS}` + (extra.fd || '') + f.slice(0, a) + `vec3 outgoingLight; { vec3 ln_ = vLn;${extra.unaCara ? '' : `
+#ifdef DOUBLE_SIDED
+  if (!gl_FrontFacing) ln_ = vec3(1.0 - vLn.xy, -vLn.z);
+#endif`}
+  vec3 l_ = vec3(0.0);
+#if NUM_HEMI_LIGHTS > 0
+  l_ += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, ln_.y);
+#endif
+#if NUM_DIR_LIGHTS > 0
+  l_ += directionalLights[0].color * ${extra.rampa ? 'texture2D(gradientMap, vec2(ln_.x, 0.0)).r' : 'tonos(ln_.x)'};
+#endif
+  l_ *= RECIPROCAL_PI;
+#if NUM_POINT_LIGHTS > 0
+  l_ += vPu;
+#endif
+  vec3 k_ = mix(uBot, uTop, ln_.y); ${su ? `vec4 mp = texture2D(uM, ${EN_MAPA}); k_ *= mix(vec3(1.0), vec3(0.46, 0.52, 0.72), mp.r * uMk);` : ''} ${q ? 'k_ *= vAm.x * mix(uSmC, vec3(1.0), sombraSol());' : ''}
+  outgoingLight = (diffuseColor.rgb * l_ + totalEmissiveRadiance) * k_;
+${q && !su ? `#if NUM_DIR_LIGHTS > 0
+  float bo = 1.0 - clamp(ln_.z, 0.0, 1.0); outgoingLight += uRim * (bo * bo * bo * smoothstep(0.35, 0.85, ln_.x) * 0.9) * (diffuseColor.rgb * 0.8 + 0.1);
+#endif
+` : ''}  outgoingLight = uCol * outgoingLight; outgoingLight += uFar * diffuseColor.rgb * ${su ? '(mp.g * uMk)' : 'vAm.y'}; ${extra.nW ? 'vec3 nW = normalize(vNW); ' : ''}${extra.luz || ''} }
+` + f.slice(b); if (extra.f) h.fragmentShader = extra.f(h.fragmentShader);
   if (extra.luce) h.fragmentShader = h.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\n gl_FragColor.a = mix(gl_FragColor.a, ${extra.luce}, uMasc);`);
 }
-// Todos los materiales de dibujo del juego se encienden solos; los que ya llevan lo suyo (el suelo, las hojas) llaman ellos a enciende()
-const DIBUJO = THREE.MeshToonMaterial.prototype, normal = DIBUJO.onBeforeCompile = function (h) { enciende(h); };
-DIBUJO.customProgramCacheKey = function () { return this.onBeforeCompile === normal ? 'luz' + CAL.agua : 'luz' + CAL.agua + this.onBeforeCompile.toString(); };
-// Los materiales lisos (marcas, sombras, carteles…) se oscurecen con la hora en los minijuegos, salvo lo que suma luz y lo que lleve userData.luz
-const LISO = THREE.MeshBasicMaterial.prototype, tine = LISO.onBeforeCompile = function (h) { if (this.blending === THREE.AdditiveBlending || this.userData.luz) return; h.uniforms.uTin = LZ.uTin; h.fragmentShader = 'uniform vec3 uTin;\n' + h.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= uTin;\n#include <opaque_fragment>'); };
+// Todos los materiales de dibujo del juego se encienden solos; los que ya llevan lo suyo (el suelo, los karts) llaman ellos a enciende()
+const DIBUJO = THREE.MeshToonMaterial.prototype, normal = DIBUJO.onBeforeCompile = function (h) { enciende(h, { rampa: !!this.gradientMap && this.gradientMap !== _rampa }); };
+DIBUJO.customProgramCacheKey = function () { return this.onBeforeCompile === normal ? 'luz' + CAL.agua + (this.gradientMap && this.gradientMap !== _rampa ? 'r' : '') : 'luz' + CAL.agua + this.onBeforeCompile.toString(); };
+// Los materiales lisos (marcas, carteles…) se oscurecen con la hora en los minijuegos, salvo lo que suma luz y lo que lleve userData.luz
+const LISO = THREE.MeshBasicMaterial.prototype, tine = LISO.onBeforeCompile = function (h) { if (this.blending === THREE.AdditiveBlending || this.userData.luz) return; h.uniforms.uTin = LZ.uTin; h.uniforms.uGra = LZ.uGra; h.fragmentShader = 'uniform vec3 uTin; uniform mat3 uGra;\n' + h.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = uGra * (outgoingLight * uTin);\n#include <opaque_fragment>'); };
 LISO.customProgramCacheKey = function () { return this.onBeforeCompile === tine ? 'tinte' + (this.blending === THREE.AdditiveBlending || this.userData.luz ? 0 : 1) : this.onBeforeCompile.toString(); };
 /** Lo que luce por sí mismo (bombillas, lava, ventanas): brilla en el acabado y no se apaga de noche. k: cuánto brilla. */
 export function luce(m, k = 1) { m.onBeforeCompile = (h) => { h.uniforms.uMasc = LZ.uMasc; h.uniforms.uLuc = LZ.uLuc; h.fragmentShader = 'uniform float uMasc; uniform float uLuc;\n' + h.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\n gl_FragColor.a = mix(gl_FragColor.a, 1.0 - ${k.toFixed(2)} * uLuc, uMasc);`); }; m.customProgramCacheKey = () => 'luce' + k; return m; }
 
+// ---------- Plantas: la luz se calcula en cada punto y al píxel solo le queda leer la hoja ----------
+// Son muchas piezas pequeñas unas encima de otras: hacer la cuenta entera en cada píxel era de lo que más pesaba. m: un MeshBasicMaterial.
+// o.clave: nombre para three · o.mapa: toma la sombra y los faroles del suelo que pisa · o.sale: metros hacia el sol desde donde mira si le da · o.vd, o.v: lo suyo en los puntos · o.fd, o.f: lo suyo en el píxel
+export function planta(m, o = {}) {
+  m.onBeforeCompile = (h) => {
+    LZ.uN.value ||= ruido(); Object.assign(h.uniforms, LZ); const q = CAL.agua;
+    h.vertexShader = `uniform float uT; uniform float uNube; uniform float uVi; uniform float uMk; uniform sampler2D uM; uniform vec3 uFar; uniform vec3 uSolD; uniform vec3 uLs; uniform vec3 uLc; uniform vec3 uLt; uniform vec3 uTop; uniform vec3 uBot; uniform mat4 uSmM; uniform float uSmK; uniform vec3 uSmC; uniform highp sampler2DShadow uSm; varying vec3 vLu; varying vec3 vFa;\n${NUBE}${o.vd || ''}` + h.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+{ vec4 q_ = vec4(${o.mapa ? '0.0, 0.0, 0.0' : 'transformed'}, 1.0); vec3 n_ = ${o.mapa ? 'vec3(0.0, 1.0, 0.0)' : 'normal'};
+#ifdef USE_INSTANCING
+  q_ = instanceMatrix * q_;
+#endif
+  vec3 p_ = (modelMatrix * q_).xyz; float w_ = n_.y * 0.5 + 0.5, d_ = dot(n_, uSolD) * 0.5 + 0.5, r_ = d_ < 0.33 ? 0.33 : d_ < 0.635 ? 0.65 : 0.95;
+  vec4 m_ = textureLod(uM, (p_.xz + vec2(80.0, 60.0)) * vec2(0.00625, 0.00833333), 0.0); vec3 l_ = (uLs * r_ + mix(uLt, uLc, w_)) * mix(uBot, uTop, w_) ${o.mapa ? '* mix(vec3(1.0), vec3(0.46, 0.52, 0.72), m_.r * uMk)' : ''};
+  ${q ? `l_ *= nubeSol(p_.xz); if (uSmK > 0.01) l_ *= mix(uSmC, vec3(1.0), mix(1.0, textureLod(uSm, (uSmM * vec4(p_ + uSolD * ${(o.sale ?? 0.15).toFixed(2)}, 1.0)).xyz, 0.0), uSmK));` : ''}
+  vLu = l_; vFa = uFar * (m_.g * uMk${o.mapa ? '' : ' * exp(-max(p_.y - 1.2, 0.0) * 0.28)'}); }`); if (o.v) h.vertexShader = o.v(h.vertexShader);
+    h.fragmentShader = `uniform mat3 uCol; varying vec3 vLu; varying vec3 vFa;\n${o.fd || ''}` + h.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = uCol * (outgoingLight * vLu) + outgoingLight * vFa;\n#include <opaque_fragment>'); if (o.f) h.fragmentShader = o.f(h.fragmentShader);
+  };
+  m.customProgramCacheKey = () => 'planta' + o.clave + CAL.agua; return m;
+}
+
 // ---------- Detalle pintado del suelo y de las piezas, según su color ----------
-// Hierba con briznas y manchas, arena con ondas y granos, roca con vetas y cantos gastados, madera con hebras. c: color; p: sitio; n: hacia dónde mira
-export const DETALLE = `vec3 detalle(vec3 c, vec3 p, vec3 n, float llano) { vec2 q = n.y > 0.6 || n.y < -0.6 ? p.xz : abs(n.x) > abs(n.z) ? p.zy : p.xy; vec4 a = texture2D(uN, q * 0.045), b = texture2D(uN, q * 0.21), f = texture2D(uN, q * 0.62);
+// Hierba con briznas y manchas, arena con ondas y granos, roca con vetas y cantos gastados. Todo sale de dos lecturas del mismo ruido. c: color; p: sitio; n: hacia dónde mira
+export const DETALLE = `vec3 detalle(vec3 c, vec3 p, vec3 n, float llano) { vec2 q = n.y > 0.6 || n.y < -0.6 ? p.xz : abs(n.x) > abs(n.z) ? p.zy : p.xy; vec4 a = texture2D(uN, q * 0.05), b = texture2D(uN, q * 0.27);
   float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sa = (mx - mn) / (mx + 0.001), verde = smoothstep(0.02, 0.14, c.g - max(c.r, c.b)), gris = 1.0 - smoothstep(0.18, 0.42, sa), arena = (1.0 - verde) * (1.0 - gris) * smoothstep(0.42, 0.62, c.g) * smoothstep(0.02, 0.2, c.r - c.b), arriba = smoothstep(0.55, 0.85, n.y);
-  c *= mix(1.0, 0.93 + 0.14 * smoothstep(0.3, 0.7, a.r), llano); c *= mix(vec3(1.0), mix(vec3(0.84, 0.96, 0.92), vec3(1.13, 1.06, 0.88), smoothstep(0.32, 0.68, a.g)), verde * llano); c *= mix(1.0, 0.86 + 0.28 * smoothstep(0.42, 0.52, f.g), verde * arriba * 0.5);
-  c *= 1.0 - 0.07 * arena * arriba * smoothstep(0.12, 0.0, abs(fract(q.y * 0.55 + b.r * 0.9 + a.r * 1.4) - 0.5) - 0.02); c *= 1.0 + 0.16 * arena * arriba * smoothstep(0.62, 0.72, f.r) - 0.1 * arena * arriba * smoothstep(0.36, 0.28, f.g);
-  float ve = fract(p.y * 0.62 + b.r * 0.8 + a.g * 0.7); c *= mix(1.0, mix(0.86, 1.1, smoothstep(0.0, 0.55, ve) - smoothstep(0.86, 1.0, ve)), gris * (1.0 - arriba) * 0.9); c *= 1.0 - 0.22 * gris * smoothstep(0.12, 0.03, texture2D(uN, q * 0.16 + b.rg * 0.05).b); c *= 1.0 + 0.12 * gris * arriba * smoothstep(0.5, 0.62, b.g); return c; }
+  c *= mix(1.0, 0.93 + 0.14 * smoothstep(0.3, 0.7, a.r), llano); c *= mix(vec3(1.0), mix(vec3(0.84, 0.96, 0.92), vec3(1.13, 1.06, 0.88), smoothstep(0.32, 0.68, a.g)), verde * llano); c *= mix(1.0, 0.88 + 0.24 * smoothstep(0.42, 0.52, b.g), verde * arriba * 0.5);
+  c *= 1.0 - 0.07 * arena * arriba * smoothstep(0.12, 0.0, abs(fract(q.y * 0.55 + a.r * 1.7 + b.r * 0.4) - 0.5) - 0.02); c *= 1.0 + 0.13 * arena * arriba * smoothstep(0.62, 0.72, b.r) - 0.08 * arena * arriba * smoothstep(0.36, 0.28, b.g);
+  float ve = fract(p.y * 0.62 + b.r * 0.6 + a.g * 0.8); c *= mix(1.0, mix(0.86, 1.1, smoothstep(0.0, 0.55, ve) - smoothstep(0.86, 1.0, ve)), gris * (1.0 - arriba) * 0.9); c *= 1.0 - 0.2 * gris * smoothstep(0.12, 0.03, b.b); c *= 1.0 + 0.12 * gris * arriba * smoothstep(0.5, 0.62, b.g); return c; }
 `;
 // ---------- Los minijuegos: su luz va pintada en los vértices; aquí se cambia por la de la hora que sea ----------
 const LUZ0 = { key: [-0.5, 0.75, 0.42], keyCol: '#fff2d2', sky: '#bcd6ff', gnd: '#9a8468', k: 0.78 };
 /** L: con qué luz se pintó. o: viento (reloj), amp, llano (es suelo: lleva más dibujo), liso (sin dibujo), tapa (fuera de la sombra del sol), agl (tiene piezas que lucen) */
 export function relumbra(m, L = LUZ0, o = {}) {
-  const K = { uK0: u(V3(...(L.key || LUZ0.key)).normalize()), uKC0: u(C(L.keyCol || LUZ0.keyCol, L.k ?? 0.72)), uCi0: u(C(L.sky || '#a9a6e0')), uTi0: u(C(L.gnd || '#6a4a5e')) }, det = !o.liso && (CAL.agua > 1 || (CAL.agua > 0 && o.llano)), ses = (o.sesgo ?? 0.06).toFixed(2);
+  const K = { uK0: u(V3(...(L.key || LUZ0.key)).normalize()), uKC0: u(C(L.keyCol || LUZ0.keyCol, L.k ?? 0.72)), uCi0: u(C(L.sky || '#a9a6e0')), uTi0: u(C(L.gnd || '#6a4a5e')) }, det = !o.liso && (CAL.agua > 1 || (CAL.agua > 0 && o.llano)), ll = !!o.llano, som = !o.tapa && CAL.agua > 0;
   m.onBeforeCompile = (h) => {
     LZ.uN.value ||= ruido(); Object.assign(h.uniforms, LZ, K); if (o.viento) h.uniforms.uTv = o.viento;
-    h.vertexShader = `uniform float uRl; uniform vec3 uKeyC; uniform vec3 uCieC; uniform vec3 uTieC; uniform vec3 uK0; uniform vec3 uKC0; uniform vec3 uCi0; uniform vec3 uTi0; varying vec3 vPW; varying vec3 vNW; varying vec4 vLz; uniform vec3 uSolD;
-${o.agl ? 'attribute float aGl;\n' : ''}${o.viento ? 'uniform float uTv; attribute float aSw;\n' : ''}` + h.vertexShader.replace('#include <project_vertex>', V_SITIO + `
+    h.vertexShader = `${V_DEC()}uniform float uRl; uniform vec3 uKeyC; uniform vec3 uCieC; uniform vec3 uTieC; uniform vec3 uK0; uniform vec3 uKC0; uniform vec3 uCi0; uniform vec3 uTi0; ${det ? 'varying vec3 vNW; ' : ''}varying vec4 vLz; uniform vec3 uSolD;
+${o.agl ? 'attribute float aGl;\n' : ''}${o.viento ? 'uniform float uTv; attribute float aSw;\n' : ''}` + h.vertexShader.replace('#include <project_vertex>', V_SITIO(ll ? '1.0, 0.0' : `uRl > 0.5 ${CAL.agua ? '? nubeSol(vPW.xz) : 1.0' : '? 1.0 : 1.0'}, uRl > 0.5 && uFar.r > 0.004 ? lamparas(vPW) : 0.0`, o.sesgo || 0) + `
 { vec3 n_ = normal;
 #ifdef USE_INSTANCING
   n_ = mat3(instanceMatrix) * n_;
 #endif
-  n_ = mat3(modelMatrix) * n_; float l_ = length(n_); n_ = l_ > 0.001 ? n_ / l_ : vec3(0.0, 0.0, 1.0); vNW = n_; float u_ = n_.y * 0.5 + 0.5;
+  n_ = mat3(modelMatrix) * n_; float l_ = length(n_); n_ = l_ > 0.001 ? n_ / l_ : vec3(0.0, 0.0, 1.0); ${det ? 'vNW = n_; ' : ''}float u_ = n_.y * 0.5 + 0.5;
   vec3 a0 = mix(uTi0, uCi0, u_) * 0.72 + uKC0 * clamp(dot(n_, uK0) * 1.5 + 0.12, 0.0, 1.0), a1 = mix(uTieC, uCieC, u_) * 0.72 + uKeyC * clamp(dot(n_, normalize(uK0 + uSolD * 0.9)) * 1.5 + 0.12, 0.0, 1.0);
-  vLz = vec4(mix(vec3(1.0), a1 / max(a0, vec3(0.02)), uRl), ${o.agl ? 'aGl' : '0.0'}); }`);
+  vLz = vec4(mix(vec3(1.0), a1 / max(a0, vec3(0.02)), uRl) * vAm.x, ${o.agl ? 'aGl' : '0.0'}); }`);
     if (o.viento) h.vertexShader = h.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   { float ph = position.x * 0.55 + position.z * 0.4;
 #ifdef USE_INSTANCING
   ph += instanceMatrix[3][0] * 0.55 + instanceMatrix[3][2] * 0.4;
 #endif
   float w = sin(uTv * 1.7 + ph) + 0.45 * sin(uTv * 3.9 + ph * 2.3); transformed += vec3(w, 0.5 * sin(uTv * 2.3 + ph * 1.7), 0.6 * w) * aSw * ${(o.amp ?? 0.16).toFixed(3)}; }`);
-    h.fragmentShader = F_COMUN() + 'varying vec3 vNW; varying vec4 vLz; uniform float uRl; uniform float uLuc;\n' + (det ? DETALLE : '') + h.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 lu = vLz.rgb; ${det ? `if (uFin > 0.5) outgoingLight = mix(detalle(outgoingLight, vPW, normalize(vNW), ${o.llano ? '1.0' : '0.0'}), outgoingLight, vLz.a);` : ''} ${o.tapa ? '' : `lu *= mix(vec3(0.60, 0.66, 0.88), vec3(1.0), sombraSol(vPW + vNW * ${ses}));`}
-  if (uRl > 0.5) { lu *= nubeSol(vPW); if (uFar.r > 0.004) lu += uFar * lamparas(vPW); } outgoingLight *= mix(lu, vec3(1.0), vLz.a); }
-#include <opaque_fragment>`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n if (vLz.a > 0.01) gl_FragColor.a = mix(gl_FragColor.a, 1.0 - vLz.a * 0.75 * uLuc, uMasc);');
+    h.fragmentShader = F_DEC() + `${ll ? 'uniform vec4 uLam[4];\n' + NUBE + LAMP : ''}${det ? 'varying vec3 vNW;\n' + DETALLE : ''}varying vec4 vLz; uniform float uRl; uniform float uLuc;\n` + h.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 lu = vLz.rgb; ${det ? `if (uFin > 0.5) outgoingLight = ${o.agl ? 'mix(' : ''}detalle(outgoingLight, vPW, normalize(vNW), ${ll ? '1.0' : '0.0'})${o.agl ? ', outgoingLight, vLz.a)' : ''};` : ''} ${som ? 'lu *= mix(vec3(0.60, 0.66, 0.88), vec3(1.0), sombraSol());' : ''}
+  ${ll ? `if (uRl > 0.5) { ${CAL.agua ? 'lu *= nubeSol(vPW.xz); ' : ''}if (uFar.r > 0.004) lu += uFar * lamparas(vPW); }` : 'lu += uFar * vAm.y;'} outgoingLight = uCol * (outgoingLight * ${o.agl ? 'mix(lu, vec3(1.0), vLz.a)' : 'lu'}); }
+#include <opaque_fragment>`); if (o.agl) h.fragmentShader = h.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n if (vLz.a > 0.01) gl_FragColor.a = mix(gl_FragColor.a, 1.0 - vLz.a * 0.75 * uLuc, uMasc);');
   };
-  const id = `rl${ses}${CAL.agua}${det ? 1 : 0}${o.llano ? 1 : 0}${o.tapa ? 1 : 0}${o.agl ? 1 : 0}${o.viento ? 'v' + (o.amp ?? 0.16) : ''}`; m.customProgramCacheKey = () => id;
+  const id = `rl${CAL.agua}${o.sesgo || 0}${det ? 1 : 0}${ll ? 1 : 0}${o.tapa ? 1 : 0}${o.agl ? 1 : 0}${o.viento ? 'v' + (o.amp ?? 0.16) : ''}`; m.customProgramCacheKey = () => id;
   return m;
 }
 
 // ---------- Cielo: degradado, nubes, sol o luna y estrellas ----------
-const CIELO_FS = `uniform sampler2D uN; uniform float uT; uniform float uFin; uniform vec3 uCen; uniform vec3 uHor; uniform vec3 uAst; uniform vec3 uSolC; uniform float uEst; uniform float uMasc; uniform float uLlu; uniform float uAlt; varying vec3 vD;
+// El dibujo de las nubes se prepara una vez en una imagen que da la vuelta entera (rojo: cuánta nube hay; verde: su luz) y luego solo se desliza
+let _nubes = null;
+function nubesTex() {
+  if (_nubes) return _nubes;
+  const t = ruido().image.data, W = 1024, H = 160, d = new Uint8Array(W * H * 4), lee = (x, y, k) => { x = (x - Math.floor(x)) * 256 - 0.5; y = (y - Math.floor(y)) * 256 - 0.5; const a = Math.floor(x), b = Math.floor(y), f = x - a, g = y - b, q = (i, j) => t[(((b + j) & 255) * 256 + ((a + i) & 255)) * 4 + k]; return ((q(0, 0) * (1 - f) + q(1, 0) * f) * (1 - g) + (q(0, 1) * (1 - f) + q(1, 1) * f) * g) / 255; }, w = (x, y) => lee(x, y * 1.9, 0) * 0.62 + lee(x * 8 / 3 + 0.3, y * 5.2 + 0.3, 1) * 0.38;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / W * 3, y = (j + 0.5) / H * 0.64, a = w(x, y), o = (j * W + i) * 4; d[o] = Math.max(0, Math.min(255, (a - 0.35) * 2.5 * 255)); d[o + 1] = 255 * suave(0, 0.075, w(x + 0.012, y + 0.02) - a + 0.045); d[o + 3] = 255; }
+  _nubes = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); _nubes.wrapS = THREE.RepeatWrapping; _nubes.minFilter = _nubes.magFilter = THREE.LinearFilter; _nubes.needsUpdate = true; return _nubes;
+}
+const CIELO_FS = (q) => `uniform sampler2D uN; uniform sampler2D uNu; uniform float uT; uniform vec3 uCen; uniform vec3 uHor; uniform vec3 uAst; uniform vec3 uSolC; uniform float uEst; uniform float uMasc; uniform float uLlu; uniform float uAlt; varying vec3 vD; varying float vU;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 void main() { vec3 d = normalize(vD); float y = max(d.y, 0.0); vec3 c = mix(uHor, uCen, pow(smoothstep(0.0, uAlt, y), uAlt > 0.5 ? 0.8 : 0.6)); float s = max(dot(d, uAst), 0.0), bri = 0.0;
-  c += uSolC * (pow(s, 6.0) * 0.16 + pow(s, 48.0) * 0.3) * (1.0 - uEst * 0.55); float az = atan(d.x, -d.z);
-  if (uEst > 0.02) { vec2 g = vec2(az * 26.1014, d.y * 30.0), k = floor(g); float h = h2(k); vec2 e = fract(g) - 0.5 - (vec2(h2(k + 3.1), h2(k + 7.7)) - 0.5) * 0.6; float st = smoothstep(0.09 * h, 0.0, length(e)) * step(0.62, h) * smoothstep(0.02, 0.2, d.y) * uEst * (0.65 + 0.35 * sin(uT * (1.0 + h * 2.0) + h * 40.0)); c += vec3(0.9, 0.95, 1.0) * st; bri = st * 0.6; }
-  float ds = smoothstep(mix(0.99880, 0.99915, uEst), mix(0.99895, 0.99930, uEst), s); vec3 as = mix(vec3(1.0, 0.97, 0.84), vec3(0.93, 0.96, 1.0), uEst); if (uEst > 0.5) as *= 1.0 - 0.16 * smoothstep(0.5, 0.62, texture2D(uN, d.xy * 6.0).r); c = mix(c, as, ds); bri = max(bri, ds * 0.85);
-  { vec3 cl = mix(vec3(1.0), uHor, 0.12 + 0.5 * uEst), so = mix(uCen, uHor, 0.62) * mix(1.02, 0.8, uEst); cl *= mix(1.0, 0.42, uEst);
-    vec2 p = vec2(az * 0.477465 + uT * 0.0011, d.y * 1.25); float w = textureLod(uN, p * vec2(1.0, 1.9), 0.0).r * 0.62 + textureLod(uN, p * vec2(2.666667, 5.2) + 0.3, 0.0).g * 0.38; float ba = smoothstep(0.0, 0.05, d.y) * (1.0 - smoothstep(0.24, 0.5, d.y)), k = smoothstep(0.545, 0.575, w + ba * 0.09 - 0.055 + uLlu * 0.12) * ba;
-    float lu = smoothstep(0.0, 0.075, textureLod(uN, (p + vec2(0.012, 0.02)) * vec2(1.0, 1.9), 0.0).r * 0.62 + textureLod(uN, (p + vec2(0.012, 0.02)) * vec2(2.666667, 5.2) + 0.3, 0.0).g * 0.38 - w + 0.045); c = mix(c, mix(cl, so, lu * 0.72) * (1.0 - uLlu * 0.3), k * 0.94); bri *= 1.0 - k;
-    vec2 v = d.xz / (d.y + 0.2); float a = smoothstep(0.55, 0.78, texture2D(uN, v * vec2(0.05, 0.13) + uT * 0.0006).g) * smoothstep(0.3, 0.6, d.y); c = mix(c, cl, a * 0.3); }
+  c += uSolC * (pow(s, 6.0) * 0.16 + pow(s, 48.0) * 0.3) * (1.0 - uEst * 0.55);
+  if (uEst > 0.02) { vec2 g = vec2(vU * 164.0, d.y * 30.0), k = floor(g); float h = h2(k); if (h > 0.62) { vec2 e = fract(g) - 0.5 - (vec2(h2(k + 3.1), h2(k + 7.7)) - 0.5) * 0.6; float st = smoothstep(0.09 * h, 0.0, length(e)) * smoothstep(0.02, 0.2, d.y) * uEst * (0.65 + 0.35 * sin(uT * (1.0 + h * 2.0) + h * 40.0)); c += vec3(0.9, 0.95, 1.0) * st; bri = st * 0.6; } }
+  if (s > 0.99) { float ds = smoothstep(mix(0.99880, 0.99915, uEst), mix(0.99895, 0.99930, uEst), s); vec3 as = mix(vec3(1.0, 0.97, 0.84), vec3(0.93, 0.96, 1.0), uEst); if (uEst > 0.5) as *= 1.0 - 0.16 * smoothstep(0.5, 0.62, textureLod(uN, d.xy * 6.0, 0.0).r); c = mix(c, as, ds); bri = max(bri, ds * 0.85); }
+  { vec3 cl = mix(vec3(1.0), uHor, 0.12 + 0.5 * uEst) * mix(1.0, 0.42, uEst), so = mix(uCen, uHor, 0.62) * mix(1.02, 0.8, uEst); vec4 n = textureLod(uNu, vec2(uT * 0.000367 - vU, d.y * 1.953125), 0.0);
+    float ba = smoothstep(0.0, 0.05, d.y) * (1.0 - smoothstep(0.24, 0.5, d.y)), k = smoothstep(0.545, 0.575, n.r * 0.4 + 0.295 + ba * 0.09 + uLlu * 0.12) * ba; c = mix(c, mix(cl, so, n.g * 0.72) * (1.0 - uLlu * 0.3), k * 0.94); bri *= 1.0 - k;
+    ${q > 1 ? 'vec2 v = d.xz / (d.y + 0.2); float a = smoothstep(0.55, 0.78, texture2D(uN, v * vec2(0.05, 0.13) + uT * 0.0006).g) * smoothstep(0.3, 0.6, d.y); c = mix(c, cl, a * 0.3);' : ''} }
   gl_FragColor = vec4(c, mix(1.0, 1.0 - bri, uMasc));
 #include <colorspace_fragment>
 }`;
 export function domo() {
-  LZ.uN.value ||= ruido();
-  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: LZ, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }', fragmentShader: CIELO_FS });
+  LZ.uN.value ||= ruido(); LZ.uNu.value ||= nubesTex();
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: LZ, vertexShader: 'varying vec3 vD; varying float vU; void main() { vD = position; vU = uv.x; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }', fragmentShader: CIELO_FS(CAL.agua) });
   m.userData.outlineParameters = { visible: false }; const o = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 14), m); o.frustumCulled = false; o.renderOrder = 40; o.matrixAutoUpdate = false; return o;
 }
 
-// ---------- El acabado: brillo de lo que luce, color de la hora y viñeta ----------
-const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; qs.add(quad);
-const pase = (f, un) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 vUv;\n' + f, uniforms: un, depthTest: false, depthWrite: false, toneMapped: false });
-const pB = pase('uniform sampler2D t; uniform vec2 d; uniform float gen; void main() { vec4 a = texture2D(t, vUv + d * vec2(-1.0, -1.0)), b = texture2D(t, vUv + d * vec2(1.0, -1.0)), c = texture2D(t, vUv + d * vec2(-1.0, 1.0)), e = texture2D(t, vUv + d); vec4 s = (a + b + c + e) * 0.25; float l = max(s.r, max(s.g, s.b)); gl_FragColor = vec4(s.rgb * ((1.0 - s.a) * 1.5 + gen * smoothstep(0.62, 1.05, l)), 1.0); }', { t: u(null), d: u(new THREE.Vector2()), gen: u(0.2) });
+// ---------- El acabado de Alto: el brillo de lo que luce y la viñeta ----------
+// El dibujo va directo a la pantalla. Al acabar se copia a una imagen, de ahí se saca el brillo en pequeño y se suma encima con un solo repaso. (En la 4.0 se
+// dibujaba todo en un lienzo aparte con cuatro muestras por punto: en una tablet, mover tanta memoria en cada fotograma costaba más que la propia isla.)
+const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; qs.add(quad); qs.matrixWorldAutoUpdate = false;
+const pase = (f, un, o = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 vUv;\n' + f, uniforms: un, depthTest: false, depthWrite: false, toneMapped: false, ...o });
+const pB = pase('uniform sampler2D t; uniform vec2 d; uniform float gen; void main() { vec4 s = (texture2D(t, vUv + d * vec2(-1.0, -1.0)) + texture2D(t, vUv + d * vec2(1.0, -1.0)) + texture2D(t, vUv + d * vec2(-1.0, 1.0)) + texture2D(t, vUv + d)) * 0.25; s.rgb *= s.rgb; float l = max(s.r, max(s.g, s.b)); gl_FragColor = vec4(s.rgb * ((1.0 - s.a) * 1.5 + gen * smoothstep(0.62, 1.05, l)), 1.0); }', { t: u(null), d: u(new THREE.Vector2()), gen: u(0.2) });
 const pD = pase('uniform sampler2D t; uniform vec2 d; void main() { vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.23).rgb + texture2D(t, vUv - d * 3.23).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }', { t: u(null), d: u(new THREE.Vector2()) });
-const pF = pase(`uniform sampler2D t; uniform sampler2D b1; uniform sampler2D b2; uniform float bl; uniform float sat; uniform float vig; uniform vec3 gan; uniform vec3 som; uniform vec4 des;
-void main() { vec3 c = texture2D(t, vUv).rgb + (texture2D(b1, vUv).rgb * 0.62 + texture2D(b2, vUv).rgb * 0.85) * bl; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(som, gan, smoothstep(0.03, 0.5, l)); c = mix(vec3(l), c, sat); c = mix(c, 1.0 - exp(-c * 1.35), 0.35); vec2 q = vUv - 0.5; c *= 1.0 - vig * smoothstep(0.25, 0.95, length(q) * 1.35); c = mix(c, des.rgb, des.a); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
-#include <colorspace_fragment>
-}`, { t: u(null), b1: u(null), b2: u(null), bl: u(0.5), sat: u(1), vig: u(0), gan: u(C('#fff')), som: u(C('#fff')), des: u(new THREE.Vector4(1, 1, 1, 0)) });
-const tam = new THREE.Vector2(), LIENZO = (w, h, o = {}) => { const r = new THREE.WebGLRenderTarget(Math.max(2, Math.floor(w)), Math.max(2, Math.floor(h)), { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, depthBuffer: !!o.samples, ...o }); r.texture.generateMipmaps = false; return r; };
-// Dibuja primero en un lienzo aparte y luego lo pasa a la pantalla con el brillo y el color. Quien dibuja varias vistas a la vez no tiene que
-// cambiar nada: mientras está abierto, los recortes de la pantalla (setViewport, setScissor) valen para el lienzo.
+const pF = pase('uniform sampler2D b1; uniform sampler2D b2; uniform float bl; uniform float vig; void main() { vec3 g = sqrt((texture2D(b1, vUv).rgb * 0.62 + texture2D(b2, vUv).rgb * 0.85) * bl); vec2 q = vUv - 0.5; float v = 1.0 - vig * smoothstep(0.25, 0.95, length(q) * 1.35); gl_FragColor = vec4(g * 0.8, v * (1.0 - 0.75 * max(g.r, max(g.g, g.b)))); }', { b1: u(null), b2: u(null), bl: u(0.5), vig: u(0) }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
+const tam = new THREE.Vector2(), _ta = new THREE.Vector2(), _vp = new THREE.Vector4(), CERO = new THREE.Vector2(), _cc = C('#000'), LIENZO = (w, h) => { const r = new THREE.WebGLRenderTarget(Math.max(2, Math.floor(w)), Math.max(2, Math.floor(h)), { depthBuffer: false }); r.texture.generateMipmaps = false; return r; };
 export class Acabado {
-  constructor(r) {
-    this.r = r; this.on = false; this.n = 0; this.a = null; this.destello = pF.uniforms.des.value;
-    const vp = r.setViewport.bind(r), sc = r.setScissor.bind(r), st = r.setScissorTest.bind(r), pon = (v, x, y, w, h) => { const k = r.getPixelRatio(); if (x.isVector4) v.copy(x).multiplyScalar(k).round(); else v.set(x, y, w, h).multiplyScalar(k).round(); r.setRenderTarget(this.a); };
-    r.setViewport = (x, y, w, h) => (this.on ? pon(this.a.viewport, x, y, w, h) : vp(x, y, w, h)); r.setScissor = (x, y, w, h) => (this.on ? pon(this.a.scissor, x, y, w, h) : sc(x, y, w, h)); r.setScissorTest = (b) => { if (!this.on) return st(b); this.a.scissorTest = b; r.setRenderTarget(this.a); };
-  }
-  /** 0: sin acabado (dibuja directo) · 1: con acabado */
-  nivel(n) { this.n = n; if (!n) this.suelta(); }
-  suelta() { for (const k of ['a', 'b', 'c', 'd', 'e']) { this[k]?.dispose(); this[k] = null; } }
-  abre() {
-    const r = this.r; if (!this.n) { LZ.uMasc.value = 0; return false; }
-    r.getDrawingBufferSize(tam); if (!tam.x || !tam.y) return false;
-    if (!this.a || this.W !== tam.x || this.H !== tam.y) { this.suelta(); const W = this.W = tam.x, H = this.H = tam.y, q = H > 700 ? 4 : 2; this.a = LIENZO(W, H, { samples: 4 }); this.b = LIENZO(W / q, H / q); this.c = LIENZO(W / q, H / q); this.d = LIENZO(W / q / 4, H / q / 4); this.e = LIENZO(W / q / 4, H / q / 4); }
-    this.a.viewport.set(0, 0, this.W, this.H); this.a.scissor.set(0, 0, this.W, this.H); this.a.scissorTest = false; this.ca = r.getClearAlpha(); r.setClearAlpha(1); r.setRenderTarget(this.a); LZ.uMasc.value = 1; this.on = true; return true;
-  }
+  constructor(r) { this.r = r; this.on = false; this.n = 0; this.f = null; }
+  /** 0: sin acabado · 1: con él */
+  nivel(n) { if (this.n && !n) this.suelta(); this.n = n; }
+  suelta() { for (const k of ['f', 'b', 'c', 'd', 'e']) { this[k]?.dispose(); this[k] = null; } }
+  abre() { this.on = this.n > 0; LZ.uMasc.value = this.on ? 1 : 0; return this.on; }
   cierra(q, k = 1) {
-    const r = this.r; if (!this.on) return; this.on = false; LZ.uMasc.value = 0; r.setClearAlpha(this.ca);
+    const r = this.r; if (!this.on) return; this.on = false; LZ.uMasc.value = 0; r.getDrawingBufferSize(tam); if (!tam.x || !tam.y) return; const st = r.getScissorTest(); r.getViewport(_vp); r.getSize(_ta); r.setScissorTest(false); r.setViewport(0, 0, _ta.x, _ta.y);
+    if (!this.f || this.W !== tam.x || this.H !== tam.y) { this.suelta(); const W = this.W = tam.x, H = this.H = tam.y; this.f = new THREE.FramebufferTexture(W, H); this.f.minFilter = this.f.magFilter = THREE.LinearFilter; this.f.generateMipmaps = false; this.b = LIENZO(W / 4, H / 4); this.c = LIENZO(W / 4, H / 4); this.d = LIENZO(W / 16, H / 16); this.e = LIENZO(W / 16, H / 16); }
+    r.copyFramebufferToTexture(this.f, CERO, 0);
     const au = r.autoClear, dib = (m, t) => { quad.material = m; r.setRenderTarget(t); r.render(qs, qc); }, bor = (o, a, b) => { pD.uniforms.t.value = o; pD.uniforms.d.value.set(1 / a.width, 0); dib(pD, b); pD.uniforms.t.value = b.texture; pD.uniforms.d.value.set(0, 1 / a.height); dib(pD, a); };
-    r.autoClear = false; pB.uniforms.t.value = this.a.texture; pB.uniforms.d.value.set(1 / this.W, 1 / this.H); pB.uniforms.gen.value = q.gen; dib(pB, this.b); bor(this.b.texture, this.b, this.c); bor(this.b.texture, this.d, this.e); bor(this.d.texture, this.d, this.e);
-    const f = pF.uniforms; f.t.value = this.a.texture; f.b1.value = this.b.texture; f.b2.value = this.d.texture; f.bl.value = q.bl * k; f.sat.value = q.sat; f.vig.value = q.vig; f.gan.value.copy(q.gan); f.som.value.copy(q.som); dib(pF, null); r.autoClear = au;
+    r.autoClear = false; pB.uniforms.t.value = this.f; pB.uniforms.d.value.set(1 / this.W, 1 / this.H); pB.uniforms.gen.value = q.gen; dib(pB, this.b); bor(this.b.texture, this.b, this.c); bor(this.b.texture, this.d, this.e);
+    const f = pF.uniforms; f.b1.value = this.b.texture; f.b2.value = this.d.texture; f.bl.value = q.bl * k; f.vig.value = q.vig; dib(pF, null);
+    // Lo que luce se apuntó en la transparencia del lienzo: se deja otra vez opaco
+    const ca = r.getClearAlpha(), gl = r.getContext(); r.getClearColor(_cc); r.setClearColor(0, 1); gl.colorMask(false, false, false, true); r.clear(true, false, false); gl.colorMask(true, true, true, true); r.setClearColor(_cc, ca); r.autoClear = au; r.setViewport(_vp); r.setScissorTest(st);
   }
 }
 
-// ---------- Sombra del sol en los minijuegos ----------
-// Una foto de lo que da sombra vista desde el sol. En Alto se hace en cada fotograma y con los animales; en Medio, solo cuando algo del decorado cambia o el sol se ha movido.
-const NEGRO = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), PASO = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+// ---------- Sombra del sol ----------
+// Una foto de lo que da sombra (lo que no se mueve) vista desde el sol. Se hace UNA vez y ya no se toca: el sol tiene tres sitios fijos para las sombras (mañana, tarde
+// y luna) y, al pasar de uno a otro, se apagan un momento, como si pasara una nube. En la 4.0 se repetía cada pocos segundos y por eso iban a saltos.
+const TURNOS = [[0, 218, 120], [218, 604, 470], [604, 748, 676], [748, 893, 820], [893, 900, 120]];
+/** En qué tramo del día están las sombras: desde dónde vienen (dir) y cuánto se marcan (k), que es nada en el momento de cambiar. */
+export function sombraDe(p, v) { const i = TURNOS.findIndex((t) => p < t[1]), t = TURNOS[i < 0 ? 0 : i], ini = t[0], fin = t[1]; sol(t[2], v); return { i: i === 4 ? 0 : i, k: marca(p) * (ini && ini < 893 ? suave(ini, ini + 7, p) : 1) * (fin < 893 && fin > 0 ? 1 - suave(fin - 7, fin, p) : 1) }; }
+const NEGRO = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2.5, polygonOffsetUnits: 6 }), PASO = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 export class SombraSol {
-  constructor(r, scene, lado = 1024) { this.r = r; this.s = scene; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 120); this.cam.layers.set(3); this.dir = V3(0, 1, 0); this.foco = V3(0, 0, 0); this.rad = 24; const t = new THREE.DepthTexture(lado, lado, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter; this.t = new THREE.WebGLRenderTarget(lado, lado, { depthTexture: t, depthBuffer: true }); this.t.texture.generateMipmaps = false; this.vale = false; }
-  haz(dir, foco, rad, viva) {
-    this.cam.layers.set(3); if (viva) this.cam.layers.enable(4); const c = this.cam, r = this.r, s = this.s; this.dir.copy(dir); this.foco.copy(foco); this.rad = rad; c.left = c.bottom = -rad; c.right = c.top = rad; c.position.copy(foco).addScaledVector(dir, 60); c.up.set(0, 0, -1); c.lookAt(foco); c.updateMatrixWorld(); c.updateProjectionMatrix();
-    const o = s.overrideMaterial, b = s.background, f = r.getRenderTarget(), au = r.autoClear; s.overrideMaterial = NEGRO; s.background = null; r.autoClear = true; r.setRenderTarget(this.t); r.render(s, c); r.setRenderTarget(f); s.overrideMaterial = o; s.background = b; r.autoClear = au;
-    LZ.uSmM.value.copy(PASO).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); (this.mat ||= new THREE.Matrix4()).copy(LZ.uSmM.value); this.vale = true;
+  constructor(r, scene, lado = 1024) { this.r = r; this.s = scene; this.lado = lado; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 160); this.cam.layers.set(3); this.dir = V3(0, 1, 0); this.foco = V3(0, 0, 0); this.rad = 24; this.i = -1; this.mat = new THREE.Matrix4(); const t = new THREE.DepthTexture(lado, lado, THREE.UnsignedShortType); t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter; this.t = new THREE.WebGLRenderTarget(lado, lado, { depthTexture: t, depthBuffer: true, format: THREE.RedFormat }); this.t.texture.generateMipmaps = false; this.vale = false; }
+  haz(dir, foco, rx, ry = rx, prof = 70) {
+    const c = this.cam, r = this.r, s = this.s, n = this.lado; for (const o of s.children) if (o.isLight) o.layers.enable(3);   // (con las mismas luces de siempre: si faltaran, three rehacía todos los materiales)
+    this.dir.copy(dir); this.foco.copy(foco); this.rad = rx;
+    // La foto se cuadra con sus propios puntos: si hay que repetirla en otro sitio (cámaras que avanzan), los bordes caen en el mismo lugar y no se nota
+    c.position.copy(dir).multiplyScalar(prof); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); c.updateMatrixWorld(); const q = V3(foco.x, foco.y, foco.z).applyMatrix4(c.matrixWorldInverse), tx = 2 * rx / n, ty = 2 * ry / n, x = Math.round(q.x / tx) * tx, y = Math.round(q.y / ty) * ty;
+    c.left = x - rx; c.right = x + rx; c.bottom = y - ry; c.top = y + ry; c.near = -q.z - prof; c.far = -q.z + prof; c.updateProjectionMatrix();
+    const o = s.overrideMaterial, b = s.background, f = r.getRenderTarget(), au = r.autoClear, fo = s.fog; s.overrideMaterial = NEGRO; s.background = null; s.fog = null; r.autoClear = false; this.t.scissorTest = false; r.setRenderTarget(this.t); r.clear(); this.t.scissor.set(1, 1, n - 2, n - 2); this.t.scissorTest = true; r.setRenderTarget(this.t); r.render(s, c); r.setRenderTarget(f); s.overrideMaterial = o; s.background = b; s.fog = fo; r.autoClear = au;
+    this.mat.copy(PASO).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); this.vale = true;
   }
-  usa(k) { if (!this.vale) return; LZ.uSm.value = this.t.depthTexture; LZ.uSmM.value.copy(this.mat); LZ.uSmK.value = k; }
+  usa(k) { if (!this.vale || k < 0.01) { LZ.uSmK.value = 0; return; } LZ.uSm.value = this.t.depthTexture; LZ.uSmM.value.copy(this.mat); LZ.uSmK.value = k; }
   suelta() { this.t.depthTexture.dispose(); this.t.dispose(); this.vale = false; }
 }
-/** Da sombra en los minijuegos en todos los niveles que la llevan (el decorado, que no se mueve). Los animales y lo que hace bag() van en la capa 4: solo en Alto. */
+/** Da sombra: el decorado que no se mueve. Los animales y lo que se mueve llevan su mancha en el suelo. */
 export const daSombra = (o) => { o.layers.enable(3); return o; };
 neutro();
