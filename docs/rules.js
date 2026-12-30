@@ -6,11 +6,14 @@ export const BOARD = TILES;
 export const START_COINS = 5;
 export const PASS_BONUS = 10;
 export const ZIP_COST = 3;
-export const TRAP_HIT = 10, TRAP_MINE = 6;   // lo que quita una trampa y lo que se lleva quien la puso (el resto, al Botín)
-export const ROB_HIT = 15, ROB_MINE = 10;
+// Los objetos ganan fuerza cada vez que suben los precios (de 0 a 4 subidas). Robo y Trampa: lo que quitan y lo que se lleva quien los usa (el resto, al Botín).
+// Dado extra: monedas por cada punto que saca, donde ganan las monedas.
+export const ROBO = [[17, 12], [21, 14], [25, 17], [29, 20], [34, 23]];
+export const TRAMPA = [[12, 10], [15, 12], [18, 15], [21, 18], [24, 20]];
+export const PAGA = [2, 2, 3, 3, 4];
 export const BETS = [3, 5, 7, 10];
-export const MAX_CARDS = 3, ESC_R = 3;   // objetos que caben y rondas que dura el escudo
-export const DICE = 2;   // dados de cada tirada
+export const MAX_CARDS = 3, ESC_R = 4, TRUCO = 12;   // objetos que caben, rondas que dura el escudo y hasta dónde llega el Dado trucado
+export const DICE = 2, MAX_DICE = MAX_CARDS * 2;   // dados de cada tirada, y los que puede haber con los objetos (cada trucado son uno o dos)
 export const POT_MAX = 30;
 // Duración de la partida: por meta de monedas (tg), por número de rondas (rd) o por vueltas completas a la isla (vu).
 export const GOALS = [
@@ -43,13 +46,15 @@ export const AWARDS = {
   gafe: { nm: 'Gafe', txt: 'Más monedas perdidas en casillas malas', u: ['moneda', 'monedas'], st: 'bd' },
 };
 
+// Precio de salida según lo que decide la partida: mo, las monedas (a una meta o por rondas); vu, las vueltas. Cada objeto vale lo que da en ese modo.
+// txt es la explicación general (ayuda y web); con la partida en marcha se usa txObj, con los números de ese momento.
 export const CARDS = {
-  dado2: { nm: 'Dado extra', price: 16, txt: 'Este turno tiras un dado más.' },
-  trucado: { nm: 'Dado trucado', price: 14, txt: 'Eliges avanzar 1, 2 o 3 casillas.' },
-  escudo: { nm: 'Escudo', price: 14, txt: 'Se pone solo. Durante 3 rondas no pierdes ni una moneda en las casillas, las trampas o los robos.' },
-  robo: { nm: 'Robo', price: 20, txt: `Le quitas ${ROB_HIT} monedas a un rival: ${ROB_MINE} para ti y ${ROB_HIT - ROB_MINE} al Botín.` },
-  trampa: { nm: 'Trampa', price: 12, txt: `La dejas en tu casilla: quien caiga pierde ${TRAP_HIT} monedas, ${TRAP_MINE} para ti y ${TRAP_HIT - TRAP_MINE} al Botín.` },
-  cambio: { nm: 'Cambiazo', price: 24, txt: 'Cambias tu sitio con otro jugador.' },
+  dado2: { nm: 'Dado extra', mo: 8, vu: 24, txt: 'Este turno tiras un dado más. Si la partida va por monedas o por rondas, además te da monedas según lo que saque.' },
+  trucado: { nm: 'Dado trucado', mo: 3, vu: 24, txt: `Eliges cuánto avanzas: de 1 a ${TRUCO} casillas.` },
+  escudo: { nm: 'Escudo', mo: 5, vu: 5, txt: `Se pone solo. Durante ${ESC_R} rondas no pierdes ni una moneda en las casillas, las trampas o los robos.` },
+  robo: { nm: 'Robo', mo: 20, vu: 12, txt: `Le quitas monedas a un rival: ${ROBO[0][0]} al principio y hasta ${ROBO[4][0]} al final. Una parte va al Botín.` },
+  trampa: { nm: 'Trampa', mo: 11, vu: 15, txt: `La dejas en tu casilla: quien pase por encima se para ahí y pierde de ${TRAMPA[0][0]} a ${TRAMPA[4][0]} monedas. Casi todas son para ti.` },
+  cambio: { nm: 'Cambiazo', mo: 3, vu: 34, txt: 'Cambias tu sitio con otro jugador.' },
 };
 
 // vr: la versión sorpresa de cada juego, que sale de vez en cuando (st.mg.vr = 1).
@@ -419,6 +424,16 @@ function steal(st, q, to, hit, mx) {
 }
 // Casilla a la que llegas avanzando n pasos por el camino principal.
 function ahead(st, pos, n) { for (let k = 0; k < n; k++) pos = nxOf(st, pos)[0]; return pos; }
+// Lo que le espera a quien avance n casillas: la letra de la casilla ('tr' si antes o justo ahí le para una trampa) y, con un cruce por medio, un «+» detrás (es yendo por el camino principal)
+function espera(st, p, n) {
+  let i = p.pos, x = '';
+  for (let k = 0; k < n; k++) {
+    if (BOARD[i].nx.length > 1 || BOARD[i].zip !== undefined) x = '+';
+    i = nxOf(st, i)[0];
+    if (!escudo(p) && st.traps.some((t) => t.pos === i && t.by !== p.id)) return 'tr' + x;
+  }
+  return tileT(st, i) + x;
+}
 // Marea alta: de la salida se pasa al camino de tablas que flota sobre la playa y el muelle, y las casillas de abajo quedan bajo el agua.
 const high = (st) => !!(st && st.ev && st.ev.k === 'marea' && st.ev.f);
 const nxOf = (st, i) => (i === 0 && high(st) ? [TIDE.first] : BOARD[i].nx);
@@ -570,18 +585,20 @@ function turnPrompt(st, p) {
   // Tirada extra por sacar dobles: un solo dado, después de haber andado y caído en la primera casilla
   if (st.ctx.dbl) return ask(st, p.id, 'turn', [{ v: 'roll', l: 'Tirar el dado extra' }], { x: 1 });
   // Antes de tirar se usan todos los objetos que se quiera. Los dados (extra y trucado) se guardan en ctx y salen en la tirada:
-  // dx, cuántos dados de más; tr, los números elegidos con los trucados, que van en lugar de los dos dados de siempre
+  // dx, cuántos dados de más; tr, las caras de los números elegidos con los trucados, que van en lugar de los dos dados de siempre
   const o = [{ v: 'roll', l: 'Tirar los dados' }], tr = st.ctx.tr || [], q = others(st, p.id);
-  const pon = (v, l, si = true) => { const n = p.cd.filter((c) => c === v).length; if (n && si) o.push({ v, l, s: CARDS[v].txt, ...(n > 1 ? { n } : {}) }); };
+  const pon = (v, l, si = true) => { const n = p.cd.filter((c) => c === v).length; if (n && si) o.push({ v, l, ...(n > 1 ? { n } : {}) }); };
   pon('dado2', 'Usar Dado extra');
   pon('trucado', 'Usar Dado trucado');
   pon('robo', 'Usar Robo', q.some((x) => x.mo > 0));
   pon('trampa', 'Poner Trampa aquí', tileT(st, p.pos) !== 'S' && tileT(st, p.pos) !== 'O' && !st.traps.some((t) => t.pos === p.pos));
   pon('cambio', 'Usar Cambiazo', q.some((x) => x.pos !== p.pos));
-  ask(st, p.id, 'turn', o, { n: dados(st), ...(tr.length ? { f: tr } : {}) });
+  ask(st, p.id, 'turn', o, { n: dados(st), ...(tr.length ? { f: tr } : {}), ...(st.ctx.dx ? { e: st.ctx.dx } : {}) });
 }
 // Cuántos dados se van a tirar con los objetos usados hasta ahora
 const dados = (st) => (st.ctx.tr?.length || DICE) + (st.ctx.dx || 0);
+// Del 7 al 12, el Dado trucado se enseña con dos dados: un seis y lo que falte
+const caras = (n) => (n > 6 ? [6, n - 6] : [n]);
 
 function roundSummary(st) {
   st.rk = { n: (st.rk?.n || 0) + 1, rd: st.rd - 1, rows: clasif(st).map((p) => ({ id: p.id, mo: p.mo, d: p.mo - p.m0, ...(st.goal.k === 'vu' ? { vu: p.vu, a: p.l0 || 0 } : {}) })) };
@@ -660,16 +677,32 @@ function isleEvent(st) {
   say(st, ISLE[k].nm, b, 'turn', T.isle, null, k === 'volcan' || k === 'marea' ? -1 : 1);
   st.msg.k = 'isle'; st.msg.e = k;
 }
-// Las tiendas suben los precios cada 5 rondas: por 1,5 cada vez y cuatro veces como mucho (al acabar las rondas 5, 10, 15 y 20)
-export const SUBE = { cada: 5, por: 1.5, max: 4 };
-export const subidas = (st) => Math.max(0, Math.min(SUBE.max, Math.floor(((Number(st?.rd) || 1) - 1) / SUBE.cada)));
-export const tarifa = (st, c, n = subidas(st)) => Math.round(CARDS[c].price * SUBE.por ** n);   // sin contar el mercadillo
-export const priceOf = (st, c) => (st && st.ev && st.ev.k === 'rebajas' ? Math.ceil(tarifa(st, c) / 2) : tarifa(st, c));
+// Las tiendas suben los precios cada 5 rondas: un 25 % del precio de salida cada vez y cuatro veces como mucho (al acabar las rondas 5, 10, 15 y 20), hasta el doble.
+// Además, cada compra encarece ese objeto un 20 % para todos (hasta tres veces) mientras no pasen esas 5 rondas. st.cm: el tramo de rondas y cuántos van de cada uno.
+export const SUBE = { cada: 5, por: 0.25, max: 4 }, PIDE = { por: 0.2, max: 3 };
+const tramo = (st) => Math.floor(((Number(st?.rd) || 1) - 1) / SUBE.cada);
+export const subidas = (st) => Math.max(0, Math.min(SUBE.max, tramo(st)));
+export const modoT = (st) => (st?.goal?.k === 'vu' ? 'vu' : 'mo');
+export const vendidos = (st, c) => (st?.cm && st.cm.t === tramo(st) ? Math.max(0, Math.min(PIDE.max, Number(st.cm[c]) || 0)) : 0);
+export const tarifa = (st, c, n = subidas(st), q = 0) => Math.round(CARDS[c][modoT(st)] * (1 + SUBE.por * n + PIDE.por * q));   // sin contar las compras ni el mercadillo
+export const pedido = (st, c) => tarifa(st, c, subidas(st), vendidos(st, c));   // sin contar el mercadillo
+export const priceOf = (st, c) => (st && st.ev && st.ev.k === 'rebajas' ? Math.ceil(pedido(st, c) / 2) : pedido(st, c));
+function apunta(st, c) { const t = tramo(st); if (st.cm?.t !== t) st.cm = { t }; st.cm[c] = (st.cm[c] || 0) + 1; }
+/** Lo que hace un objeto en esta partida y a estas alturas. */
+export function txObj(st, c) {
+  const n = subidas(st);
+  if (c === 'dado2') return modoT(st) === 'vu' ? 'Este turno tiras un dado más.' : `Este turno tiras un dado más y cada punto suyo te da ${PAGA[n]} monedas.`;
+  if (c === 'robo') { const [q, m] = ROBO[n]; return `Le quitas ${q} monedas a un rival: ${m} para ti y ${q - m} al Botín.`; }
+  if (c === 'trampa') { const [q, m] = TRAMPA[n]; return `La dejas en tu casilla: quien pase por encima se para ahí y pierde ${q} monedas, ${m} para ti y ${q - m} al Botín.`; }
+  return CARDS[c]?.txt || '';
+}
 /** La ronda que, al acabar, trae la siguiente subida (0 si en esta partida ya no suben más). */
 export const proxSubida = (st) => { const n = subidas(st), r = (n + 1) * SUBE.cada; return n < SUBE.max && !(st.goal?.k === 'rd' && r >= st.goal.v) ? r : 0; };
+/** La ronda que, al acabar, borra lo que se ha encarecido por las compras (0 si la partida acaba antes). */
+export const finTramo = (st) => { const r = (tramo(st) + 1) * SUBE.cada; return st.goal?.k === 'rd' && r >= st.goal.v ? 0 : r; };
 function subenPrecios(st) {
-  const n = subidas(st), r = proxSubida(st);
-  say(st, '¡Suben los precios!', `Todo cuesta ahora un 50 % más en las tiendas. ${r ? `Volverán a subir al acabar la ronda ${r}.` : 'Es la última subida de la partida.'}`, isleDue(st) ? 'isle' : 'turn', T.precios, null, 0);
+  const n = subidas(st), r = proxSubida(st), paga = modoT(st) === 'mo' && PAGA[n] > PAGA[n - 1];
+  say(st, '¡Suben los precios!', `Las tiendas cobran un poco más. A cambio, ${paga ? 'el Robo y la Trampa quitan más monedas y el Dado extra da más' : 'el Robo y la Trampa quitan más monedas'}. ${r ? `Volverán a subir en la ronda ${r + 1}.` : 'Es la última subida de la partida.'}`, isleDue(st) ? 'isle' : 'turn', T.precios, null, 0);
   st.msg.k = 'precios'; st.msg.v = n;
 }
 // Montoncitos de monedas de la lluvia
@@ -780,6 +813,9 @@ function rollDice(st, n, fijos = []) {
   st.ph = 'dice';
   st.pr = null;
   st.until = Date.now() + (quick(st) ? 1900 : T.dice) + (v.length > 1 ? 300 : 0) + (v.length > 3 ? 400 : 0);
+  // Los Dados extra son los últimos. Donde ganan las monedas, cada punto suyo da unas cuantas: se cobran al echar a andar, cuando ya se ha visto lo que sale
+  const ex = plus ? 0 : st.ctx.dx || 0;
+  if (ex) { st.dice.e = ex; if (modoT(st) === 'mo') st.ctx.pg = suma(v.slice(-ex)) * PAGA[subidas(st)]; }
   mis(st, curPlayer(st).id, 'seis', azar.filter((x) => x === 6).length);
   st.after = 'move';
   st.steps = v.reduce((a, b) => a + b, 0);
@@ -791,6 +827,14 @@ function rollDice(st, n, fijos = []) {
   }
   st.dir = 1;
   st.auto = false;
+}
+
+function cobraDado(st) {
+  const n = st.ctx?.pg, p = curPlayer(st);
+  if (!n) return;
+  delete st.ctx.pg;
+  gain(p, n);
+  toast(st, `El Dado extra le da ${mon(n)} a ${p.nm}`);
 }
 
 function branchPrompt(st, p, sq) {
@@ -818,6 +862,15 @@ function cruza(st, p) {
   finish(st, p);
   return true;
 }
+// La trampa de otro para a quien pasa por encima (una por turno). Con el escudo puesto, la rompe y sigue andando
+function frena(st, p) {
+  if (st.steps < 1 || st.ctx.trapDone) return;
+  const i = st.traps.findIndex((x) => x.pos === p.pos && x.by !== p.id);
+  if (i < 0) return;
+  if (!escudo(p)) { st.steps = 0; return; }
+  const o = byId(st, st.traps.splice(i, 1)[0].by);
+  toast(st, o ? `El escudo de ${p.nm} rompe la trampa de ${o.nm}` : `El escudo de ${p.nm} rompe una trampa`, 'obj');
+}
 function stepOnce(st) {
   const p = curPlayer(st);
   if (st.dir < 0) {
@@ -830,6 +883,7 @@ function stepOnce(st) {
     mis(st, p.id, 'anda');
     pickCoins(st, p, back);
     chestAt(st, p, back);
+    frena(st, p);
     return;
   }
   const sq = BOARD[p.pos];
@@ -868,6 +922,7 @@ function stepOnce(st) {
     toast(st, st.goal.k === 'vu' ? (p.vu === st.goal.v - 1 ? `¡Última vuelta de ${p.nm}! +${PASS_BONUS} monedas` : `${p.nm} completa la vuelta ${p.vu}: +${PASS_BONUS} monedas`) : `${p.nm} pasa por la salida: +${PASS_BONUS} monedas`);
   }
   chestAt(st, p, next);
+  frena(st, p);
   // Al pasar por una tienda puedes parar a comprar y luego seguir andando.
   if (tileT(st, next) === 'T' && st.steps > 0 && !st.auto) mis(st, p.id, 'tiendas');
   if (tileT(st, next) === 'T' && st.steps > 0 && !st.auto && p.cd.length < MAX_CARDS && Object.keys(CARDS).some((c) => vende(st, p, c))) { delete st.ctx.cesta; shop(st, p, true); return 'wait'; }
@@ -906,11 +961,11 @@ function landOn(st) {
     st.ctx.trapDone = true;
     const tr = st.traps.splice(ti, 1)[0];
     const owner = byId(st, tr.by);
-    const got = steal(st, p, owner, TRAP_HIT, TRAP_MINE);
+    const [quita, suyo] = TRAMPA[subidas(st)], got = steal(st, p, owner, quita, suyo);
     if (owner) cu(st, owner.id, 'caza');
     if (got < 0) return say(st, '¡Escudo!', `${p.nm} cae en la trampa de ${owner ? owner.nm : 'alguien'}, pero el escudo le salva.`, 'land', T.msg, p.id, 1);
     stat(st, p.id).bd += got;
-    const to = Math.min(TRAP_MINE, got);
+    const to = Math.min(suyo, got);
     return say(st, '¡Trampa!', `${p.nm} cae en la trampa${owner ? ` de ${owner.nm}` : ''} y pierde ${mon(got)}${owner && to ? `: ${to} para ${owner.nm}` : ''}${got > to ? ` y ${got - to} al Botín` : ''}.`, 'land', T.msg, p.id, -1);
   }
   if (st.auto) { st.auto = false; return endTurn(st); }
@@ -1044,7 +1099,7 @@ function swapPlaces(p, q) {
 const vende = (st, p, c) => p.mo >= priceOf(st, c) && (c === 'escudo' && escudo(p) ? (p.es ?? ESC_R) < ESC_R : p.cd.length < MAX_CARDS);
 // La tienda sigue abierta hasta que se sale o no se puede comprar nada más; ctx.cesta es lo comprado en esta visita
 function shop(st, p, pass = false) {
-  const b = st.ctx.cesta || [], o = Object.entries(CARDS).map(([v, c]) => ({ v, l: `${c.nm} · ${priceOf(st, v)}`, s: c.txt, ok: vende(st, p, v) }));
+  const b = st.ctx.cesta || [], o = Object.entries(CARDS).map(([v, c]) => ({ v, l: `${c.nm} · ${priceOf(st, v)}`, ok: vende(st, p, v) }));
   o.push({ v: 'salir', l: b.length ? (pass ? 'Seguir andando' : 'Salir de la tienda') : pass ? 'Seguir sin comprar' : 'Salir sin comprar', ok: true });
   ask(st, p.id, 'shop', o, { pass, steps: st.steps, ...(b.length ? { b } : {}) });
 }
@@ -1308,7 +1363,7 @@ export function tick(st, now = Date.now()) {
     case 'turn2': turnPrompt(st, curPlayer(st)); break;
     case 'end': endTurn(st); break;
     case 'land': land(st); break;
-    case 'move': st.ph = 'move'; st.until = now; break;
+    case 'move': st.ph = 'move'; st.until = now; cobraDado(st); break;
     case 'zipend': {
       const p = curPlayer(st);
       if (cruza(st, p)) break;
@@ -1370,7 +1425,7 @@ export function act(st, pid, a) {
       } else if (a.v === 'trucado') {
         use('trucado');
         const ya = suma(st.ctx.tr || []);   // con dos trucados se suman los dos números
-        ask(st, p.id, 'truc', [1, 2, 3].map((n) => ({ v: n, l: `Avanzar ${ya + n}`, s: st.ctx.dx ? 'Y además lo que saque el Dado extra' : `Caes en: ${SQ[tileT(st, ahead(st, p.pos, ya + n))].nm}` })), { n: 1 });
+        ask(st, p.id, 'truc', Array.from({ length: TRUCO }, (_, i) => ({ v: i + 1, ...(st.ctx.dx ? {} : { c: espera(st, p, ya + i + 1) }) })), { n: 1, ...(ya ? { y: ya } : {}) });
       } else if (a.v === 'robo') {
         use('robo');
         ask(st, p.id, 'target', others(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})`, ok: q.mo > 0, ...(escudo(q) ? { s: 'Lleva escudo: el robo falla' } : {}) })));
@@ -1384,14 +1439,13 @@ export function act(st, pid, a) {
       }
       return true;
     case 'truc':
-      st.ctx.tr = [...(st.ctx.tr || []), a.v];
+      st.ctx.tr = [...(st.ctx.tr || []), ...caras(a.v)];
       toast(st, `${p.nm} usa un Dado trucado: sacará un ${a.v}`, 'obj');
       turnPrompt(st, p);
       return true;
     case 'target': {
       const q = byId(st, a.v);
-      const got = steal(st, q, p, ROB_HIT, ROB_MINE);
-      const mine = Math.min(ROB_MINE, got);
+      const [quita, suyo] = ROBO[subidas(st)], got = steal(st, q, p, quita, suyo), mine = Math.min(suyo, got);
       if (got < 0) say(st, '¡Escudo!', `${q.nm} lleva escudo. El robo falla.`, 'turn2', T.msg, p.id, -1);
       else say(st, 'Robo', `${p.nm} le roba ${mon(got)} a ${q.nm}: ${mine} para su bolsillo${got > mine ? ` y ${got - mine} al Botín` : ''}.`, 'turn2', T.msg, p.id, 1);
       return true;
@@ -1412,6 +1466,7 @@ export function act(st, pid, a) {
     case 'shop': {
       if (a.v === 'salir') { cierraTienda(st, p, pr.pass); return true; }
       p.mo -= priceOf(st, a.v);
+      apunta(st, a.v);
       if (a.v !== 'escudo') p.cd.push(a.v); else { if (!escudo(p)) p.cd.push(a.v); p.es = ESC_R + 1; }   // comprarlo otra vez lo renueva; el turno de la compra no cuenta
       mis(st, p.id, 'compra');
       st.ctx.cesta = [...(st.ctx.cesta || []), a.v];
@@ -1426,6 +1481,22 @@ export function act(st, pid, a) {
   return false;
 }
 
+// Lo que más compran los bots en cada modo
+const GUSTO = { mo: { dado2: 3, trucado: 2, escudo: 1, robo: 3, trampa: 2, cambio: 0.6 }, vu: { dado2: 3, trucado: 3, escudo: 1, robo: 1, trampa: 1.5, cambio: 2 } };
+// El mejor número para un Dado trucado: mira casilla a casilla el camino principal, con lo que se recoge al pasar y las trampas que paran
+function mejorTruco(st, p) {
+  const V = { G: 6, L: 4, Y: 3, D: 3, A: 2, T: 1, P: -4, V: -6, U: -6, B: -3, J: -8, E: -10, Q: -5 }, vu = st.goal.k === 'vu';
+  let i = ahead(st, p.pos, suma(st.ctx?.tr || [])), va = 0, n = 1, s = -99;
+  for (let k = 1; k <= TRUCO; k++) {
+    i = nxOf(st, i)[0];
+    if (i === 0) va += PASS_BONUS;
+    if (st.chest?.pos === i) va += st.chest.v;
+    const t = tileT(st, i), para = !escudo(p) && st.traps.some((x) => x.pos === i && x.by !== p.id), v = va + (para ? -TRAMPA[subidas(st)][0] : t === 'O' ? st.pot.v : V[t] || 0) + (vu ? k * 1.5 : 0);
+    if (v > s) { s = v; n = k; }
+    if (para) break;
+  }
+  return { n, s };
+}
 // Decisión de un bot para la pregunta actual.
 export function botAct(st) {
   const pr = st.pr;
@@ -1440,31 +1511,18 @@ export function botAct(st) {
   switch (pr.k) {
     case 'turn': {
       if (has('robo') && others(st, p.id).some((q) => q.mo > 0 && !escudo(q)) && Math.random() < 0.7 * K) return { v: 'robo' };
-      if (has('trampa') && Math.random() < 0.5 * K) return { v: 'trampa' };
-      if (has('cambio') && (vu ? others(st, p.id).some((q) => falta(q.pos) < falta(p.pos) - 9) && Math.random() < 0.8 * K : Math.random() < 0.3)) return { v: 'cambio' };
-      if (has('trucado') && pr.n === DICE && !pr.f) {
-        const near = [1, 2, 3].map((n) => ahead(st, p.pos, n));
-        if (near.some((i) => tileT(st, i) === 'G' || st.chest?.pos === i) || Math.random() < 0.2) return { v: 'trucado' };
-      }
-      if (has('dado2') && !pr.f && Math.random() < (vu ? 0.8 : 0.5) * K) return { v: 'dado2' };
+      if (has('trampa') && Math.random() < 0.6 * K) return { v: 'trampa' };
+      if (has('cambio') && others(st, p.id).some((q) => falta(q.pos) < falta(p.pos) - (vu ? 9 : 25)) && Math.random() < (vu ? 0.8 : 0.6) * K) return { v: 'cambio' };
+      // El Dado trucado: por vueltas, a correr; con monedas, si hay algo bueno a tiro
+      if (has('trucado') && !pr.f && (vu ? Math.random() < 0.8 * K : !pr.e && (mejorTruco(st, p).s >= 5 || Math.random() < 0.15))) return { v: 'trucado' };
+      if (has('dado2') && (vu || !pr.f) && Math.random() < (vu ? 0.8 : 0.6) * K) return { v: 'dado2' };
       return { v: 'roll' };
     }
-    case 'truc': {
-      const score = (i) => (st.chest?.pos === i ? 9 : tileT(st, i) === 'O' ? st.pot.v : { G: 6, L: 4, Y: 3, D: 3, A: 2, T: 1, P: -4, V: -6, U: -6, B: -3, J: -8, E: -10, Q: -5 }[tileT(st, i)] || 0);
-      let best = 1, bs = -99, acc = 0;
-      for (const n of [1, 2, 3]) {
-        const i = ahead(st, p.pos, n);
-        if (st.chest?.pos === i) acc += 9;
-        const s = score(i) + acc;
-        if (s > bs) { bs = s; best = n; }
-      }
-      return { v: best };
-    }
+    case 'truc': return { v: mejorTruco(st, p).n };
     case 'target': { const l = ok.map((o) => byId(st, o.v)).filter((q) => !escudo(q)); return { v: (l.length ? l.sort((a, b) => b.mo - a.mo)[0] : richest()).id }; }
     case 'rival': return { v: richest().id };
     case 'swap': {
-      const l = ok.map((o) => byId(st, o.v)), lead = vu ? l.sort((a, b) => falta(a.pos) - falta(b.pos))[0] : l[0];
-      return { v: lead.id };
+      return { v: ok.map((o) => byId(st, o.v)).sort((a, b) => falta(a.pos) - falta(b.pos))[0].id };
     }
     case 'branch': {
       if (vu) { if (has('zip') && Math.random() < 0.75 * K) return { v: 'zip' }; const l = ok.filter((o) => o.v !== 'zip').sort((a, b) => falta(a.v) - falta(b.v)); return { v: (l[Math.random() < 0.62 * K ? 0 : l.length - 1] || ok[0]).v }; }
@@ -1472,12 +1530,12 @@ export function botAct(st) {
       return { v: Math.random() < 0.6 ? pr.o[1].v : pr.o[0].v };
     }
     case 'shop': {
-      const wish = ['escudo', 'trampa', 'robo', 'dado2', 'trucado', 'cambio'].sort(() => Math.random() - 0.5)
-        .filter((c) => has(c) && !(c === 'escudo' && escudo(p) > 1) && p.mo >= priceOf(st, c) * 1.5 + 8);
-      // Donde ganan las monedas, cuanto más han subido los precios menos compran, y cerca de la meta se las guardan
-      const cerca = st.goal.k === 'tg' && p.mo > st.goal.v * 0.7, gusto = vu || !wish.length ? 1 : Math.min(1.2, CARDS[wish[0]].price / priceOf(st, wish[0]));
-      if (wish.length && !cerca && Math.random() < 0.45 * K * gusto) return { v: wish[0] };
-      return { v: 'salir' };
+      // Compra con cabeza: nada que se lleve casi todo lo que tiene y, cerca de la meta de monedas, se las guarda. Lo que más le sirve en ese modo, más a menudo
+      const cerca = st.goal.k === 'tg' && p.mo > st.goal.v * 0.6, tope = p.mo * (vu ? 0.6 : 0.4), l = ok.filter((o) => CARDS[o.v] && priceOf(st, o.v) <= tope && !(o.v === 'escudo' && escudo(p) > 1));
+      if (cerca || !l.length || Math.random() >= 0.55 * K) return { v: 'salir' };
+      const g = (o) => GUSTO[vu ? 'vu' : 'mo'][o.v];
+      let r = Math.random() * l.reduce((a, o) => a + g(o), 0);
+      return { v: (l.find((o) => (r -= g(o)) < 0) || l[0]).v };
     }
   }
   return { v: ok[0].v };
@@ -1498,7 +1556,5 @@ export function publicState(st) {
   keep('rk', 'round');
   keep('cu', 'round', 'over');   // cada móvil apunta lo suyo en su cuenta (cartera.js)
   keep('aw', 'award', 'over');
-  // Los textos de ayuda de la tienda se reconstruyen en cada dispositivo a partir de CARDS.
-  if (s.pr && s.pr.k === 'shop') s.pr = { ...s.pr, o: s.pr.o.map(({ s: _txt, ...o }) => o) };
   return s;
 }

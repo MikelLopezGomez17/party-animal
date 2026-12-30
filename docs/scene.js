@@ -382,6 +382,11 @@ export function textSprite(txt, color = '#ffffff', size = 1, coin = false) {
   const tex = canvasTex(512, 160, (ctx, w, h) => {
     ctx.font = `110px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    if (txt === '↑') {   // una flecha hacia arriba y una moneda: cobran más
+      ctx.beginPath(); for (const [x, y] of [[190, 22], [246, 82], [214, 82], [214, 138], [166, 138], [166, 82], [134, 82]]) ctx.lineTo(x, y);
+      ctx.closePath(); ctx.lineWidth = 20; ctx.strokeStyle = '#1d1b3a'; ctx.stroke(); ctx.fillStyle = color; ctx.fill();
+      return drawCoin(ctx, 322, h / 2, 50);
+    }
     // Los nombres largos se encogen hasta caber (antes salían cortados por los lados)
     let tw = ctx.measureText(txt).width; const room = w - 34 - (coin ? 130 : 0);
     if (tw > room) { ctx.font = `${Math.max(40, Math.floor(110 * room / tw))}px ${FONT}`; tw = ctx.measureText(txt).width; }
@@ -983,7 +988,7 @@ export class BoardView {
     }
     this.syncEvent(st, prev && prev.gid === st.gid);
     const sube = st.ph === 'msg' && st.msg && st.msg.k === 'precios';
-    if (sube && !this.pxBox) { this.pxBox = new THREE.Group(); for (const v of this.island.shops) { const s = textSprite('+50 %', '#ffd23f', 1.7); s.position.set(v.x, v.y + 1.5, v.z); this.pxBox.add(s); } this.scene.add(this.pxBox); }
+    if (sube && !this.pxBox) { this.pxBox = new THREE.Group(); for (const v of this.island.shops) { const s = textSprite('↑', '#ff8fb8', 1.7); s.position.set(v.x, v.y + 1.5, v.z); this.pxBox.add(s); } this.scene.add(this.pxBox); }
     else if (!sube && this.pxBox) { this.scene.remove(this.pxBox); this.pxBox.traverse((o) => { if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } }); this.pxBox = null; }
     if (st.ph === 'tcin' && st.tn) {
       if (!this.tcin || this.tcin.n !== st.gid + st.tn.n) {
@@ -1342,10 +1347,10 @@ export class BoardView {
     return d;
   }
 
-  // Sitio de cada dado: hasta tres, en fila; cuatro o cinco, en dos filas. Los del Dado trucado van morados y con su número a la vista
-  ponDados(n, tr = 0, k = 1) {
+  // Sitio de cada dado: hasta tres, en fila; de cuatro a seis, en dos filas. Los del Dado trucado (los tr primeros) van morados y con su número a la vista; los Dados extra (los ex últimos), rosas
+  ponDados(n, tr = 0, k = 1, ex = 0) {
     const a = n > 3 ? Math.ceil(n / 2) : n;
-    this.dice.forEach((d, i) => { const f = i < a ? 0 : 1, m = f ? n - a : a, j = f ? i - a : i; d.off = (j - (m - 1) / 2) * SEPARA * k; d.up = f * SEPARA * 1.04; tinte(d.m, i < tr); });
+    this.dice.forEach((d, i) => { const f = i < a ? 0 : 1, m = f ? n - a : a, j = f ? i - a : i; d.off = (j - (m - 1) / 2) * SEPARA * k; d.up = f * SEPARA * 1.04; tinte(d.m, i < tr ? 1 : i >= n - ex ? 2 : 0); });
   }
   // El número v hacia arriba y un poco volcado hacia la cámara, para que se lea a la primera
   cara(v, giro = 0) { return new THREE.Quaternion().setFromEuler(CARA[v]).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.camAz + giro)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(this.camAz), 0, -Math.sin(this.camAz)), 0.46)); }
@@ -1362,7 +1367,7 @@ export class BoardView {
       const n = st.pr.k === 'truc' || st.pr.x ? 1 : Math.max(1, Number(st.pr.n) || 2), tr = st.pr.k === 'truc' ? 1 : st.pr.f?.length || 0;
       while (this.dice.length > n) this.scene.remove(this.dice.pop().m);
       while (this.dice.length < n) this.addDie();
-      this.ponDados(n, tr, this.tapDie ? 1.3 : 1);
+      this.ponDados(n, tr, this.tapDie ? 1.3 : 1, Number(st.pr.e) || 0);
       this.dice.forEach((d, i) => { d.fijo = Number(st.pr.f?.[i]) || 0; });
     } else if (!this.dice.length) this.addDie();
     const base = tk.obj.position, H = 3.15;
@@ -1373,7 +1378,7 @@ export class BoardView {
         r.hit = true;
         const n = r.v.length;
         while (this.dice.length < n) this.addDie();
-        this.ponDados(n, st.dice?.f || 0);
+        this.ponDados(n, st.dice?.f || 0, 1, Number(st.dice?.e) || 0);
         this.dice.forEach((d, i) => { d.target = this.cara(r.v[i], (Math.random() - 0.5) * 0.5); });
       }
     }

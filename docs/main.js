@@ -2,7 +2,7 @@
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
 import { MANO, TABLET, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
-import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROB_HIT, cleanOpts, priceOf, tarifa, subidas, proxSubida, SUBE, DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs } from './rules.js';
+import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs } from './rules.js';
 import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
@@ -1250,18 +1250,22 @@ function promptView(st) {
   switch (pr.k) {
     case 'turn':
       v.title = `Turno de ${p.nm}`;
+      v.opts.forEach((o) => { if (CARDS[o.v]) o.sub = txObj(st, o.v); });
       break;
-    case 'truc': v.title = 'Dado trucado: ¿cuánto avanzas?'; break;
-    case 'target': v.title = `¿A quién le robas ${ROB_HIT} monedas?`; break;
+    case 'truc':
+      v.title = 'Dado trucado: ¿cuánto avanzas?'; v.ya = Number(pr.y) || 0;
+      v.note = pr.o.some((o) => String(o.c).endsWith('+')) ? 'Las del borde de puntos son yendo por el camino principal.' : pr.o.some((o) => o.c) ? '' : 'Se le suma lo que saque el Dado extra.';
+      break;
+    case 'target': v.title = `¿A quién le robas ${ROBO[subidas(st)][0]} monedas?`; break;
     case 'swap': v.title = '¿Con quién cambias el sitio?'; break;
     case 'branch': v.title = '¿Por dónde vas?'; v.note = steps; break;
     case 'shop':
       v.title = pr.pass ? 'Pasas por una tienda' : 'Tienda';
       v.note = `Tienes ${p.mo} monedas y ${p.cd.length} de ${MAX_CARDS} objetos.`;
       if (pr.pass) v.note = [v.note, 'Después sigues andando.', steps].join(' ');
-      v.opts.forEach((o) => { if (CARDS[o.v]) { o.sub = CARDS[o.v].txt; o.coin = true; o.price = priceOf(st, o.v); o.antes = tarifa(st, o.v); } });
+      v.opts.forEach((o) => { if (CARDS[o.v]) { o.sub = txObj(st, o.v); o.coin = true; o.price = priceOf(st, o.v); o.antes = pedido(st, o.v); o.mas = vendidos(st, o.v) > 0; } });
       v.cesta = (Array.isArray(pr.b) ? pr.b : []).filter((c) => CARDS[c]);
-      v.px = proxSubida(st) ? `Los precios suben al acabar la ronda ${proxSubida(st)}.` : 'Los precios ya no suben más.';
+      v.px = proxSubida(st) ? `Cada compra encarece ese objeto. Los precios suben en la ronda ${proxSubida(st) + 1}.` : finTramo(st) ? `Cada compra encarece ese objeto hasta la ronda ${finTramo(st) + 1}.` : 'Cada compra encarece ese objeto.';
       if (st.ev && st.ev.k === 'rebajas') v.note = '¡Todo a mitad de precio! ' + v.note;
       break;
     case 'rival': v.title = '¡Reto! Elige rival'; v.note = 'Una ruleta decide la apuesta y un minijuego decide quién gana.'; break;
@@ -1280,21 +1284,37 @@ const CARD_ICON = {
   cambio: CI('<g fill="none"><path d="M8 16h31M30 7.500l9 8.500-9 8.500" stroke-width="9.500"/><path d="M8 16h31M30 7.500l9 8.500-9 8.500" stroke="#3fa9ff" stroke-width="4.600"/><path d="M40 33H9M18 24.500L9 33l9 8.500" stroke-width="9.500"/><path d="M40 33H9M18 24.500L9 33l9 8.500" stroke="#ff3d7f" stroke-width="4.600"/></g>'),
 };
 const cardIcon = (c, cls = '') => (CARD_ICON[c] ? `<i class="cic ${cls}">${CARD_ICON[c]}</i>` : '');
+const ARRIBA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 12l7-7 7 7"/></svg>';
+const precioHtml = (v, antes, mas) => `<em class="cpr${mas ? ' mas' : ''}">${mas ? ARRIBA : ''}${v < antes ? `<s>${antes}</s> ` : ''}${v} ${COIN}</em>`;
+// Dado trucado: un botón por número, con el dibujo y el nombre de la casilla en la que se cae
+const CASI = new Map();
+function casillaImg(k) {
+  if (!CASI.has(k)) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.scale(0.5, 0.5); drawIcon(x, k); CASI.set(k, c.toDataURL()); }
+  return CASI.get(k);
+}
+const numsHtml = (v, disabled) => v.opts.map((o, i) => {
+  const c = String(o.c || ''), k = c.replace('+', ''), q = SQ[k];
+  const dib = k === 'tr' ? cardIcon('trampa') : q ? `<img src="${casillaImg(k)}" alt="">` : '', nm = k === 'tr' ? 'Trampa' : q ? q.nm : '';
+  return `<button class="btn num${c.endsWith('+') ? ' quiza' : ''}" data-i="${i}" ${disabled ? 'disabled' : ''}><span class="nd"><b>${v.ya + (Number(o.v) || 0)}</b>${dib}</span>${nm ? `<span class="sub">${esc(nm)}</span>` : ''}</button>`;
+}).join('');
 function optsHtml(v, disabled, skipRoll = false) {
+  if (v.k === 'truc') return numsHtml(v, disabled);
   const route = v.k === 'branch';
   // Los objetos llevan su dibujo; en la tienda, además, el precio va en una etiqueta aparte
   const shop = v.k === 'shop';
   return v.opts.map((o, i) => {
     if (skipRoll && o.v === 'roll') return '';
-    const ic = CARD_ICON[o.v] && o.sub ? cardIcon(o.v) : '', price = shop && ic ? o.price || CARDS[o.v].price : 0, n = !shop && ic ? Number(o.n) || 0 : 0;
+    const ic = CARD_ICON[o.v] && o.sub ? cardIcon(o.v) : '', price = shop && ic ? o.price : 0, n = !shop && ic ? Number(o.n) || 0 : 0;
     return `<button class="btn ${i === 0 && !route && !ic ? 'pink' : ''} ${o.sub ? 'card-opt' : ''} ${ic ? 'hasic' : ''} ${route ? 'route' : ''}" data-i="${i}" ${route ? `style="--rc:${ROUTE_COL[i % ROUTE_COL.length]}"` : ''} ${o.ok === false || disabled ? 'disabled' : ''}>
-    ${ic}<span>${esc(price ? CARDS[o.v].nm : o.l)}${o.coin && !price ? ' ' + COIN : ''}</span>${price ? `<em class="cpr">${price < o.antes ? `<s>${o.antes}</s> ` : ''}${price} ${COIN}</em>` : n > 1 ? `<em class="cpr">×${n}</em>` : ''}${o.sub ? `<span class="sub">${esc(o.sub)}</span>` : ''}</button>`;
+    ${ic}<span>${esc(price ? CARDS[o.v].nm : o.l)}${o.coin && !price ? ' ' + COIN : ''}</span>${price ? precioHtml(price, o.antes, o.mas) : n > 1 ? `<em class="cpr">×${n}</em>` : ''}${o.sub ? `<span class="sub">${esc(o.sub)}</span>` : ''}</button>`;
   }).join('');
 }
 
 // Lo que se lleva comprado en esta visita a la tienda, y los seis objetos con su precio de antes y el de ahora (aviso de la subida)
 const cestaHtml = (l, t = 'Ha comprado:') => (l?.length ? `<div class="cesta"><span>${t}</span>${l.map((c) => `<b>${cardIcon(c)}${esc(CARDS[c].nm)}</b>`).join('')}</div>` : '');
-const preciosHtml = (st) => `<div class="mprec">${Object.keys(CARDS).map((c) => `<span>${cardIcon(c)}<small>${esc(CARDS[c].nm)}</small><em><s>${tarifa(st, c, Math.max(0, subidas(st) - 1))}</s><b>${tarifa(st, c)} ${COIN}</b></em></span>`).join('')}</div>`;
+// Lo que gana cada objeto con la subida (solo si cambia)
+const fuerza = (st, c) => { const n = subidas(st), q = c === 'robo' ? ROBO : c === 'trampa' ? TRAMPA : null; return q ? `Quita ${q[n][0]}` : c === 'dado2' && modoT(st) === 'mo' && PAGA[n] > PAGA[n - 1] ? `${PAGA[n]} por punto` : ''; };
+const preciosHtml = (st) => `<div class="mprec">${Object.keys(CARDS).map((c) => { const a = tarifa(st, c, Math.max(0, subidas(st) - 1)), b = tarifa(st, c), f = fuerza(st, c); return `<span>${cardIcon(c)}<small>${esc(CARDS[c].nm)}</small><em>${a !== b ? `<s>${a}</s>` : ''}<b>${b} ${COIN}</b></em>${f ? `<span class="fz">${f}</span>` : ''}</span>`; }).join('')}</div>`;
 
 // La tablet solo informa: cada jugador elige en su móvil.
 function renderPrompt() {
@@ -1720,8 +1740,9 @@ function helpPart(t) {
     const icon = (k) => { const c = document.createElement('canvas'); c.width = c.height = 256; drawIcon(c.getContext('2d'), k); return c.toDataURL(); };
     const order = ['S', 'L', 'G', 'N', 'R', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'D', 'J', 'U', 'Q', 'E', 'X', 'Z'];
     h = `<div class="hgrid">${order.filter((k) => SQ[k]).map((k) => `<div class="hitem"><img src="${icon(k)}" alt=""><div><b>${esc(SQ[k].nm)}</b><span>${esc(SQ[k].txt)}</span></div></div>`).join('')}</div>`;
-  } else if (t === 'obj') h = `<p class="muted" style="margin:0">Al caer o pasar por una tienda compras todo lo que quieras, hasta llevar ${MAX_CARDS}. Se usan al empezar tu turno, antes de tirar, y puedes usar varios. El escudo se pone solo. Estos son los precios del principio: cada ${SUBE.cada} rondas suben un 50 %, y como mucho ${SUBE.max} veces.</p>
-      <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)} · ${c.price} ${COIN}</b><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
+  } else if (t === 'obj') h = `<p class="muted" style="margin:0">Al caer o pasar por una tienda compras todo lo que quieras, hasta llevar ${MAX_CARDS}. Se usan al empezar tu turno, antes de tirar, y puedes usar varios. El escudo se pone solo.</p>
+      <p class="muted" style="margin:0">El precio depende de cómo se gane la partida. Cada ${SUBE.cada} rondas sube un poco, hasta el doble como mucho, y el Robo, la Trampa y el Dado extra se hacen más fuertes. Además, cada compra encarece ese objeto para todos durante esas rondas: quien llega antes paga menos.</p>
+      <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)}</b><em class="hpr"><i>${c.mo} ${COIN}</i>${c.vu === c.mo ? '' : `<i>Por vueltas: ${c.vu} ${COIN}</i>`}</em><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
   else h = `<p class="muted" style="margin:0">Antes de cada uno se ve una partida de ejemplo de 20 segundos, con el juego y el mando. Si es uno contra los demás dura 30 y enseña las dos partes. De vez en cuando toca la versión sorpresa.</p>
       <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
@@ -1934,12 +1955,12 @@ function dadosMando(s, mine) {
     return;
   }
   if (myTurn) {
-    const f = Array.isArray(s.pr.f) ? s.pr.f.map(Number).filter((x) => FACE_ROT[x]) : [], n = s.pr.x ? 1 : Math.max(1, Math.min(MAX_CARDS + DICE, Number(s.pr.n) || DICE)), key = 'i' + s.pr.id;
+    const f = Array.isArray(s.pr.f) ? s.pr.f.map(Number).filter((x) => FACE_ROT[x]) : [], n = s.pr.x ? 1 : Math.max(1, Math.min(MAX_DICE, Number(s.pr.n) || DICE)), key = 'i' + s.pr.id;
     const waiting = (C.sent === s.pr.id && Date.now() - C.sentAt < 4000) || !!C.host?.pz;
     if (DIE.key !== key) {
       clearTimeout(DIE.t); DIE.key = key;
       wrap.innerHTML = dieHtml(true).repeat(n); wrap.dataset.n = n;
-      wrap.querySelectorAll('.d3').forEach((d, i) => { if (i >= f.length) return; d.dataset.v = f[i]; d.dataset.tr = 1; d.classList.remove('idle'); const [ax, ay] = FACE_ROT[f[i]]; d.querySelector('.cube').style.transform = `rotateX(${ax}deg) rotateY(${ay}deg)`; });
+      wrap.querySelectorAll('.d3').forEach((d, i) => { if (i >= n - (Number(s.pr.e) || 0)) d.dataset.ex = 1; if (i >= f.length) return; d.dataset.v = f[i]; d.dataset.tr = 1; d.classList.remove('idle'); const [ax, ay] = FACE_ROT[f[i]]; d.querySelector('.cube').style.transform = `rotateX(${ax}deg) rotateY(${ay}deg)`; });
       res.textContent = '';
     }
     lab.textContent = C.host?.pz ? 'Partida en pausa' : waiting ? '¡Allá va!' : s.pr.x ? '¡Dado extra por los dobles! Tócalo' : n > 1 ? '¡Te toca! Toca los dados' : '¡Te toca! Toca el dado';
@@ -1947,7 +1968,7 @@ function dadosMando(s, mine) {
     dados3d();
     return;
   }
-  const v = s.dice.v.map(Number).filter((x) => FACE_ROT[x]).slice(0, MAX_CARDS + DICE);
+  const v = s.dice.v.map(Number).filter((x) => FACE_ROT[x]).slice(0, MAX_DICE);
   const key = 'r' + s.dice.n;
   if (DIE.key === key || !v.length) { dados3d(); return; }
   const fresh = s.ph === 'dice';      // si llegamos cuando ya se mueve, se enseña el resultado sin animación
@@ -1959,7 +1980,7 @@ function dadosMando(s, mine) {
   if (!keepDice) { wrap.innerHTML = dieHtml(false).repeat(v.length); wrap.dataset.n = v.length; }
   const txt = diceTxt(s.dice);
   wrap.querySelectorAll('.d3').forEach((d, i) => {
-    d.dataset.v = v[i]; if (i < (s.dice.f || 0)) d.dataset.tr = 1;
+    d.dataset.v = v[i]; if (i < (s.dice.f || 0)) d.dataset.tr = 1; else if (i >= v.length - (Number(s.dice.e) || 0)) d.dataset.ex = 1;
     const cube = d.querySelector('.cube'), [ax, ay] = FACE_ROT[v[i]], rz = Math.round((Math.random() - 0.5) * 30);
     d.disabled = true; d.removeAttribute('data-roll');
     d.classList.remove('idle', 'hit', 'pre');
@@ -2012,10 +2033,12 @@ $('cmain').addEventListener('click', (e) => {
   ctrlRoom.presence({ re }).catch(() => {});
 });
 
+// Mientras se avisa de que suben los precios, en el mando solo está el aviso: así cabe entero también tumbado
+const subenYa = (s) => !!s && s.ph === 'msg' && !!s.msg && s.msg.k === 'precios';
 // Misión secreta: solo se enseña la de este móvil, y se puede tapar por si alguien mira
 function missionCard(s, mine, show) {
   const el = $('cmis'), m = mine && s && s.ms && typeof s.ms === 'object' ? s.ms[mine.id] : null;
-  const busy = s && s.ph === 'ask' && s.pr && mine && s.pr.p === mine.id && s.pr.k !== 'turn';
+  const busy = subenYa(s) || (s && s.ph === 'ask' && s.pr && mine && s.pr.p === mine.id && s.pr.k !== 'turn');
   const txt = m ? missionText(m, (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?') : '';
   el.hidden = !show || !txt || !!busy;
   if (el.hidden) return;
@@ -2131,7 +2154,7 @@ function renderCtrl() {
   // Entrenamiento con más móviles que sitios: quien no juega este minijuego solo ve que le toca mirar
   const mira = !!(h && h.tr && s && mine && s.mg && Array.isArray(s.mg.tm) && !s.mg.tm.some((t) => t.includes(mine.id)));
   const tu = $('cturn');
-  const ending = !!s && (s.ph === 'over' || s.ph === 'award');   // premios finales y podio: ya no hay turnos
+  const ending = !!s && (s.ph === 'over' || s.ph === 'award' || subenYa(s));   // premios finales y podio: ya no hay turnos (y al subir los precios, tampoco)
   const curP = s && mine && !ending ? s.pl.find((q) => q.id === s.ord[s.cur]) : null;
   tu.hidden = !curP;
   if (curP) {
@@ -2179,7 +2202,7 @@ function renderCtrl() {
   }
   // Mientras eliges otra cosa (tienda, camino, rival…) el dado apagado no pinta nada: deja sitio a las opciones
   const choosing = s && mine && s.ph === 'ask' && s.pr && s.pr.p === mine.id && s.pr.k !== 'turn';
-  const precios = s?.ph === 'msg' && s.msg?.k === 'precios';
+  const precios = subenYa(s);
   if (s && mine && !ending && !choosing && !mira && s.ph !== 'round' && !precios) ctrlDice(s, mine); else diceOff();   // (al acabar la ronda, el hueco es para la clasificación; y si suben los precios, para la lista)
   // Minijuego a pantalla completa en el móvil
   let inMg = false;
@@ -2262,14 +2285,14 @@ function renderTab(s, mine) {
     const pot = s.pot && Number.isFinite(Number(s.pot.v)) ? Number(s.pot.v) : null, chest = s.chest && Number.isFinite(Number(s.chest.v)) ? Number(s.chest.v) : null;
     // Tu mochila: una tarjeta por objeto y los huecos que te quedan; debajo, el catálogo de la tienda
     const slots = Array.from({ length: MAX_CARDS }, (_, i) => (cd[i]
-      ? `<div class="icard own">${cardIcon(cd[i], 'big')}<b>${esc(CARDS[cd[i]].nm)}</b><span>${esc(cd[i] === 'escudo' ? (conEscudo(mine) > 1 ? `Puesto: te quedan ${conEscudo(mine)} rondas sin perder ni una moneda.` : 'Puesto: última ronda sin perder ni una moneda.') : CARDS[cd[i]].txt)}</span></div>`
+      ? `<div class="icard own">${cardIcon(cd[i], 'big')}<b>${esc(CARDS[cd[i]].nm)}</b><span>${esc(cd[i] === 'escudo' ? (conEscudo(mine) > 1 ? `Puesto: te quedan ${conEscudo(mine)} rondas sin perder ni una moneda.` : 'Puesto: última ronda sin perder ni una moneda.') : txObj(s, cd[i]))}</span></div>`
       : '<div class="icard empty"><i class="cic big">+</i><b>Hueco libre</b><span>Compra en una tienda del camino</span></div>')).join('');
     const cab = `<h2>Objetos</h2><div class="muted" style="font-size:calc(11px + var(--mas,0px))">Tienes ${cd.length} de ${MAX_CARDS}. Se usan en Inicio, al empezar tu turno y antes de tirar: todos los que quieras. El escudo se pone solo.</div>`;
     // En el móvil, solo los tres huecos, uno por fila; en los demás aparatos, también lo que vende la tienda
     html = MANO ? `${cab}<div class="inv filas">${slots}</div>` : `${cab}
       <div class="inv">${slots}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${chest !== null ? `<span class="tag" style="font-size:12px">Cofre del tesoro: ${chest} ${COIN}</span>` : ''}${pot !== null ? `<span class="tag" style="font-size:12px">Botín: ${pot} ${COIN}</span>` : ''}</div>
-      <h3>Todos los objetos de la tienda</h3><div class="inv cat">` + Object.entries(CARDS).map(([k, c]) => `<div class="icard">${cardIcon(k)}<b>${esc(c.nm)}</b><em class="cpr">${priceOf(s, k) < tarifa(s, k) ? `<s>${tarifa(s, k)}</s> ` : ''}${priceOf(s, k)} ${COIN}</em><span>${esc(c.txt)}</span></div>`).join('') + '</div>';
+      <h3>Todos los objetos de la tienda</h3><div class="inv cat">` + Object.entries(CARDS).map(([k, c]) => `<div class="icard">${cardIcon(k)}<b>${esc(c.nm)}</b>${precioHtml(priceOf(s, k), pedido(s, k), vendidos(s, k) > 0)}<span>${esc(txObj(s, k))}</span></div>`).join('') + '</div>';
   } else if (C.tab === 'rk') {
     const rk = clasif(s), g = s.goal || {};
     html = `<h2>Clasificación</h2><div class="muted" style="font-size:calc(12px + var(--mas,0px))">${g.k === 'tg' ? `Ronda ${Number(s.rd) || 1} · gana quien llegue a ${Number(g.v) || 0} ${COIN}` : g.k === 'vu' ? `Ronda ${Number(s.rd) || 1} · gana quien complete antes ${Number(g.v) || 0} vueltas` : `Ronda ${Math.min(Number(s.rd) || 1, Number(g.v) || 1)} de ${Number(g.v) || 0}`}</div><div class="lrk">${rk.map((p) => {
@@ -2433,7 +2456,7 @@ function ctrlGameHtml(s, mine) {
         const extra = v.opts.filter((o) => o.v !== 'roll').length;
         return extra ? `<div class="muted antes">Antes de tirar, usa los objetos que quieras:</div><div class="row${MANO && extra > 1 ? ' varios' : ''}" style="--k:${extra}">${optsHtml(v, waiting, true)}</div>` : '';
       }
-      return `<h2>${esc(v.title)}</h2>${v.note ? `<div class="muted">${esc(v.note)}${v.px ? ` <span>${esc(v.px)}</span>` : ''}</div>` : ''}${cestaHtml(v.cesta, 'Has comprado:')}<div class="row">${optsHtml(v, waiting)}</div>`;
+      return `<h2>${esc(v.title)}</h2>${v.note ? `<div class="muted">${esc(v.note)}${v.px ? ` <span>${esc(v.px)}</span>` : ''}</div>` : ''}${cestaHtml(v.cesta, 'Has comprado:')}<div class="row${v.k === 'truc' ? ' nums' : ''}">${optsHtml(v, waiting)}</div>`;
     }
   }
   const cur = s.pl.find((q) => q.id === s.ord[s.cur]);

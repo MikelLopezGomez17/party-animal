@@ -183,9 +183,9 @@ function cosas() {
   const abre = (b) => { elige1(mo, b); const c = CARDS[b.dataset.k]; ob.innerHTML = '<b></b><br><span></span>'; $('b', ob).textContent = c.nm; $('span', ob).textContent = c.txt; }; $$('button', mo).forEach((b) => { b.onclick = () => abre(b); }); abre($('button', mo));
   const mi = $('#mision'), lista = ['anda', 'brilla', 'tesoro', 'gana', 'ultimo', 'atajo', 'seis', 'dobles', 'junto', 'intacto'].filter((k) => MISSIONS[k]); let m = '';
   mi.onclick = () => { if (mi.classList.toggle('vista')) { m = uno(lista.filter((k) => k !== m)); $('#mision-t').textContent = MISSIONS[m].txt(); $('#mision-v').textContent = `Premio: ${MISSIONS[m].v} monedas`; } };
-  const me = $('#metas'), DUR = { 100: '30 minutos', 150: '45 minutos', 200: '1 hora', 20: '30 minutos', 30: '45 minutos', 40: '1 hora' };
-  me.innerHTML = GOALS.map((g, i) => `<button type="button" data-i="${i}" aria-pressed="false">${g.v} ${g.k === 'tg' ? 'monedas' : 'rondas'}</button>`).join('');
-  const dice = (b) => { elige1(me, b); const g = GOALS[b.dataset.i]; $('#meta').textContent = `${g.k === 'tg' ? `Gana quien llegue antes a ${g.v} Monedas Doradas.` : `Gana quien más Monedas Doradas tenga al acabar la ronda ${g.v}.`} Dura más o menos ${DUR[g.v]}.`; };
+  const me = $('#metas'), DUR = { 100: '30 minutos', 150: '45 minutos', 200: '1 hora', 20: '30 minutos', 30: '45 minutos', 40: '1 hora', 2: '40 minutos', 3: '50 minutos', 4: '70 minutos' };
+  me.innerHTML = GOALS.map((g, i) => `<button type="button" data-i="${i}" aria-pressed="false">${g.k === 'tg' ? `${g.v} monedas` : g.k === 'vu' ? `${g.v} vueltas` : `${g.v} rondas`}</button>`).join('');
+  const dice = (b) => { elige1(me, b); const g = GOALS[b.dataset.i]; $('#meta').textContent = `${g.k === 'tg' ? `Gana quien llegue antes a ${g.v} Monedas Doradas.` : g.k === 'vu' ? `Gana quien complete antes ${g.v} vueltas a la isla.` : `Gana quien más Monedas Doradas tenga al acabar la ronda ${g.v}.`} Dura más o menos ${DUR[g.v]}.`; };
   $$('button', me).forEach((b) => { b.onclick = () => dice(b); }); dice($$('button', me)[0]);
   const pr = document.createElement('p'); pr.className = 'obj'; pr.innerHTML = `<span>Y al acabar se reparten premios sorpresa:</span> ${Object.values(AWARDS).map((a) => `<span class="premio">${a.nm}</span>`).join(' ')}`; $('#ganar').append(pr);
 }

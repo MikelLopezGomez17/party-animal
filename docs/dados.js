@@ -63,14 +63,14 @@ export function geoDado() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return geo;
 }
-let mat = null, matT = null;
+let mat = null; const matT = [];
 /** Un dado para el tablero, con el material de dibujo animado del juego (escalones: su mapa de tonos). */
 export function dado(escalones) {
   if (!mat) { mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: escalones }); mat.userData.outlineParameters = { thickness: 0.006, color: [0.11, 0.1, 0.23], alpha: 1, visible: true }; }
   return new THREE.Mesh(geoDado(), mat);
 }
-/** Pone un dado del tablero de su color: morado si es el trucado. */
-export function tinte(m, morado) { if (!matT && morado) { matT = mat.clone(); matT.color.set('#b7a2ff'); matT.userData.outlineParameters = mat.userData.outlineParameters; } m.material = morado ? matT : mat; }
+/** Pone un dado del tablero de su color: 0, blanco; 1, morado (el trucado); 2, rosa (el extra). */
+export function tinte(m, k) { if (k && !matT[k]) { matT[k] = mat.clone(); matT[k].color.set(k > 1 ? '#ffa3c6' : '#b7a2ff'); matT[k].userData.outlineParameters = mat.userData.outlineParameters; } m.material = k ? matT[k] : mat; }
 /** Giro que deja cada número mirando hacia arriba (+y). */
 export const CARA = {
   1: new THREE.Euler(0, 0, 0), 6: new THREE.Euler(Math.PI, 0, 0), 2: new THREE.Euler(-Math.PI / 2, 0, 0),
@@ -107,7 +107,8 @@ export class Tapete {
     // El tapete se ve un poco desde delante: arriba queda el número y debajo asoma el canto
     this.mesa = new THREE.Group(); this.mesa.rotation.x = -LADEO; this.e.add(this.mesa);
     this.mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: tonos() });
-    this.mtr = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: tonos(), color: '#c9b8ff' });   // el trucado, morado como su dibujo
+    this.mtr = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: tonos(), color: '#c9b8ff' });   // el trucado, morado como su dibujo; y el extra, rosa
+    this.mex = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: tonos(), color: '#ffb3cf' });
     this.tinta = new THREE.MeshBasicMaterial({ color: '#1d1b3a', side: THREE.BackSide });
     this.base = Q().setFromAxisAngle(V(1, 0, 0), Math.PI / 2);   // del «arriba» del tablero (+y) al del tapete (+z)
     cv.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); this.quita(); });
@@ -129,7 +130,7 @@ export class Tapete {
     }
     bs.forEach((b, i) => {
       const d = l[i], c = b.classList, v = +b.dataset.v || 0, k = c.contains('hit') ? 'hit' + v : c.contains('pre') ? 'pre' : c.contains('idle') ? 'idle' : 'fijo' + v;
-      d.g.children[1].material = b.dataset.tr ? this.mtr : this.mat;
+      d.g.children[1].material = b.dataset.tr ? this.mtr : b.dataset.ex ? this.mex : this.mat;
       if (d.k === k) return;
       d.de = d.q.clone(); d.z0 = d.z || 0; d.k = k; d.t = 0;
       if (k[0] === 'h') { d.a = V(i % 2 ? -1 : 1, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 0.9).normalize(); d.w = (3 + Math.random()) * Math.PI * 2; d.fin = this.cara(v, (Math.random() - 0.5) * 0.7); d.dx = (bs.length > 3 ? 0 : (i - (bs.length - 1) / 2) * 0.14) + (Math.random() - 0.5) * 0.12; d.dy = 0.1 + Math.random() * 0.12; }
@@ -194,6 +195,6 @@ export class Tapete {
     if (this.fin) return;
     this.fin = true; this.ojo?.disconnect(); this.caja.classList.remove('gl'); this.cv.remove();
     for (const d of this.l) { d.s.geometry.dispose(); d.s.material.dispose(); }
-    this.mat.dispose(); this.mtr.dispose(); this.tinta.dispose(); this.r.dispose(); try { this.r.forceContextLoss(); } catch { /* ya estaba perdido */ }
+    this.mat.dispose(); this.mtr.dispose(); this.mex.dispose(); this.tinta.dispose(); this.r.dispose(); try { this.r.forceContextLoss(); } catch { /* ya estaba perdido */ }
   }
 }
