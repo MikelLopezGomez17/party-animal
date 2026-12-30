@@ -8,6 +8,7 @@ import { MANO } from './calidad.js';
 import { icon } from './iconos.js';
 import { camara } from './movil.js';
 import { vistas, CSSM } from './perfilmovil.js';
+import { monta as montaPacks, CSSC } from './monedero.js';
 
 // El Cocotazo: un coco brillante con el borde dorado
 const DIB = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='a' cx='.36' cy='.28' r='.85'><stop offset='0' stop-color='#e0a063'/><stop offset='.45' stop-color='#a5642f'/><stop offset='1' stop-color='#5e3114'/></radialGradient><linearGradient id='b' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fff2a8'/><stop offset='.5' stop-color='#ffd23f'/><stop offset='1' stop-color='#f09a13'/></linearGradient></defs><circle cx='32' cy='33' r='28.5' fill='url(#b)' stroke='#1d1b3a' stroke-width='3'/><circle cx='32' cy='33' r='21.5' fill='url(#a)' stroke='#7a4319' stroke-width='1.6'/><g fill='none' stroke='#7b431b' stroke-width='1.7' stroke-linecap='round' opacity='.75'><path d='M15 40c5 7 12 11 20 11'/><path d='M13.500 32c2 3 4 5 7 7'/><path d='M50 41c-3 5-7 8-11 9'/><path d='M52 31c-1 3-3 6-6 8'/></g><g fill='#33180a'><ellipse cx='30' cy='30' rx='3.600' ry='4.300'/><ellipse cx='41' cy='30.500' rx='3.300' ry='4'/><ellipse cx='35.300' cy='39.500' rx='3.400' ry='4'/></g><path d='M17.500 27c2-6 6-10 12-11.500' fill='none' stroke='#fff' stroke-width='4.200' stroke-linecap='round' opacity='.92'/><path d='M53 3l2.300 6.700L62 12l-6.700 2.300L53 21l-2.300-6.700L44 12l6.700-2.300z' fill='#fff' stroke='#1d1b3a' stroke-width='1.800' stroke-linejoin='round'/><path d='M10 47l1.500 4.500L16 53l-4.500 1.500L10 59l-1.500-4.500L4 53l4.500-1.500z' fill='#fff' stroke='#1d1b3a' stroke-width='1.500' stroke-linejoin='round'/></svg>`;
@@ -16,7 +17,7 @@ const CSS = `
 .pflb{width:min(640px,100%);max-height:100%;overflow:auto;text-align:left}#pfl[data-q=mis] .pflb{width:min(600px,100%)}
 /* La tienda ocupa casi toda la pantalla */
 #pfl[data-q=tie]{padding:clamp(6px,1.8vmin,20px)}#pfl[data-q=tie] .pflb{width:min(1760px,100%);height:100%;align-content:start}
-.pflb .hhead h2{flex:1;min-width:0}.pflb .hhead .pfco{padding:3px 10px 3px 5px;font-size:18px}.pflb .hhead .pfco .coco{width:26px;height:26px}#pfl:not([data-q=mis]):not([data-q=tie]) .hhead .pfco{display:none}
+.pflb .hhead h2{flex:1;min-width:0}.pflb .hhead .pfco{color:var(--ink)}#pfl[data-q=tie] .hhead .pfco::after{content:"+";display:grid;place-items:center;width:22px;height:22px;margin:0 -4px 0 2px;box-sizing:border-box;border:2px solid var(--ink);border-radius:50%;background:var(--green);font:900 17px/1 Nunito,sans-serif;padding-bottom:2px}.pflb .hhead .pfco{padding:3px 10px 3px 5px;font-size:18px}.pflb .hhead .pfco .coco{width:26px;height:26px}#pfl:not([data-q=mis]):not([data-q=tie]) .hhead .pfco{display:none}
 .pflb p{margin:0}.pflb .hhead{position:sticky;top:calc(var(--op)*-1);z-index:2;background:var(--paper);margin:-12px 0 -4px;padding:12px 0 6px}
 @media (max-width:380px){.pfyo{gap:9px;flex-wrap:wrap}.pfyo>span:nth-child(2){flex:1 1 calc(100% - 70px)!important}.pfyo .pfco{width:100%;justify-content:center}.pfyo img,.pfyo .dot{width:54px!important;height:54px!important;border-radius:15px!important}.pfyo b{font-size:17px!important}.pfyo .pfco{padding:5px 10px 5px 6px!important;font-size:17px!important}.pfco .coco{width:26px!important;height:26px!important}.pfh{flex-wrap:wrap;gap:0 10px}.pfh small{text-align:left!important}}
 .pfyo{display:flex;align-items:center;gap:12px;min-width:0}.pfyo img,.pfyo .dot{width:76px;height:76px;flex:none;border-radius:20px;border:3px solid var(--ink);object-fit:cover}
@@ -67,9 +68,9 @@ const plural = (n, a, b) => (n === 1 ? a : b);
 
 /** g: { esc, sfx, retrato(p, encuadre), previa(lienzo), perfil(), ponte(p), usuario(), edita(vuelve) }. Devuelve { abre, linea, resumen, boton }. */
 export function monta(g) {
-  const st = document.createElement('style'); st.textContent = (self.PAz || String)(MANO ? CSS + CSSM : CSS, 1); document.head.append(st);
+  const st = document.createElement('style'); st.textContent = (self.PAz || String)((MANO ? CSS + CSSM : CSS) + CSSC, 1); document.head.append(st);
   const ov = document.createElement('div'); ov.className = 'over'; ov.id = 'pfl';
-  ov.innerHTML = `<div class="wrap panel optbox pflb" role="dialog" aria-modal="true" aria-labelledby="pflt"><div class="hhead"><h2 id="pflt"></h2><span class="pfco" id="pflm" role="img"></span><button class="btn small" type="button" data-x>Cerrar</button>${MANO ? `<button class="btn small rojo volv" type="button" data-atras aria-label="Volver" hidden>${icon('atras')}</button>` : ''}</div><div id="pflc" style="display:grid;gap:12px"></div></div>`;
+  ov.innerHTML = `<div class="wrap panel optbox pflb" role="dialog" aria-modal="true" aria-labelledby="pflt"><div class="hhead"><h2 id="pflt"></h2><button class="pfco" id="pflm" type="button" data-ho="cocos"></button><button class="btn small" type="button" data-x>Cerrar</button>${MANO ? `<button class="btn small rojo volv" type="button" data-atras aria-label="Volver" hidden>${icon('atras')}</button>` : ''}</div><div id="pflc" style="display:grid;gap:12px"></div></div>`;
   document.body.append(ov);
   const caja = ov.querySelector('#pflc');
   const $m = ov.querySelector('#pflm');
@@ -77,6 +78,7 @@ export function monta(g) {
   pintaMarcos();
   const TITULO = { log: 'Perfil', mis: 'Misiones', tie: 'Tienda' };
   let hoja = 'log';   // qué ventana es: el Perfil (con los logros), las misiones o la tienda
+  let pes = 'sem';   // en la tienda: lo de la semana ('sem') o los packs de Cocotazos ('cocos')
   let V = null;   // el probador: { x: lo que se mira, pide: falta confirmar, va: comprando, nuevo: recién comprado, mal: por qué no se ha podido }
   let previa = null, turno = 0;
   let lo = false;   // en el móvil los logros van en su propia pantalla, dentro del Perfil
@@ -85,9 +87,9 @@ export function monta(g) {
   const vestido = (x) => { const p = g.perfil(); return POD.includes(x.k) ? { ...p, po: juntaPo({ ...partesPo(p.po), [x.k]: x.id }) } : { ...p, [x.k]: x.id }; };
   const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : MANO && x.k === 'au' ? 'au' : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
   const puesto = (x) => (POD.includes(x.k) ? partesPo(g.perfil().po)[x.k] : g.perfil()[x.k]) === x.id;
-  const tiendaHtml = (q) => `<div class="pfh"><h3>Tienda de la semana</h3><small>${q.dias === 1 ? 'Mañana cambia' : `Cambia en ${q.dias} días`}</small></div>
-      ${rejilla(tienda(), 'sem')}
-      <p class="pfn">Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes ${COSAS.filter((x) => tiene(x.id)).length} de ${COSAS.length}; ${COSAS.filter((x) => x.r === 'g').length} solo salen de los logros.</p>`;
+  const tiendaHtml = (q) => `${CC.pestanas(pes, q)}
+      ${pes === 'cocos' ? CC.html() : `${rejilla(tienda(), 'sem')}
+      <p class="pfn">Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes ${COSAS.filter((x) => tiene(x.id)).length} de ${COSAS.length}; ${COSAS.filter((x) => x.r === 'g').length} solo salen de los logros.</p>`}`;
   const rejilla = (l, c) => `<div class="pfti ${c}">${l.map((x) => `<button class="pfit" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span><b>${g.esc(x.nm)}</b><span class="pfra">${TIPO(x)}</span><span class="pr${tiene(x.id) ? ' tuyo' : ''}">${puesto(x) ? 'Lo llevas puesto' : tiene(x.id) ? '✓ Ya es tuyo' : `${x.v.toLocaleString('es-ES')} ${COCO}`}</span></button>`).join('')}</div>`;
   const logrosHtml = () => {
     const l = logros(), ti = g.perfil().ti;
@@ -95,6 +97,7 @@ export function monta(g) {
       <p class="pfn">Retos largos, sin prisa. Cada uno te da un título para poner bajo tu nombre y cinco, además, algo que no se vende. Cuenta también lo que ya habías jugado.</p>
       ${[...l].sort((a, b) => b.ok - a.ok).map((x) => `<div class="pflo${x.ok ? ' si' : ''}"><b>${x.ok ? '✓ ' : ''}${g.esc(x.nm)}</b><small>${g.esc(x.x)}${x.ok ? '' : `. Título: «${g.esc(x.ti)}»`}</small>${x.ok ? `<button class="po${ti === x.id ? ' on' : ''}" type="button" data-ti="${x.id}" aria-pressed="${ti === x.id}">${ti === x.id ? '✓ ' : ''}«<span>${g.esc(x.ti)}</span>»</button>` : `<span class="ba" role="img" aria-label="Llevas ${x.c} de ${x.n}"><i style="--p:${Math.round(100 * x.c / x.n)}%"></i>${x.c.toLocaleString('es-ES')} de ${x.n.toLocaleString('es-ES')}</span>`}${x.da ? `<button class="im" type="button" data-ver="${x.da.id}" aria-label="Ver el premio: ${g.esc(x.da.nm)}"><span></span><i>${g.esc(x.da.nm)}</i></button>` : ''}</div>`).join('')}`;
   };
+  const CC = montaPacks({ esc: g.esc, sfx: g.sfx, COCO, pinta: () => { if (abierto() && !V) pinta(); }, fiesta: () => (abierto() ? ov.firstElementChild : null) });
   const M = MANO ? vistas(g, { COCO, puesto, falta }) : null;
   // La cabecera del móvil: «Cerrar» en la pantalla principal (rojo en la tienda) y una flecha roja para volver en las de dentro
   function cabeza() {
@@ -133,7 +136,7 @@ export function monta(g) {
       ${mio ? (puesto(x) ? '<button class="btn green" type="button" disabled>Lo llevas puesto</button>' : '<button class="btn pink" type="button" data-pon>Ponérmelo</button>')
     : x.r === 'g' ? (([l]) => `<button class="btn" type="button" disabled>No se vende: se gana</button><p class="pfn">${g.esc(l.x)}. Llevas ${l.c.toLocaleString('es-ES')} de ${l.n.toLocaleString('es-ES')}.</p>`)(logros().filter((l) => l.id === loDa(x.id)?.id))
     : V.va ? '<button class="btn" type="button" disabled>Comprando…</button>'
-      : falta > 0 ? `<button class="btn" type="button" disabled>Te faltan ${falta.toLocaleString('es-ES')} ${COCO}</button><p class="pfn">Cuesta ${cocos(x.v)}. Haz misiones para conseguir más.</p>`
+      : falta > 0 ? `<button class="btn" type="button" disabled>Te faltan ${falta.toLocaleString('es-ES')} ${COCO}</button><button class="btn pink" type="button" data-ho="cocos"><span class="pfp0">${COCO}<span>Conseguir Cocotazos</span></span></button><p class="pfn">Cuesta ${cocos(x.v)}. Haz misiones para conseguir más.</p>`
         : `<button class="btn ${V.pide ? 'green' : 'pink'}" type="button" data-compra>${V.pide ? '¿Seguro? Toca otra vez' : `Comprar por ${x.v.toLocaleString('es-ES')} ${COCO}`}</button><p class="pfn">${V.pide ? `Te quedarán ${cocos(hay - x.v)}.` : `Tienes ${cocos(hay)}.`}</p>`}
       ${V.mal ? `<p class="pfn av" role="alert">${V.mal}</p>` : ''}
       ${M ? '' : `<button class="btn small" type="button" data-tienda>${V.nuevo ? 'Seguir mirando' : hoja === 'log' ? 'Volver al Perfil' : 'Volver a la tienda'}</button>`}`;
@@ -157,7 +160,7 @@ export function monta(g) {
     if (M) {
       cabeza(); delete caja.dataset.v; if (lo) caja.dataset.lo = 1; else delete caja.dataset.lo; caja.className = hoja === 'mis' ? 'pmmis' : '';
       $m.innerHTML = `${COCO}${saldo(c).toLocaleString('es-ES')}`; $m.setAttribute('aria-label', `Tienes ${cocos(saldo(c))}`);
-      const h = lo ? M.logros() : hoja === 'tie' ? M.tienda() : hoja === 'mis' ? M.misiones(c, seguro) : M.perfil(c);
+      const h = lo ? M.logros() : hoja === 'tie' ? CC.pestanas(pes, queda()) + (pes === 'cocos' ? CC.html() : M.tienda()) : hoja === 'mis' ? M.misiones(c, seguro) : M.perfil(c);
       if (caja.dataset.h !== h) { const fx = [...caja.querySelectorAll('.pmfr')].map((e) => e.scrollLeft); caja.dataset.h = h; caja.innerHTML = h; caja.querySelectorAll('.pmfr').forEach((e, i) => { e.scrollLeft = fx[i] || 0; }); if (lo || hoja === 'tie') rellena(); }
       return;
     }
@@ -180,7 +183,7 @@ export function monta(g) {
   /** Abre una de las tres ventanas: 'log' (el Perfil), 'mis' o 'tie'. Sin cuenta no hay nada que enseñar y devuelve false. */
   function abre(q = 'log') {
     if (!cartera()) return false;
-    hoja = q; ov.dataset.q = q; ov.querySelector('#pflt').textContent = TITULO[q]; seguro = -1; V = null; lo = false; M?.limpia(); caja.dataset.h = ''; pinta(); ov.classList.add('on'); ov.firstElementChild.scrollTop = 0;
+    hoja = q; pes = 'sem'; $m.disabled = q !== 'tie'; ov.dataset.q = q; ov.querySelector('#pflt').textContent = TITULO[q]; seguro = -1; V = null; lo = false; M?.limpia(); caja.dataset.h = ''; pinta(); ov.classList.add('on'); ov.firstElementChild.scrollTop = 0;
     clearInterval(luego); luego = setInterval(pinta, 20e3); ojea();   // por si se ha ganado o comprado algo con el otro aparato
     return true;
   }
@@ -193,6 +196,9 @@ export function monta(g) {
       const f = e.target.closest('[data-fr],[data-fk],[data-sinf]');
       if (f) { g.sfx.tap(); if (f.dataset.sinf != null) M.limpia(); else if (f.dataset.fr != null) M.filtra('r', f.dataset.fr); else M.filtra('k', f.dataset.fk); pinta(); return; }
     }
+    const ho = e.target.closest('[data-ho]'), pc = e.target.closest('[data-pc]');
+    if (pc) { CC.toca(pc.dataset.pc, caja); return; }
+    if (ho) { if (V) { V = null; sueltaPrevia(); caja.dataset.h = ''; } else if (pes === ho.dataset.ho) { g.sfx.tap(); return; } g.sfx.open(); pes = ho.dataset.ho; if (pes === 'cocos') CC.abre(); pinta(); ov.firstElementChild.scrollTop = 0; return; }
     const it = e.target.closest('[data-ver]');
     if (it) { g.sfx.open(); mira(cosa(it.dataset.ver)); return; }
     const ti = e.target.closest('[data-ti]');

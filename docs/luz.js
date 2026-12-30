@@ -34,7 +34,7 @@ const HORAS = {
   noche: { tin: 0.13, sol: '#9fbcff', si: 1.2, cie: '#5a72c4', tie: '#26366a', hi: 1.0, top: '#dbe8ff', bot: '#8a9ae0', rim: '#a9c4ff', nieb: '#1c2b5c', nc: 90, nl: 400, cen: '#0b1440', hor: '#3a5098', deep: '#0c2152', mid: '#143a72', shal: '#2f7f93', far: 2.0, nube: 0.04, est: 1, sat: 1.07, gan: [0.98, 1.0, 1.07], som: [0.9, 0.95, 1.2], bl: 1.15, gen: 0.34, vig: 0.28, mk: ['#c3d4ff', 0.56], ms: ['#8ea2ee', 0.9], mg: ['#565a9a', 0.95] },
 };
 // Bajo techo: la luz es la del propio sitio y aquí solo se pone el acabado
-const DENTRO = { ...HORAS.dia, top: '#ffffff', bot: '#e4e6f6', rim: '#fff3dc', nube: 0, far: 0, sat: 1.07, gan: [1.01, 1.0, 0.99], som: [0.95, 0.96, 1.08], bl: 0.95, gen: 0.3, vig: 0.2 };
+const DENTRO = { ...HORAS.dia, top: '#ffffff', bot: '#e4e6f6', rim: '#fff3dc', nube: 0, far: 0, sat: 1.07, gan: [1.01, 1.0, 0.99], som: [0.95, 0.96, 1.08], bl: 0.95, gen: 0.17, vig: 0.2 };
 const PASOS = [[0, 'alba'], [55, 'manana'], [150, 'dia'], [430, 'dia'], [512, 'dorada'], [566, 'tarde'], [606, 'ocaso'], [646, 'noche'], [858, 'noche'], [900, 'alba']];
 const num = (h) => { const q = {}; for (const [k, v] of Object.entries(h)) q[k] = typeof v === 'string' ? C(v) : Array.isArray(v) && typeof v[0] === 'string' ? C(v[0], v[1]) : Array.isArray(v) ? new THREE.Color().setRGB(...v) : v; return q; };
 const HN = Object.fromEntries(Object.entries(HORAS).map(([k, h]) => [k, num(h)])), DN = num(DENTRO);

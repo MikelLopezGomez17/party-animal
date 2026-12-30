@@ -1,6 +1,6 @@
 // CoCo Party, servidor: los Cocotazos. El juego cuenta qué ha pasado en la partida y aquí se decide lo que vale; nadie más puede escribir
 // en cartera/<cuenta> ni en su inventario.
-//   cartera/<uid> = { v, m, t, prog, inv, n: { d: día, p: partidas empezadas hoy } }
+//   cartera/<uid> = { v, m, t, prog, inv, n: { d: día, p: partidas empezadas hoy }, pag: los packs pagados (monedas.js) }
 import { db, lee, No } from './base.js';
 import { apunta, limpiaCartera, diaDe, semDe } from '../comun/misiones.js';
 import { cosa, deTienda } from '../comun/catalogo.js';
@@ -28,9 +28,9 @@ export function limpiaOps(ops, hoy) {
     return o.o === 'entra' ? { o: 'entra', d, g: o.g } : o.o === 'lleva' ? { o: 'lleva', d, g: o.g, a: cuantos(o.a) } : null;
   }).filter(Boolean);
 }
-const forma = (x) => ({ v: x.v, m: x.m, t: x.t, prog: x.prog, inv: x.inv || {} });
+export const forma = (x) => ({ v: x.v, m: x.m, t: x.t, prog: x.prog, inv: x.inv || {} });
 const inv = (x) => (x && x.inv && typeof x.inv === 'object' ? x.inv : null);
-async function suya(uid) { if (!await lee(`usuarios/${uid}/usuario`)) throw new No('cuenta', 403); }
+export async function suya(uid) { if (!await lee(`usuarios/${uid}/usuario`)) throw new No('cuenta', 403); }
 
 /** Apunta lo que ha pasado y devuelve la cartera como queda. Repetir lo mismo no lo cuenta dos veces. */
 export async function carteraPon(uid, { ops }) {
@@ -47,7 +47,7 @@ export async function carteraPon(uid, { ops }) {
     const debe = (inv(x)?.r_focos ? 400 : 0) + (inv(x)?.e_chispa ? 900 : 0);   // las luces del podio se retiraron: se devuelve lo que costaron
     if (debe && !c.p.dl) apunta(c, { o: 'dev', v: debe, d: c.p.d });
     const m = Math.min(999999, c.m + c.p.de); c.p.de = 0;
-    return { v: (Number(x?.v) || 0) + 1, m, t: ahora, prog: JSON.stringify(c.p), inv: inv(x), n };
+    return { v: (Number(x?.v) || 0) + 1, m, t: ahora, prog: JSON.stringify(c.p), inv: inv(x), n, pag: x?.pag ?? null };
   });
   return forma(r.snapshot.val());
 }

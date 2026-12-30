@@ -598,7 +598,7 @@ export class BoardView {
     this.scene.add(sun);
     this.island = buildIsland(this.scene);
     this.cielo = domo(); this.scene.add(this.cielo); this.aca = new Acabado(this.renderer);
-    this.island.amb.suena = (n) => this.onFx?.(n); this.island.amb.tiembla = () => this.shake(0.22);
+    this.island.amb.suena = (n, k) => this.onFx?.(n, k); this.island.amb.tiembla = () => this.shake(0.22);
     // En la foto de las sombras solo sale la isla: lo que se mueve (animales, dados, cofre…) lleva su mancha debajo
     { const fijo = new Set(this.scene.children), sm = this.renderer.shadowMap, haz = sm.render; sm.render = (l, e, k) => { if (e !== this.scene || !sm.needsUpdate) return haz.call(sm, l, e, k); const q = this.scene.children.filter((o) => o.visible && !fijo.has(o)); for (const o of q) o.visible = false; haz.call(sm, l, e, k); for (const o of q) o.visible = true; }; }
     this.renderer.shadowMap.needsUpdate = true;

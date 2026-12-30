@@ -42,7 +42,7 @@ const CSS = `
 .pmit>b{font-size:17px}.pmit.c>b{font-size:15.5px}.pmch{font-size:15px}.pmfr.k .pmch{font-size:13.5px}
 @media (orientation:landscape){
   #pfl[data-q=tie][data-s=""] #pflc{grid-template-columns:218px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:12px 20px!important;align-items:start}
-  #pfl[data-q=tie] #pflc>.pmh{grid-area:1/1;display:grid;gap:8px;justify-items:start}#pfl[data-q=tie] #pflc>.pmfr{grid-area:2/1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px;margin:0;padding:0 0 4px;overflow:visible}
+  #pfl[data-q=tie] #pflc>.pct{grid-area:1/1;grid-template-columns:minmax(0,1fr)}#pfl[data-q=tie] .pct button{justify-content:flex-start;padding:5px 12px}#pfl[data-q=tie] #pflc>.pcn{grid-area:2/1}#pfl[data-q=tie] #pflc>.pcg{grid-area:1/2/5/3}.pcc .im svg{height:clamp(96px,18.2vh,240px)}#pfl[data-q=tie] #pflc>.pmfr{grid-area:2/1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px;margin:0;padding:0 0 4px;overflow:visible}
   #pfl[data-q=tie] #pflc>.pmfr.k{grid-area:3/1}#pfl[data-q=tie] .pmfr .pmch:first-child{grid-column:1/-1}#pfl[data-q=tie] .pmfr .pmch{min-height:44px;padding:4px 5px}
   #pfl[data-q=tie] .pmfr.k .pmch{flex-direction:row;justify-content:flex-start;gap:7px;padding:4px 7px}#pfl[data-q=tie] .pmfr.k .pmch:first-child{justify-content:center}.pmfr.k .icn{width:24px;height:24px}
   #pfl[data-q=tie] #pflc>.pfn{grid-area:4/1}#pfl[data-q=tie] #pflc>.pmgr,#pfl[data-q=tie] #pflc>.pmva{grid-area:1/2/5/3}

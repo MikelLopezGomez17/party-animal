@@ -4,6 +4,7 @@ Una sola puerta, `/api/<qué>`, que corre en Google Cloud (Firebase Functions, B
 
 - `lib/cartera.js`: el juego manda lo que ha pasado y aquí se calculan los Cocotazos con las mismas reglas (`misiones.js`).
 - `lib/pack.js` y `lib/tiendas.js`: comprueba cada recibo con Google o con la firma de Apple, reparte los dos aparatos y presta el pack a la pantalla de la sala.
+- `lib/monedas.js`: los seis packs de Cocotazos que se pagan con dinero (`docs/packs.js` dice cuántos da cada uno). Cada recibo suma una sola vez y, si se devuelve el dinero, se quitan.
 - `lib/cuentas.js`: crear la ficha (edad y nombres ofensivos incluidos) y borrarla.
 - `lib/limpieza.js`: limpieza de cada noche y el freno que desconecta la tarjeta si el gasto llega al tope.
 - `reglas.json`: qué puede leer y escribir cada uno en la base de datos.

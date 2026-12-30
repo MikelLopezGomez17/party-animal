@@ -107,6 +107,14 @@ async function compra0(id) {
   } catch (e) { return ['falta', 'correo', 'retirado', 'red'].includes(e.c) ? e.c : 'cuenta'; }
 }
 
+/** Un pack de Cocotazos pagado en la app (monedero.js): el servidor mira el recibo y lo suma una sola vez. Devuelve lo que ha contestado: mas son los que han entrado ahora. */
+export async function abona(tienda, recibo, prod) {
+  const u = uid; while (sube) await sube;
+  const r = await servidor('cocos', { tienda, recibo, prod });
+  if (u === uid && r.m !== undefined) { llega(r); if (ops.length) luego(3e3); avisa(); }
+  return r;
+}
+
 /** Apunta algo y devuelve lo que se ha ganado con ello. */
 function mete(op, prisa) {
   if (!uid) return [];

@@ -1,12 +1,13 @@
 // CoCo Party, servidor: el pack «Sin anuncios y todos los minijuegos», y en qué aparatos vale.
-//   compras/<huella del recibo> = { u: de quién es, ti: g|a, ped: pedido, t, an: anulada, mv: cuándo cambió de cuenta, pr: de prueba }
+//   compras/<huella del recibo> = { u: de quién es, ti: g|a, ped: pedido, t, an: anulada, mv: cuándo cambió de cuenta, pr: de prueba }   (las de Cocotazos, en monedas.js)
 //   pack/<uid>     = { c: <huella>, t, p: a qué pantalla se lo presta ahora }
 //   aparatos/<uid> = { <aparato>: { t: última vez, nm } }          como mucho dos: al entrar en un tercero sale el que lleve más sin usarse
 //   prestado/<uid de la pantalla> = { de, h: hasta cuándo }        quien tiene el pack entra con su móvil y la pantalla de esa sala lo tiene también
 // Se puede comprar sin cuenta: entonces es de la identidad anónima del aparato y, al crear la cuenta, se pasa a ella.
 import { db, lee, No, esUid } from './base.js';
-import { APARATOS } from './ajustes.js';
+import { APARATOS, PRODUCTO } from './ajustes.js';
 import { deGoogle, deApple } from './tiendas.js';
+import { quita } from './monedas.js';
 
 const DIA = 864e5, PRESTA = 12 * 36e5;
 const conCuenta = async (u) => !!await lee(`usuarios/${u}/usuario`);
@@ -15,7 +16,7 @@ const conCuenta = async (u) => !!await lee(`usuarios/${u}/usuario`);
  *  `callado`: no lo ha pedido nadie, la app ha visto que en este aparato hay una compra. Así nunca se le quita a otra cuenta. */
 export async function pack(uid, { tienda, recibo, callado }) {
   const c = tienda === 'google' ? await deGoogle(recibo) : tienda === 'apple' ? await deApple(recibo) : null;
-  if (!c) throw new No('datos');
+  if (!c || c.prod !== PRODUCTO) throw new No('datos');
   if (c.es === 'pendiente') return { pack: false, pendiente: true };   // aún no ha pagado (por ejemplo, en efectivo en una tienda)
   if (c.es === 'anulada') { await anula(c.id); throw new No('anulada', 409); }
   const ref = db.ref('compras/' + c.id), ya = (await ref.get()).val(), de = ya?.u && ya.u !== uid ? ya.u : '';
@@ -37,6 +38,7 @@ export async function pack(uid, { tienda, recibo, callado }) {
 /** La tienda ha devuelto el dinero. */
 export async function anula(id) {
   const x = await lee('compras/' + id); if (!x) return false;
+  if (x.co) return quita(id, x);
   const q = { [`compras/${id}/an`]: Date.now() }, p = x.u && await lee('pack/' + x.u);
   if (p?.c === id) { q['pack/' + x.u] = null; if (p.p) q['prestado/' + p.p] = null; }
   await db.ref().update(q);

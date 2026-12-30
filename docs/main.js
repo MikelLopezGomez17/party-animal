@@ -918,7 +918,7 @@ function startGameView() {
   viewAt = Date.now(); PACK.empieza();
   Object.assign(seen, { tn: 0, md: st.md?.n || 0, msg: 0, dice: st.dice?.n || 0, toast: st.toast?.n || 0, roul: st.ph === 'roul' ? 0 : st.roul?.n || 0, pr: 0, mg: 0, rk: 0, aw: '', pos: -1, cur: '' });
   const b = ensureBoard();
-  if (b) { b.st = null; b.prev = null; b.onJump = () => sfx.boing(); b.onFx = (n) => (n === 'coin1' ? sfx.coin(1) : sfx[FX_SND[n] || n]?.()); }
+  if (b) { b.st = null; b.prev = null; b.onJump = () => sfx.boing(); b.onFx = (n, k) => (n === 'coin1' ? sfx.coin(1) : sfx[FX_SND[n] || n]?.(k)); }
   clearInterval(loopId);
   loopId = setInterval(hostLoop, 100);
   onState();

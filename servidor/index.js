@@ -10,6 +10,7 @@ import { auth, No } from './lib/base.js';
 import { carteraPon, compra } from './lib/cartera.js';
 import { alta, borra } from './lib/cuentas.js';
 import { pack, pase, sale, presta, anula } from './lib/pack.js';
+import { cocos } from './lib/monedas.js';
 import { avisoApple, idGoogle } from './lib/tiendas.js';
 import { limpia, frena } from './lib/limpieza.js';
 
@@ -17,7 +18,7 @@ import { limpia, frena } from './lib/limpieza.js';
 setGlobalOptions({ region: REGION, ...(EMU ? null : { serviceAccount: 'coco-servidor@' }), memory: '256MiB', timeoutSeconds: 30, maxInstances: 10 });
 
 // [quién lo hace, veces por minuto y persona]
-const HACE = { cartera: [carteraPon, 30], compra: [compra, 20], alta: [alta, 10], borra: [borra, 5], pack: [pack, 12], pase: [pase, 30], sale: [sale, 10], presta: [presta, 12] };
+const HACE = { cartera: [carteraPon, 30], compra: [compra, 20], cocos: [cocos, 12], alta: [alta, 10], borra: [borra, 5], pack: [pack, 12], pase: [pase, 30], sale: [sale, 10], presta: [presta, 12] };
 const veces = new Map();
 function deprisa(quien, tope) {
   const m = Math.floor(Date.now() / 6e4), k = quien + '|' + m, n = (veces.get(k) || 0) + 1;

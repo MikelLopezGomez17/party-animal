@@ -1,10 +1,11 @@
 // Prueba el servidor entero en local, con los emuladores de Firebase en marcha y una Google Play y una Apple de mentira.
+//   (los emuladores se arrancan con las mismas dos: APPLE_PRUEBA=<carpeta>/raiz.der PLAY_PRUEBA=http://127.0.0.1:9777)
 //   APPLE_PRUEBA=<carpeta de certificados.sh>/raiz.der node servidor/pruebas/todo.mjs
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { sign, createHash } from 'node:crypto';
 import { dirname } from 'node:path';
-import { diaDe } from '../comun/misiones.js';
+import { diaDe, misDia, limpiaCartera, apunta } from '../comun/misiones.js';
 import { deTienda, COSAS } from '../comun/catalogo.js';
 import { semDe } from '../comun/misiones.js';
 const P = 'demo-pa', A = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:', D = 'http://127.0.0.1:9000/', F = `http://127.0.0.1:5001/${P}/europe-west1/api/`, NS = `ns=${process.env.BASE || P}`;
@@ -21,13 +22,16 @@ const llama = (q, u, b = {}, h = {}) => jp(F + q, b, { ...(u ? { Authorization: 
 const que = async (q, u, b) => { const r = await llama(q, u, b); return r.e || r.st; };
 const suf = Date.now().toString(36).slice(-6), PF = { nm: 'x', an: 'cabra', co: '#ff0000', h: 'no', e: 'no', n: 'no' };
 
+// Las reglas de verdad en la base de datos que usa el servidor (según la versión del emulador, solo las pone en otra)
+await fetch(`${D}.settings/rules.json?${NS}`, { method: 'PUT', headers: DU, body: readFileSync(new URL('../reglas.json', import.meta.url)) });
+
 // ---------- La Google Play de mentira ----------
 const play = {}, visto = [];
 const sv = http.createServer((q, r) => {
-  const t = /tokens\/([^:/]+)(:acknowledge)?$/.exec(q.url), p = t && play[t[1]]; visto.push(q.method + ' ' + (t?.[2] || ''));
-  if (!p) { r.writeHead(404); return r.end('{}'); }
-  if (t[2]) p.acknowledgementState = 1;
-  r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(t[2] ? {} : p));
+  const t = /products\/([^/]+)\/tokens\/([^:/]+)(:acknowledge|:consume)?$/.exec(q.url), p = t && play[t[2]]; visto.push(q.method + ' ' + (t?.[3] || ''));
+  if (!p || (p.prod || 'juego_completo') !== t[1]) { r.writeHead(p ? 400 : 404); return r.end('{}'); }
+  if (t[3]) p[t[3] === ':consume' ? 'consumptionState' : 'acknowledgementState'] = 1;
+  r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(t[3] ? {} : p));
 }).listen(9777, '127.0.0.1');
 // ---------- La Apple de mentira ----------
 const C = dirname(process.env.APPLE_PRUEBA), b64 = (x) => Buffer.from(x).toString('base64url');
@@ -72,6 +76,7 @@ const hoy = diaDe(Date.now());
 let k = await llama('cartera', yo, { ops: [{ o: 'lleva', d: hoy, g: 'p1', a: { monmg: 500 } }] });
 es('sin haber entrado no cuenta', [k.m, JSON.parse(k.prog).h], [0, {}]);
 const TODO = { parti: 1, victo: 1, amigo: 1, gana: 30, mini: 30, monmg: 600, anda: 500, reto: 9, dobles: 9, tesoro: 9, secreta: 9, gequipo: 9, cactus: 9, agua: 9, dist: 99, racha: 99, ...Object.fromEntries(['ya', 'lava', 'comba', 'saco', 'karts', 'chef'].map((x) => ['j_' + x, 1])) };
+const deHoy = limpiaCartera(null); apunta(deHoy, { o: 'nada', d: hoy }); for (const m of misDia(deHoy)) TODO[m.k] ??= m.n;   // y las tres de hoy, sean las que sean
 const op = [{ o: 'entra', d: hoy, g: 'p2' }, { o: 'lleva', d: hoy, g: 'p2', a: TODO }];
 k = await llama('cartera', yo, { ops: op });
 const m1 = k.m; es('gana algo, y no una barbaridad', m1 > 0 && m1 <= 600); es('racha no se inventa', JSON.parse(k.prog).h.racha, 1);
@@ -151,6 +156,31 @@ es('aviso falso', (await llama('apple', null, { signedPayload: 'x.y.z' })).e, 'r
 es('devolución de Apple', [(await llama('apple', null, { signedPayload: av('REFUND', compraA(J, { revocationDate: Date.now() })) })).ok, await mira(`pack/${tres.uid}`)], [true, null]);
 es('no se recupera lo devuelto', await que('pack', tres, { tienda: 'apple', recibo: firma(compraA(J, { revocationDate: Date.now() })) }), 'anulada');
 
+// ---------- Los packs de Cocotazos ----------
+const Gc = (n, prod, m = {}) => ({ ...G(n, { consumptionState: 0, prod, ...m }), prod }), sal = async (u) => (await mira(`cartera/${u.uid}/m`)) || 0;
+const s0 = await sal(yo), d0 = await sal(dos), c3 = Gc('c3', 'cocos_3'), r3 = await llama('cocos', yo, c3);
+es('un pack suma lo suyo', [r3.mas, r3.m, await sal(yo)], [2880, s0 + 2880, s0 + 2880]);
+es('y se gasta en Google', [play[tk('c3')].consumptionState, play[tk('c3')].acknowledgementState], [1, 0]);
+es('el mismo recibo no suma dos veces', [(await llama('cocos', yo, c3)).mas, await sal(yo)], [0, s0 + 2880]);
+const rd = await llama('cocos', dos, c3);
+es('ni vale en otra cuenta', [rd.mas, rd.otra, await sal(dos)], [0, true, d0]);
+es('decir que es el más caro no cuela', await que('cocos', yo, { ...Gc('c1', 'cocos_1'), prod: 'cocos_6' }), 'recibo');
+es('un pack inventado, tampoco', await que('cocos', yo, { ...Gc('cx', 'cocos_1'), prod: 'cocos_99' }), 'recibo');
+es('el juego completo no da Cocotazos', await que('cocos', yo, { ...G('cj'), prod: 'juego_completo' }), 'datos');
+es('ni un pack da el juego completo', await que('pack', dos, { tienda: 'google', recibo: tk('c1') }), 'recibo');
+es('pack sin pagar todavía', [(await llama('cocos', yo, Gc('cp', 'cocos_2', { purchaseState: 2 }))).pendiente, await sal(yo)], [true, s0 + 2880]);
+es('sin cuenta no hay cartera', await que('cocos', an, Gc('ca', 'cocos_2')), 'cuenta');
+await llama('cartera', yo, { ops: [] });
+es('jugar no borra los recibos', [(await llama('cocos', yo, c3)).mas, Object.keys(await mira(`cartera/${yo.uid}/pag`)).length], [0, 1]);
+const Ac = (id, m = {}) => ({ tienda: 'apple', recibo: firma(compraA(id, { productId: 'cocos_4', type: 'Consumable', ...m })) });
+es('pack de Apple, con la cartera sin estrenar', [(await llama('cocos', tres, Ac(J + 5))).m, (await llama('cocos', tres, Ac(J + 5))).mas], [5200, 0]);
+es('comprar dos veces el mismo suma dos veces', (await llama('cocos', tres, Ac(J + 6))).m, 10400);
+es('Apple devuelve un pack', [(await llama('apple', null, { signedPayload: av('REFUND', compraA(J + 5, { productId: 'cocos_4', revocationDate: Date.now() })) })).ok, await sal(tres)], [true, 5200]);
+es('lo devuelto no vuelve', [await que('cocos', tres, Ac(J + 5)), await sal(tres)], ['anulada', 5200]);
+play[tk('c3')].purchaseState = 1; await pon(`cartera/${yo.uid}/m`, 1000);
+es('Google devuelve un pack ya gastado', [await que('cocos', yo, c3), await sal(yo)], ['anulada', 0]);
+const c2 = Gc('c2', 'cocos_2'); es('otro pack', (await llama('cocos', dos, c2)).m, d0 + 1320);
+
 // ---------- Devolución de Google ----------
 play[tk('anon')].purchaseState = 1;
 es('Google devuelve', await que('pack', yo, { tienda: 'google', recibo: tk('anon') }), 'anulada');
@@ -162,6 +192,7 @@ es('no queda nada', [await mira(`usuarios/${dos.uid}`), await mira(`nombres/dos$
 const rastro = await mira(cu);
 es('de la compra solo queda el pedido', [rastro.ped, rastro.u], ['GPA.uno', undefined]);
 es('y su pase ya no vale', await que('borra', dos), 'sesion');
+es('los packs de una cuenta borrada no valen en otra', [(await llama('cocos', yo, c2)).mas, await sal(yo)], [0, 0]);
 es('la compra se puede recuperar en otra cuenta', await que('pack', yo, { tienda: 'google', recibo: tk('uno') }), 200);
 
 // ---------- Deprisa, deprisa ----------

@@ -12,6 +12,7 @@ import com.android.billingclient.api.BillingClient.BillingResponseCode;
 import com.android.billingclient.api.BillingClientStateListener;
 import com.android.billingclient.api.BillingFlowParams;
 import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.ConsumeParams;
 import com.android.billingclient.api.PendingPurchasesParams;
 import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
@@ -29,23 +30,28 @@ import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Currency;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Lo que solo tiene la app de Google Play: comprar el pack y los anuncios. El juego lo pide con window.PATienda y la respuesta le llega
- * con el aviso «paapp» (ver docs/pack.js). Aquí no se decide quién tiene el pack: el recibo lo comprueba nuestro servidor con Google.
+ * Lo que solo tiene la app de Google Play: comprar el juego completo y los packs de Cocotazos, y los anuncios. El juego lo pide con
+ * window.PATienda y la respuesta le llega con el aviso «paapp» (ver docs/pack.js y docs/monedero.js). Aquí no se da nada: el recibo lo
+ * comprueba nuestro servidor con Google.
  */
 class Extras {
     private static final long DESCANSO = 4 * 60_000;   // entre un anuncio y otro, como poco
     private final Activity a;
     private final BillingClient tienda;
     private WebView web;
-    private ProductDetails pack;
-    private ProductDetails.OneTimePurchaseOfferDetails oferta;
+    private static final String COCOS = "cocos_";   // así empiezan los packs de Cocotazos (docs/packs.js)
+    private final Map<String, ProductDetails> cosas = new HashMap<>();   // lo que Google ha dicho que se vende
+    private String va = BuildConfig.PRODUCTO;   // lo que se está comprando
     private volatile InterstitialAd anuncio;
     private static final long CADUCA = 55 * 60_000;   // un anuncio guardado vale una hora
     private volatile long cargado;
@@ -83,11 +89,15 @@ class Extras {
         @JavascriptInterface public void tienda(String q) {
             a.runOnUiThread(() -> con(() -> {
                 switch (q) {
-                    case "precio": precio(null); break;
-                    case "compra": precio(Extras.this::paga); break;
-                    case "recupera": mira(true); break;
-                    case "mira": mira(false); break;
+                    case "precio": busca(null, BuildConfig.PRODUCTO); break;
+                    case "compra": busca(() -> paga(BuildConfig.PRODUCTO), BuildConfig.PRODUCTO); break;
+                    case "recupera": mira(true, BuildConfig.PRODUCTO); break;
+                    case "mira": mira(false, BuildConfig.PRODUCTO); break;
+                    case "pendientes": mira(false, COCOS); break;
                     default:
+                        if (q.startsWith("precios:")) busca(null, q.substring(8).split(","));
+                        else if (q.startsWith("hecho:")) gasta(q.substring(6));
+                        else if (q.startsWith(COCOS)) busca(() -> paga(q), q);
                 }
             }, q));
         }
@@ -109,26 +119,38 @@ class Extras {
             @Override public void onBillingSetupFinished(BillingResult r) {
                 if (ya) return;
                 ya = true;
-                if (r.getResponseCode() == BillingResponseCode.OK) a.runOnUiThread(si); else if (!"mira".equals(q)) di("compra", "est", "mal");
+                if (r.getResponseCode() == BillingResponseCode.OK) a.runOnUiThread(si); else if (!q.equals("mira") && !q.equals("pendientes") && !q.startsWith("hecho:")) di("compra", "est", "mal");
             }
             @Override public void onBillingServiceDisconnected() { }
         });
     }
 
-    /** Lo que cuesta en el país de quien juega. Con la oferta de salida, Google dice también el precio de siempre. */
-    private void precio(Runnable luego) {
-        QueryProductDetailsParams.Product p = QueryProductDetailsParams.Product.newBuilder().setProductId(BuildConfig.PRODUCTO).setProductType(BillingClient.ProductType.INAPP).build();
-        tienda.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(Collections.singletonList(p)).build(), (r, res) -> {
-            List<ProductDetails> l = res.getProductDetailsList();
-            pack = r.getResponseCode() == BillingResponseCode.OK && !l.isEmpty() ? l.get(0) : null;
-            oferta = null;
-            if (pack != null && pack.getOneTimePurchaseOfferDetailsList() != null)
-                for (ProductDetails.OneTimePurchaseOfferDetails o : pack.getOneTimePurchaseOfferDetailsList()) if (oferta == null || o.getPriceAmountMicros() < oferta.getPriceAmountMicros()) oferta = o;
-            if (oferta == null) { di("compra", "est", "mal"); return; }
-            Long antes = oferta.getFullPriceMicros();
-            di("precio", "precio", oferta.getFormattedPrice(), "antes", antes == null || antes <= oferta.getPriceAmountMicros() ? "" : dinero(antes, oferta.getPriceCurrencyCode()));
-            if (luego != null) a.runOnUiThread(luego);
+    /** Lo que cuesta cada cosa en el país de quien juega. Con la oferta de salida, Google dice también el precio de siempre. */
+    private void busca(Runnable luego, String... ids) {
+        List<QueryProductDetailsParams.Product> q = new ArrayList<>();
+        for (String id : ids) q.add(QueryProductDetailsParams.Product.newBuilder().setProductId(id).setProductType(BillingClient.ProductType.INAPP).build());
+        tienda.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(q).build(), (r, res) -> {
+            for (String id : ids) cosas.remove(id);
+            boolean hay = false;
+            if (r.getResponseCode() == BillingResponseCode.OK) for (ProductDetails p : res.getProductDetailsList()) {
+                ProductDetails.OneTimePurchaseOfferDetails o = oferta(p);
+                if (o == null) continue;
+                hay = true;
+                cosas.put(p.getProductId(), p);
+                Long antes = o.getFullPriceMicros();
+                if (p.getProductId().startsWith(COCOS)) di("cocos", "id", p.getProductId(), "precio", o.getFormattedPrice());
+                else di("precio", "precio", o.getFormattedPrice(), "antes", antes == null || antes <= o.getPriceAmountMicros() ? "" : dinero(antes, o.getPriceCurrencyCode()));
+            }
+            if (!hay) di("compra", "est", "mal"); else if (luego != null) a.runOnUiThread(luego);
         });
+    }
+
+    /** La oferta más barata que tiene ahora. */
+    private static ProductDetails.OneTimePurchaseOfferDetails oferta(ProductDetails p) {
+        ProductDetails.OneTimePurchaseOfferDetails x = null;
+        if (p != null && p.getOneTimePurchaseOfferDetailsList() != null)
+            for (ProductDetails.OneTimePurchaseOfferDetails o : p.getOneTimePurchaseOfferDetailsList()) if (x == null || o.getPriceAmountMicros() < x.getPriceAmountMicros()) x = o;
+        return x;
     }
 
     static String dinero(long micros, String moneda) {
@@ -137,8 +159,12 @@ class Extras {
         return f.format(micros / 1e6);
     }
 
-    private void paga() {
-        BillingFlowParams.ProductDetailsParams.Builder p = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(pack);
+    private void paga(String id) {
+        ProductDetails x = cosas.get(id);
+        ProductDetails.OneTimePurchaseOfferDetails oferta = oferta(x);
+        if (oferta == null) { di("compra", "est", "mal"); return; }
+        va = id;
+        BillingFlowParams.ProductDetailsParams.Builder p = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(x);
         if (oferta.getOfferToken() != null) p.setOfferToken(oferta.getOfferToken());
         BillingResult r = tienda.launchBillingFlow(a, BillingFlowParams.newBuilder().setProductDetailsParamsList(Collections.singletonList(p.build())).build());
         if (r.getResponseCode() != BillingResponseCode.OK) comprado(r, null);
@@ -146,23 +172,27 @@ class Extras {
 
     private void comprado(BillingResult r, List<Purchase> l) {
         int c = r.getResponseCode();
-        if (c == BillingResponseCode.OK && l != null) entrega(l, true);
-        else if (c == BillingResponseCode.ITEM_ALREADY_OWNED) mira(true);
+        if (c == BillingResponseCode.OK && l != null) entrega(l, true, "");
+        else if (c == BillingResponseCode.ITEM_ALREADY_OWNED) mira(true, va.startsWith(COCOS) ? COCOS : va);
         else di("compra", "est", c == BillingResponseCode.USER_CANCELED ? "cancelada" : "mal");
     }
 
-    /** Lo que ya está comprado con la cuenta de Google de este aparato. */
-    private void mira(boolean pedido) {
+    /** Los Cocotazos de una compra ya están en la cuenta: se gasta, para poder comprar otra vez el mismo pack. (El servidor también lo hace; así este aparato se entera ya.) */
+    private void gasta(String recibo) { tienda.consumeAsync(ConsumeParams.newBuilder().setPurchaseToken(recibo).build(), (r, x) -> { }); }
+
+    /** Lo que ya está comprado con la cuenta de Google de este aparato. `que`: el juego completo o los packs que no han llegado a entrar. */
+    private void mira(boolean pedido, String que) {
         tienda.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(), (r, l) -> {
-            if (r.getResponseCode() != BillingResponseCode.OK) { if (pedido) di("compra", "est", "mal"); } else if (!entrega(l, pedido) && pedido) di("compra", "est", "nada");
+            if (r.getResponseCode() != BillingResponseCode.OK) { if (pedido) di("compra", "est", "mal"); } else if (!entrega(l, pedido, que) && pedido) di("compra", "est", "nada");
         });
     }
 
-    private boolean entrega(List<Purchase> l, boolean nuevo) {
+    private boolean entrega(List<Purchase> l, boolean nuevo, String que) {
         boolean hay = false;
-        for (Purchase p : l) if (p.getProducts().contains(BuildConfig.PRODUCTO)) {
+        for (Purchase p : l) for (String id : p.getProducts()) if (id.startsWith(que)) {
             hay = true;
-            if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) di("recibo", "tienda", "google", "recibo", p.getPurchaseToken(), "nuevo", nuevo ? "true" : "");
+            String t = p.getPurchaseToken();
+            if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) di("recibo", "tienda", "google", "recibo", t, "nuevo", nuevo ? "true" : "", "cocos", id.startsWith(COCOS) ? id : "", "fin", t);
             else if (nuevo) di("compra", "est", "pendiente");
         }
         return hay;

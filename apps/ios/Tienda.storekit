@@ -5,6 +5,30 @@
     "displayPrice" : "2.99", "familyShareable" : false, "internalID" : "6700000001",
     "localizations" : [ { "description" : "Sin anuncios y todos los minijuegos", "displayName" : "Pack completo", "locale" : "es_ES" } ],
     "productID" : "juego_completo", "referenceName" : "Pack completo", "type" : "NonConsumable"
+  }, {
+    "displayPrice" : "1.00", "familyShareable" : false, "internalID" : "6700000002",
+    "localizations" : [ { "description" : "400 Cocotazos", "displayName" : "Puñado de Cocotazos", "locale" : "es_ES" } ],
+    "productID" : "cocos_1", "referenceName" : "Puñado de Cocotazos", "type" : "Consumable"
+  }, {
+    "displayPrice" : "3.00", "familyShareable" : false, "internalID" : "6700000003",
+    "localizations" : [ { "description" : "1.320 Cocotazos (120 de regalo)", "displayName" : "Bolsa de Cocotazos", "locale" : "es_ES" } ],
+    "productID" : "cocos_2", "referenceName" : "Bolsa de Cocotazos", "type" : "Consumable"
+  }, {
+    "displayPrice" : "6.00", "familyShareable" : false, "internalID" : "6700000004",
+    "localizations" : [ { "description" : "2.880 Cocotazos (480 de regalo)", "displayName" : "Cubo de Cocotazos", "locale" : "es_ES" } ],
+    "productID" : "cocos_3", "referenceName" : "Cubo de Cocotazos", "type" : "Consumable"
+  }, {
+    "displayPrice" : "10.00", "familyShareable" : false, "internalID" : "6700000005",
+    "localizations" : [ { "description" : "5.200 Cocotazos (1.200 de regalo)", "displayName" : "Cofre de Cocotazos", "locale" : "es_ES" } ],
+    "productID" : "cocos_4", "referenceName" : "Cofre de Cocotazos", "type" : "Consumable"
+  }, {
+    "displayPrice" : "20.00", "familyShareable" : false, "internalID" : "6700000006",
+    "localizations" : [ { "description" : "11.200 Cocotazos (3.200 de regalo)", "displayName" : "Barca de Cocotazos", "locale" : "es_ES" } ],
+    "productID" : "cocos_5", "referenceName" : "Barca de Cocotazos", "type" : "Consumable"
+  }, {
+    "displayPrice" : "50.00", "familyShareable" : false, "internalID" : "6700000007",
+    "localizations" : [ { "description" : "30.000 Cocotazos (10.000 de regalo)", "displayName" : "Tesoro de Cocotazos", "locale" : "es_ES" } ],
+    "productID" : "cocos_6", "referenceName" : "Tesoro de Cocotazos", "type" : "Consumable"
   } ],
   "settings" : { "_locale" : "es_ES", "_storefront" : "ESP" },
   "subscriptionGroups" : [ ],

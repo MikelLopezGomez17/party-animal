@@ -96,8 +96,8 @@ addEventListener('paapp', (ev) => {
   const d = ev.detail || {};
   if (d.q === 'anuncio') { if (d.est === 'cerrado') ultimo = Date.now(); const f = vuelve; vuelve = null; f?.(); }
   else if (d.q === 'precio') { precio = d.precio ? { ya: String(d.precio), antes: d.antes ? String(d.antes) : '' } : null; pinta(); }
-  else if (d.q === 'recibo' && d.recibo) llega(d);
-  else if (d.q === 'compra') {
+  else if (d.q === 'recibo' && d.recibo) { if (!d.cocos) llega(d); }   // (los de los Cocotazos los lleva monedero.js)
+  else if (d.q === 'compra' && (pagando || ov?.classList.contains('on'))) {
     const m = mano(); pagando = false;
     dice = d.est === 'pendiente' ? 'El pago está pendiente. En cuanto se complete, el pack se activa solo.' : d.est === 'nada' && m ? 'No hay ninguna compra del pack en esta tienda.' : d.est === 'mal' ? 'La tienda no contesta ahora mismo. Prueba otra vez en un momento.' : '';
     pinta();

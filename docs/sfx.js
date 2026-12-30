@@ -128,6 +128,9 @@ export const sfx = {
   tick: () => tone(1200, 0.03, 'square', 0.05),
   whoosh: () => hiss(0.42, 0.16, 'bandpass', 400, 0, 3600, 0.7),
   gust: () => hiss(1.5, 0.09, 'bandpass', 420, 0, 1500, 0.6),
+  // La tormenta del tablero: la lluvia se pide cada 1,3 segundos y cada trozo entra mientras se va el anterior
+  lluvia: (k = 1) => lluvia(k),
+  trueno: () => { hiss(0.5, 0.13, 'lowpass', 1300, 0, 260, 0.5); hiss(2.8, 0.28, 'lowpass', 330, 0.06, 60, 0.6); hiss(1.7, 0.15, 'lowpass', 230, 0.95, 70, 0.6); tone(58, 1.9, 'sine', 0.12, 0.05, -18); },
   splash: () => { hiss(0.4, 0.16, 'lowpass', 1500, 0, 320, 0.7); tone(190, 0.2, 'sine', 0.08, 0, -100); },
   crash: () => { tone(125, 0.16, 'square', 0.11, 0, -55); hiss(0.15, 0.14, 'lowpass', 900); tone(72, 0.24, 'sine', 0.14, 0.02, -22); },
   fall: () => { tone(980, 0.85, 'sine', 0.1, 0, -760); tone(490, 0.85, 'triangle', 0.05, 0, -380); hiss(0.3, 0.07, 'lowpass', 700, 0.86); },
@@ -264,6 +267,14 @@ function marimba(f, t, vol) {
 function uke(ch, root, t, vol, arriba) {
   (arriba ? [...ch].reverse() : ch).forEach((n, i) => { const a = t + i * 0.016, f = hz(root + 12 + n); osc('triangle', f, a, 0.3, env(a, vol, 0.3, 0.003)); osc('square', f, a, 0.05, env(a, vol * 0.18, 0.05, 0.001)); });
 }
+// Un trozo de lluvia: entra en 0,65 s, se queda y se va en 0,65 s
+function lluvia(k) {
+  if (!ctx || !cfg.sfxOn || mudo) return;
+  const t = ctx.currentTime, v = 0.055 * Math.min(1, Math.max(0, k)), n = ctx.createBufferSource(), a = ctx.createBiquadFilter(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+  n.buffer = noiseBuf(); n.loop = true; n.playbackRate.value = 0.86 + Math.random() * 0.28; a.type = 'highpass'; a.frequency.value = 700; b.type = 'lowpass'; b.frequency.value = 5200;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.65); g.gain.setValueAtTime(v, t + 1.3); g.gain.linearRampToValueAtTime(0, t + 1.95);
+  n.connect(a).connect(b).connect(g).connect(sfxOut); n.start(t, Math.random()); n.stop(t + 2);
+}
 // Una ola que llega y se va
 function ola(t, dur, vol) {
   const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -278,7 +289,7 @@ function bass(f, t, dur, vol) {
 }
 function noiseBuf() {
   if (!mus.noise) {
-    mus.noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
+    mus.noise = ctx.createBuffer(1, ctx.sampleRate * 1.2, ctx.sampleRate);
     const d = mus.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   return mus.noise;

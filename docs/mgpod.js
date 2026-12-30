@@ -126,7 +126,7 @@ export async function podium(stage, info, rank, animals) {
   // Suelo redondo con bombillas en el borde
   const R = Math.max(6.2, halfW + 1.5);
   grp.add(mesh(new THREE.CylinderGeometry(R, R + 0.25, 0.5, 48), toon('#ff5fa2'), [0, -0.25, 0], [1, 1, 0.62]));
-  grp.add(mesh(new THREE.CylinderGeometry(R * 0.93, R * 0.93, 0.04, 48), NO(toon('#ffe9b0')), [0, 0.02, 0], [1, 1, 0.62]));
+  grp.add(mesh(new THREE.CylinderGeometry(R * 0.93, R * 0.93, 0.04, 48), NO(toon('#f8d894')), [0, 0.02, 0], [1, 1, 0.62]));
   const nb = 34, bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 8, 6), NO(new THREE.MeshBasicMaterial({ color: '#ffffff' })), nb), M4 = new THREE.Matrix4();
   for (let i = 0; i < nb; i++) { const a = (i / nb) * Math.PI * 2; M4.makeTranslation(Math.sin(a) * (R + 0.12), -0.2, Math.cos(a) * (R + 0.12) * 0.62); bulbs.setMatrixAt(i, M4); bulbs.setColorAt(i, cc.set('#ffd23f')); }
   bulbs.frustumCulled = false;

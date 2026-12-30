@@ -102,12 +102,11 @@ export function vistas(g, u) {
   }
 
   function laTienda() {
-    const q = queda(), todo = tienda(), ks = [...new Set(todo.map((x) => x.k))].sort((a, b) => Object.keys(HUECO).indexOf(a) - Object.keys(HUECO).indexOf(b));
+    const todo = tienda(), ks = [...new Set(todo.map((x) => x.k))].sort((a, b) => Object.keys(HUECO).indexOf(a) - Object.keys(HUECO).indexOf(b));
     if (F.k && !ks.includes(F.k)) F.k = '';
     const l = todo.filter((x) => (!F.r || x.r === F.r) && (!F.k || x.k === F.k)), fi = F.r || F.k;
     const ch = (d, v, on, c) => `<button class="pmch${on ? ' on' : ''}" type="button" data-${d}="${v}" aria-pressed="${on}"${v && RAREZA[v] ? ` style="--r:${RAREZA[v].co}"` : ''}>${c}</button>`;
-    return `<div class="pmh"><h3>Esta semana</h3><span class="pmrl">${icon('reloj')}${q.dias === 1 ? 'Mañana cambia' : `Cambia en ${q.dias} días`}</span></div>
-      <div class="pmfr" role="group" aria-label="Rareza">${ch('fr', '', !F.r, 'Todo')}${['c', 'r', 'e', 'l'].map((r) => ch('fr', r, F.r === r, `<i></i>${RAREZA[r].nm}`)).join('')}</div>
+    return `<div class="pmfr" role="group" aria-label="Rareza">${ch('fr', '', !F.r, 'Todo')}${['c', 'r', 'e', 'l'].map((r) => ch('fr', r, F.r === r, `<i></i>${RAREZA[r].nm}`)).join('')}</div>
       <div class="pmfr k" role="group" aria-label="Categoría">${ch('fk', '', !F.k, `${icon('todo')}Todo`)}${ks.map((k) => ch('fk', k, F.k === k, `${icon(k)}${CORTO[k]}`)).join('')}</div>
       ${l.length ? `<div class="pmgr${fi ? ' fi' : ''}">${l.map((x) => `<button class="pmit ${x.r}" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span><span class="ra">${RAREZA[x.r].nm}</span><b>${g.esc(x.nm)}</b><small>${CORTO[x.k]}</small>${precio(x)}</button>`).join('')}</div>`
     : '<div class="pmva"><span>Esta semana no hay nada así.</span><button class="btn small" type="button" data-sinf>Quitar los filtros</button></div>'}

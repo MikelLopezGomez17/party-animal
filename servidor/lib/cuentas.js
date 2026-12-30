@@ -31,7 +31,7 @@ export async function borra(uid, _, quien) {
   const u = await lee(`usuarios/${uid}/usuario`), pk = await lee('pack/' + uid), q = {};
   if (u) q['nombres/' + u.toLowerCase()] = null;
   for (const k of ['usuarios/', 'cartera/', 'aparatos/', 'pack/']) q[k + uid] = null;
-  if (pk?.c) q[`compras/${pk.c}/u`] = null;
+  for (const c of [pk?.c, ...Object.keys(await lee(`cartera/${uid}/pag`) || {})]) if (c) q[`compras/${c}/u`] = null;
   if (pk?.p) q['prestado/' + pk.p] = null;
   await db.ref().update(q);
   await auth.deleteUser(uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
