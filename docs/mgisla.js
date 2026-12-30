@@ -1,7 +1,8 @@
 // Piezas comunes de los minijuegos de playa (Coco bomba, Sube el cocotero y Pesca en el muelle):
 // arena con orilla y mar, cielo, animales con su sombra y el orden de cada partida (presentación, ensayo, cuenta atrás, juego y podio).
 import * as THREE from './vendor/three.module.min.js';
-import { bag, turned, paint, skin, noInk, rng, D, AGUA, LUZ, PAL } from './mg-mates.js';
+import { bag, turned, paint, skin, noInk, rng, D, AGUA, FIN_AGUA, HORA, LUZ, PAL } from './mg-mates.js';
+import { relumbra, domo } from './luz.js';
 import { buildAnimal, animateAnimal, flat, mesh, G } from './scene.js';
 import { sfx } from './sfx.js';
 import { wait, rand, clamp, confetti, stepFx, scoreHud, podium, nameTag, liveSender, practice, nombres, rankBy, teamAvg, setGhost, ghostOpacity, MGDBG } from './mgkit.js';
@@ -20,10 +21,10 @@ export const dentro = (x, z, hx, hz, r) => { const a = Math.max(Math.abs(x) - (h
 // off = lo que la arena tapa; otras = más islas alrededor, en redondo: [x, z, radio]
 export function mar(clock, hx, hz, r, off = 1, otras = []) {
   const n = otras.length, m = noInk(new THREE.ShaderMaterial({
-    uniforms: { uT: clock, uB: { value: new THREE.Vector3(hx, hz, r) }, ...(n ? { uI: { value: otras.map(([x, z, q]) => new THREE.Vector3(x, z, q)) } } : {}) },
+    uniforms: { ...HORA, uT: clock, uB: { value: new THREE.Vector3(hx, hz, r) }, ...(n ? { uI: { value: otras.map(([x, z, q]) => new THREE.Vector3(x, z, q)) } } : {}) },
     vertexShader: 'varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform float uT; uniform vec3 uB; ${n ? `uniform vec3 uI[${n}]; ` : ''}varying vec3 vW;
-${AGUA}void main() { float d = length(max(abs(vW.xz) - (uB.xy - uB.z), 0.0)) - uB.z, e = d; ${n ? `for (int i = 0; i < ${n}; i++) e = min(e, length(vW.xz - uI[i].xy) - uI[i].z); ` : ''}gl_FragColor = vec4(aguaCoco(vW.xz, e - ${off.toFixed(2)}, uT, 22.0, 1.0 - smoothstep(12.0, 40.0, d)), 1.0); }` }));
+${AGUA}void main() { float d = length(max(abs(vW.xz) - (uB.xy - uB.z), 0.0)) - uB.z, e = d; ${n ? `for (int i = 0; i < ${n}; i++) e = min(e, length(vW.xz - uI[i].xy) - uI[i].z); ` : ''}vec3 c = aguaCoco(vW.xz, e - ${off.toFixed(2)}, uT, 22.0, 1.0 - smoothstep(12.0, 40.0, d)); gl_FragColor = vec4(mix(c, uHor, 0.28 * smoothstep(26.0, 66.0, d)), 1.0); ${FIN_AGUA}}` }));
   const x = new THREE.Mesh(new THREE.PlaneGeometry(170, 130).rotateX(-Math.PI / 2), m); x.position.y = -0.42; x.position.z = -18; return x;
 }
 // ---------- Isla: arena plana de medio lado hx, hz con la orilla que baja al agua ----------
@@ -33,15 +34,14 @@ export function isla(world, clock, hx, hz, r, o = {}) {
   anillos.forEach(([d, y, col]) => borde(hx, hz, r, d).forEach(([x, z]) => { P.push(x, y, z); c.set(col); C.push(c.r, c.g, c.b); }));
   for (let i = 0; i < N; i++) { const j = (i + 1) % N; I.push(0, 1 + j, 1 + i); for (let k = 0; k < anillos.length - 1; k++) { const a = 1 + k * N + i, b = 1 + k * N + j, d = a + N, e = b + N; I.push(a, b, d, b, e, d); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, noInk(new THREE.MeshBasicMaterial({ vertexColors: true }))); m.position.y = -0.02; world.add(m);
+  const m = new THREE.Mesh(g, relumbra(noInk(new THREE.MeshBasicMaterial({ vertexColors: true })), LUZ.dia, { llano: true })); m.position.y = -0.02; world.add(m);
   const a = mar(clock, hx, hz, r, 1, o.otras); a.position.z = 0; world.add(a);
   return { arena: m, agua: a };
 }
 // Nubes de dibujo animado
 export function nube(c, x, y, s, col = '#ffffff', som = '#cfe0f8') { for (const [q, k] of [[som, 0.16], [col, 0]]) { c.fillStyle = q; for (const [a, b, r] of [[-1.5, 0.25, 0.75], [-0.6, -0.25, 1.05], [0.5, -0.05, 0.95], [1.4, 0.3, 0.68], [0, 0.35, 1]]) { c.beginPath(); c.arc(x + a * s, y + (b + k) * s, r * s, 0, 7); c.fill(); } } }
 export function cielo(world, cols, z = -60, y = 14, fn) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(230, 72), skin(paint(1024, 320, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); cols.forEach((q, i) => g.addColorStop(i / (cols.length - 1), q)); c.fillStyle = g; c.fillRect(0, 0, w, h); if (fn) fn(c, w, h); else for (const [x, q, s] of [[130, 90, 22], [420, 60, 17], [650, 120, 14], [860, 80, 24], [300, 170, 11], [990, 170, 12]]) nube(c, x, q, s); }), { depthWrite: false }));
-  m.position.set(0, y, z); m.renderOrder = -5; world.add(m); return m;
+  void cols; void z; void y; void fn; const m = domo(); world.add(m); return m;   // el cielo de la hora que sea (luz.js)
 }
 // Textura de arena con motas, ondas del viento y alguna concha
 export function pintaArena(c, w, h, base = '#ffe0a0', seed = 3) {

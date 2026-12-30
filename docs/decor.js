@@ -3,19 +3,34 @@
 // Uso: const d = decorado(LUZ.dia); d.palmera(…); d.roca(…); …; const im = d.mete(world, clock);
 import { CAL, cabe } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
-import { bag, palmTree, frond, lump, tube, turned, cbox, rng, noInk, skin, paint, planks, thatch, parasol, beachBall, crowd, glows, gulls, puff, FUR, D, LD, PAL, LUZ } from './mg-mates.js';
+import { bag, palmTree, frond, lump, tube, turned, cbox, rng, noInk, skin, paint, planks, thatch, parasol, beachBall, crowd, glows, gulls, motes, FUR, D, LD, PAL, LUZ } from './mg-mates.js';
+
+import { relumbra, domo, farola, daSombra, LZ } from './luz.js';
+import { mataGeo, reparte } from './plantas.js';
 
 export { LUZ, PAL };
 const fija = (g) => { g.userData.keep = true; return g; }, PI2 = Math.PI * 2;
 const ICO = fija(new THREE.IcosahedronGeometry(1, 1)), ICO0 = fija(new THREE.IcosahedronGeometry(1, 0)), DODE = fija(new THREE.DodecahedronGeometry(1, 0)), CASQ = fija(new THREE.SphereGeometry(1, 9, 4, 0, PI2, 0, Math.PI / 2)), CONO7 = fija(new THREE.ConeGeometry(1, 1, 7)), CONO4 = fija(new THREE.ConeGeometry(1, 1, 4));
 const BANDERA = fija(new THREE.BufferGeometry()); BANDERA.setAttribute('position', new THREE.Float32BufferAttribute([-0.27, 0, 0, 0, -0.6, 0, 0.27, 0, 0], 3)); BANDERA.computeVertexNormals();
+const MATA = mataGeo(6, 0.05, 0.42, 3);
 const TELA = fija(new THREE.PlaneGeometry(1, 0.62, 5, 1).translate(0.5, 0, 0));
 const FIESTA = ['#ff4d6d', '#ffd23f', '#2fcf76', '#3f9bff', '#ff9a3d', '#b07cff', '#ffffff'];
 export const mezcla = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 
+// Matas de hierba por los óvalos verdes [x, z, rx, rz, y], de una sola vez y sin amontonarse
+export function hierbas(zonas, luz = LUZ.dia, claro = null, R = rng(3), { junto = 0.62, max = CAL.agua > 1 ? 950 : 420, alto = 1, cols = [PAL.hierba, PAL.prado2, '#86d65c', PAL.mata[0]] } = {}) {
+  const pts = [], area = zonas.reduce((s, z) => s + z[2] * z[3], 0) || 1;
+  for (const [x, z, rx, rz, y] of zonas) for (const [u, v] of reparte(x - rx, z - rz, x + rx, z + rz, Math.ceil(max * rx * rz / area), (a, b) => (((a - x) / rx) ** 2 + ((b - z) / rz) ** 2 > 1 || claro?.(a, b) ? 0 : junto * (0.7 + 0.6 * R())), R, 4)) pts.push([u, y, v]);
+  if (!pts.length) return null;
+  const g = bag(luz).add(MATA, '#ffffff', [0, 0, 0], 1, null, { low: '#86a07c', lk: 1, sw: (v) => Math.max(0, v.y) * 0.9 }).geo(), m = relumbra(noInk(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), luz, { liso: true, ...(CAL.viento ? { viento: LZ.uT, amp: 0.2 } : {}) });
+  const im = new THREE.InstancedMesh(g, m, pts.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color(), c2 = new THREE.Color();
+  pts.forEach(([x, y, z], i) => { const s = alto * (0.75 + R() * 0.65); im.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, R() * 6.3, 0)), S.set(s * 1.1, s, s * 1.1))); im.setColorAt(i, c.set(cols[Math.floor(R() * cols.length)]).lerp(c2.set('#fff1a0'), R() * 0.12)); });
+  im.frustumCulled = false; return im;
+}
+
 export function decorado(luz = LUZ.dia, semilla = 5) {
   let adorno = 0; const pocos = () => !cabe(adorno++);   // lo que es puro adorno (hierba, flores, setas…) se reparte según los gráficos
-  const B = bag(luz), Q = bag(luz), F = bag({ ...luz, k: (luz.k || 0.78) + 0.12 }), R = rng(semilla), gente = [], llamas = [], sombras = [], sueltos = [], suelo = { P: [], C: [], I: [] }, c1 = new THREE.Color();
+  const B = bag(luz), Q = bag(luz), F = bag({ ...luz, k: (luz.k || 0.78) + 0.12 }), R = rng(semilla), gente = [], llamas = [], sombras = [], sueltos = [], suelo = { P: [], C: [], I: [] }, c1 = new THREE.Color(), verdes = [];
   let capa = 0;
   // Un disco de tierra con los bordes algo irregulares: anillos [radio, altura, color]
   const plato = (x, z, rx, rz, anillos, ond = 0.05, y0 = 0) => {
@@ -27,12 +42,20 @@ export function decorado(luz = LUZ.dia, semilla = 5) {
   // Sombra blanda en el suelo, hacia donde cae la luz del sol
   const sombra = (x, z, r, y = 0, k = 0.3, dx = 0.35, dz = -0.28) => { if (y > -0.3) sombras.push([x + dx * r, y + 0.03, z + dz * r, r, r * 0.8, k]); };
   const d = {
-    B, Q, F, R, gente, sueltos, sombra,
+    B, Q, F, R, gente, sueltos, sombra, claro: null,   // claro(x, z): donde no debe salir hierba
+    // Hierba alta que mueve el viento, repartida por un óvalo (la llevan solas las islas verdes y los prados)
+    cesped(x, z, rx, rz = rx, y = 0.02) { verdes.push([x, z, rx, rz, y]); return d; },
+    // Farola de poste curvo, como las del tablero: de noche alumbra. ry: hacia dónde cuelga
+    farol(x, z, ry = 0, y = 0, s = 1) {
+      const ux = Math.cos(ry), uz = -Math.sin(ry), p = (a, b) => [x + ux * a * s, y + b * s, z + uz * a * s]; sombra(x, z, 0.4 * s, y);
+      B.add(tube([p(0, -0.1), p(0.05, 1.2), p(-0.04, 2.2), p(0.16, 2.95), p(0.62, 3.12)], 0.085 * s, 10, 6), PAL.madera[0], [0, 0, 0], 1, null, { low: PAL.maderaBaja }).add(LD.cyl, PAL.roca, p(0, 0.08), [0.26 * s, 0.2 * s, 0.26 * s], null, { low: PAL.rocaBaja });
+      const l = p(0.62, 2.68); B.add(D.pole, '#5a4038', p(0.62, 2.98), [0.02 * s, 0.24 * s, 0.02 * s]).add(CONO7, '#ff8f4a', [l[0], l[1] + 0.24 * s, l[2]], [0.3 * s, 0.2 * s, 0.3 * s], null, { low: '#c25a2a' }).add(D.ball, '#ffe9ae', l, [0.19 * s, 0.22 * s, 0.19 * s], null, { glow: 1 }).add(LD.cyl, '#5a4038', [l[0], l[1] - 0.22 * s, l[2]], [0.15 * s, 0.07 * s, 0.15 * s]); farola(l[0], l[1] + 0.3, l[2], 9 * s); return d;
+    },
     // ---------- Tierra ----------
     // Isla redonda con su playa y, si se pide, hierba en medio. La espuma la pone el mar: hay que pasarle el mismo [x, z, r]
-    isla(x, z, r, verde = 1) { const e = 1 / r; plato(x, z, r, r, verde ? [[0.3, -0.02, PAL.prado], [0.62, -0.02, PAL.prado2], [0.8, -0.02, PAL.arena], [1, -0.02, PAL.arena], [1 + 0.7 * e, -0.07, '#fbd68e'], [1 + 1.5 * e, -0.26, '#e9bd76'], [1 + 2.3 * e, -0.57, '#c9a46c']] : [[1, -0.02, PAL.arena], [1 + 0.7 * e, -0.07, '#fbd68e'], [1 + 1.5 * e, -0.26, '#e9bd76'], [1 + 2.3 * e, -0.57, '#c9a46c']], 0.02); return d; },
+    isla(x, z, r, verde = 1) { const e = 1 / r; plato(x, z, r, r, verde ? [[0.3, -0.02, PAL.prado], [0.62, -0.02, PAL.prado2], [0.8, -0.02, PAL.arena], [1, -0.02, PAL.arena], [1 + 0.7 * e, -0.07, '#fbd68e'], [1 + 1.5 * e, -0.26, '#e9bd76'], [1 + 2.3 * e, -0.57, '#c9a46c']] : [[1, -0.02, PAL.arena], [1 + 0.7 * e, -0.07, '#fbd68e'], [1 + 1.5 * e, -0.26, '#e9bd76'], [1 + 2.3 * e, -0.57, '#c9a46c']], 0.02); if (verde) verdes.push([x, z, r * 0.72, r * 0.72, 0]); return d; },
     // Mancha de hierba que se funde con la arena
-    prado(x, z, rx, rz = rx, y = 0.012) { capa += 0.0016; plato(x, z, rx, rz, [[0.4, 0, PAL.prado], [0.68, 0, PAL.prado2], [0.86, 0, mezcla(PAL.prado2, PAL.arena, 0.55)], [1, 0, PAL.arena]], 0.08, y + capa); return d; },
+    prado(x, z, rx, rz = rx, y = 0.012) { capa += 0.0016; plato(x, z, rx, rz, [[0.4, 0, PAL.prado], [0.68, 0, PAL.prado2], [0.86, 0, mezcla(PAL.prado2, PAL.arena, 0.55)], [1, 0, PAL.arena]], 0.08, y + capa); verdes.push([x, z, rx * 0.84, rz * 0.84, y]); return d; },
     // ---------- Plantas ----------
     palmera(x, z, h = 4.4, inc = 1, giro = 0, s = 1.1, y = -0.1) { const t = palmTree(B, F, x, z, h, inc, giro, s, y); sombra(x, z, 0.62 * s, y + 0.1, 0.34); sombra(t[0] + 0.3 * h * s, t[2] - 0.25 * h * s, 1.7 * s, y + 0.1, 0.2, 0, 0); return d; },
     arbol(x, z, s = 1, y = 0, tono = 0) {
@@ -44,7 +67,7 @@ export function decorado(luz = LUZ.dia, semilla = 5) {
     },
     pino(x, z, s = 1, y = 0) { sombra(x, z, 1.4 * s, y); B.add(LD.cyl, '#6e4226', [x, y + 0.4 * s, z], [0.2 * s, 0.9 * s, 0.2 * s]); for (let k = 0; k < 4; k++) B.add(CONO7, PAL.pino[k], [x, y + (1.2 + k * 0.72) * s, z], [(1.3 - k * 0.27) * s, 1.35 * s, (1.3 - k * 0.27) * s], [0, k * 0.4 + x, 0], { low: '#1b6038' }); return d; },
     mata(x, z, s = 0.8, y = 0, flor = 0) { if (CAL.mod < 0.5 && pocos()) return d; const a = R() * 6; sombra(x, z, 1.1 * s, y); for (let k = 0; k < 3; k++) B.add(ICO, PAL.mata[k % 2], [x + Math.cos(a + k * 2.1) * 0.42 * s, y + 0.34 * s, z + Math.sin(a + k * 2.1) * 0.42 * s], 0.56 * s, [k, a, 0], { low: PAL.copaBaja, jit: 0.07 }); if (flor) for (let k = 0; k < 6; k++) Q.add(D.dot, PAL.flor[(k + (flor | 0)) % 4], [x + Math.cos(a + k * 1.05) * 0.62 * s, y + (0.62 + (k % 3) * 0.14) * s, z + Math.sin(a + k * 1.05) * 0.62 * s], 0.11 * s, null, { glow: 0.95 }); return d; },
-    hierba(x, z, s = 1, y = 0) { if (pocos()) return d; for (let k = 0; k < 4; k++) F.add(CONO4, k % 2 ? PAL.hierba : PAL.mata[1], [x + (R() - 0.5) * 0.5 * s, y + 0.2 * s, z + (R() - 0.5) * 0.4 * s], [0.08 * s, (0.4 + R() * 0.25) * s, 0.08 * s], [(R() - 0.5) * 0.5, R() * 6, (R() - 0.5) * 0.5], { sw: (v) => Math.max(0, v.y + 0.3) * 0.5 }); return d; },
+    hierba(x, z, s = 1, y = 0) { if (pocos()) return d; for (let k = 0; k < 2; k++) F.add(MATA, k % 2 ? PAL.hierba : PAL.mata[1], [x + (R() - 0.5) * 0.45 * s, y, z + (R() - 0.5) * 0.35 * s], (1.15 + R() * 0.5) * s, [0, R() * 6, 0], { low: PAL.copaBaja, lk: 0.9, sw: (v) => Math.max(0, v.y) * 0.9 }); return d; },
     flores(x, z, r = 0.9, n = 7, y = 0) { if (pocos()) return d; for (let k = 0; k < n; k++) { const a = x + z, u = x + (R() - 0.5) * 2 * r, v = z + (R() - 0.5) * 1.6 * r; Q.add(CONO4, '#3f9a45', [u, y + 0.14, v], [0.035, 0.3, 0.035]).add(ICO0, PAL.flor[(k + Math.abs(a | 0)) % 4], [u, y + 0.33, v], 0.12, null, { glow: 0.95 }); } return d; },
     helecho(x, z, s = 0.8, y = 0) { if (pocos()) return d; const g = frond(1.3, 0.34, 0.75, 4); for (let k = 0; k < 6; k++) F.add(g, PAL.hoja[k % 3], [x, y + 0.12 * s, z], s, [0, (k / 6) * PI2 + x, 0.5], { low: PAL.hojaBaja, sw: (v) => Math.max(0, v.x) * 0.35 }); return d; },
     seta(x, z, s = 0.7, y = 0) { if (pocos()) return d; sombra(x, z, 0.55 * s, y); B.add(LD.cyl, '#fff4e0', [x, y + 0.3 * s, z], [0.14 * s, 0.6 * s, 0.14 * s]).add(CASQ, '#ff4d5e', [x, y + 0.52 * s, z], [0.46 * s, 0.38 * s, 0.46 * s], null, { low: '#c7304a' }); for (let k = 0; k < 4; k++) Q.add(ICO0, '#ffffff', [x + Math.cos(k * 1.7) * 0.28 * s, y + 0.82 * s, z + Math.sin(k * 1.7) * 0.28 * s], 0.075 * s); return d; },
@@ -55,7 +78,7 @@ export function decorado(luz = LUZ.dia, semilla = 5) {
     penon(x, z, w, h, f = w * 0.7, lejos = 0, sd = 3, y = 0) {
       const m = (a, b) => mezcla(a, b, lejos), rk = m('#c9b9a4', '#8fc4e6'), lo = m('#85808c', '#6fb0dc'), g1 = m('#4fb85c', '#7cc2d6'), g2 = m('#2f8f55', '#5fa8cc'), K = lejos > 0.35 ? Q : B;
       K.add(lump(sd, 2, 0.34), rk, [x, y + h * 0.36, z], [w * 0.5, h * 0.66, f * 0.5], [0, sd, 0], { low: lo, lk: 0.8, jit: 0.14 }).add(lump(sd + 1, 1, 0.3), rk, [x + w * 0.38, y + h * 0.12, z + f * 0.1], [w * 0.3, h * 0.36, f * 0.42], [0, sd * 2, 0], { low: lo, jit: 0.14 });
-      K.add(lump(sd + 2, 2, 0.24), g1, [x, y + h * 0.9, z], [w * 0.52, h * 0.2, f * 0.52], null, { low: g2, jit: 0.1 }).add(lump(sd + 3, 1, 0.24), g1, [x - w * 0.24, y + h * 0.8, z + f * 0.2], [w * 0.3, h * 0.16, f * 0.32], null, { low: g2, jit: 0.1 }).add(lump(sd + 4, 1, 0.24), g1, [x + w * 0.4, y + h * 0.42, z + f * 0.12], [w * 0.29, h * 0.12, f * 0.38], null, { low: g2, jit: 0.1 });
+      const ho = lejos < 0.2 ? { hoja: 1 } : {}; K.add(lump(sd + 2, 2, 0.24), g1, [x, y + h * 0.9, z], [w * 0.52, h * 0.2, f * 0.52], null, { low: g2, jit: 0.1, ...ho }).add(lump(sd + 3, 1, 0.24), g1, [x - w * 0.24, y + h * 0.8, z + f * 0.2], [w * 0.3, h * 0.16, f * 0.32], null, { low: g2, jit: 0.1, ...ho }).add(lump(sd + 4, 1, 0.24), g1, [x + w * 0.4, y + h * 0.42, z + f * 0.12], [w * 0.29, h * 0.12, f * 0.38], null, { low: g2, jit: 0.1, ...ho });
       return d;
     },
     // El horizonte de siempre: peñones con selva a los lados y a lo lejos, y dos veleros. z = a qué distancia empiezan
@@ -67,9 +90,9 @@ export function decorado(luz = LUZ.dia, semilla = 5) {
     caja(x, z, s = 0.8, a = 0, y = 0) { sombra(x, z, 0.85 * s, y); B.add(cbox(1, 1, 1, 0.06), PAL.madera[1], [x, y + 0.5 * s, z], s, [0, a, 0], { low: PAL.maderaBaja }); for (const q of [0.12, 0.88]) B.add(D.box, PAL.maderaBaja, [x, y + q * s, z], [1.06 * s, 0.12 * s, 1.06 * s], [0, a, 0]); return d; },
     barril(x, z, s = 0.8, y = 0) { sombra(x, z, 0.7 * s, y); B.add(turned([[0, 0], [0.36, 0], [0.45, 0.5], [0.36, 1], [0, 1]], 12), PAL.madera[0], [x, y, z], s, null, { low: PAL.maderaBaja }); for (const q of [0.2, 0.8]) B.add(LD.cyl, '#5a5570', [x, y + q * s, z], [0.43 * s, 0.09 * s, 0.43 * s]); return d; },
     // Antorcha de bambú con su llama
-    antorcha(x, z, h = 1.7, y = 0) { sombra(x, z, 0.42, y); B.add(LD.cyl, PAL.cana[1], [x, y + h / 2, z], [0.085, h, 0.085], null, { low: '#8a6428' }); for (const q of [0.3, 0.62]) B.add(LD.cyl, PAL.cana[0], [x, y + h * q, z], [0.1, 0.06, 0.1]); B.add(turned([[0, 0], [0.13, 0], [0.24, 0.26], [0, 0.26]], 9), '#7a4a2c', [x, y + h, z]); d.llama(x, y + h + 0.24, z, 1); return d; },
+    antorcha(x, z, h = 1.7, y = 0) { sombra(x, z, 0.42, y); B.add(LD.cyl, PAL.cana[1], [x, y + h / 2, z], [0.085, h, 0.085], null, { low: '#8a6428' }); for (const q of [0.3, 0.62]) B.add(LD.cyl, PAL.cana[0], [x, y + h * q, z], [0.1, 0.06, 0.1]); B.add(turned([[0, 0], [0.13, 0], [0.24, 0.26], [0, 0.26]], 9), '#7a4a2c', [x, y + h, z]); d.llama(x, y + h + 0.24, z, 1); farola(x, y + h + 0.6, z, 7.5); return d; },
     llama(x, y, z, s = 1) { for (const [k, c, h] of [[0.21, '#ff7a1a', 0.62], [0.15, '#ffb52a', 0.48], [0.085, '#fff3a0', 0.3]]) F.add(CONO7, c, [x, y + h * 0.42 * s, z + (0.21 - k) * 0.8], [k * s, h * s, k * s], null, { glow: 1, sw: (v) => Math.max(0, v.y + 0.4) * 0.5 * s }); llamas.push([x, y + 0.2 * s, z + 0.1, 1.9 * s, 1.9 * s, '#ff9a3a', 0.45]); return d; },
-    hoguera(x, z, s = 1, y = 0) { sombra(x, z, 1.5 * s, y); for (let i = 0; i < 9; i++) { const a = i * 0.698; B.add(DODE, PAL.roca, [x + Math.cos(a) * 0.95 * s, y + 0.12 * s, z + Math.sin(a) * 0.95 * s], 0.22 * s, [i, i, 0], { low: PAL.rocaBaja }); } for (let i = 0; i < 5; i++) { const a = i * 1.257; B.add(LD.cyl, PAL.corteza, [x + Math.cos(a) * 0.32 * s, y + 0.34 * s, z + Math.sin(a) * 0.32 * s], [0.1 * s, 0.95 * s, 0.1 * s], [Math.sin(a) * -0.75, 0, Math.cos(a) * 0.75], { low: '#4a2f1e' }); } for (const [u, v, k] of [[0, 0, 2.1], [0.24, 0.1, 1.4], [-0.24, 0.06, 1.5]]) d.llama(x + u * s, y + 0.3 * s, z + v * s, k * s); return d; },
+    hoguera(x, z, s = 1, y = 0) { sombra(x, z, 1.5 * s, y); for (let i = 0; i < 9; i++) { const a = i * 0.698; B.add(DODE, PAL.roca, [x + Math.cos(a) * 0.95 * s, y + 0.12 * s, z + Math.sin(a) * 0.95 * s], 0.22 * s, [i, i, 0], { low: PAL.rocaBaja }); } for (let i = 0; i < 5; i++) { const a = i * 1.257; B.add(LD.cyl, PAL.corteza, [x + Math.cos(a) * 0.32 * s, y + 0.34 * s, z + Math.sin(a) * 0.32 * s], [0.1 * s, 0.95 * s, 0.1 * s], [Math.sin(a) * -0.75, 0, Math.cos(a) * 0.75], { low: '#4a2f1e' }); } for (const [u, v, k] of [[0, 0, 2.1], [0.24, 0.1, 1.4], [-0.24, 0.06, 1.5]]) d.llama(x + u * s, y + 0.3 * s, z + v * s, k * s); farola(x, y + 1.6 * s, z, 9 * s); return d; },
     // Banderines entre dos puntos
     banderines(a, b, cae = 0.8, n = 14) { const at = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - cae * (1 - (2 * u - 1) ** 2), a[2] + (b[2] - a[2]) * u], ry = -Math.atan2(b[2] - a[2], b[0] - a[0]); B.add(tube(Array.from({ length: 9 }, (_, i) => at(i / 8)), 0.03, 24, 4), '#9a6b3c'); for (let i = 0; i < n; i++) { const p = at((i + 0.5) / n); F.add(BANDERA, FIESTA[i % 7], p, 0.92, [0, ry, 0], { sw: (v) => -v.y * 0.8 }); } return d; },
     mastil(x, z, h = 3, y = 0, col = PAL.cana[0]) { sombra(x, z, 0.4, y); for (let i = 0, n = Math.round(h / 0.75); i < n; i++) B.add(LD.cyl, i % 2 ? col : PAL.cana[1], [x, y + (i + 0.5) * (h / n), z], [0.11, h / n, 0.11]).add(LD.cyl, '#a87c30', [x, y + (i + 1) * (h / n), z], [0.13, 0.05, 0.13]); B.add(D.dot, '#ffd23f', [x, y + h + 0.1, z], 0.18); return d; },
@@ -83,7 +106,7 @@ export function decorado(luz = LUZ.dia, semilla = 5) {
       for (const [a, b] of [[-1.9, 0.1], [1.9, 0.1], [-1.9, -2.1], [1.9, -2.1]]) B.add(LD.cyl, PAL.cana[1], at(a, 1.55, b), [0.1 * s, 3.1 * s, 0.1 * s]);
       if (s === 1) thatch(F, at, 4.9, 3.02, 0.85, ry, 5); else for (let r = 0; r < 5; r++) for (let i = 0; i <= 11; i++) F.add(D.cone, ['#d9a655', '#e8bd6c', '#c78f45'][(i + r) % 3], at(-2.45 + (i * 4.9) / 11 + (r % 2) * 0.18, 3.02 + r * 0.27, 0.85 - r * 0.42), [0.3 * s, 0.85 * s, 0.12 * s], [-2.45, ry, 0], { sw: 0.05 });
       [['#4fc3a1', -1.5, 0.3], ['#ff6b8f', -1.2, 0.24], ['#ffd23f', 1.2, 0.34]].forEach(([c, a, h]) => B.add(turned([[0, 0], [0.09, 0], [0.09, 0.6], [0.03, 0.78], [0.03, 1], [0, 1]], 8), c, at(a, 1.25, -0.1), [s, h * 1.6 * s, s])); d.coco(...at(0.6, 1.4, -0.1), 0.2 * s); d.coco(...at(0.95, 1.38, -0.05), 0.18 * s);
-      gente.push([...at(-0.3, 0.5, -1), ry, 1.15 * s, FUR[2]], [...at(1, 0.45, -1.1), ry, 1.1 * s, FUR[1]]); return d;
+      for (let i = 0; i < 7; i++) B.add(D.dot, i % 2 ? '#ffd76a' : '#fff0c0', at(-1.95 + i * 0.65, 2.78 - (i % 2) * 0.1, 1.02), 0.085 * s, null, { glow: 1 }); farola(...at(0, 2.6, 1.1), 5.5 * s); gente.push([...at(-0.3, 0.5, -1), ry, 1.15 * s, FUR[2]], [...at(1, 0.45, -1.1), ry, 1.1 * s, FUR[1]]); return d;
     },
     // Torre del socorrista
     torre(x, z, y = 0, s = 1) {
@@ -143,7 +166,8 @@ export function decorado(luz = LUZ.dia, semilla = 5) {
     // Junta todo en tres o cuatro mallas. hop = saltos del público; luces = halo de las antorchas
     mete(world, clock, { hop = { value: 0.25 }, amp = 0.12, halo = 1, ink = 0.0028 } = {}) {
       const g = new THREE.Group();
-      if (suelo.I.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(suelo.P, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(suelo.C, 3)); q.setIndex(suelo.I); const m = new THREE.Mesh(q, noInk(new THREE.MeshBasicMaterial({ vertexColors: true }))); m.matrixAutoUpdate = false; g.add(m); }
+      if (suelo.I.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(suelo.P, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(suelo.C, 3)); q.setIndex(suelo.I); q.computeVertexNormals(); const m = new THREE.Mesh(q, relumbra(noInk(new THREE.MeshBasicMaterial({ vertexColors: true })), LUZ.dia, { llano: true })); m.matrixAutoUpdate = false; g.add(m); }
+      if (verdes.length && CAL.agua) { const m = hierbas(verdes, luz, d.claro, R); if (m) g.add(m); }
       if (sombras.length) {
         const P = [], C = [], I = [], n = 14; for (const [x, y, z, rx, rz, k] of sombras) { const o = P.length / 3; P.push(x, y, z); C.push(0.2, 0.13, 0.22, k); for (const [q, a] of [[0.62, k * 0.82], [1, 0]]) for (let i = 0; i < n; i++) { const g1 = (i / n) * PI2; P.push(x + Math.cos(g1) * rx * q, y, z + Math.sin(g1) * rz * q); C.push(0.2, 0.13, 0.22, a); } for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = o + 1 + i, b = o + 1 + j; I.push(o, b, a, a, b, a + n, b, b + n, a + n); } }
         const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); q.setIndex(I); const m = new THREE.Mesh(q, noInk(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }))); m.matrixAutoUpdate = false; m.renderOrder = 1; g.add(m);
@@ -151,22 +175,16 @@ export function decorado(luz = LUZ.dia, semilla = 5) {
       if (B.tris) g.add(B.mesh({ ink })); if (Q.tris) g.add(Q.mesh({ two: true })); if (F.tris) g.add(F.mesh({ two: true, sway: clock, amp }));
       if (gente.length) for (const m of crowd(clock, hop, gente, luz)) g.add(m);
       if (llamas.length && halo) { const m = glows(llamas); if (m) g.add(m); }
-      if (sueltos.length) g.add(...sueltos); g.hop = hop; g.tris = (B.tris + Q.tris + F.tris) | 0; world.add(g); return g;
+      g.traverse((o) => { if (o.layers.isEnabled(4)) daSombra(o); }); if (sueltos.length) g.add(...sueltos); g.hop = hop; g.tris = (B.tris + Q.tris + F.tris) | 0; world.add(g); return g;
     },
   };
   return d;
 }
 
 // ---------- Cielo del juego ----------
-// De día, al atardecer o de noche, con nubes de dibujo. y y z colocan el telón; w y h, su tamaño
-const CIELOS = { dia: [[0, '#2f8be6'], [0.45, '#5fbdf6'], [0.78, '#aee6fb'], [1, '#f4fdf4']], tarde: [[0, '#5f74e0'], [0.4, '#b48cf0'], [0.68, '#ff9fae'], [0.86, '#ffcf96'], [1, '#ffe9b4']], noche: [[0, '#141a4a'], [0.55, '#2c3a86'], [1, '#6a78c8']] };
-export function cieloCoco(world, hora = 'dia', { y = 14, z = -60, w = 230, h = 72, sol = 0.72, alto = 0.6 } = {}) {
-  const T = hora === 'tarde', N = hora === 'noche', m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), skin(paint(1024, 320, (c, a, b) => {
-    const g = c.createLinearGradient(0, 0, 0, b); for (const [k, v] of CIELOS[hora]) g.addColorStop(k, v); c.fillStyle = g; c.fillRect(0, 0, a, b);
-    if (N) for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + (i % 5) * 0.14})`; c.fillRect((i * 397) % a, (i * 131) % (b * 0.75), 2, 2); }
-    const X = a * sol, Y = b * alto; for (const [q, o] of [[92, 0.2], [64, 0.35], [40, 1]]) { c.fillStyle = N ? `rgba(226,234,255,${o * 0.8})` : T ? `rgba(255,248,214,${o})` : `rgba(255,253,228,${o})`; c.beginPath(); c.arc(X, Y, q, 0, 7); c.fill(); }
-    for (const [x, q, s] of [[130, 96, 24], [330, 176, 15], [420, 66, 18], [620, 196, 20], [650, 120, 14], [860, 86, 25], [230, 236, 22], [980, 226, 19], [520, 252, 15]]) puff(c, x, q, s, N ? '#5a68b4' : T ? '#fff1f4' : '#ffffff', N ? '#3f4c98' : T ? '#e0a9d6' : '#b9dcf6', 0.95);
-  }), { depthWrite: false }));
-  m.position.set(0, y, z); m.renderOrder = -5; world.add(m); return m;
+// El de la hora que sea (luz.js): con sus nubes, el sol o la luna y las estrellas. De noche salen luciérnagas
+export function cieloCoco(world) { const m = domo(); m.add(luciernagas()); world.add(m); return m; }
+export function luciernagas(n = Math.round(34 * CAL.fx), r = 15, y1 = 3.6) {
+  const m = motes(LZ.uT, { n: Math.max(4, n), box: [-r, r, 0.3, y1, -r, r * 0.7], vel: [0.16, 0.05, 0.08], size: [0.045, 0.085], cols: ['#fff08a', '#d8ff8a', '#ffe0a0'], sway: 0.8, alpha: 1 }); m.material.uniforms.uA = LZ.uNoc; return m;
 }
 export const gaviotas = (world, clock, y = 8, z = -26) => { const g = gulls([[15, y, z, 0.18, 0.8], [20, y + 1.4, z - 6, 0.13, 0.9], [26, y + 3, z - 12, 0.1, 1]]); g.step(0); g.onBeforeRender = () => g.step(clock.value); world.add(g); return g; };

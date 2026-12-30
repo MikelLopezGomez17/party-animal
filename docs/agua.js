@@ -13,7 +13,7 @@ const viva = `vec2 rizo(vec2 p, float t) { vec2 a = texture2D(uN, p * 0.03 + vec
 vec3 aguaBase(vec2 p, float s, float t, float e, float cer, vec3 V) { vec2 d = rizo(p * e, t); float s2 = clamp(s + d.x * 0.10 * smoothstep(0.0, 0.3, s), 0.0, 1.0);
   vec3 c = s2 < 0.4 ? mix(uShal, uMid, smoothstep(0.0, 1.0, s2 / 0.4)) : mix(uMid, uDeep, smoothstep(0.0, 1.0, (s2 - 0.4) / 0.6));
   c += smoothstep(0.24, 0.05, texture2D(uN, p * e * 0.075 + d * 0.10 + vec2(t * 0.006, 0.0)).b) * uShal * 0.5 * (1.0 - smoothstep(0.12, 0.8, s)) * cer;
-  float fr = pow(1.0 - max(V.y, 0.0), 3.0); vec3 rf = reflect(-V, normalize(vec3(d.x * 0.10, 1.0, d.y * 0.10))); c = mix(c, mix(uHor, uCen, smoothstep(0.0, 0.6, rf.y)), clamp(0.05 + fr * 0.75, 0.0, 0.62) * smoothstep(0.02, 0.25, s));
+  float fr = pow(1.0 - max(V.y, 0.0), 3.0); vec3 rf = reflect(-V, normalize(vec3(d.x * 0.10, 1.0, d.y * 0.10))); c = mix(c, mix(uHor, uCen, smoothstep(0.0, 0.6, rf.y)), clamp(0.05 + fr * 0.7, 0.0, 0.5) * smoothstep(0.02, 0.25, s));
   float gl = pow(max(dot(reflect(-V, normalize(vec3(d.x * 0.42, 1.0, d.y * 0.42))), uSolD), 0.0), 140.0), ch = smoothstep(0.80, 0.9, texture2D(uN, p * e * 0.21 + d * 0.3).r) * smoothstep(0.62, 0.7, texture2D(uN, p * e * 0.05 - t * 0.01).g) * cer * smoothstep(0.15, 0.4, s);
   c += uSolC * (gl * 1.2 + ch * 0.24); briAgua = min(1.0, gl * 0.8 + ch * 0.3 * uEst); if (uLlu > 0.05) { vec2 g = p * e * 1.3, k = floor(g); float h = fract(sin(dot(k, vec2(41.3, 289.1))) * 43758.5), f = fract(t * 1.4 + h), r = length(fract(g) - 0.5); c += vec3(0.75) * smoothstep(0.05, 0.0, abs(r - f * 0.45)) * (1.0 - f) * uLlu * cer; } return c; }
 `;

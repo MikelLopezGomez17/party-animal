@@ -1,6 +1,7 @@
 // Piezas comunes de los minijuegos: escenario 3D, textos, botones de la tablet, confeti y podio.
 import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
+import { ahora, ahoraDia, dentroQ, ponHora, neutro, factor, tinta2, marca, cercanas, sinFaroles, Acabado, SombraSol, LZ } from './luz.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat, portrait } from './scene.js';
 import { sfx, haptic, callado } from './sfx.js';
@@ -232,16 +233,16 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 let GL = null;
 function nuevoGL() {
   const canvas = document.createElement('canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const aa = !CAL.agua, renderer = new THREE.WebGLRenderer({ canvas, antialias: aa });   // con el acabado (luz.js), los bordes ya se suavizan antes de llegar aquí
   // Si el dispositivo le quita el motor a mitad de minijuego, se deja que lo devuelva en vez de quedarse en negro
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-  return { canvas, renderer };
+  return { canvas, renderer, aa, aca: new Acabado(renderer), sol: null };
 }
 function sharedGL() {
   if (GL) {
     let lost = true;
     try { lost = GL.renderer.getContext().isContextLost(); } catch { /* */ }
-    if (!lost) return GL;
+    if (!lost && GL.aa === !CAL.agua) return GL;
     dropGL();
   }
   GL = nuevoGL();
@@ -249,7 +250,7 @@ function sharedGL() {
 }
 function dropGL() {
   if (!GL) return;
-  try { GL.renderer.dispose(); GL.renderer.forceContextLoss(); } catch { /* */ }
+  try { GL.aca.suelta(); GL.sol?.suelta(); GL.renderer.dispose(); GL.renderer.forceContextLoss(); } catch { /* */ }
   GL.canvas.remove();
   GL = null;
 }
@@ -261,6 +262,7 @@ const QDPR = [9, 1.1, 0.85, 0.85, 0.65];
 const gfxOpt = () => { try { return (localStorage.getItem('pa.gfx') || 'auto').replace(/"/g, '') || 'auto'; } catch { return 'auto'; } };
 // La ventana de la explicación (demo.js): dónde se pone el siguiente escenario y cuánto se encoge (así no dibuja más puntos de los que se ven)
 export const MARCO = { el: null, k: 1 };
+const HORA_FIJA = { alba: 20, dia: 280, dorada: 512, tarde: 560, ocaso: 604, noche: 750 }, foco = new THREE.Vector3();
 export class Stage {
   // en: dentro de qué elemento se pone (la vista del malo en su móvil, con su propio motor). Sin él, a pantalla completa
   constructor(id = '', en = null) {
@@ -289,6 +291,8 @@ export class Stage {
     const sun = new THREE.DirectionalLight('#fff3dc', 2.1);
     sun.position.set(-6, 14, 12);
     this.scene.add(sun);
+    // La luz de la hora que sea (luz.js). dentro: bajo techo, la luz no cambia · hora: siempre a la misma hora · solar: dónde caen las sombras del sol ({ x, y, z, r }; false, sin ellas)
+    this.gl = gl; this.dentro = false; this.hora = null; this.solar = null; this.mira = new THREE.Vector3(); sinFaroles();
     this.t = 0;
     this.alive = true;
     this.frame = null;
@@ -366,10 +370,38 @@ export class Stage {
       try { if (this.frame && !quieto) { if (en) callado(() => this.frame(dt, this.t)); else this.frame(dt, this.t); } } catch (e) { console.error(e); }
       if (!quieto) this.palco?.paso(dt);
       if (MGDBG.norender || !this.w) return;
-      try { if (this.draw) this.draw(dt, this.t); else if (Q.lvl >= 3) this.renderer.render(this.scene, this.camera); else this.effect.render(this.scene, this.camera); this.palco?.dibuja(); } catch (e) { console.error(e); }
+      try { this.pinta(() => { if (this.draw) this.draw(dt, this.t); else if (Q.lvl >= 3) this.renderer.render(this.scene, this.camera); else this.effect.render(this.scene, this.camera); }); this.palco?.dibuja(); } catch (e) { console.error(e); }
     };
     window.requestAnimationFrame(loop);
   }
+  // Un fotograma con la luz de ahora: colores de la hora en luces, niebla y fondo (solo mientras se dibuja), sombras del sol y acabado
+  pinta(dibuja) {
+    const S = this.scene, q = this.dentro ? dentroQ : ahora(this.hora ? HORA_FIJA[this.hora] : undefined), fuera = !this.dentro, gl = this.gl, lv = this.q.lvl, cam = this.camera, vuelve = [];
+    // El punto del suelo que se está mirando: de ahí salen los faroles que se encienden y el centro de las sombras
+    const m = this.mira, e = cam.matrixWorld.elements, dy = -e[9], k = dy < -0.3 ? Math.min(60, (cam.position.y - 0.2) / -dy) : Math.min(15, dy < -0.02 ? (cam.position.y - 0.2) / -dy : 15); m.set(cam.position.x - e[8] * k, Math.max(0, cam.position.y - e[9] * k), cam.position.z - e[10] * k);
+    ponHora(q, { mini: true, cielo: fuera, t: this.t, lamp: cercanas(m, [m.x, m.y + 6, m.z + 2, this.pista || 16]), fino: lv < 3 ? CAL.agua : 0 });
+    if (fuera) {
+      const f = factor(q), n = ahoraDia();
+      for (const l of S.children) if (l.isLight) {
+        if (l.isHemisphereLight) { const c = l.color.clone(), g = l.groundColor.clone(); vuelve.push(() => { l.color.copy(c); l.groundColor.copy(g); }); l.color.multiply(f.cie); l.groundColor.multiply(f.tie); }
+        else if (l.isDirectionalLight) { const c = l.color.clone(), p = l.position.clone(); vuelve.push(() => { l.color.copy(c); l.position.copy(p); }); l.color.multiply(f.sol); l.position.addScaledVector(LZ.uSolD.value, p.length() * 0.8); }
+      }
+      if (S.fog && !S.fog.fija) { const c = S.fog.color.clone(); vuelve.push(() => S.fog?.color.copy(c)); tinta2(S.fog.color, q.hor, n.hor); }
+      if (S.background?.isColor && !S.background.fija) { const b = S.background, c = b.clone(); vuelve.push(() => b.copy(c)); tinta2(b, q.hor, n.hor); }
+    }
+    try {
+      // Sombras del sol: con los animales y en cada fotograma en Alto; en Medio, solo el decorado y cuando el sol se ha movido
+      const k2 = fuera && this.solar !== false && CAL.agua && lv < 3 && !this.esp ? marca(q.p) : 0;
+      if (k2 > 0.01) {
+        const s = gl.sol ||= new SombraSol(gl.renderer, S, 1024), o = this.solar || this.solar0(), viva = CAL.sombra && lv < 1; if (s.s !== S) { s.s = S; s.vale = false; }
+        foco.set(Math.round((o.x ?? m.x) * 2) / 2, o.y ?? 0, Math.round((o.z ?? m.z) * 2) / 2); if (viva || !s.vale || s.dir.angleTo(LZ.uSolD.value) > 0.012 || s.foco.distanceToSquared(foco) > 4) s.haz(LZ.uSolD.value, foco, o.r || 20, viva);
+        s.usa(k2 * 0.85);
+      }
+      gl.aca.nivel(CAL.agua && lv < 3 ? 1 : 0); const fin = gl.aca.abre(); dibuja(); if (fin) gl.aca.cierra(q);
+    } finally { for (const v of vuelve) v(); neutro(); }
+  }
+  // Sin decirle nada, las sombras se hacen alrededor de lo que se mira, hasta donde alcanza la cámara
+  solar0() { const d = this.camera.position.distanceTo(this.mira); return { r: clamp(d * 0.9, 9, 26) }; }
   setCam(pos, look) {
     this.camera.position.copy(pos);
     this.camera.lookAt(look);

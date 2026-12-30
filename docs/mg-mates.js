@@ -1,6 +1,8 @@
 // Mates Salvajes: partido callejero en tiempo real con una sola canasta para todos. La tablet lleva el partido (bksim.js)
 // a paso fijo con reloj propio; la barra de tiro se juzga en el móvil de cada uno, así la red no la retrasa.
-import { TINTA } from './luz.js';
+import { TINTA, LZ as HORA, relumbra } from './luz.js';
+import { hojasTex, bolaHojas, flecoPino, palma } from './plantas.js';
+import { aguaGL } from './agua.js';
 import { CAL, cabe } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, textSprite } from './scene.js';
@@ -131,28 +133,35 @@ export const LUZ = {
   mar: { key: [-0.3, 0.9, 0.4], keyCol: '#d8fbff', sky: '#7cc6ea', gnd: '#2a5f9a', k: 0.75 },
 };
 // Hoja de palma, la misma que en el tablero: ancha, lisa y doblada por el nervio. Sale del origen hacia +x y cae
-export function frond(len = 1.9, wid = 0.42, drop = 0.7, n = 6) {
-  const P = [], N = Math.min(6, Math.max(4, n)), nervio = (u) => [len * u, 0.17 * len * u * (1.25 - u) - drop * u * u, 0], filo = (u, s) => { const a = nervio(u), w = wid * (1 - 0.85 * u) * (0.55 + 0.6 * Math.sin(u * Math.PI)); return [a[0], a[1] - w * 0.35, s * w]; }, tri = (a, b, c) => P.push(...a, ...b, ...c);
-  for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1) / N, a = nervio(u), b = nervio(v); for (const s of [1, -1]) { const e = filo(u, s), f = filo(v, s); if (s > 0) { tri(a, e, b); tri(b, e, f); } else { tri(a, b, e); tri(b, f, e); } } }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.computeVertexNormals();
-  return g;
-}
+export const frond = (len = 1.9, wid = 0.42, drop = 0.7, n = 6) => palma(len, wid * 1.08, drop, CAL.agua ? (n > 4 ? 9 : 7) : 5);
 
+// Las bolas de una copa o de una mata, por su color, salen con hojas recortadas alrededor (0: redondas, 1: de punta, 2: brotes) y los pisos de un pino, con sus agujas
+const COPAS = new Map(); for (const [l, k] of [[PAL.copa, 0], [PAL.rosa, 1], [PAL.lima, 0], [PAL.mata, 2]]) for (const c of l) COPAS.set(c, k); for (const c of PAL.pino) COPAS.set(c, 3);
 // Saco de piezas: se van echando con su color y sale una sola malla con la luz pintada.
-// Pieza: [geometría, color, posición, escala, giro, extra]; extra = { low: color de abajo, lk: hasta dónde llega, glow: luce solo, sw: cuánto la mueve el viento, jit: variación por cara }
+// Pieza: [geometría, color, posición, escala, giro, extra]; extra = { low: color de abajo, lk: hasta dónde llega, glow: luce solo, sw: cuánto la mueve el viento, jit: variación por cara, hoja: dibujo de hojas (o -1, sin hojas) }
 export function bag(L = {}) {
-  const P = [], N = [], C = [], W = [], R = rng(L.seed || 7);
+  const P = [], N = [], C = [], W = [], G = [], R = rng(L.seed || 7), H = { P: [], N: [], C: [], U: [], W: [], I: [] };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color(), lo = new THREE.Color(), pp = new THREE.Vector3(), ss = new THREE.Vector3(), q = new THREE.Vector3();
   const key = new THREE.Vector3(...(L.key || [-0.5, 0.72, 0.48])).normalize(), kc = new THREE.Color(L.keyCol || '#fff0d2'), sky = new THREE.Color(L.sky || '#a9a6e0'), gnd = new THREE.Color(L.gnd || '#6a4a5e'), k0 = L.k ?? 0.72;
   const lamps = (L.lamps || []).map(([x, y, z, col, r, k = 1]) => ({ p: new THREE.Vector3(x, y, z), c: new THREE.Color(col).multiplyScalar(k), r }));
-  let sway = false;
+  let sway = false, luz = false;
+  // Las hojas de una bola (o de un piso de pino) van en su propia malla, recortadas, con la misma luz
+  const hojas = (geo, s, col, o, dib) => {
+    const r = Math.max(s[0], s[1], s[2]) * (geo.userData.rad || 1), g = dib === 3 ? flecoPino(r > 0.8 ? 9 : 7, 1 + (H.P.length % 5)) : bolaHojas(Math.round(clamp(r * r * 20 + 9, 12, 60)), dib, clamp(0.78 / Math.max(r, 1), 0.3, 0.72), 1 + (H.P.length % 4)), p = g.attributes.position, m = g.attributes.normal, u = g.attributes.uv, b = H.P.length / 3, k0r = dib === 3 ? 1 : geo.userData.rad || 1; let jt = 1;
+    for (let i = 0; i < p.count; i++) {
+      if (i % 4 === 0) jt = 0.93 + R() * 0.2; const k = clamp((p.getY(i) * (dib === 3 ? 2 : 1) + 1) / 1.5, 0, 1); c.set(col); if (o.low) { lo.set(o.low); c.lerp(lo, (1 - k) * 0.65); } c.multiplyScalar(jt * 1.16);
+      v.fromBufferAttribute(p, i).multiplyScalar(k0r * 0.98).applyMatrix4(M); H.P.push(v.x, v.y, v.z); n.fromBufferAttribute(m, i).applyMatrix3(N3).normalize(); H.N.push(n.x, n.y, n.z); H.U.push(u.getX(i), u.getY(i)); H.W.push(0.16 + 0.2 * k);
+      const w = n.y * 0.5 + 0.5, d = Math.min(1, Math.max(0, n.dot(key) * 1.5 + 0.12)) * k0; H.C.push(c.r * ((gnd.r + (sky.r - gnd.r) * w) * 0.72 + kc.r * d), c.g * ((gnd.g + (sky.g - gnd.g) * w) * 0.72 + kc.g * d), c.b * ((gnd.b + (sky.b - gnd.b) * w) * 0.72 + kc.b * d));
+    }
+    for (let i = 0; i < g.index.count; i++) H.I.push(b + g.index.getX(i));
+  };
   const B = {
     add(geo, col, p = [0, 0, 0], s = [1, 1, 1], r = null, o = {}) {
       const g = geo.index ? geo.toNonIndexed() : geo, gp = g.attributes.position, gn = g.attributes.normal;
       if (typeof s === 'number') s = [s, s, s];
-      M.compose(pp.set(...p), Q.setFromEuler(E.set(r ? r[0] : 0, r ? r[1] : 0, r ? r[2] : 0, 'YXZ')), ss.set(...s)); N3.getNormalMatrix(M);
+      M.compose(pp.set(...p), Q.setFromEuler(E.set(r ? r[0] : 0, r ? r[1] : 0, r ? r[2] : 0, 'YXZ')), ss.set(...s)); N3.getNormalMatrix(M); const dib = CAL.agua ? o.hoja ?? COPAS.get(col) ?? -1 : -1;
+      if (dib >= 0 && (dib === 3 ? /Cone/.test(geo.type) : /Icosa|Sphere|Dodeca/.test(geo.type) && Math.max(s[0], s[1], s[2]) > 0.2)) hojas(geo, s, col, o, dib);
+      const brilla = o.glow === true || o.glow >= 1 ? 1 : 0; if (brilla) luz = true;
       let y0 = 0, yh = 1;
       if (o.low) { g.computeBoundingBox(); y0 = g.boundingBox.min.y; yh = (g.boundingBox.max.y - y0) * (o.lk || 0.7) || 1; lo.set(o.low); }
       let jt = 1;
@@ -161,7 +170,7 @@ export function bag(L = {}) {
         if (o.low) { const k = clamp((gp.getY(i) - y0) / yh, 0, 1); c.setRGB(lo.r + (c.r - lo.r) * k, lo.g + (c.g - lo.g) * k, lo.b + (c.b - lo.b) * k); }
         if (o.jit) { if (i % 3 === 0) jt = 1 + (R() - 0.5) * o.jit; c.multiplyScalar(jt); }
         v.fromBufferAttribute(gp, i);
-        if (o.sw) { sway = true; W.push(typeof o.sw === 'function' ? o.sw(v) : o.sw); } else W.push(0);
+        if (o.sw) { sway = true; W.push(typeof o.sw === 'function' ? o.sw(v) : o.sw); } else W.push(0); G.push(brilla);
         v.applyMatrix4(M); P.push(v.x, v.y, v.z);
         n.fromBufferAttribute(gn, i).applyMatrix3(N3).normalize(); N.push(n.x, n.y, n.z);
         if (o.glow) { C.push(c.r * (o.glow === true ? 1 : o.glow), c.g * (o.glow === true ? 1 : o.glow), c.b * (o.glow === true ? 1 : o.glow)); continue; }
@@ -178,28 +187,25 @@ export function bag(L = {}) {
     geo() {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-      if (sway) g.setAttribute('aSw', new THREE.Float32BufferAttribute(W, 1));
+      if (sway) g.setAttribute('aSw', new THREE.Float32BufferAttribute(W, 1)); if (luz) g.setAttribute('aGl', new THREE.Float32BufferAttribute(G, 1));
       return g;
     },
-    // La malla: con contorno de tinta (ink), a dos caras (two) o meciéndose con el viento (sway = reloj común)
+    // Las hojas de las copas, si las hay
+    copas() {
+      if (!H.I.length) return null; const g = new THREE.BufferGeometry(); for (const [k, a, q] of [['position', H.P, 3], ['normal', H.N, 3], ['color', H.C, 3], ['uv', H.U, 2], ['aSw', H.W, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, q)); g.setIndex(H.I);
+      const x = new THREE.Mesh(g, relumbra(noInk(new THREE.MeshBasicMaterial({ vertexColors: true, map: hojasTex(), alphaTest: 0.5, side: THREE.DoubleSide })), L, { liso: true, sesgo: 1.1, ...(CAL.viento ? { viento: HORA.uT, amp: 0.14 } : {}) })); x.matrixAutoUpdate = false; return x;
+    },
+    // La malla: con contorno de tinta (ink), a dos caras (two), suelo (llano) o meciéndose con el viento (sway = reloj común)
     mesh(o = {}) {
       const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: o.two ? THREE.DoubleSide : THREE.FrontSide });
       if (o.ink) m.userData.outlineParameters = { thickness: o.ink === true ? 0.0035 : o.ink, color: TINTA, alpha: 1, visible: true }; else noInk(m);
-      if (o.sway && sway && CAL.viento) windy(m, o.sway, o.amp);
-      const x = new THREE.Mesh(B.geo(), m);
-      x.matrixAutoUpdate = false;
+      relumbra(m, L, { agl: luz, llano: o.llano, liso: o.liso, tapa: o.tapa, ...(o.sway && sway && CAL.viento ? { viento: o.sway, amp: o.amp ?? 0.16 } : {}) });
+      const x = new THREE.Mesh(B.geo(), m), h = B.copas();
+      x.matrixAutoUpdate = false; x.layers.enable(4); if (h) x.add(h);
       return x;
     },
   };
   return B;
-}
-function windy(m, clock, amp = 0.16) {
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uT = clock;
-    s.vertexShader = 'uniform float uT;\nattribute float aSw;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-  { float ph = position.x * 0.55 + position.z * 0.4; float w = sin(uT * 1.7 + ph) + 0.45 * sin(uT * 3.9 + ph * 2.3); transformed += vec3(w, 0.5 * sin(uT * 2.3 + ph * 1.7), 0.6 * w) * aSw * ${amp.toFixed(3)}; }`);
-  };
-  m.customProgramCacheKey = () => 'viento' + amp;
 }
 // Palmera, la del tablero: tronco gordo a rayas y ocho hojas anchas. El tronco va al saco de piezas y las hojas al de lo que mueve el viento
 export function palmTree(B, F, x, z, h, lean = 0.5, turn = 0, s = 1, y = 0, hoja = 2.15) {
@@ -300,11 +306,11 @@ export function crowd(clock, hop, at, light = {}) {
       B.add(PT, eye, [s * 0.11, 0.77, 0.25], [0.045, 0.06, 0.03]).add(PT, '#ffffff', [s * 0.3, 0.42, 0.12], [0.08, 0.13, 0.08]);
     }
     B.add(PT, '#fffaf0', [0, 0.65, 0.25], [0.12, 0.09, 0.07]);
-    const m = noInk(new THREE.MeshBasicMaterial({ vertexColors: true }));
+    const m = relumbra(noInk(new THREE.MeshBasicMaterial({ vertexColors: true })), { k: 0.55, sky: '#b9b4e6', gnd: '#7a5a78', ...light }, { liso: true }), antes = m.onBeforeCompile;
     m.onBeforeCompile = (s) => {
-      s.uniforms.uT = clock; s.uniforms.uHop = CAL.viento ? hop : { value: 0 };
-      s.vertexShader = 'uniform float uT; uniform float uHop;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-  { float ph = instanceMatrix[3][0] * 2.7 + instanceMatrix[3][2] * 1.9; float j = ${light.beat ? 'abs(sin(3.14159 * uT * (fract(ph) < 0.5 ? 1.0 : 0.5)))' : 'abs(sin(uT * (3.2 + fract(ph) * 1.4) + ph))'}; transformed.y *= 1.0 - 0.1 * uHop * (1.0 - j); transformed.y += j * 0.42 * uHop; transformed.x += sin(uT * 1.5 + ph) * 0.05 * transformed.y; }`);
+      antes(s); s.uniforms.uTp = clock; s.uniforms.uHop = CAL.viento ? hop : { value: 0 };
+      s.vertexShader = 'uniform float uTp; uniform float uHop;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  { float ph = instanceMatrix[3][0] * 2.7 + instanceMatrix[3][2] * 1.9; float j = ${light.beat ? 'abs(sin(3.14159 * uTp * (fract(ph) < 0.5 ? 1.0 : 0.5)))' : 'abs(sin(uTp * (3.2 + fract(ph) * 1.4) + ph))'}; transformed.y *= 1.0 - 0.1 * uHop * (1.0 - j); transformed.y += j * 0.42 * uHop; transformed.x += sin(uTp * 1.5 + ph) * 0.05 * transformed.y; }`);
     };
     m.customProgramCacheKey = () => (light.beat ? 'publicoRitmo' : 'publico');
     const im = new THREE.InstancedMesh(B.geo(), m, list.length);
@@ -346,38 +352,22 @@ export function planks(c, w, h, n, cols, seed = 3, dir = 1) {
   c.restore();
 }
 // ---------- El agua del juego ----------
-// La misma en el tablero y en todos los minijuegos (la referencia es WATER_FS, en island.js): turquesa claro en la orilla, azul
-// vivo y azul hondo; borde blanco que va y viene, una segunda raya de espuma cortada y brillos suaves, sin dibujos raros.
-// p = sitio, d = lo lejos que está de la orilla, L = a qué distancia ya es azul hondo, cer = 1 cerca de la cámara y 0 lejos
-const agua = (q) => `vec3 aguaCoco(vec2 p, float d, float t, float L, float cer) {
-  float s = clamp(d / L, 0.0, 1.0);
-  vec3 c = s < 0.35 ? mix(vec3(0.36, 0.86, 0.86), vec3(0.13, 0.62, 0.86), s / 0.35) : mix(vec3(0.13, 0.62, 0.86), vec3(0.05, 0.36, 0.72), (s - 0.35) / 0.65);
-  float wob = 0.26 * sin(p.x * 0.8 + p.y * 0.55 + t * 1.3)${q ? ' + 0.2 * sin(p.y * 1.6 - p.x * 0.35 - t * 0.9)' : ''};
-  float foam = 1.0 - smoothstep(0.42, 0.62, d + wob);
-  float raya = ${q ? '(1.0 - smoothstep(0.03, 0.2, abs(d - 1.65 - wob * 1.5 - 0.16 * sin(t * 0.7)))) * smoothstep(0.32, 0.4, fract(p.x * 0.13 + p.y * 0.08 + 0.16 * sin(p.y * 0.4) + t * 0.03))' : '0.0'};
-  float bri = ${q > 1 ? 'smoothstep(0.86, 1.0, sin(p.x * 1.1 + sin(p.y * 0.7 + t * 0.4) * 2.4) * sin(p.y * 1.5 + sin(p.x * 0.45 - t * 0.3) * 1.7)) * smoothstep(1.6, 3.2, d) * cer' : '0.0'};
-  return mix(c, vec3(1.0), max(foam * 0.95, raya * 0.7)) + bri * 0.2;
-}
-`;
-export let AGUA = agua(CAL.agua);   // (si cambian los gráficos, la siguiente agua que se haga ya sale como toca)
-addEventListener('pa-gfx', () => { AGUA = agua(CAL.agua); });
+// La misma en el tablero y en todos los minijuegos (agua.js). Quien la use pasa los colores de la hora: uniforms: { ...HORA, uT: clock }, y acaba con FIN_AGUA
+export let AGUA = aguaGL();   // (si cambian los gráficos, la siguiente agua que se haga ya sale como toca)
+addEventListener('pa-gfx', () => { AGUA = aguaGL(); });
+export const FIN_AGUA = 'gl_FragColor.a = mix(1.0, 1.0 - briAgua, uMasc);\n#include <colorspace_fragment>\n';
+export { HORA };
 // Mar que llega hasta el horizonte, con el reflejo del sol
-export function sea(clock, { x = 0, y = 0, near, far, w = 160, sunX = 0, sunW = 5, tarde = 0 }) {
+export function sea(clock, { x = 0, y = 0, near, far, w = 160 }) {
   const d = near - far;
   const m = noInk(new THREE.ShaderMaterial({
-    uniforms: { uT: clock },
+    uniforms: { ...HORA, uT: clock },
     vertexShader: 'varying vec2 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `uniform float uT; varying vec2 vP;
-${AGUA}float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-void main() {
+${AGUA}void main() {
   float z = ${near.toFixed(2)} - vP.y, k = z / ${d.toFixed(2)};
   vec3 c = aguaCoco(vP, z, uT, 26.0, 1.0 - smoothstep(0.3, 0.8, k));
-  c = mix(c, vec3(1.0, 0.72, 0.56), ${tarde.toFixed(2)} * (0.35 + 0.65 * smoothstep(0.1, 0.9, k)));
-  float w = ${sunW.toFixed(2)} * (0.4 + k * 1.2), off = abs(vP.x - (${sunX.toFixed(2)}) * k) / w;
-  vec2 cell = vec2(floor(vP.x * mix(1.6, 0.45, k)), floor(z * mix(3.0, 0.9, k)));
-  float tw = h2(cell); c = mix(c, vec3(1.0, 0.97, 0.84), step(off + tw * 0.75, 0.95) * (0.25 + 0.5 * step(0.0, sin(uT * (1.2 + tw * 2.0) + tw * 40.0))));
-  gl_FragColor = vec4(c, 1.0);
-}`,
+  gl_FragColor = vec4(mix(c, uHor, 0.55 * smoothstep(0.35, 1.0, k)), 1.0); ${FIN_AGUA}}`,
   }));
   const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m);
   s.position.set(x, y, (near + far) / 2);
@@ -407,7 +397,8 @@ export function parasol(B, x, y, z, r, a, b, tilt = 0.14, h = 2.4) {
 // Pelota de playa de gajos
 export function beachBall(B, x, y, z, r, cols = ['#ff4d6d', '#ffffff', '#3f9bff', '#ffffff', '#ffd23f', '#ffffff']) { cols.forEach((c, i) => B.add(new THREE.SphereGeometry(r, 4, 12, (i / cols.length) * Math.PI * 2, (Math.PI * 2) / cols.length), c, [x, y + r, z], 1, [0.5, 0.4, 0.35])); B.add(D.ball, '#ffffff', [x + r * 0.1, y + r * 1.86, z + r * 0.47], [r * 0.2, r * 0.05, r * 0.2], [0.5, 0, -0.1]); }
 export const SUELO = (w, d) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
-export const skin = (map, o = {}) => noInk(new THREE.MeshBasicMaterial({ map, ...o }));
+// Un dibujo de lienzo puesto en una pieza. suelo: lleva por encima el detalle del suelo; luz: luce solo (pantallas); L: con qué luz se pintó
+export const skin = (map, { suelo, luz, L, ...o } = {}) => { const m = noInk(new THREE.MeshBasicMaterial({ map, ...o })); if (luz) m.userData.luz = true; else relumbra(m, L || LUZ.dia, { liso: !suelo, llano: !!suelo }); return m; };
 
 const noOutline = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
 const canvasTex = (w, h, draw) => {

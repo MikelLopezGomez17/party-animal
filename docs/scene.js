@@ -314,7 +314,7 @@ export const buildHeadGear = (p) => ponCabeza(new THREE.Group(), FUR[p.an] ? p.a
 // detail < 1: versión ligera, para cuando el animal se va a ver pequeño (los karts). El resto del juego usa la normal.
 export function buildAnimal(p, detail = 1) {
   lodK = detail;
-  try { return buildAnimalFull(p); } finally { lodK = 1; }
+  try { const a = buildAnimalFull(p); a.traverse((o) => { if (o.isMesh) o.layers.enable(4); }); return a; } finally { lodK = 1; }   // (capa 4: dan sombra en los minijuegos, luz.js)
 }
 function buildAnimalFull(p) {
   const an = FUR[p.an] ? p.an : 'perro';
