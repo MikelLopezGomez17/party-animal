@@ -2102,7 +2102,7 @@ export async function play(stage, info) {
   const Q = { lvl: -1, n: 0, acc: 0, bad: 0, skip: 1, fps: 0, fixed: MANO ? calMano() : gopt === 'alta' };
   const fogB = [80, 330];
   const applyQ = (lvl, save) => {
-    Q.lvl = lvl;
+    Q.lvl = lvl; stage.q.lvl = lvl >= 3 ? 3 : 0;   // (desde el 3, sin el acabado ni la sombra del sol: mgkit.js)
     const pr = Math.min(stage.dpr, MANO ? CAL.dpr * (Q.menos || 1) : [9, 1.25, 1, 0.75, 0.6][lvl]);
     if (pr !== stage.renderer.getPixelRatio()) { stage.renderer.setPixelRatio(pr); if (stage.w) stage.renderer.setSize(stage.w, stage.h, false); }
     Q.n = 0; Q.acc = 0; Q.bad = 0; Q.skip = 1;

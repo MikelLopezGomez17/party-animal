@@ -93,7 +93,7 @@ const sinFoto = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); sinFoto.com
 export const LZ = {
   uN: u(null), uM: u(null), uMk: u(0), uT: u(0), uTop: u(C('#fff')), uBot: u(C('#fff')), uRim: u(C('#fff', 0.35)), uSolD: u(V3(0, 1, 0)), uSolC: u(C('#fff')), uFar: u(C('#000')), uNube: u(0),
   uCen: u(C('#2f86e6')), uHor: u(C('#cdeefc')), uDeep: u(C('#1470c4')), uMid: u(C('#22a6dc')), uShal: u(C('#7fe6da')), uEst: u(0), uAst: u(V3(0.4, 0.3, -0.8)), uMoj: u(0), uLlu: u(0), uVi: u(1), uLuc: u(1), uMasc: u(0), uFin: u(1),
-  uRl: u(0), uKeyC: u(C('#fff')), uCieC: u(C('#fff')), uTieC: u(C('#fff')), uSm: u(sinFoto), uSmM: u(new THREE.Matrix4()), uSmK: u(0), uSmC: u(C('#8d99cf')), uTin: u(C('#fff')), uNoc: u(0), uAlt: u(0.62), uLam: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 0.001))),
+  uRl: u(0), uKeyC: u(C('#fff')), uCieC: u(C('#fff')), uTieC: u(C('#fff')), uSm: u(sinFoto), uSmM: u(new THREE.Matrix4()), uSmK: u(0), uSmC: u(C('#8d99cf')), uTin: u(C('#fff')), uNoc: u(0), uAzu: u(0), uAlt: u(0.62), uLam: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 0.001))),
 };
 /** El color de la tinta (los contornos): de noche se oscurece con todo lo demás. Es la misma lista para todos los materiales. */
 export const TINTA = [0.11, 0.1, 0.23]; const entinta = (k) => { TINTA[0] = 0.11 * k; TINTA[1] = 0.1 * k; TINTA[2] = 0.23 * Math.min(1, k * 1.2); };
@@ -108,7 +108,7 @@ const nivelTin = (q, k) => 0.72 * (q.ms[k] * 0.75 + q.mg[k] * 0.25) + q.mk[k] * 
 /** Prepara los colores para lo que se va a dibujar ahora. q: ahora() o DENTRO; mini: es un minijuego (su luz va pintada); cielo: está al aire libre. */
 export function ponHora(q, { mini = false, cielo = true, t = 0, lamp = null, llu = 0, moj = 0, fino = CAL.agua } = {}) {
   LZ.uN.value ||= ruido(); LZ.uT.value = t; LZ.uFin.value = fino; cop('uTop', q.top); cop('uBot', q.bot); cop('uRim', q.rim); cop('uSolC', q.sol); cop('uCen', q.cen); cop('uHor', q.hor); if (mini) LZ.uHor.value.lerp(q.cen, 0.2); cop('uDeep', q.deep); cop('uMid', q.mid); cop('uShal', q.shal);
-  LZ.uFar.value.copy(mini ? FAROLM : FAROL).multiplyScalar(q.far * (mini ? 0.55 : 1)); if (mini && cielo) LZ.uTin.value.setRGB(nivelTin(q, 'r') / nivelTin(HN.dia, 'r'), nivelTin(q, 'g') / nivelTin(HN.dia, 'g'), nivelTin(q, 'b') / nivelTin(HN.dia, 'b')); else LZ.uTin.value.set('#ffffff'); LZ.uAlt.value = mini ? 0.34 : 0.62; LZ.uNoc.value = mini && cielo ? Math.min(1, q.est * 1.2) : 0; LZ.uNube.value = q.nube; LZ.uEst.value = q.est; LZ.uMk.value = 0; LZ.uSmK.value = 0; LZ.uMoj.value = moj; LZ.uLlu.value = llu; LZ.uVi.value = CAL.viento ? 1 + llu * 1.1 : 0; LZ.uLuc.value = cielo ? 0.45 + 0.55 * Math.min(1, q.far) : 1;
+  LZ.uFar.value.copy(mini ? FAROLM : FAROL).multiplyScalar(q.far * (mini ? 0.55 : 1)); if (mini && cielo) LZ.uTin.value.setRGB(nivelTin(q, 'r') / nivelTin(HN.dia, 'r'), nivelTin(q, 'g') / nivelTin(HN.dia, 'g'), nivelTin(q, 'b') / nivelTin(HN.dia, 'b')); else LZ.uTin.value.set('#ffffff'); LZ.uAlt.value = mini ? 0.34 : 0.62; LZ.uNoc.value = mini && cielo ? Math.min(1, q.est * 1.2) : 0; LZ.uAzu.value = cielo ? (mini ? Math.min(1, q.est * 1.2) * 0.2 : q.noche * 0.3) : 0; LZ.uNube.value = q.nube; LZ.uEst.value = q.est; LZ.uMk.value = 0; LZ.uSmK.value = 0; LZ.uMoj.value = moj; LZ.uLlu.value = llu; LZ.uVi.value = CAL.viento ? 1 + llu * 1.1 : 0; LZ.uLuc.value = cielo ? 0.45 + 0.55 * Math.min(1, q.far) : 1;
   LZ.uRl.value = mini && cielo ? 1 : 0; if (mini) { cop('uKeyC', q.mk); cop('uCieC', q.ms); cop('uTieC', q.mg); }
   entinta(cielo ? q.tin : 1); const p = q.p ?? 280; sol(p, LZ.uSolD.value); const v = p < 604 ? p / 604 : (p - 604) / 296; LZ.uAst.value.set(mix(0.75, -0.7, v), 0.07 + 0.5 * Math.sin(v * Math.PI), -0.72).normalize();
   ponLamparas(lamp);
@@ -116,7 +116,7 @@ export function ponHora(q, { mini = false, cielo = true, t = 0, lamp = null, llu
 export const ponLamparas = (lamp) => LZ.uLam.value.forEach((l, i) => { const a = lamp?.[i]; if (a) l.set(a[0], a[1], a[2], a[3] || 6); else l.set(0, -99, 0, 0.001); });
 export const dentroQ = DN;
 /** Sin hora: para lo que se dibuja aparte (el vestuario, el dado del móvil…). */
-export function neutro() { entinta(1); LZ.uTin.value.set('#ffffff'); LZ.uTop.value.set('#ffffff'); LZ.uBot.value.set('#ffffff'); LZ.uRim.value.set('#fff3dc').multiplyScalar(0.5); LZ.uFar.value.set('#000000'); LZ.uNube.value = LZ.uMk.value = LZ.uSmK.value = LZ.uMoj.value = LZ.uLlu.value = LZ.uMasc.value = LZ.uRl.value = 0; }
+export function neutro() { entinta(1); LZ.uTin.value.set('#ffffff'); LZ.uTop.value.set('#ffffff'); LZ.uBot.value.set('#ffffff'); LZ.uRim.value.set('#fff3dc').multiplyScalar(0.5); LZ.uFar.value.set('#000000'); LZ.uNube.value = LZ.uAzu.value = LZ.uMk.value = LZ.uSmK.value = LZ.uMoj.value = LZ.uLlu.value = LZ.uMasc.value = LZ.uRl.value = 0; }
 
 const V_SITIO = `#include <project_vertex>
 { vec4 q_ = vec4(transformed, 1.0);
@@ -124,7 +124,7 @@ const V_SITIO = `#include <project_vertex>
   q_ = instanceMatrix * q_;
 #endif
   vPW = (modelMatrix * q_).xyz; }`;
-const F_COMUN = () => `uniform sampler2D uN; uniform float uT; uniform float uFin; uniform float uNube; uniform float uMasc; uniform float uSmK; uniform vec3 uSmC; uniform mat4 uSmM; uniform highp sampler2DShadow uSm; uniform vec3 uSolD; uniform vec3 uFar; uniform vec4 uLam[4]; varying vec3 vPW;
+const F_COMUN = () => `uniform sampler2D uN; uniform float uT; uniform float uFin; uniform float uNube; uniform float uMasc; uniform float uSmK; uniform vec3 uSmC; uniform mat4 uSmM; uniform highp sampler2DShadow uSm; uniform vec3 uSolD; uniform vec3 uFar; uniform float uAzu; uniform vec4 uLam[4]; varying vec3 vPW;
 float sombraSol(vec3 p) { if (uSmK < 0.01) return 1.0; vec3 q = (uSmM * vec4(p, 1.0)).xyz; if (min(q.x, q.y) < 0.002 || max(q.x, q.y) > 0.998 || q.z > 1.0) return 1.0; const float e = 0.00062;
   float s = ${CAL.agua > 1 ? '0.25 * (texture(uSm, q + vec3(e, e * 0.4, 0.0)) + texture(uSm, q + vec3(-e, -e * 0.4, 0.0)) + texture(uSm, q + vec3(-e * 0.4, e, 0.0)) + texture(uSm, q + vec3(e * 0.4, -e, 0.0)))' : 'texture(uSm, q)'}; return mix(1.0, smoothstep(0.1, 0.9, s), uSmK); }
 float nubeSol(vec3 p) { return uNube < 0.01 ? 1.0 : 1.0 - uNube * smoothstep(0.55, 0.7, texture2D(uN, p.xz * 0.0065 + vec2(uT * 0.004, 0.0)).r); }
@@ -138,6 +138,7 @@ export function enciende(h, extra = {}) {
   ${extra.suelo ? 'vec4 mp = texture2D(uM, vec2((vPW.x + 80.0) / 160.0, (vPW.z + 60.0) / 120.0)); outgoingLight *= mix(vec3(1.0), vec3(0.46, 0.52, 0.72), mp.r * uMk);' : ''}
   outgoingLight *= nubeSol(vPW) * mix(uSmC, vec3(1.0), sombraSol(vPW + nW * 0.05));
   float bo = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0); outgoingLight += uRim * bo * bo * bo * smoothstep(-0.3, 0.7, dot(nW, uSolD)) * (diffuseColor.rgb * 0.8 + 0.1) * ${extra.suelo ? '0.15' : '0.9'};
+  if (uAzu > 0.0) outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.32, 0.53, 0.15)) * vec3(0.5, 0.86, 1.95), uAzu);   // de noche los colores tiran a azul (menos lo que alumbran las farolas)
   if (uFar.r > 0.004) { float la = ${extra.suelo ? 'mp.g * uMk' : 'uMk > 0.5 ? texture2D(uM, vec2((vPW.x + 80.0) / 160.0, (vPW.z + 60.0) / 120.0)).g * exp(-max(vPW.y - 1.2, 0.0) * 0.28) : lamparas(vPW)'}; outgoingLight += uFar * diffuseColor.rgb * la; } ${extra.luz || ''} }
 #include <opaque_fragment>`); if (extra.f) h.fragmentShader = extra.f(h.fragmentShader);
   if (extra.luce) h.fragmentShader = h.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\n gl_FragColor.a = mix(gl_FragColor.a, ${extra.luce}, uMasc);`);
