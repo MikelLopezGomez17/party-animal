@@ -61,7 +61,7 @@ export function setAudio(patch) {
   Object.assign(cfg, patch);
   try { localStorage.setItem('pa.audio', JSON.stringify(cfg)); } catch { /* sin almacenamiento */ }
   applyVol();
-  if (!cfg.musOn) setMusic(null);
+  if (!cfg.musOn) { const z = mus.ult; setMusic(null); mus.ult = z; } else if (patch.musOn && !mus.want && /^mg-/.test(mus.ult)) setMusic(mus.ult);   // puesta a mitad de un minijuego: entra la suya
 }
 export function setMuted(m) { setAudio({ sfxOn: !m }); }
 export function isMuted() { return !cfg.sfxOn; }
@@ -238,7 +238,7 @@ const DRUMS = {
   chiringuito: { k: [0, 8], s: [], lo: [6, 14], hi: [3, 11, 15] },
   tension: { k: [0, 4, 8, 12, 14], s: [4, 12], lo: [2, 3, 6, 10, 11, 15], hi: [1, 5, 7, 9, 13] },
 };
-const mus = { want: null, cur: null, gain: null, timer: 0, step: 0, next: 0, noise: null, fade: 0 };
+const mus = { want: null, cur: null, gain: null, timer: 0, step: 0, next: 0, noise: null, fade: 0, vel: 1, guia: null, ult: null };
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function env(t, vol, dur, att = 0.008) {
   const g = ctx.createGain();
@@ -325,12 +325,16 @@ function schedule() {
   if (mus.fade) {
     if (now < mus.fade) return;
     mus.fade = 0; mus.cur = mus.want; mus.step = 0; mus.next = now + 0.05;
-    if (mus.cur) { G.cancelScheduledValues(now); G.setValueAtTime(0.0001, mus.next); G.exponentialRampToValueAtTime(0.07 * SONGS[mus.cur].vol, mus.next + 1.2); }
+    if (mus.cur) { G.cancelScheduledValues(now); G.setValueAtTime(0.0001, mus.next); G.exponentialRampToValueAtTime(0.07 * SONGS[mus.cur].vol, mus.next + (SONGS[mus.cur].ent || 1.2)); }
   }
   if (mus.next < now) mus.next = now + 0.05;
   while (mus.next < now + 0.3) {
     const S = mus.cur && SONGS[mus.cur];
     if (!S) { mus.next += 0.25; mus.step = 0; continue; }
+    if (S.toca) {   // las de los minijuegos se tocan a su manera (mg-sones.js)
+      const libre = (15 / (S.bpm * mus.vel)) * (S.rub ? 1 + (Math.random() * 2 - 1) * S.rub : 1), e = mus.guia ? guiada(now, libre) : libre;
+      S.toca(mus.step, mus.next, e); mus.next += e; mus.step++; continue;
+    }
     const e = 15 / S.bpm, t = mus.next, k = mus.step % 16, bar = Math.floor(mus.step / 16);
     const ch = S.prog[bar % S.prog.length], D = DRUMS[S.dr], P = PENT[S.sc];
     const sw = k % 2 ? e * 0.12 : 0; // un poco de swing
@@ -359,8 +363,25 @@ function schedule() {
     mus.next += e; mus.step++;
   }
 }
-// zone: 'playa' | 'bosque' | 'volcan' | 'bajada' | 'valle' | null (silencio)
+/** Añade canciones de fuera con su manera de tocarlas: pon(las canciones, los sonidos básicos). */
+export const masMusica = (pon) => pon(SONGS, { ctx: () => ctx, out: () => mus.gain, env, osc, noise, kick, conga, hz, pan, marimba, ola });
+/** La música sigue los golpes del juego (la cuerda de la comba): g = { n: cuántos son, faltan(i): segundos que quedan para cada uno, hueco: [en qué hueco
+    de la canción cae cada uno] }. El primero cae al empezar un compás. Al pasar el último, la canción sigue a la velocidad que llevaba. */
+export const sigueMusica = (g) => { mus.guia = g && g.n > 1 ? { ...g } : null; };
+function guiada(now, libre) {
+  const g = mus.guia, h = g.hueco, lat = Math.min(0.3, (ctx.baseLatency || 0) + (ctx.outputLatency || 0));
+  if (g.de === undefined) { const e = (g.faltan(1) - g.faltan(0)) / (h[1] - h[0]), m = Math.max(1, Math.round((now + g.faltan(0) - mus.next) / e)); g.de = (Math.floor(mus.step / 16) + 1 + Math.ceil(m / 16)) * 16; mus.step = g.de - m; }
+  const s = mus.step + 1 - g.de; let i = 0; while (i < g.n - 1 && h[i + 1] <= s) i++;
+  if (i >= g.n - 1) { const e = g.e || libre; if (s > h[g.n - 1] + 16) { mus.guia = null; velMusica(Math.min(2, Math.max(0.5, libre * mus.vel / e))); } return e; }
+  return (g.e = Math.min(0.5, Math.max(0.03, now - lat + g.faltan(i) + ((g.faltan(i + 1) - g.faltan(i)) * (s - h[i])) / (h[i + 1] - h[i]) - mus.next)));
+}
+/** Calla la música de golpe sin pararla, y la trae de vuelta (el coquito inglés, mientras mira). */
+export const tapaMusica = (on) => { if (!ctx || base || !mus.gain || !mus.cur || mus.fade) return; const G = mus.gain.gain, t = ctx.currentTime; G.cancelScheduledValues(t); G.setTargetAtTime(on ? 0.0001 : 0.07 * SONGS[mus.cur].vol, t, on ? 0.015 : 0.05); };
+/** Lo deprisa que va la música de los minijuegos: 1 es lo normal. */
+export const velMusica = (k) => { mus.vel = k; };
+// zone: 'playa' | 'bosque' | 'volcan' | 'bajada' | 'valle' | 'mg-…' (las de los minijuegos) | null (silencio)
 export function setMusic(zone, force = false) {
+  if (!zone) mus.guia = null; mus.ult = zone;
   mus.want = (cfg.musOn || force) && zone && SONGS[zone] ? zone : null;
   if (!ctx || base) return;   // en pausa solo se apunta; suena al seguir
   // La música que forma parte del juego (El suelo es lava) suena aunque la de fondo esté quitada
@@ -371,22 +392,22 @@ export function setMusic(zone, force = false) {
     if (!mus.want && !mus.cur && !mus.fade) { clearInterval(mus.timer); mus.timer = 0; }
   }, 120);
 }
-// Un trozo de canción (música personalizada del bailarín). pcm: las muestras de cada altavoz; delay: s que faltan para que
-// empiece (negativo: ya tendría que estar sonando); vel: velocidad. Si la música está apagada en Opciones suena con el
+// Abre un archivo de sonido (los navegadores viejos avisan con una función en vez de con una promesa)
+export const decodifica = (buf) => new Promise((res, rej) => { if (!ctx) return rej(new Error('sin sonido')); const p = ctx.decodeAudioData(buf, res, rej); p?.catch?.(rej); });
+// Una canción del bailarín. b: el sonido ya abierto; desde: en qué segundo de la canción se empieza; delay: s que faltan para que
+// empiece (negativo: ya tendría que estar sonando); dur: cuánto suena. Si la música está apagada en Opciones suena con el
 // volumen de los sonidos, porque sin ella no se puede bailar. Devuelve una función que la para bajándola poco a poco.
-export function playSong(pcm, sr, { delay = 0, dur = 60, vel = 1, vol = 1 } = {}) {
-  if (!ctx || !pcm || !pcm.length) return () => {};
+export function playSong(b, { desde = 0, delay = 0, dur = 60, vol = 1 } = {}) {
+  if (!ctx || !b) return () => {};
   try {
-    const b = ctx.createBuffer(pcm.length, pcm[0].length, sr);
-    pcm.forEach((d, i) => b.copyToChannel(d, i));
     const n = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
     // El sonido sale por el altavoz un poco después de mandarlo (mucho, si es bluetooth): se adelanta lo mismo la canción
     const lat = Math.min(0.35, Math.max(0, (ctx.baseLatency || 0) + (ctx.outputLatency || 0))), d = delay - lat, at = t + Math.max(0, d);
-    n.buffer = b; n.playbackRate.value = vel;
+    n.buffer = b;
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.12);
     g.gain.setValueAtTime(vol, at + dur); g.gain.linearRampToValueAtTime(0, at + dur + 1.4);
     n.connect(g).connect(cfg.musOn ? musOut : sfxOut);
-    n.start(at, Math.max(0, -d) * vel); n.stop(at + dur + 1.5);
+    n.start(at, desde + Math.max(0, -d)); n.stop(at + dur + 1.5);
     let off = false;
     return (fade = 0.25) => {
       if (off) return; off = true;

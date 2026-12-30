@@ -2366,7 +2366,7 @@ CCi.pon('it', {
 "Desliza el dedo al ritmo de la música.": "Fai scorrere il dito a ritmo di musica.",
 "Ráfagas": "Raffiche",
 "Cada 5 o 10 segundos hay una ráfaga: durante 6 segundos las flechas bajan al triple de velocidad. Un aviso sale un segundo antes.": "Ogni 5 o 10 secondi c’è una raffica: per 6 secondi le frecce scendono a velocità tripla. Un avviso compare un secondo prima.",
-"Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.": "I vostri animali ballano e nella colonna di ognuno scendono le frecce. Quando la freccia entra nella cornice in basso, fai scorrere il dito sul telefono nella direzione che indica. Se è tutta dentro: GENIALE, 2 punti. Se tocca il bordo della cornice: BENE, 1 punto. Se è fuori o sbagli direzione: MALE, 0 punti. Vince chi somma più punti.",
+"Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume. Hay 10 canciones y no se repite ninguna hasta que han salido todas: cada una tiene su velocidad y sus flechas.": "I vostri animali ballano e nella colonna di ognuno scendono le frecce. Quando la freccia entra nella cornice in basso, fai scorrere il dito sul telefono nella direzione che indica. Se è tutta dentro: GENIALE, 2 punti. Se tocca il bordo della cornice: BENE, 1 punto. Se è fuori o sbagli direzione: MALE, 0 punti. Vince chi somma più punti. Ci sono 10 canzoni e nessuna si ripete finché non sono uscite tutte: ognuna ha la sua velocità e le sue frecce.",
 "Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.": "Fai scorrere il dito nella direzione della freccia quando entra nella cornice.",
 "el chef": "lo chef",
 "corredor": "corridore",
@@ -3768,5 +3768,15 @@ CCi.pon('it', {
 ". Por acertar, +{0} monedas para {1}.": ". Per aver indovinato, +{0} monete a {1}.",
 "{0} le dice que no y el loro se va volando.": "{0} dice di no e il pappagallo vola via.",
 "El loro le vende a {0} un objeto sorpresa: {1}.": "Il pappagallo vende a {0} un oggetto a sorpresa: {1}.",
-"La primera vez que juegas a cada uno, 20 segundos de partida de ejemplo (30 si es uno contra los demás). Después, un recordatorio de 8": "La prima volta che giochi a ognuno, 20 secondi di partita di esempio (30 se è uno contro gli altri). Poi, un promemoria di 8"
+"La primera vez que juegas a cada uno, 20 segundos de partida de ejemplo (30 si es uno contra los demás). Después, un recordatorio de 8": "La prima volta che giochi a ognuno, 20 secondi di partita di esempio (30 se è uno contro gli altri). Poi, un promemoria di 8",
+"Siesta en la hamaca": "Pisolino in amaca",
+"Carreta de cocos": "Carretto di cocchi",
+"Arena caliente": "Sabbia rovente",
+"Un, dos, chachachá": "Un, due, cha cha cha",
+"Calipso del cangrejo": "Calypso del granchio",
+"Bola de espejos": "Palla da discoteca",
+"Mambo de la piña": "Mambo dell’ananas",
+"Merengue del mareo": "Merengue da capogiro",
+"La gran ola": "La grande onda",
+"¡Carnaval!": "Carnevale!"
 });

@@ -15,7 +15,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, frond, palmTree, motes, crowd, sea, gulls, thatch, parasol, beachBall, planks, paint, skin, noInk, rng, D, FUR, SUELO, LUZ } from './mg-mates.js';
 import { domo, farola } from './luz.js';
 import { buildAnimal, animateAnimal, textSprite, toon, flat, mesh, fuse, G, COLORS } from './scene.js';
-import { sfx, hiss } from './sfx.js';
+import { sfx, hiss, sigueMusica } from './sfx.js';
 import { wait, rand, clamp, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, setGhost, ghostOpacity, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
@@ -748,6 +748,8 @@ export async function play(stage, info) {
     phase = 'play';
     startRope();
     sendLive(true);
+    // La canción va al paso de la cuerda: cada pasada cae en un golpe (dos tiempos por pasada; uno, en los dobles saltos)
+    if (!info.dedo) { let h = 0; const L = beats, t = now; sigueMusica({ n: L.length, faltan: (i) => L[i] - t(), hueco: sch.bt.map((b, i) => (i ? (h += b.d ? 4 : 8) : 0)) }); }
     const tl = setInterval(() => sendLive(), 250);
     const end = beats[beats.length - 1] + 1.9;
     while (now() < end) {

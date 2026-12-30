@@ -142,7 +142,7 @@ export const MINIGAMES = [
     id: 'baile', nm: 'Bailarín profesional', pose: 'v', md: ['todos', '1v1'],
     br: 'Desliza el dedo al ritmo de la música.',
     vr: { nm: 'Ráfagas', txt: 'Cada 5 o 10 segundos viene una ráfaga: de 8 a 12 flechas seguidas, sin descanso y un poco más rápidas. Un aviso sale un segundo antes.' },
-    txt: 'Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.',
+    txt: 'Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume. Hay 10 canciones y no se repite ninguna hasta que han salido todas: cada una tiene su velocidad y sus flechas.',
     ph: 'Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.',
   },
   {

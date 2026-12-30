@@ -2303,7 +2303,7 @@ CCi.pon('pt', {
 "Desliza el dedo al ritmo de la música.": "Deslize o dedo no ritmo da música.",
 "Ráfagas": "Rajadas",
 "Cada 5 o 10 segundos hay una ráfaga: durante 6 segundos las flechas bajan al triple de velocidad. Un aviso sale un segundo antes.": "A cada 5 ou 10 segundos há uma rajada: durante 6 segundos as setas descem a uma velocidade três vezes maior. Um aviso aparece um segundo antes.",
-"Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.": "Os animais de vocês dançam e pela coluna de cada um descem setas. Quando a seta entrar na margem de baixo, deslize o dedo no celular para onde ela aponta. Se estiver toda dentro: GENIAL, 2 pontos. Se tocar a borda da margem: BOM, 1 ponto. Se estiver fora ou você errar a direção: ERROU, 0 pontos. Ganha quem somar mais pontos.",
+"Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume. Hay 10 canciones y no se repite ninguna hasta que han salido todas: cada una tiene su velocidad y sus flechas.": "Os animais de vocês dançam e pela coluna de cada um descem setas. Quando a seta entrar na margem de baixo, deslize o dedo no celular para onde ela aponta. Se estiver toda dentro: GENIAL, 2 pontos. Se tocar a borda da margem: BOM, 1 ponto. Se estiver fora ou você errar a direção: ERROU, 0 pontos. Ganha quem somar mais pontos. São 10 músicas e nenhuma se repete até todas terem tocado: cada uma tem sua velocidade e suas setas.",
 "Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.": "Deslize o dedo para onde a seta aponta quando ela entrar na margem.",
 "el chef": "o chef",
 "Uno tira comida; los demás, a no caer en la olla.": "Um joga comida; os outros tentam não cair na panela.",
@@ -3768,5 +3768,15 @@ CCi.pon('pt', {
 ". Por acertar, +{0} monedas para {1}.": ". Por acertar, +{0} moedas para {1}.",
 "{0} le dice que no y el loro se va volando.": "{0} diz que não e o papagaio sai voando.",
 "El loro le vende a {0} un objeto sorpresa: {1}.": "O papagaio vende para {0} um item surpresa: {1}.",
-"La primera vez que juegas a cada uno, 20 segundos de partida de ejemplo (30 si es uno contra los demás). Después, un recordatorio de 8": "Na primeira vez que você joga cada um, 20 segundos de partida de exemplo (30 se for um contra os outros). Depois, um lembrete de 8"
+"La primera vez que juegas a cada uno, 20 segundos de partida de ejemplo (30 si es uno contra los demás). Después, un recordatorio de 8": "Na primeira vez que você joga cada um, 20 segundos de partida de exemplo (30 se for um contra os outros). Depois, um lembrete de 8",
+"Siesta en la hamaca": "Soneca na rede",
+"Carreta de cocos": "Carroça de cocos",
+"Arena caliente": "Areia quente",
+"Un, dos, chachachá": "Um, dois, chachachá",
+"Calipso del cangrejo": "Calipso do caranguejo",
+"Bola de espejos": "Globo de espelhos",
+"Mambo de la piña": "Mambo do abacaxi",
+"Merengue del mareo": "Merengue da tontura",
+"La gran ola": "A grande onda",
+"¡Carnaval!": "Carnaval!"
 });

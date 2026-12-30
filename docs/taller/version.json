@@ -1,13 +1,12 @@
 {
- "v": 40,
- "dir": "v40",
- "juego": "4.2",
+ "v": 41,
+ "dir": "v41",
+ "juego": "4.3",
  "fecha": "2026-12-30",
  "app": 1,
  "notas": [
-  "Las tres casillas nuevas, con su dibujo: Duelo de dados, Catapulta y Loro vendedor.",
-  "En Tablero, cuánto dura de verdad cada partida según cuántos sois.",
-  "Los minijuegos se cargan al abrirlos: el Taller arranca antes."
+  "Los 33 minijuegos con su música",
+  "Las 10 canciones nuevas del Bailarín profesional"
  ],
  "cambian": []
 }

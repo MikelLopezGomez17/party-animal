@@ -1,7 +1,7 @@
 // Minijuegos de CoCo Party: arranque de cada minijuego en la tablet y armazón del mando del móvil.
 // Cada minijuego vive en su mg-*.js y ofrece play(stage, info) para la tablet y ctrl(c) para el móvil.
 // La tablet dibuja el minijuego en 3D y manda; los móviles son el mando.
-import { haptic, sfx } from './sfx.js';
+import { haptic, sfx, setMusic, masMusica, velMusica, tapaMusica } from './sfx.js';
 import { MINIGAMES, T, guiaMs } from './rules.js';
 import { palco, mandoPalco } from './mgpalco.js';
 import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG } from './mgkit.js';
@@ -38,6 +38,24 @@ export function precarga(libre) {
   ocio(uno);
 }
 
+// La música de los minijuegos (mg-sones.js) se trae una sola vez, la primera que hace falta. Estos cuatro ya llevan la suya dentro.
+let SON = null;
+const sones = () => (SON ||= import('./mg-sones.js').then((m) => { masMusica(m.pon); return true; }).catch(() => { SON = null; return false; }));
+const CON_LA_SUYA = /^(karts|lava|baile|loros)$/;
+// Entra cuando el juego empieza de verdad (no en el título ni en la cuenta atrás) y se va al acabar. Con poco tiempo por delante se acelera, menos en
+// ¡YA!, donde se cuenta de cabeza. En la explicación no suena.
+function banda(opts, info) {
+  const viene = !opts.dedo && !CON_LA_SUYA.test(opts.id) && sones(); let suena = false, acabado = false, vel = 1, calla = false;
+  return (o) => {
+    if (!viene || acabado) return;
+    if (!o || o.ph === 'end') { acabado = true; if (suena) { suena = false; setMusic(null); } return; }
+    if (!suena && o.ph && !/^(intro|ready|count|prac|rest)$/.test(o.ph)) { suena = true; velMusica(vel = 1); viene.then((ok) => { if (ok && suena) setMusic('mg-' + opts.id); }); }
+    const v = suena && opts.id !== 'ya' && (info.mk?.[1] || (o.ph === 'go' && o.left > 0 && o.left <= 8)) ? 1.14 : 1;
+    if (v !== vel) velMusica(vel = v);
+    if (opts.id === 'coquito' && suena && calla !== (o.mi === 2)) tapaMusica(calla = !calla);   // como en las estatuas: mientras mira, se calla
+  };
+}
+
 // ---------- Entrada principal (tablet) ----------
 // opts: { id, mg, pl: [{id,nm,an,co,h,e,n,bot}], prizes(rank), onLive(obj), leave() }
 // Devuelve { input(pid, mi), skip(pid), stats, stop(), done: Promise<rank|null> }.
@@ -48,6 +66,7 @@ export function playMinigame(opts) {
   let ult = null;
   const pc = stage.palco = palco(stage, info, () => { if (ult && !stopped) opts.onLive({ ...ult, fu: pc.ids }); });
   info.onLive = (o) => { ult = o; opts.onLive(pc.ids.length ? { ...o, fu: pc.ids } : o); };
+  const suena = banda(opts, info), manda = info.onLive; info.onLive = (o) => { suena(o); manda(o); };
   let stopped = false, finish, oye = null;
   const done = new Promise((res) => { finish = res; });
   // Lo que manda cada móvil mientras el minijuego aún se está montando espera aquí y se le da en cuanto empieza a escuchar
@@ -70,7 +89,7 @@ export function playMinigame(opts) {
     gesto: (pid, re) => { try { return pc.gesto(pid, re); } catch (e) { console.warn(e); return false; } },
     stats: info.stats,
     figura: (pid) => info.quien?.(pid) || info.figura?.(pid),   // (para la explicación: hacia dónde mueve la palanca)
-    stop: () => { if (stopped) return; stopped = true; stage.dispose(); finish(null); },
+    stop: () => { if (stopped) return; stopped = true; suena(null); stage.dispose(); finish(null); },
     done,
   };
   (async () => {

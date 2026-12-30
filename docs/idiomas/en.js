@@ -2385,7 +2385,7 @@ CCi.pon('en', {
 "Desliza el dedo al ritmo de la música.": "Swipe to the beat of the music.",
 "Ráfagas": "Bursts",
 "Cada 5 o 10 segundos hay una ráfaga: durante 6 segundos las flechas bajan al triple de velocidad. Un aviso sale un segundo antes.": "Every 5 or 10 seconds there’s a burst: for 6 seconds the arrows come down at triple speed. A warning appears one second before.",
-"Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.": "Your animals dance and arrows come down each one’s column. When the arrow enters the frame at the bottom, swipe on your phone the way it points. If it’s fully inside: GREAT, 2 points. If it touches the edge of the frame: GOOD, 1 point. If it’s outside or you swipe the wrong way: MISS, 0 points. Whoever adds up the most points wins.",
+"Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume. Hay 10 canciones y no se repite ninguna hasta que han salido todas: cada una tiene su velocidad y sus flechas.": "Your animals dance and arrows come down each one’s column. When the arrow enters the frame at the bottom, swipe on your phone the way it points. If it’s fully inside: GREAT, 2 points. If it touches the edge of the frame: GOOD, 1 point. If it’s outside or you swipe the wrong way: MISS, 0 points. Whoever adds up the most points wins. There are 10 songs and none repeats until they’ve all played: each has its own speed and its own arrows.",
 "Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.": "Swipe the way the arrow points when it enters the frame.",
 "el chef": "the chef",
 "corredor": "runner",
@@ -3768,5 +3768,15 @@ CCi.pon('en', {
 ". Por acertar, +{0} monedas para {1}.": ". For guessing right, +{0} coins for {1}.",
 "{0} le dice que no y el loro se va volando.": "{0} says no and the parrot flies away.",
 "El loro le vende a {0} un objeto sorpresa: {1}.": "The parrot sells {0} a surprise item: {1}.",
-"La primera vez que juegas a cada uno, 20 segundos de partida de ejemplo (30 si es uno contra los demás). Después, un recordatorio de 8": "The first time you play each one, a 20-second sample game (30 if it’s one against the rest). After that, an 8-second reminder"
+"La primera vez que juegas a cada uno, 20 segundos de partida de ejemplo (30 si es uno contra los demás). Después, un recordatorio de 8": "The first time you play each one, a 20-second sample game (30 if it’s one against the rest). After that, an 8-second reminder",
+"Siesta en la hamaca": "Hammock Nap",
+"Carreta de cocos": "Coconut Cart",
+"Arena caliente": "Hot Sand",
+"Un, dos, chachachá": "One, Two, Cha-Cha-Chá",
+"Calipso del cangrejo": "Crab Calypso",
+"Bola de espejos": "Mirror Ball",
+"Mambo de la piña": "Pineapple Mambo",
+"Merengue del mareo": "Dizzy Merengue",
+"La gran ola": "The Big Wave",
+"¡Carnaval!": "Carnival!"
 });

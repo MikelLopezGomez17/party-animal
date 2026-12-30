@@ -15,6 +15,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, glows, glowTex, beams, motes, crowd, paint, skin, noInk, rng, D, SUELO } from './mg-mates.js';
 import { buildAnimal, textSprite, toon, flat, mesh, fuse, G } from './scene.js';
 import { sfx, tone, hiss, musicCut, playSong } from './sfx.js';
+import { prepara, gasta, flechas } from './bailables.js';
 import { wait, rand, clamp, lerp, ease, gauss, fmtV, confetti, stepFx, scoreHud, podium, rankBy, teamAvg, liveSender, vibrate, practice, seeded, relXY, MGDBG, LAG, nowMs, toLocal, clockOk } from './mgkit.js';
 import { performance, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, sello } from './reloj.js';
 
@@ -27,8 +28,9 @@ const CHIP_H = V * (W_OK - W_GEN), BOX_H = V * (W_OK + W_GEN);
 const CHIP_W = 0.8;   // alto de la flecha (0,38) y del margen (0,98)
 const LANE = 3.4;                                     // recorrido visible hasta el centro del margen
 const X_RAF = 1.5, RAMPA = 0.25, PRE = 0.9, HUECO = 0.75;   // ráfagas: por cuánto se multiplica la velocidad, lo que tarda en cambiar, cuánto antes de la primera flecha y los segundos libres que quedan delante y detrás
-// Con una canción de la música personalizada, el pulso es el de la canción (bpm).
-const tune = (bpm = 0) => { BPM = bpm || 112; BEAT = 60 / BPM; };
+// Con una canción (bailables.js), el pulso es el suyo (bpm) y las flechas caen tan deprisa como diga ella (kv). Los márgenes de tiempo no cambian.
+let KV = 1;
+const tune = (bpm = 0, kv = 1) => { BPM = bpm || 112; BEAT = 60 / BPM; KV = kv; };
 // Mete las ráfagas en la lista: quita las flechas normales de ese rato y pone de 8 a 12 seguidas, cada tanda con un dibujo que se lee de un
 // vistazo (parejas, vaivén, dando la vuelta o tríos). raf: [cuándo acelera, cuánto dura, cuántas flechas son]
 function rafagas(list, seed, B) {
@@ -44,7 +46,7 @@ function rafagas(list, seed, B) {
   l.sort((a, b) => a.t - b.t); l.raf = raf; return l;
 }
 // Camino que ha bajado la columna entera en el instante t: todas las flechas van siempre a la misma velocidad y ninguna adelanta a otra
-const camino = (raf, t) => { let s = V * t; for (const [a, d] of raf) { const q = t - a; if (q > 0) s += V * (X_RAF - 1) * (area(q) - area(q - d)); } return s; };
+const camino = (raf, t) => { let s = V * KV * t; for (const [a, d] of raf) { const q = t - a; if (q > 0) s += V * KV * (X_RAF - 1) * (area(q) - area(q - d)); } return s; };
 const area = (q) => (q <= 0 ? 0 : q < RAMPA ? (q * q) / (2 * RAMPA) : q - RAMPA / 2);
 const MY = 1.2, TOP_Y = MY + LANE, PLAT_Y = TOP_Y + 0.44;
 const LATE = 2.4;                                     // s que espera la tablet el resultado de un móvil antes de dar la flecha por perdida
@@ -58,8 +60,8 @@ const lagMs = () => clamp((LAG.rtt === null ? 90 : LAG.rtt) * 0.45, 0, 200);
 // ---------- Lista de flechas (la misma en la tablet y en los móviles: sale de la semilla) ----------
 // Ensayo: 7 flechas lentas. Baile: 2 compases de entrada, 8 con una flecha cada dos tiempos, 8 con una por tiempo
 // y 6 con contratiempos (separaciones de 1, 1,5 o 2 tiempos; nunca menos de 0,5 s entre flechas) y una flecha final.
-// Con una canción, la tablet manda sg: [ms de un cuarto de pulso, separaciones entre flechas en cuartos, una letra cada una].
-const encSg = (q, sl) => [Math.round(q * 1e6) / 1e3, sl.map((j, i) => OFS[clamp(j - (i ? sl[i - 1] : 0), 0, 63)]).join('')];
+// Con una canción, la tablet manda sg: [ms de un cuarto de pulso, separaciones entre flechas en cuartos (una letra cada una), hacia dónde va cada una].
+const encSg = (q, sl, d = '') => [Math.round(q * 1e6) / 1e3, sl.map((j, i) => OFS[clamp(j - (i ? sl[i - 1] : 0), 0, 63)]).join(''), d];
 export function chart(seed, prac, sg = null, vr = 0) {
   const R = seeded((Number(seed) >>> 0) || 7);
   const beats = [], song = Array.isArray(sg) && Number(sg[0]) > 0 && typeof sg[1] === 'string' && sg[1].length > 0;
@@ -72,8 +74,10 @@ export function chart(seed, prac, sg = null, vr = 0) {
     beats.push(96);
   }
   let last = -1, rep = 0;
-  const l = beats.map((b) => {
+  const D = song && typeof sg[2] === 'string' ? sg[2] : '';   // el dibujo de flechas de la canción
+  const l = beats.map((b, i) => {
     let d;
+    if (D[i] >= '0' && D[i] <= '3') return { t: (b * sg[0]) / 1000, d: +D[i] };
     do { d = Math.floor(R() * 4) % 4; } while (d === last && rep >= 1);
     rep = d === last ? rep + 1 : 0; last = d;
     return { t: song ? (b * sg[0]) / 1000 : b * BEAT, d };
@@ -440,12 +444,13 @@ export async function play(stage, info) {
   // ---------- Estado ----------
   const seed = 1 + Math.floor(Math.random() * 2e9);
   const synth = makeMusic();
-  let song = null, stopSong = null;   // siempre suena la música del juego (las canciones propias están guardadas en aparte/canciones.js)
-  const songP = Promise.resolve(null);
+  let song = null, stopSong = null;   // una de las diez canciones (bailables.js) o, si no se ha podido bajar a tiempo, la música hecha con los sonidos del juego
+  const songP = info.dedo ? (prepara(), Promise.resolve(null)) : prepara();   // en la explicación suena la de siempre, y mientras se baja la de verdad
+  const AIRE = 0.25;   // s de silencio que se cogen antes del primer golpe
   const music = {
     start(t0, isPrac) {
       this.stop();
-      if (song) stopSong = playSong(song.pcm, song.sr, { delay: (t0 - nowMs()) / 1000, dur: list[list.length - 1].t + 1, vel: song.vel, vol: song.vol });
+      if (song && !isPrac) stopSong = playSong(song.b, { desde: Math.max(0, song.ini - AIRE), delay: (t0 - nowMs()) / 1000 - Math.min(AIRE, song.ini), dur: list[list.length - 1].t + AIRE + 2, vol: song.vol });
       else synth.start(t0, isPrac);
     },
     stop() { synth.stop(); stopSong?.(); stopSong = null; },
@@ -466,7 +471,7 @@ export async function play(stage, info) {
   const freeChips = () => { for (const r of rig) for (const c of r.pool) { c.on = false; c.m.visible = false; } };
   const startChart = (isPrac) => {
     prac = isPrac; round = isPrac ? 0 : 1;
-    sg = song ? encSg(song.q, isPrac ? song.en : song.sl) : null;
+    if (song) { const f = isPrac ? { sl: [16, 24, 32, 40, 48, 56, 64] } : flechas(song); sg = encSg(BEAT / 4, f.sl, f.d); } else sg = null;
     list = chart(seed, isPrac, sg, RAF); raf = list.raf;
     for (const a of list) { a.s = camino(raf, a.t); a.en = !!a.r; }
     spawn = 0; freeChips();
@@ -482,7 +487,7 @@ export async function play(stage, info) {
         return { v: verdict(off, Math.random() >= r.pw + [0.12, 0, -0.02][lv] + (a.en ? 0.06 : 0)), off };
       });
     }
-    T0 = beat0 = nowMs(); lastBeat = -1; run = true;
+    T0 = beat0 = nowMs() + (song && !isPrac ? 450 : 0); lastBeat = -1; run = true;   // (la canción necesita un momento para salir justo en su primer golpe)
     music.start(T0, isPrac);
   };
   const stopChart = () => { run = false; music.stop(); freeChips(); for (const r of rig) { r.label.visible = false; r.lab = null; } };
@@ -697,7 +702,8 @@ export async function play(stage, info) {
   // La canción se abre mientras sale el título. Si no está a tiempo, suena la música original
   song = await Promise.race([songP, wait(8000).then(() => null)]);
   if (!stage.alive) return null;
-  if (song) { tune(song.bpm); songEl.querySelector('b').textContent = song.nm; }
+  if (!info.dedo) gasta();
+  if (song) { tune(song.bpm, RAF ? 1 : song.kv); songEl.querySelector('b').textContent = song.nm; }
   if (info.mg.prac && pl.some((p) => !p.bot) && !MGDBG.noprac) {
     // Ensayo: flechas lentas que no cuentan
     stage.big(''); stage.sub('');
@@ -711,12 +717,12 @@ export async function play(stage, info) {
     drawHud(); sendLive(true);
   }
   phase = 'ready'; round = 1; beat0 = nowMs();
-  if (song) stage.el.insertBefore(songEl, stage.hud);
-  stage.big('¿Preparados?', 'pop'); stage.sub(song ? `♪ ${song.nm}` : 'Mirad las flechas de vuestra torre');
+  stage.big('¿Preparados?', 'pop'); stage.sub(song ? song.nm : 'Mirad las flechas de vuestra torre');
   sfx.turn();
   sendLive(true);
   await wait(1700);
   stage.big(''); stage.sub(''); stage.help('');
+  if (song) stage.el.insertBefore(songEl, stage.hud);
   startChart(false);
   phase = 'play';
   sendLive(true);

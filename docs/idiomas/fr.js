@@ -2383,7 +2383,7 @@ CCi.pon('fr', {
 "Desliza el dedo al ritmo de la música.": "Glisse le doigt au rythme de la musique.",
 "Ráfagas": "Rafales",
 "Cada 5 o 10 segundos hay una ráfaga: durante 6 segundos las flechas bajan al triple de velocidad. Un aviso sale un segundo antes.": "Toutes les 5 à 10 secondes, il y a une rafale : pendant 6 secondes, les flèches descendent trois fois plus vite. Un avertissement s’affiche une seconde avant.",
-"Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume.": "Vos animaux dansent et des flèches descendent dans la colonne de chacun. Quand la flèche entre dans le cadre du bas, glisse le doigt sur ton téléphone dans le sens qu’elle indique. Si elle est entièrement dedans : GÉNIAL, 2 points. Si elle touche le bord du cadre : BIEN, 1 point. Si elle est dehors ou si tu te trompes de direction : RATÉ, 0 point. Qui a le plus de points gagne.",
+"Vuestros animales bailan y por la columna de cada uno bajan flechas. Cuando la flecha entre en el margen de abajo, desliza el dedo en tu móvil hacia donde apunta. Si está dentro del todo: GENIAL, 2 puntos. Si toca el borde del margen: BIEN, 1 punto. Si está fuera o te equivocas de dirección: MAL, 0 puntos. Gana quien más puntos sume. Hay 10 canciones y no se repite ninguna hasta que han salido todas: cada una tiene su velocidad y sus flechas.": "Vos animaux dansent et des flèches descendent dans la colonne de chacun. Quand la flèche entre dans le cadre du bas, glisse le doigt sur ton téléphone dans le sens qu’elle indique. Si elle est entièrement dedans : GÉNIAL, 2 points. Si elle touche le bord du cadre : BIEN, 1 point. Si elle est dehors ou si tu te trompes de direction : RATÉ, 0 point. Qui a le plus de points gagne. Il y a 10 chansons et aucune ne revient avant que toutes soient passées : chacune a sa vitesse et ses flèches.",
 "Desliza el dedo hacia donde apunta la flecha cuando entre en el margen.": "Glisse le doigt dans le sens de la flèche quand elle entre dans le cadre.",
 "el chef": "le chef",
 "corredor": "coureur",
@@ -3768,5 +3768,15 @@ CCi.pon('fr', {
 ". Por acertar, +{0} monedas para {1}.": ". Pour avoir deviné, +{0} pièces pour {1}.",
 "{0} le dice que no y el loro se va volando.": "{0} dit non et le perroquet s’envole.",
 "El loro le vende a {0} un objeto sorpresa: {1}.": "Le perroquet vend à {0} un objet surprise : {1}.",
-"La primera vez que juegas a cada uno, 20 segundos de partida de ejemplo (30 si es uno contra los demás). Después, un recordatorio de 8": "La première fois que tu joues à chacun, 20 secondes de partie d’exemple (30 si c’est un contre les autres). Ensuite, un rappel de 8"
+"La primera vez que juegas a cada uno, 20 segundos de partida de ejemplo (30 si es uno contra los demás). Después, un recordatorio de 8": "La première fois que tu joues à chacun, 20 secondes de partie d’exemple (30 si c’est un contre les autres). Ensuite, un rappel de 8",
+"Siesta en la hamaca": "Sieste dans le hamac",
+"Carreta de cocos": "Charrette de cocos",
+"Arena caliente": "Sable brûlant",
+"Un, dos, chachachá": "Un, deux, cha-cha-cha",
+"Calipso del cangrejo": "Calypso du crabe",
+"Bola de espejos": "Boule à facettes",
+"Mambo de la piña": "Mambo de l’ananas",
+"Merengue del mareo": "Merengue du tournis",
+"La gran ola": "La grande vague",
+"¡Carnaval!": "Carnaval !"
 });

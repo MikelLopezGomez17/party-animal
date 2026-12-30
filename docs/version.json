@@ -1,43 +1,38 @@
 {
- "v": 50,
- "nombre": "4.2",
+ "v": 51,
+ "nombre": "4.3",
  "fecha": "2026-12-30",
  "app": 1,
  "notas": [
-  "Partidas más cortas: hay menos esperas y la sala dice lo que duran de verdad según cuántos sois.",
-  "Tres casillas nuevas: Duelo de dados, Catapulta y Loro vendedor.",
-  "En los Retos, quien no juega dice en su móvil quién va a ganar: acertar da 2 monedas.",
-  "Recta final: cuando se acerca el final cambian la música y el cielo, y la isla se llena de antorchas.",
-  "La explicación larga sale solo la primera vez que juegas a cada minijuego, y el juego se abre mucho más rápido."
+  "Cada minijuego tiene ahora su propia canción, hecha para el juego.",
+  "Bailarín profesional: 10 canciones nuevas, de reggae lento a carnaval rapidísimo, cada una con su velocidad y sus flechas.",
+  "La música se acelera cuando queda poco tiempo.",
+  "En Salto a la comba la canción va al ritmo de la cuerda, y en Coquito inglés se calla cuando te miran."
  ],
  "i18n": {
   "en": [
-   "Shorter games: there’s less waiting, and the room shows how long they really take for the number of players.",
-   "Three new spaces: Dice-Off, Catapult and Parrot Peddler.",
-   "In Duels, whoever isn’t playing says on their phone who will win: a right guess gives 2 coins.",
-   "Home stretch: as the end gets closer, the music and the sky change and the island fills with torches.",
-   "The long explanation only appears the first time you play each minigame, and the game opens much faster."
+   "Every minigame now has its own song, made for the game.",
+   "Pro Dancer: 10 new songs, from slow reggae to super-fast carnival, each with its own speed and arrows.",
+   "The music speeds up when time is running out.",
+   "In Jump Rope Jam the song follows the rope, and in Freeze, Coconut! it goes quiet when you’re being watched."
   ],
   "it": [
-   "Partite più corte: si aspetta meno e la stanza dice quanto durano davvero in base a quanti siete.",
-   "Tre caselle nuove: Duello di dadi, Catapulta e Pappagallo mercante.",
-   "Nelle Sfide, chi non gioca dice sul telefono chi vincerà: indovinare dà 2 monete.",
-   "Rush finale: quando si avvicina la fine cambiano la musica e il cielo, e l’isola si riempie di torce.",
-   "La spiegazione lunga esce solo la prima volta che giochi a ogni minigioco, e il gioco si apre molto più in fretta."
+   "Ogni minigioco ha ora la sua canzone, fatta apposta per il gioco.",
+   "Star del ballo: 10 canzoni nuove, dal reggae lento al carnevale velocissimo, ognuna con la sua velocità e le sue frecce.",
+   "La musica accelera quando resta poco tempo.",
+   "In Salta la corda la canzone va a tempo con la corda, e in Un, due, tre, cocco! si ferma quando ti guardano."
   ],
   "fr": [
-   "Parties plus courtes : on attend moins et le salon indique leur vraie durée selon combien vous êtes.",
-   "Trois nouvelles cases : Duel de dés, Catapulte et Perroquet marchand.",
-   "Dans les Défis, qui ne joue pas dit sur son téléphone qui va gagner : deviner juste donne 2 pièces.",
-   "Dernière ligne droite : quand la fin approche, la musique et le ciel changent, et l’île se remplit de torches.",
-   "La longue explication n’apparaît que la première fois que tu joues à chaque mini-jeu, et le jeu s’ouvre bien plus vite."
+   "Chaque mini-jeu a maintenant sa propre chanson, faite pour le jeu.",
+   "Pro de la danse : 10 nouvelles chansons, du reggae lent au carnaval ultra-rapide, chacune avec sa vitesse et ses flèches.",
+   "La musique accélère quand il reste peu de temps.",
+   "Dans Saut à la corde, la chanson suit le rythme de la corde, et dans 1, 2, 3, coco, elle se tait quand on te regarde."
   ],
   "pt": [
-   "Partidas mais curtas: há menos espera e a sala mostra quanto duram de verdade conforme quantos vocês são.",
-   "Três casas novas: Duelo de dados, Catapulta e Papagaio vendedor.",
-   "Nos Desafios, quem não joga diz no celular quem vai ganhar: acertar dá 2 moedas.",
-   "Reta final: quando o fim se aproxima, a música e o céu mudam, e a ilha se enche de tochas.",
-   "A explicação longa só aparece na primeira vez que você joga cada minijogo, e o jogo abre muito mais rápido."
+   "Cada minijogo agora tem sua própria música, feita para o jogo.",
+   "Feras da dança: 10 músicas novas, do reggae lento ao carnaval rapidíssimo, cada uma com sua velocidade e suas setas.",
+   "A música acelera quando falta pouco tempo.",
+   "Em Pula-corda a música segue o ritmo da corda, e em Coquinho 1, 2, 3 ela se cala quando olham para você."
   ]
  },
  "archivos": {
@@ -45,6 +40,7 @@
   "ambiente.js": "07771b310444a915a3981d336f773b2a769b2668c05dd800d77fb78af675f6b4",
   "animales.js": "c39d67df5bd2458b873198d92f4dd09fbfeb2294183c1f43b261974b97ba4729",
   "app.js": "e67c881a9f9a20ff16ea47e207525068d3273dcc26e6d1b64fc71bb270d1e72b",
+  "bailables.js": "ba75debe7fd46b3397703d8c2d4864ccd175568830cd6025920a3536b2bae013",
   "bksim.js": "2f3514763ea694bbbc5107d3b1613500676d74b5e8151c874022509f67377098",
   "board.js": "a890c9dcf1dccc78b096f62f0f9c3405026c8bf5846c4450ae44273621d7198e",
   "calidad.js": "e93119bfabb56a4f91867b7db4bce0585f2a0bad27547f90ad722d11208ec9e1",
@@ -85,10 +81,10 @@
   "guiamg.js": "71cd42a0b259fa04228c955559ee163fd29f1abb0f4fb64eb7b27211f57c4ffe",
   "iconos.js": "a1dcb7e248cca1872675d56744680c98a035584b59dfb8490a418c9f9f9f7c62",
   "idioma.js": "01f7411ffedc0d61f1be29eb494a4fbbcf5ba8252038f09b42bf64a0668c8ffd",
-  "idiomas/en.js": "bb77decbb5a4ff71f28ab82e922823bdd0569b2f5d5893e57a348af331853435",
-  "idiomas/fr.js": "ecdd6efeeabf3f9be2a47e2203442b285353e7c0886d08a49483095638308931",
-  "idiomas/it.js": "92da602b6e72092de572b21f35ead17413fbe25b95bb0438de3569888a58c772",
-  "idiomas/pt.js": "cf6e783ac3f19b1819a023f81828b1afc53804172a176df955c49915fe251358",
+  "idiomas/en.js": "508538526226d63a76f136d7d6fe234d8945b3515bbcb3922aff90e3d3d349ac",
+  "idiomas/fr.js": "59953b673b0d99a55a2877c2808b61df5402e13a2a4e64908b9a9500d42799a1",
+  "idiomas/it.js": "f977fc096256ee34de3c5f70bf0fa9b61ec575d5341f7aa0ee4f49e3102b9c6c",
+  "idiomas/pt.js": "c61bd9b68707bfe6ffadf11fac75a5580753d25b3584f60402af6a9ccc3bdd88",
   "img/cabra.png": "3290b6b12dc98fba1068ca779485bcf9015b2b13b06f344f9e2ad8daf16118fa",
   "img/icon-180.png": "efcbe1dc0d66a29bd5591f46d026790a496a34ad047d2e3131daff2ba4de3786",
   "img/icon-192.png": "b286128b475764d99a380a90da02edd5182215a191eaf55b46bb3e86864faf33",
@@ -141,7 +137,7 @@
   "manifest.json": "7ba150373a85446d196d2995472ce91a766c49b31468f73f0bd2d6713fdc9e86",
   "marcos.js": "5e6031d2598c0ce4e7ecc965e2cd85df7508930216f89559c2bd7db42e2afcb3",
   "mg-apisona.js": "118cc558d8fe3c63eea2b214683a3fdca237f0f99f7d4efc4ef12f7c7a2c9e00",
-  "mg-baile.js": "037893d04a9688cbb23a2c329e69f1590136da2973f870fd698d870b037d0f6e",
+  "mg-baile.js": "ad00ba271b0d20556716142dacd96b682133990450c36b7e70177d626e408d2d",
   "mg-balsa.js": "f7e967b50d25c9b4a87db0184db6df3a13ef332ff644f6aaba41785fa51c939d",
   "mg-bomba.js": "24e23a91ab96a674ab45a146cac93afde2cb58936fb36928088d6fa208418300",
   "mg-camuflados.js": "049f7afe6d85e72304b8766d0d24872d71011b6faefe66de72cc543f98486372",
@@ -149,7 +145,7 @@
   "mg-canoas.js": "ab06eb7708bba057b88e487b2654e11870b48189485865ceb61217240bd10f74",
   "mg-chef.js": "42659190b7719b76904a8d32ccace7b5c033ad9c64c252ce638d22207df00b35",
   "mg-cocotero.js": "0c17a5125f2ad4a16c175ac7e211a906576a316eb843240031566e0d8bd8a4f6",
-  "mg-comba.js": "033f2e6fcccaf2a7ac84876889aadd8244df1c1231fe6db99da0a27706ed911e",
+  "mg-comba.js": "a5c9d1f0ca956bdc310564811ec435be88cc5b1bc1bd54756ed765438ab3543a",
   "mg-coquito.js": "e8a7b284f53344f8886e3f0a90750260a218e18158e60ebd90f9bbda93c9283b",
   "mg-equilibrio.js": "4ebd6dbe0498a11ca9281cae1165339ea269ce69e9dffe8f6cbdd4439d57ab34",
   "mg-flechas.js": "2d749914e08ec92cd50c77de3c7d7000725f606c88c7ef9bb5e2881ff7872aac",
@@ -167,6 +163,7 @@
   "mg-remo.js": "9c70ece17d8e56114e6b2e4c4dcff371515e8dbf39aa66e9069b9c51a7079720",
   "mg-saco.js": "92f90c4e4bd5941d6236484f2ea6e735cbb9f30d125fb6ac70c49274b9d93c9a",
   "mg-sierra.js": "3911a77a5147475d126c1b138f73f2ac5a27f2e772c3f46aeafebc2d577d8abb",
+  "mg-sones.js": "7ab43abfefabcc6e8bf515e428c2dab69607e5c086f9437faa6b7aa070bb421e",
   "mg-tarta.js": "1ef32464648652b192518edcc438b162fdaa5ba162fee8d623f75c440cb47b43",
   "mg-tesoro.js": "74bb6461fdc42e8a8c41d5c227058f2805c643f1b59258f36eec9a14744ad85d",
   "mg-trileros.js": "531f110e79f91213ec027d605f61930d3de0662b36976cf6390b7c12b3df85c1",
@@ -179,7 +176,7 @@
   "mgmalo.js": "6d1f93c69cfc31447c28d235f46a7ffa8f70d0d4c8a604bac4dd4f1e16f0eee2",
   "mgpalco.js": "d018a0a765c380e04f83cec00d48610d1ab20763d485003739a5fe0397e0840e",
   "mgpod.js": "231c3ba54f3067b97c8303d79b3a84fd4f5d4fb606b6c2dc48366d1ac726bc75",
-  "minigames.js": "53d2ee679c2409fc9f7e333d6e11f527d33cc3f8bc22cbfb51d21b14ee58dffd",
+  "minigames.js": "23b7881fccfed9de683a6901daa81014216dead3e89e22b765d306aebd3eaf84",
   "misiones.js": "4dc99d05cddbab72331034bc260a5e61e91c5571bb19fed1c0221a03b796fd0d",
   "monedero.js": "6618d408f36dbeafcfb937d4fec1e065592386d8fe9c737efc35a576a5689a18",
   "motion.js": "e133dc22c38d1823e50b1849ce71615ae4d9f5cbd3e48a2eeb8ed33c01504c96",
@@ -204,9 +201,9 @@
   "rincones.js": "8ccb1f0f024363e9f66e2084f67c413e4a4e4230aec03bf1a6b233366f83f8db",
   "rmsim.js": "1e3d3e63ca5b917d5c58bb375334e9d4182f4729fb9e716a31cd43bfe406b015",
   "ropa.js": "3f7bb05d790b24d00e07ef8417eddc85ecf00ff054fc17f95dca1559efc57658",
-  "rules.js": "07a954033ae641c70a47c43d4cbedde31670ccb28bfae126adcc713f669c0345",
+  "rules.js": "3309350f08d497507d5228f38f896b2892c0195901ae5a6f29a8841ea7e20cbd",
   "scene.js": "0d735ab609636ad543d479454f86950fe0b8dcf889ae40dd5ba44c7e8fd590db",
-  "sfx.js": "651a06ada9deac737ce88e0c980255a8960fdae49d82b2db5e35d21d6de9ffc5",
+  "sfx.js": "735b00d525ee23b5457a58081668b30517f2a19f7d4049324bc6bfcb2482f593",
   "sitio.js": "2a251cb788bed9ec99569b987bebf44dc45310fb40a93bab0ce9170560a74407",
   "tablet.js": "63aa7e19b2844a1dd6f6d70bb9b3df6ee9efe7abdfac8322109f4f84c0b8f2af",
   "tele.js": "7487cbc60bd382ccf4cfe07bc07ee4cf9d8dc0d37aec2493f2596a9fe8e5d229",
