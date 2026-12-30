@@ -6,6 +6,7 @@
 //   · Tinta: mancha grande que resbala mucho; tres a la vez como mucho.
 //   · Ola: se elige hacia qué lado empuja; arrastra a todo el que no corra hacia el contrario.
 // A los 45 segundos ganan los náufragos si queda alguno. Versión sorpresa «Mala mar» (mg.vr = 1): la balsa no para de balancearse.
+import { TINTA } from './luz.js';
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, beams, motes, crowd, FUR, paint, skin, noInk, rng, D, SUELO, gulls, puff, AGUA, LUZ } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
@@ -158,7 +159,7 @@ export async function play(stage, info) {
   { const h = new THREE.Group(), n = toon('#2b2d62'); h.add(mesh(G.sphere, n, [0, 0.12, 0], [0.42, 0.24, 0.36]), mesh(G.sphere, n, [0, 0.1, 0.02], [0.66, 0.12, 0.3]), mesh(G.sphere, toon('#ffffff'), [0, 0.18, 0.32], [0.12, 0.12, 0.06]), mesh(G.sphere, toon('#ffd23f'), [0, 0.02, 0.05], [0.68, 0.05, 0.32])); h.position.set(0, 0.46, 0); h.rotation.x = -0.1; fuse(h); boss.userData.head.add(h); }
   boss.position.set(0, 4.2, 0.35); boss.scale.setScalar(1.12); octo.add(boss); const bTag = nameTag(bossP.nm, '#ffd23f', 0.62); bTag.position.set(1.5, 1.1, 0); boss.add(bTag);
   // ---------- Balsa ----------
-  const raft = new THREE.Group(); world.add(raft); const GEO = [tileGeo(0), tileGeo(1), tileGeo(2)], tm = new THREE.MeshBasicMaterial({ vertexColors: true }); tm.userData.outlineParameters = { thickness: 0.0032, color: [0.11, 0.1, 0.23], alpha: 1, visible: true };
+  const raft = new THREE.Group(); world.add(raft); const GEO = [tileGeo(0), tileGeo(1), tileGeo(2)], tm = new THREE.MeshBasicMaterial({ vertexColors: true }); tm.userData.outlineParameters = { thickness: 0.0032, color: TINTA, alpha: 1, visible: true };
   const tiles = []; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const ve = (i + j) % 2, m = new THREE.Mesh(GEO[ve], tm); m.rotation.y = ve ? 0 : Math.PI; m.position.set(-BX + (i + 0.5) * TS, 0, -BZ + (j + 0.5) * TS); raft.add(m); tiles.push({ i, j, x: m.position.x, z: m.position.z, hp: 2, m, ve, y: 0, sh: 0 }); }
   { // Barriles flotando en las esquinas y banderín del náufrago
     const B = bag({ key: [0.45, 0.7, 0.4], keyCol: '#ffe2b8', sky: '#cfc4f2', gnd: '#5f7a9a', k: 0.75 }); for (const x of [-1, 1]) for (const z of [-1, 1]) { B.add(D.cyl, '#d9583f', [x * (BX + 0.22), -0.34, z * (BZ - 0.75)], [0.42, 1.25, 0.42], [Math.PI / 2, 0, 0], { low: '#8a3030' }); for (const q of [-0.4, 0.4]) B.add(D.ring, '#ffe3b0', [x * (BX + 0.22), -0.34, z * (BZ - 0.75) + q], [0.44, 0.44, 0.6]); } raft.add(B.mesh({ ink: 0.0028 })); }

@@ -1,6 +1,7 @@
 // Escena 3D de CoCo Party: animales chibi, dado, cámara y fichas sobre la isla.
 import { MANO, CAL, calMano, calBaja, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
+import { RAMPA, LZ, ponHora, neutro, domo, Acabado, sol, marca, TINTA } from './luz.js';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz, flooded } from './board.js';
 import { valor, escudo as conEscudo } from './rules.js';
@@ -50,13 +51,7 @@ export const NECKS = [{ id: 'no', nm: 'Nada' }, { id: 'cadena', nm: 'Cadena' }, 
 }
 
 // ---------- Materiales toon ----------
-const gradient = (() => {
-  const t = new THREE.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, THREE.RedFormat);
-  t.minFilter = t.magFilter = THREE.NearestFilter;
-  t.needsUpdate = true;
-  t.userData.keep = true;
-  return t;
-})();
+const gradient = RAMPA();
 const INK = new THREE.Color('#1d1b3a');
 const matCache = new Map();
 export function toon(color, opt = {}) {
@@ -64,7 +59,7 @@ export function toon(color, opt = {}) {
   if (!opt.fresh && matCache.has(key)) return matCache.get(key);
   const m = new THREE.MeshToonMaterial({ color, gradientMap: gradient, ...(opt.side ? { side: opt.side } : {}), ...(opt.vc ? { vertexColors: true } : {}) });
   if (opt.emissive) m.emissive = new THREE.Color(opt.emissive);
-  m.userData.outlineParameters = { thickness: opt.thick ?? 0.0045, color: [0.11, 0.1, 0.23], alpha: 1, visible: opt.outline !== false };
+  m.userData.outlineParameters = { thickness: opt.thick ?? 0.0045, color: TINTA, alpha: 1, visible: opt.outline !== false };
   // Los materiales guardados se comparten entre el tablero y los minijuegos: no se liberan al cerrar uno.
   if (!opt.fresh) { m.userData.keep = true; matCache.set(key, m); }
   return m;
@@ -592,7 +587,7 @@ export class BoardView {
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 700);
     this.camTarget = new THREE.Vector3(0, 2, 0);
     this.camDist = 150; this.camAz = 0; this.camEl = rad(42); this.pull = 0;
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#6aa0c0', 1.5));
+    this.hemi = new THREE.HemisphereLight('#ffffff', '#6aa0c0', 1.5); this.scene.add(this.hemi);
     const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
     sun.position.set(-45, 80, 50);
     sun.castShadow = true;
@@ -602,6 +597,10 @@ export class BoardView {
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.1;   // con el mapa a la mitad hace falta algo más de margen para que las hojas no se rayen
     this.scene.add(sun);
     this.island = buildIsland(this.scene);
+    this.cielo = domo(); this.scene.add(this.cielo); this.aca = new Acabado(this.renderer);
+    this.island.amb.suena = (n) => this.onFx?.(n); this.island.amb.tiembla = () => this.shake(0.22);
+    // En la foto de las sombras solo sale la isla: lo que se mueve (animales, dados, cofre…) lleva su mancha debajo
+    { const fijo = new Set(this.scene.children), sm = this.renderer.shadowMap, haz = sm.render; sm.render = (l, e, k) => { if (e !== this.scene || !sm.needsUpdate) return haz.call(sm, l, e, k); const q = this.scene.children.filter((o) => o.visible && !fijo.has(o)); for (const o of q) o.visible = false; haz.call(sm, l, e, k); for (const o of q) o.visible = true; }; }
     this.renderer.shadowMap.needsUpdate = true;
     this.tokens = new Map();
     this.floats = [];
@@ -664,9 +663,38 @@ export class BoardView {
       this.quality(raw);
       if (this.needResize) this.resize();
       this.update(dt);
-      this.effect.render(this.scene, this.camera);
+      this.pinta(dt);
     };
     requestAnimationFrame(loop);
+  }
+
+  // Dibuja el tablero con los colores de la hora: luces, niebla, cielo, reflejo del lago y, al final, el acabado
+  pinta(dt) {
+    const r = this.renderer, A = this.island.amb, q = A.paso(this.t, dt, this.camera, this.camTarget, this.isWet, this.canvas.height), d = sol(q.p, this._sd ||= new THREE.Vector3()), f = this.scene.fog, on = this.aca.n > 0;
+    ponHora(q, { t: this.t, llu: A.T.k, moj: A.T.moj }); LZ.uMk.value = 1;
+    this.sun.color.copy(q.sol); this.sun.intensity = q.si; this.sun.position.copy(d).multiplyScalar(105); this.sun.shadow.intensity = marca(q.p) * (1 - 0.75 * A.T.k);
+    this.hemi.color.copy(q.cie); this.hemi.groundColor.copy(q.tie); this.hemi.intensity = q.hi;
+    // El sol se mueve despacio: la foto de las sombras se repite cada pocos segundos
+    if (this.sun.castShadow && (!this._ds || this._ds.angleTo(d) > 0.018)) { (this._ds ||= new THREE.Vector3()).copy(d); r.shadowMap.needsUpdate = true; }
+    if (this.isWet) { const k = 1 - 0.5 * q.noche; f.color.copy(this.deepBg).multiplyScalar(k); (this._bg ||= new THREE.Color()).copy(f.color); this.scene.background = this._bg; } else { f.color.copy(q.nieb); f.near = q.nc; f.far = q.nl; }
+    this.cielo.visible = !this.isWet;
+    if (CAL.agua > 1 && !this.isWet && this.q.lvl < 2 && this.camera.position.distanceTo(this.camTarget) < 90) this.espejo(); else for (const l of this.island.lagos) l.material.uniforms.uRK.value = 0;
+    if (on) this.aca.abre(); this.effect.render(this.scene, this.camera); if (on) this.aca.cierra(q); neutro();
+  }
+  // El lago refleja de verdad lo que tiene alrededor (solo en Alto): se dibuja la isla del revés, como si se mirara desde debajo del agua
+  espejo() {
+    const cam = this.camera, I = this.island, r = this.renderer, Y = 0.5, F = (this._fr ||= new THREE.Frustum()), M = (this._mr ||= new THREE.Matrix4()); let ve = false;
+    cam.updateMatrixWorld(); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (const l of I.lagos) if (F.intersectsObject(l)) ve = true; if (!ve) { for (const l of I.lagos) l.material.uniforms.uRK.value = 0; return; }
+    const W = Math.max(2, this.canvas.width >> 1), H = Math.max(2, this.canvas.height >> 1); if (!this.rtE) { this.rtE = new THREE.WebGLRenderTarget(W, H, { samples: 0 }); this.camE = new THREE.PerspectiveCamera(); this.camE.matrixAutoUpdate = false; } if (this.rtE.width !== W || this.rtE.height !== H) this.rtE.setSize(W, H);
+    const v = this.camE, U = I.lagos[0].material.uniforms, E = (this._es ||= new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * Y, 0, 0, 1, 0, 0, 0, 0, 1)), X = (this._ex ||= new THREE.Matrix4().makeScale(1, -1, 1));
+    v.matrixWorld.copy(E).multiply(cam.matrixWorld).multiply(X); v.matrixWorldInverse.copy(v.matrixWorld).invert(); v.projectionMatrix.copy(cam.projectionMatrix);
+    // Recorta lo que queda por debajo del agua, moviendo el plano cercano hasta ella
+    const pl = (this._pl ||= new THREE.Plane()).setFromNormalAndCoplanarPoint((this._n1 ||= new THREE.Vector3()).set(0, 1, 0), (this._n2 ||= new THREE.Vector3()).set(0, Y - 0.05, 0)).applyMatrix4(v.matrixWorldInverse), P = v.projectionMatrix.elements, cp = (this._cp ||= new THREE.Vector4()).set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), qx = (Math.sign(cp.x) + P[8]) / P[0], qy = (Math.sign(cp.y) + P[9]) / P[5], qw = (1 + P[10]) / P[14], k = 2 / (qx * cp.x + qy * cp.y - cp.z + qw * cp.w);
+    P[2] = cp.x * k; P[6] = cp.y * k; P[10] = cp.z * k + 1; P[14] = cp.w * k; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
+    I.uRM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
+    const ocu = [...I.aguaM, ...I.lagos, ...I.sinReflejo()].filter((o) => o.visible), sm = r.shadowMap.needsUpdate; for (const o of ocu) o.visible = false; const ca = r.getClearAlpha(); r.setClearAlpha(0); r.shadowMap.needsUpdate = false; U.uRefl.value = null; U.uRK.value = 0; r.setRenderTarget(this.rtE); r.clear(); r.render(this.scene, v); r.setRenderTarget(null); r.setClearAlpha(ca); r.shadowMap.needsUpdate = sm; for (const o of ocu) o.visible = true;
+    U.uRefl.value = this.rtE.texture; U.uRK.value = 1;
   }
 
   // Niveles de calidad. 0: completa · 1: algo menos de resolución · 2: sin sombras ·
@@ -683,7 +711,7 @@ export class BoardView {
       if (sh) this.renderer.shadowMap.needsUpdate = true;
       else if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }   // suelta la memoria del mapa de sombras
     }
-    this.island.setOutline(MANO ? CAL.tinta : lvl < 3);
+    this.island.setOutline(MANO ? CAL.tinta : lvl < 3); this.island.amb.nivel(MANO ? 0 : lvl); this.aca.nivel(CAL.agua && !this.menos && lvl < 3 ? 1 : 0);
     q.acc = 0; q.n = 0; q.bad = 0; q.skip = 1;
     if (save && !MANO) { try { localStorage.setItem('pa.glvl', String(lvl)); } catch { /* */ } }
   }
@@ -741,7 +769,7 @@ export class BoardView {
     if (on) {
       if (this.paused) return;
       this.paused = true;
-      try { this.renderer.setSize(2, 2, false); } catch { /* */ }
+      try { this.renderer.setSize(2, 2, false); this.aca.suelta(); this.rtE?.dispose(); this.rtE = null; } catch { /* */ }
       this.vw = this.vh = 0;
     } else {
       this.paused = false;
@@ -1572,7 +1600,7 @@ export class BoardView {
     if (on === this.isWet) return;
     this.isWet = on;
     const f = this.scene.fog;
-    if (on) { f.color.set('#1d84b5'); f.near = 10; f.far = 62; this.scene.background = (this.deepBg ||= new THREE.Color('#1d84b5')); } else { f.color.set('#cdeeff'); f.near = 170; f.far = 420; this.scene.background = null; }
+    if (on) { this.deepBg ||= new THREE.Color('#1d84b5'); f.near = 10; f.far = 62; } else this.scene.background = null;   // el color, según la hora, en pinta()
     this.camera.far = on ? 78 : 700;
     this.camera.updateProjectionMatrix();
   }

@@ -6,6 +6,7 @@
 //   · Un bot con un compañero humano rema cuando rema él; si hay que girar, para o rema solo según haga falta.
 // Versión sorpresa «Batalla naval» (mg.vr = 1): hay cajas de cocos flotando. Cada caja carga el cañón y cualquiera de los dos
 // dispara al otro equipo con el botón ¡FUEGO! En el agua se ve dónde va a caer el coco; si acierta, la barca da vueltas y se para.
+import { TINTA } from './luz.js';
 import { MANO, CAL, calMano, pide } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, lump, glows, motes, paint, puff, skin, noInk, rng, crowd, AGUA, FUR, grupo, franja, tejado, LD, D, PAL, LUZ } from './mg-mates.js';
@@ -223,7 +224,7 @@ export async function play(stage, info) {
   const world = new THREE.Group(); S.add(world);
   for (const l of S.children) if (l.isDirectionalLight) l.color.set('#fff3e0'); else if (l.isHemisphereLight) { l.color.set('#fbf3ff'); l.groundColor.set('#a08fae'); }
   const bgHost = { add: (...a) => world.add(...a), set background(v) { S.background = v; }, set fog(v) { S.fog = v; } }, set = lake(bgHost, crs);
-  const ink = new THREE.MeshBasicMaterial({ vertexColors: true }); ink.userData.outlineParameters = { thickness: 0.0035, color: [0.11, 0.1, 0.23], alpha: 1, visible: true };
+  const ink = new THREE.MeshBasicMaterial({ vertexColors: true }); ink.userData.outlineParameters = { thickness: 0.0035, color: TINTA, alpha: 1, visible: true };
   const arrG = (() => { const s = new THREE.Shape(); s.moveTo(0.95, 0); s.lineTo(0.1, 0.72); s.lineTo(0.1, 0.32); s.lineTo(-0.8, 0.32); s.lineTo(-0.8, -0.32); s.lineTo(0.1, -0.32); s.lineTo(0.1, -0.72); s.closePath(); return new THREE.ShapeGeometry(s); })();
   const animals = new Map(), byPid = new Map();
   // ---------- Batalla naval: cañón de bambú en la proa, cajas de cocos, cocos y marcas en el agua ----------

@@ -1,5 +1,6 @@
 // Mates Salvajes: partido callejero en tiempo real con una sola canasta para todos. La tablet lleva el partido (bksim.js)
 // a paso fijo con reloj propio; la barra de tiro se juzga en el móvil de cada uno, así la red no la retrasa.
+import { TINTA } from './luz.js';
 import { CAL, cabe } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
 import { buildAnimal, animateAnimal, toon, flat, textSprite } from './scene.js';
@@ -183,7 +184,7 @@ export function bag(L = {}) {
     // La malla: con contorno de tinta (ink), a dos caras (two) o meciéndose con el viento (sway = reloj común)
     mesh(o = {}) {
       const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: o.two ? THREE.DoubleSide : THREE.FrontSide });
-      if (o.ink) m.userData.outlineParameters = { thickness: o.ink === true ? 0.0035 : o.ink, color: [0.11, 0.1, 0.23], alpha: 1, visible: true }; else noInk(m);
+      if (o.ink) m.userData.outlineParameters = { thickness: o.ink === true ? 0.0035 : o.ink, color: TINTA, alpha: 1, visible: true }; else noInk(m);
       if (o.sway && sway && CAL.viento) windy(m, o.sway, o.amp);
       const x = new THREE.Mesh(B.geo(), m);
       x.matrixAutoUpdate = false;

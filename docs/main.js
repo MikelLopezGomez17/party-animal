@@ -8,6 +8,7 @@ import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
 import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowReal } from './mgkit.js';
 import * as RJ from './reloj.js';
+import { ponReloj } from './luz.js';
 import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, canVibrate, callaAudio } from './sfx.js';
 import { TILES } from './board.js';
 import { monta as montaEntreno } from './entreno.js';
@@ -1096,6 +1097,7 @@ async function runMinigame() {
 function onState() {
   const st = S.st;
   if (!st) return;
+  if (st.t0) ponReloj(st.t0);
   const pub = JSON.parse(JSON.stringify(publicState(st)));
   if (board) board.setState(pub);
   renderHud();
@@ -2061,6 +2063,7 @@ function setMain(html) {
 function renderCtrl() {
   drawPing(); avisaFuera();
   if (S.mode !== 'ctrl') return;
+  if (C.host?.s?.t0) ponReloj(C.host.s.t0 - (CLOCK.off || 0));
   // «Volver» de la esquina: mientras aún no se está en ninguna sala (al escribir el código o buscando la tablet)
   const bk = !C.joined || !C.host; $('cbk').hidden = !bk; $('ctrl').classList.toggle('conbk', bk);
   const jb = $('joinbox'), me = $('cme'), main = $('cmain'), conn = $('cconn');

@@ -3,6 +3,7 @@
 // No quedan huellas ni hay mapa: hay que acordarse. Son 2 minutos; se gana por orden de llegada y quienes no salen empatan y se reparten los premios
 // que quedan. A los 80 segundos sale una flecha que señala la salida.
 // Versión sorpresa «Madrigueras» (mg.vr = 1): los callejones tienen madrigueras y se sale por la otra del mismo color.
+import { TINTA } from './luz.js';
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, motes, paint, skin, D, LD } from './mg-mates.js';
 import { animateAnimal } from './scene.js';
@@ -72,7 +73,7 @@ export async function play(stage, info) {
   // ---------- Cada jugador: su figura, su flecha y su trozo de pantalla ----------
   const rig = figuras(stage, info, world, 0.66), byPid = new Map(rig.map((r) => [r.p.id, r])), fS = new THREE.Shape([[0, 0.4], [0.36, -0.2], [0, -0.05], [-0.36, -0.2]].map(([x, y]) => new THREE.Vector2(x, y))), fG = new THREE.ExtrudeGeometry(fS, { depth: 0.09, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 }).rotateX(Math.PI / 2);
   for (const r of rig) {
-    const m = lisa('#ffd23f'); m.userData.outlineParameters = { thickness: 0.004, color: [0.11, 0.1, 0.23], alpha: 1, visible: true }; r.fl = new THREE.Mesh(fG, m); r.fl.visible = false; world.add(r.fl);
+    const m = lisa('#ffd23f'); m.userData.outlineParameters = { thickness: 0.004, color: TINTA, alpha: 1, visible: true }; r.fl = new THREE.Mesh(fG, m); r.fl.visible = false; world.add(r.fl);
     const e = document.createElement('div'), de = rig.length !== 3 && r.i % 2; e.className = 'lbv'; e.style.setProperty('--c', info.teams[r.ti]?.col || r.p.co); e.innerHTML = `<i></i><b>${esc(r.p.nm)}</b><span></span>`; stage.canvas.after(e); if (de) e.dataset.de = 1; r.v = { el: e, cam: new THREE.PerspectiveCamera(44, 1, 0.1, 120), r, x: 0, z: 0, k: 1 };
   }
   const vistas = rig.map((r) => r.v), undo = partida(stage, S, vistas, (b) => { for (const r of rig) { const si = r === b.r; r.a.visible = r.sh.visible = si && !stage.palco?.esta(r.p.id); r.fl.visible = si && r.pis; } });

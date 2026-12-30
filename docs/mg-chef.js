@@ -7,6 +7,7 @@
 // Versión sorpresa «Encima de la olla» (mg.vr = 1): la cinta está puesta sobre una olla enorme y cada poco cambia de sentido, con un
 // aviso antes: se puede caer por los dos extremos.
 // Todo lo calcula la tablet; los móviles mandan el joystick y el salto (corredores) o qué se tira y dónde (chef).
+import { TINTA } from './luz.js';
 import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, glows, beams, motes, paint, skin, noInk, rng, crowd, FUR, puff, D, SUELO } from './mg-mates.js';
 import { buildAnimal, animateAnimal, toon, flat, mesh, G, fuse } from './scene.js';
@@ -190,7 +191,7 @@ void main(){ vec2 p = vP; float s = 0.12 * sin(uT * 0.3); p = vec2(p.x + s * p.y
   }, [1, TRAMOS]);
   const belt = new THREE.Mesh(SUELO(BW * 2, BL * 2), skin(tex)); belt.position.y = 0.01; MQ.add(belt);
   const RT = 0.38, lt = paint(320, 64, (c, w, h) => { for (let x = 0; x < w; x += 20) { c.fillStyle = x % 40 ? '#5a618c' : '#484e76'; c.fillRect(x, 0, 20, h); } }, [1, 1]), lip = new THREE.Mesh(new THREE.CylinderGeometry(RT, RT, BW * 2, 22, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), skin(lt)); lip.position.set(0, -RT + 0.01, BL); MQ.add(lip); if (DOS) { const l2 = lip.clone(); l2.rotation.y = Math.PI; l2.position.z = -BL; MQ.add(l2); }
-  const bm = new THREE.MeshBasicMaterial({ vertexColors: true }); bm.userData.outlineParameters = { thickness: 0.002, color: [0.11, 0.1, 0.23], alpha: 1, visible: true }; const bars = new THREE.InstancedMesh(bag(sun).add(cbox(BW * 2 - 0.1, 0.1, 0.24, 0.05), '#ffc93a', [0, 0.04, 0]).add(cbox(0.4, 0.14, 0.32, 0.05), '#ff5a4a', [-BW + 0.3, 0.05, 0]).add(cbox(0.4, 0.14, 0.32, 0.05), '#ff5a4a', [BW - 0.3, 0.05, 0]).geo(), bm, TRAMOS + 1); bars.frustumCulled = false; MQ.add(bars);
+  const bm = new THREE.MeshBasicMaterial({ vertexColors: true }); bm.userData.outlineParameters = { thickness: 0.002, color: TINTA, alpha: 1, visible: true }; const bars = new THREE.InstancedMesh(bag(sun).add(cbox(BW * 2 - 0.1, 0.1, 0.24, 0.05), '#ffc93a', [0, 0.04, 0]).add(cbox(0.4, 0.14, 0.32, 0.05), '#ff5a4a', [-BW + 0.3, 0.05, 0]).add(cbox(0.4, 0.14, 0.32, 0.05), '#ff5a4a', [BW - 0.3, 0.05, 0]).geo(), bm, TRAMOS + 1); bars.frustumCulled = false; MQ.add(bars);
   // Bombillas que corren por los lados y dos sirenas en el extremo
   const NB = 15, luz = new THREE.InstancedMesh(D.ball, noInk(new THREE.MeshBasicMaterial({ color: '#ffffff' })), NB * 2), LC = [new THREE.Color('#fff2b0'), new THREE.Color('#ff9a3a'), new THREE.Color('#ff3d4a'), new THREE.Color('#7a2a3a')]; for (let i = 0; i < NB * 2; i++) { luz.setMatrixAt(i, M.compose(P1.set((i % 2 ? 1 : -1) * (BW + 0.3), 0.3, -BL + 0.5 + (i >> 1) * ((BL * 2 - 1) / (NB - 1))), Q.identity(), S1.setScalar(0.13))); luz.setColorAt(i, LC[0]); } MQ.add(luz);
   const sir = (DOS ? [-1, 1, -2, 2] : [-1, 1]).map((s) => { const zs = Math.abs(s) > 1 ? -1 : 1; s = Math.sign(s); const g = new THREE.Group(), d = mesh(new THREE.SphereGeometry(0.26, 16, 9, 0, Math.PI * 2, 0, Math.PI / 2), flat('#ff3d4a'), [0, 0.1, 0]), h = beams([[[0, 0.2, 0], [3, 0.1, 0], 0.1, 0.8, '#ff5a4a', 0.5], [[0, 0.2, 0], [-3, 0.1, 0], 0.1, 0.8, '#ff5a4a', 0.5]]); g.add(mesh(G.cyl, toon('#3f4568'), [0, 0.04, 0], [0.3, 0.12, 0.3]), d, h); g.position.set(s * (BW + 0.3), 0.26, zs * (BL + 0.1)); MQ.add(g); return { d, h, on: 0, zs }; });
@@ -236,7 +237,7 @@ export async function play(stage, info) {
   for (const l of S.children) if (l.isDirectionalLight) l.color.set('#ffe6bd'); else if (l.isHemisphereLight) { l.color.set('#fff0e2'); l.groundColor.set('#b0808a'); }
   const todo = new THREE.Group(), sala = new THREE.Group(), world = new THREE.Group(); world.rotation.y = Math.PI; todo.add(sala, world); S.add(todo);   // world: el chef en z negativo; al darle la vuelta queda delante
   const set = kitchen(sala, world, WILD), GEO = foodGeos(), MK = marcas(), sp0 = splats(stage), splat = (x, y, z, c, n) => sp0(-x, y, -z, c, n), foodM = new THREE.MeshBasicMaterial({ vertexColors: true });
-  foodM.userData.outlineParameters = { thickness: 0.0036, color: [0.11, 0.1, 0.23], alpha: 1, visible: true };
+  foodM.userData.outlineParameters = { thickness: 0.0036, color: TINTA, alpha: 1, visible: true };
   const shM = noInk(new THREE.MeshBasicMaterial({ color: '#1d1b3a', transparent: true, opacity: 0.32, depthWrite: false })), discG = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), P1 = SUELO(1, 1), aroG = new THREE.RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2);
   // ---------- Chef: gorro alto de tablas, pañuelo rojo y chaquetilla ----------
   const chefP = pl.find((p) => p.id === chefId), chef = buildAnimal({ ...chefP, h: 'no' });

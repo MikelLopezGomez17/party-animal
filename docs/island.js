@@ -7,6 +7,11 @@ import {
   TILES, EDGES, MAIN_N, BRANCHES, SUMMIT, blocksView, biomeW, subD, SUB_BOX, flooded, tideL } from './board.js';
 import { buildTiles, buildTide, LavaPools } from './casillas.js';
 import { buildDeep, plankway, seaMap, subAt } from './fondo.js';
+import { enciende, luce, LZ, RAMPA, valorRuido, TINTA } from './luz.js';
+import { aguaGL } from './agua.js';
+import { bolaHojas, flecoPino, palma, hojasTex, arbolFractal } from './plantas.js';
+import { ponFaroles, buildAmbiente } from './ambiente.js';
+import { buildRincones } from './rincones.js';
 
 const C = VOL, VR = VOL.R, CR = VOL.CR;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -131,42 +136,48 @@ function glyph(x, t) {
 }
 
 const WATER_VS = 'varying vec3 vW; varying vec2 vUv; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
-const WATER_FS = `
-uniform int mode; uniform int cal; uniform float time; uniform sampler2D smap; uniform vec4 sbox; varying vec3 vW; varying vec2 vUv;
+const WATER_FS = (q) => `
+uniform int mode; uniform float time; uniform sampler2D smap; uniform vec4 sbox; uniform sampler2D uRefl; uniform mat4 uRM; uniform float uRK; varying vec3 vW; varying vec2 vUv;
+${aguaGL(q)}
 float islandD(vec2 p){ float a=atan(p.y,-p.x); return length(vec2(p.x/${RX}.,p.y/${RZ}.))+0.035*sin(3.*a+0.5)+0.025*sin(5.*a+1.3)+0.012*sin(11.*a+2.); }
 void main(){
-  vec3 deep=vec3(0.05,0.36,0.72), mid=vec3(0.13,0.62,0.86), shallow=vec3(0.36,0.86,0.86);
   float s;
   if(mode==0){ float m=1.-islandD(vW.xz); if(m>0.26) discard; s=clamp((0.075-m)/0.32,0.,1.); }
   else if(mode==1){ float r=length(vUv-0.5)*2.; s=clamp((1.-r)/0.75,0.,1.); }
   else { float r=abs(vUv.y-0.5)*2.; s=clamp((1.-r)/0.9,0.,1.); }
-  vec3 col = s<0.35 ? mix(shallow,mid,s/0.35) : mix(mid,deep,(s-0.35)/0.65);
-  float wob = 0.025*sin(vW.x*0.8+vW.z*0.55+time*1.3); if(cal>0) wob += 0.02*sin(vW.z*1.6-vW.x*0.35-time*0.9);
-  float foam = 1.-smoothstep(0.035, 0.06, s+wob);
-  float line2 = 0., spark = 0.;
-  if(cal>0) line2 = (1.-smoothstep(0.0,0.018,abs(s-0.14-wob*1.6-0.012*sin(time*0.7)))) * step(0.35, fract(vW.x*0.09+vW.z*0.05+sin(vW.z*0.2)+time*0.03));
-  if(cal>1) spark = smoothstep(0.92,1.,sin(vW.x*0.55+sin(vW.z*0.33+time*0.4)*2.4)*sin(vW.z*0.7+sin(vW.x*0.21-time*0.3)*1.7)) * smoothstep(0.2,0.6,s);
-  if(mode==2&&cal>0){ line2 = (1.-smoothstep(0.,0.06,abs(fract(vUv.x*14.+vUv.y*0.6-time*0.5)-0.5)-0.38))*0.5*smoothstep(0.3,0.9,s); }
-  col = mix(col, vec3(1.), max(foam*0.95, line2*0.7));
-  col += spark*0.18;
-  float a = mode==0 ? mix(0.72,0.97,smoothstep(0.,0.4,s)) : 0.95;
+  vec3 V=normalize(cameraPosition-vW); float lejos=length(cameraPosition-vW);
+  vec3 col=aguaBase(mode==2?vW.xz-vec2(vUv.x*26.-time*1.1,0.)*0.35:vW.xz,s,time,1.,1.-smoothstep(45.,150.,lejos),V); vec2 d=rizo(vW.xz,time);
+  if(mode==1&&uRK>0.01){ vec4 q=uRM*vec4(vW,1.); vec4 rr=texture2D(uRefl,q.xy/q.w+d*vec2(.03,.05)); float fr=pow(1.-max(V.y,0.),3.); col=mix(col,rr.rgb,clamp(.30+fr*.7,0.,.8)*uRK*rr.a*smoothstep(.02,.25,s)); }
+  float fo=espuma(vW.xz,s*(mode==2?7.:9.9),time); if(mode==2){ float n=texture2D(uN,vec2(vUv.x*9.-time*.12,vUv.y*.7)).r; fo=max(fo*.7,smoothstep(.62,.72,n)*.55*smoothstep(.1,.5,s)); }
+  col=mix(col,colEspuma(),fo); col=mix(col,uHor,mode==0?smoothstep(150.,420.,lejos)*.75:0.);
+  float a=mode==0?mix(.62,.97,smoothstep(0.,.35,s)):.96; a=max(a,fo);
   if(mode==0){
     // Laguna transparente encima del túnel submarino y hueco donde asoma la bóveda
     vec2 q=(vW.xz-sbox.xy)*sbox.zw;
     if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){
       vec4 t=texture2D(smap,q);
       if(t.g>0.5) discard;
-      float net=0.;
-      if(cal>0){ vec2 r=abs(fract(vec2(vW.x*0.32+sin(vW.z*0.5+time*0.5)*0.45,vW.z*0.32+sin(vW.x*0.45-time*0.4)*0.45))-0.5); net=smoothstep(0.42,0.5,max(r.x,r.y)); }
-      col=mix(col,vec3(0.40,0.90,0.90)+net*0.22,t.r*0.8*smoothstep(0.02,0.2,s));
+      float net=${q ? 'smoothstep(.22,.05,texture2D(uN,vW.xz*.075+d*.10).b)' : '0.'};
+      col=mix(col,uShal+net*0.2,t.r*0.8*smoothstep(0.02,0.2,s));
       a=mix(a,0.34+net*0.16,t.r*smoothstep(0.02,0.2,s));
-      float rim=smoothstep(0.2,0.42,t.g+wob); col=mix(col,vec3(1.),rim*0.9); a=max(a,rim*0.85);
+      float rim=smoothstep(0.2,0.42,t.g+d.x*.1); col=mix(col,colEspuma(),rim*0.9); a=max(a,rim*0.85);
     }
   }
   gl_FragColor = vec4(col, a);
   #include <colorspace_fragment>
 }`;
-
+// Lo que se le pinta al suelo encima del color de cada sitio: el borde entre hierba y tierra, manchas, vetas en la roca, piedrecitas y arena mojada
+const SUELO_FS = `#include <alphamap_fragment>
+if (uFin > 0.5) { vec2 p = vPW.xz; vec4 a = texture2D(uN, p*.017), b = texture2D(uN, p*.09), c = texture2D(uN, p*.33);
+  float g = smoothstep(.02,.2, vColor.g - vColor.r), e = g + (b.r-.5)*.75 + (c.g-.5)*.55, m = smoothstep(.44,.53,e), k = 4.*g*(1.-g);
+  vec3 H = mix(vec3(.25,.66,.09), vec3(.06,.37,.08), smoothstep(.5,.25,vColor.g));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb*vec3(1.12,.86,.62), H, m), k*.8); diffuseColor.rgb *= 1. - .3*k*smoothstep(.12,.0,abs(e-.44));
+  diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.80,.95,.92), vec3(1.16,1.08,.86), smoothstep(.3,.7,a.r)), m*g); diffuseColor.rgb *= mix(1., .82+.36*smoothstep(.42,.5,b.g), m*g*.55);
+  float roca = (1.-smoothstep(.0,.05,vColor.g-vColor.r))*smoothstep(1.5,3.5,vPW.y)*smoothstep(.42,.2,vColor.g), es = fract(vPW.y*.42 + b.r*.9 + a.g*.8);
+  diffuseColor.rgb *= mix(1., mix(.74,1.2,smoothstep(.0,.62,es)-smoothstep(.86,1.,es)), roca); diffuseColor.rgb *= 1.-.26*roca*smoothstep(.1,.02,texture2D(uN,p*.071+b.rg*.06).b);
+  float ar = (1.-g)*(1.-roca), sobre = step(-.6,vPW.y); diffuseColor.rgb *= 1.+ar*.5*smoothstep(.16,.09,c.a)*step(.55,b.g); diffuseColor.rgb *= 1.-.05*ar*sobre*smoothstep(.12,.0,abs(fract(p.y*.42+b.r*1.1+a.r*1.6)-.5)-.03);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.70,.66,.66), smoothstep(.85,.25,vPW.y)*(1.-g)*sobre);
+  if (uMoj > .02) { float ch = smoothstep(.52,.6,a.g*.6+b.r*.4)*smoothstep(.4,.9,vPW.y); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.84,.86,.9), vec3(.64,.72,.86), ch), uMoj*sobre); } }`;
 // Material del suelo: color por vértice más un dibujo fino (briznas en la hierba, granos en la arena y la roca) y, bajo el agua, luz que baila.
 function groundMat(grad, time) {
   const N = 256, layer = (draw) => { const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#808080'; x.fillRect(0, 0, N, N); draw(x); return x.getImageData(0, 0, N, N).data; };
@@ -186,6 +197,7 @@ function groundMat(grad, time) {
   const m = new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad });
   m.userData.outlineParameters = { visible: false };
   m.onBeforeCompile = (h) => {
+    enciende(h, { suelo: true, f: (f) => f.replace('#include <alphamap_fragment>', SUELO_FS), luz: 'if (uMoj > 0.02) { vec3 r_ = reflect(-normalize(cameraPosition - vPW), nW); outgoingLight += uMoj * step(-0.6, vPW.y) * vec3(0.55, 0.65, 0.8) * pow(clamp(r_.y, 0.0, 1.0), 3.0) * 0.16 * smoothstep(0.35, 0.7, texture2D(uN, vPW.xz * 0.11).g); }' });
     h.uniforms.dt = { value: t }; h.uniforms.time = time;
     h.vertexShader = 'varying vec3 vGW;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGW = (modelMatrix * vec4(position, 1.0)).xyz;');
     h.fragmentShader = 'uniform sampler2D dt; uniform float time; varying vec3 vGW;\n' + h.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -224,7 +236,7 @@ function bake(root, scene, vcOf, rec) {
   });
   const out = [];
   for (const b of B.values()) {
-    const pos = new Float32Array(b.nv * 3), nor = new Float32Array(b.nv * 3), col = b.vc ? new Float32Array(b.nv * 3) : null;
+    const pos = new Float32Array(b.nv * 3), nor = new Float32Array(b.nv * 3), col = b.vc ? new Float32Array(b.nv * 3) : null, uvs = b.vc && b.mat.map ? new Float32Array(b.nv * 2) : null;
     const idx = b.nv > 65535 ? new Uint32Array(b.ni) : new Uint16Array(b.ni);
     let vo = 0, io = 0;
     const seg = [];
@@ -238,6 +250,7 @@ function bake(root, scene, vcOf, rec) {
         pos[q] = v.x; pos[q + 1] = v.y; pos[q + 2] = v.z;
         if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[q] = v.x; nor[q + 1] = v.y; nor[q + 2] = v.z; }
         if (col) { col[q] = c.r; col[q + 1] = c.g; col[q + 2] = c.b; }
+        if (uvs && g.attributes.uv) { uvs[(vo + i) * 2] = g.attributes.uv.getX(i); uvs[(vo + i) * 2 + 1] = g.attributes.uv.getY(i); }
       }
       if (g.index) { const I = g.index; for (let i = 0; i < I.count; i++) idx[io++] = I.getX(i) + vo; } else for (let i = 0; i < P.count; i++) idx[io++] = vo + i;
       vo += P.count;
@@ -247,9 +260,10 @@ function bake(root, scene, vcOf, rec) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (uvs) geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const mesh = new THREE.Mesh(geo, b.mat);
-    mesh.castShadow = !b.mat.transparent; mesh.receiveShadow = true;
+    mesh.castShadow = !b.mat.transparent && !uvs; mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     scene.add(mesh);
     for (const [ch, s, n] of seg) { if (!rec.has(ch)) rec.set(ch, []); const l = rec.get(ch), q = l[l.length - 1]; if (q && q.m === mesh && q.s + q.n === s) q.n += n; else l.push({ m: mesh, s, n }); }
@@ -296,8 +310,7 @@ export function buildIsland(scene) {
   const rr = (a, b) => a + rnd() * (b - a);
   const pickR = (a) => a[Math.floor(rnd() * a.length)];
 
-  const grad = new THREE.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, THREE.RedFormat);
-  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+  const grad = RAMPA();
   const mats = new Map();
   function toon(color, o = {}) {
     const k = color + JSON.stringify(o);
@@ -305,7 +318,7 @@ export function buildIsland(scene) {
       // flatShading no existe en el material toon (solo daba avisos en la consola): se descarta
       const { outline = true, thick = 0.0032, flatShading, ...rest } = o;
       const m = new THREE.MeshToonMaterial({ color, gradientMap: grad, ...rest });
-      m.userData.outlineParameters = { thickness: thick, color: [0.11, 0.1, 0.23], alpha: 1, visible: outline };
+      m.userData.outlineParameters = { thickness: thick, color: TINTA, alpha: 1, visible: outline };
       m.userData.wantOutline = outline;
       mats.set(k, m);
     }
@@ -313,19 +326,16 @@ export function buildIsland(scene) {
   }
   const glows = new Map();
   function glow(color) {
-    if (!glows.has(color)) { const m = new THREE.MeshBasicMaterial({ color }); m.userData.outlineParameters = { visible: false }; glows.set(color, m); }
+    if (!glows.has(color)) { const m = luce(new THREE.MeshBasicMaterial({ color }), 0.7); m.userData.outlineParameters = { visible: false }; glows.set(color, m); }
     return glows.get(color);
   }
-  function frondGeo() {
-    const g = new THREE.PlaneGeometry(1, 1, 6, 2), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) + 0.5, w = p.getY(i);
-      const Z = w * 0.85 * (1 - u * 0.85) * (0.55 + Math.sin(u * Math.PI) * 0.6);
-      p.setXYZ(i, u * 2.7, -1.15 * u * u + 0.45 * u - Math.abs(Z) * 0.35, Z);
-    }
-    g.computeVertexNormals();
-    return g;
-  }
+  const frondGeo = () => palma(2.7, 0.62, 1.15, 9);
+  // Hojas recortadas: cada color es un material de paso; al fundir la isla van todas en uno solo (HOJA) con el color en los vértices
+  const HOJA = new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, map: hojasTex(), alphaTest: 0.5, side: THREE.DoubleSide, gradientMap: grad }); HOJA.userData.outlineParameters = { visible: false };
+  HOJA.onBeforeCompile = (h) => { enciende(h, { vd: 'uniform float uT; uniform float uVi;\n', v: (v) => v.replace('#include <begin_vertex>', `#include <begin_vertex>
+ { float w = sin(uT * 1.4 + position.x * 0.7 + position.y * 0.9 + position.z * 0.5) + 0.4 * sin(uT * 3.3 + position.x * 1.9 + position.z * 1.3); transformed.xyz += vec3(w * 0.05, w * 0.03, w * 0.03) * uVi; }`), f: (f) => f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);') }); };
+  const hojaMats = new Map(), hojaM = (col) => { if (!hojaMats.has(col)) { const m = new THREE.MeshToonMaterial({ color: col, side: THREE.DoubleSide, gradientMap: grad }); m.userData.hoja = true; hojaMats.set(col, m); } return hojaMats.get(col); };
+  const _hc = new THREE.Color(), tono = (col, k, d = 0) => '#' + _hc.set(col).offsetHSL(d, 0, 0).multiplyScalar(k).getHexString();
   const G = {
     cyl: new THREE.CylinderGeometry(1, 1, 1, 10), cylT: new THREE.CylinderGeometry(1, 1, 1, 24), cyl6: new THREE.CylinderGeometry(1, 1, 1, 6), cyl8: new THREE.CylinderGeometry(1, 1, 1, 8),
     taper: new THREE.CylinderGeometry(0.85, 1, 1, 7), sph: new THREE.SphereGeometry(1, 9, 6), half: new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -353,7 +363,7 @@ export function buildIsland(scene) {
   const out = { tops: [], labels: new THREE.Group(), smoke: [], shops: [], sea: null, moving: [] };
   out.bakeOne = (r) => { const ms = []; bake(r, { add: (m) => ms.push(m) }, (m) => vcOf(m)); return ms; };
   out.bakeWith = (r, to, f) => bake(r, to, f);
-  const glowVC = new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true });
+  const glowVC = luce(new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true }), 0.7);
   glowVC.userData.outlineParameters = { visible: false };
   const iconPos = [], iconType = [];
   // Zona de juego de cada casilla: la columna por donde sube el dado (hasta ~7 de alto, 2 de radio)
@@ -372,14 +382,16 @@ export function buildIsland(scene) {
     }
     return false;
   }
-  const hitsPlay = (o, pad) => { o.updateMatrixWorld(true); return playHit(_box.setFromObject(o), pad); };
+  // La caja de un adorno, sin contar las hojas sueltas de las copas, que apenas sobresalen
+  const _b1 = new THREE.Box3(), cajaDe = (o, b) => { o.updateMatrixWorld(true); b.makeEmpty(); o.traverse((q) => { if (!q.isMesh || q.material.userData.hoja) return; if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); b.union(_b1.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); }); return b; };
+  const hitsPlay = (o, pad) => playHit(cajaDe(o, _box), pad);
   const guarded = (fn) => { guard = []; fn(); for (const o of guard) if (hitsPlay(o)) root.remove(o); guard = null; };
   scene.add(out.labels);
 
   // ---------- agua ----------
-  const time = { value: 0 }, cal = { value: CAL.agua }, sea = seaMap();
+  const time = { value: 0 }, sea = seaMap(), aguas = out.aguas = [], lagos = out.lagos = [], uRM = out.uRM = { value: new THREE.Matrix4() }, uRefl = out.uRefl = { value: null };
   function waterMat(mode) {
-    const m = new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS, uniforms: { mode: { value: mode }, cal, time, smap: { value: sea.tex }, sbox: { value: sea.box } }, transparent: true });   // el agua también tapa los contornos de lo que hay debajo
+    const m = new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS(CAL.agua), uniforms: { ...LZ, mode: { value: mode }, time, smap: { value: sea.tex }, sbox: { value: sea.box }, uRM, uRefl, uRK: { value: 0 } }, transparent: true }); aguas.push(m);   // el agua también tapa los contornos de lo que hay debajo
     m.userData.outlineParameters = { visible: false };
     return m;
   }
@@ -388,11 +400,11 @@ export function buildIsland(scene) {
     const top = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), waterMat(0));
     top.rotation.x = -Math.PI / 2; top.renderOrder = 1;
     scene.add(top);
-    out.sea = top;
+    out.sea = top; out.aguaM = [top];
     for (const l of LAKES) {
       const w = new THREE.Mesh(G.disc, wLake);
       w.rotation.x = -Math.PI / 2; w.scale.set(l.rx * 1.12, l.rz * 1.12, 1); w.position.set(l.x, 0.5, l.z);
-      scene.add(w);
+      scene.add(w); lagos.push(w);
     }
     for (const all of RIVERS) {
       const pts = all.filter((p) => islandD(p.x, p.z) < 0.935);
@@ -419,7 +431,7 @@ export function buildIsland(scene) {
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setIndex(idx);
       const r = new THREE.Mesh(geo, wRiver); r.renderOrder = 2;
-      scene.add(r);
+      scene.add(r); out.aguaM.push(r);
     }
   }
 
@@ -479,6 +491,7 @@ export function buildIsland(scene) {
       if (riverD(x, z) < 1.9 || LAKES.some((l) => lakeE(l, x, z) < 1.1)) c.copy(cs.bed);
       col.set([c.r, c.g, c.b], i * 3);
     }
+    out.colorEn = (x, z) => { const i = Math.round((x + 100) / 200 * 272), j = Math.round((z + 75) / 150 * 204); if (i < 0 || j < 0 || i > 272 || j > 204) return null; const o = (j * 273 + i) * 3; return [col[o], col[o + 1], col[o + 2]]; };
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
     const tm = groundMat(grad, time);
@@ -605,34 +618,36 @@ export function buildIsland(scene) {
     for (let k = 0; k < 8; k++) { const f = new THREE.Mesh(G.frond, frondMats[k % 3]); f.position.copy(tp); f.rotation.set(0, k / 8 * Math.PI * 2 + rr(-0.2, 0.2), rr(-0.15, 0.3)); g.add(f); }
     for (let k = 0; k < 3; k++) g.add(mesh(G.sph, toon('#7a4a24'), [tp.x + Math.cos(k * 2.1) * 0.28, tp.y - 0.25, Math.sin(k * 2.1) * 0.28], 0.19));
   }
+  // Una copa: la masa de siempre, algo más pequeña y oscura, con sus hojas recortadas por encima
+  function copa(g, col, p, r, dib = 0, sem = 1) { g.add(mesh(G.ico1, toon(tono(col, 0.9)), p, r * 0.93, [rr(0, 3), rr(0, 3), 0])); g.add(mesh(bolaHojas(r > 0.85 ? 34 : r > 0.6 ? 24 : 15, dib, r > 0.6 ? 0.66 : 0.8, sem), hojaM(col), p, r * 0.97, [0, rr(0, 6.28), 0])); }
   function pine(x, z, s = rr(0.8, 1.35)) {
-    const g = grp(x, z, rr(0, 6), s);
+    const g = grp(x, z, rr(0, 6), s), v = rr(0.92, 1.1);
     g.add(mesh(G.cyl6, toon('#6e4226'), [0, 0.45, 0], [0.2, 0.9, 0.2]));
     const greens = ['#24804a', '#2d9454', '#36a85e', '#41b968'];
-    for (let k = 0; k < 4; k++) g.add(mesh(G.cone7, toon(greens[k]), [0, 1.2 + k * 0.72, 0], [1.3 - k * 0.27, 1.35, 1.3 - k * 0.27], [0, k * 0.4, 0]));
+    for (let k = 0; k < 4; k++) { const e = [1.3 - k * 0.27, 1.35, 1.3 - k * 0.27]; g.add(mesh(G.cone7, toon(greens[k]), [0, 1.2 + k * 0.72, 0], e, [0, k * 0.4, 0])); g.add(mesh(flecoPino(k > 2 ? 7 : 9, k + 1), hojaM(tono(greens[k], v * 1.06)), [0, 1.2 + k * 0.72, 0], e, [0, k, 0])); }
   }
   function roundTree(x, z, s = rr(0.85, 1.3), cols = ['#4fc760', '#3fae55']) {
-    const g = grp(x, z, rr(0, 6), s);
+    const g = grp(x, z, rr(0, 6), s), v = rr(0.93, 1.08), d = rr(-0.02, 0.02), f = cols.map((q) => tono(q, v, d)), dib = pickR([0, 0, 1, 2]);
     g.add(limb(V3(0, 0, 0), V3(0.1, 1.5, 0), 0.24, toon('#8a5a32')));
     g.add(limb(V3(0.05, 1.0, 0), V3(0.6, 1.7, 0.2), 0.1, toon('#8a5a32')));
+    for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.4; g.add(limb(V3(Math.cos(a) * 0.42, -0.08, Math.sin(a) * 0.42), V3(Math.cos(a) * 0.08, 0.42, Math.sin(a) * 0.08), 0.1, toon('#7d5230'))); }   // raíces
     const blobs = [[0, 2.2, 0, 1.05], [0.7, 1.9, 0.3, 0.7], [-0.6, 1.85, -0.2, 0.75], [0.1, 2.75, 0.1, 0.65]];
-    blobs.forEach(([bx, by, bz, bs], i) => g.add(mesh(G.ico1, toon(cols[i % 2], { flatShading: true }), [bx, by, bz], bs, [rr(0, 3), rr(0, 3), 0])));
-    if (rnd() < 0.25) for (let k = 0; k < 4; k++) g.add(mesh(G.sph, toon('#ff5a5f'), [Math.cos(k * 1.6) * 0.95, 2.0 + (k % 2) * 0.4, Math.sin(k * 1.6) * 0.95], 0.11));
+    blobs.forEach(([bx, by, bz, bs], i) => copa(g, f[i % 2], [bx, by, bz], bs, dib, i + 1));
+    if (rnd() < 0.25) for (let k = 0; k < 4; k++) g.add(mesh(G.sph, toon('#ff5a5f'), [Math.cos(k * 1.6) * 1.08, 2.0 + (k % 2) * 0.4, Math.sin(k * 1.6) * 1.08], 0.13));
+  }
+  // Árbol grande que se ramifica de verdad: hay pocos y cada uno es distinto
+  function granArbol(x, z, sem, s = 1.5, cols = ['#46b858', '#37a04e'], dib = 0, tronco = '#7d5230') {
+    const g = grp(x, z, rr(0, 6), s), { ramas, copas } = arbolFractal(sem, { alto: 1.7, grosor: 0.34, niveles: 3, copa: 0.92 });
+    for (const [a, b, r] of ramas) g.add(limb(a, b, r, toon(tronco)));
+    for (let k = 0; k < 5; k++) { const a = k * 1.26 + sem; g.add(limb(V3(Math.cos(a) * 0.72, -0.12, Math.sin(a) * 0.72), V3(Math.cos(a) * 0.12, 0.55, Math.sin(a) * 0.12), 0.13, toon(tronco))); }
+    copas.forEach(([u, v, w, r], i) => copa(g, tono(cols[i % 2], 0.94 + (i % 4) * 0.045), [u, v, w], r, dib, 1 + i % 4)); return g;
   }
   function bush(x, z, cols = ['#4cc35b', '#3eae50'], flowers = rnd() < 0.35) {
-    const g = grp(x, z, rr(0, 6), rr(0.55, 1));
-    for (let k = 0; k < 3; k++) g.add(mesh(G.ico1, toon(cols[k % 2], { flatShading: true }), [Math.cos(k * 2.1) * 0.4, 0.38, Math.sin(k * 2.1) * 0.4], 0.55));
-    if (flowers) for (let k = 0; k < 5; k++) g.add(mesh(G.sph, toon(pickR(['#ff6fa3', '#ffd23f', '#ffffff']), { outline: false }), [rr(-0.7, 0.7), rr(0.6, 0.9), rr(-0.7, 0.7)], 0.1));
+    const g = grp(x, z, rr(0, 6), rr(0.55, 1)), v = rr(0.92, 1.1), dib = pickR([0, 1, 2]);
+    for (let k = 0; k < 3; k++) copa(g, tono(cols[k % 2], v), [Math.cos(k * 2.1) * 0.4, 0.38 + (k === 1 ? 0.12 : 0), Math.sin(k * 2.1) * 0.4], 0.55, dib, k + 1);
+    if (flowers) for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.4, r = 0.55 + (k % 3) * 0.12; g.add(mesh(G.sph, toon(pickR(['#ff6fa3', '#ffd23f', '#ffffff']), { outline: false }), [Math.cos(a) * r, 0.72 + (k % 2) * 0.2, Math.sin(a) * r], 0.11)); }
   }
-  function tuft(x, z, col = '#5ec95a') { const y = ground(x, z); for (let k = 0; k < 3; k++) add(mesh(G.cone4, toon(col, { outline: false }), [x + rr(-0.25, 0.25), y + 0.2, z + rr(-0.25, 0.25)], [rr(0.07, 0.11), rr(0.35, 0.55), rr(0.07, 0.11)], [0, rr(0, 6), 0])); }
-  function flowerPatch(x, z) {
-    const y = ground(x, z);
-    for (let k = 0; k < 7; k++) {
-      const px = x + rr(-1, 1), pz = z + rr(-1, 1);
-      add(mesh(G.cone4, toon('#3f9a45', { outline: false }), [px, y + 0.15, pz], [0.03, 0.3, 0.03]));
-      add(mesh(G.ico, toon(['#ff6fa3', '#ffd23f', '#ffffff', '#b07cff'][k % 4], { outline: false }), [px, y + 0.33, pz], 0.11));
-    }
-  }
+  function flowerPatch(x, z) { const l = pickR([['#ff6fa3', '#ffb3d0'], ['#ffd23f', '#ffffff'], ['#ffffff', '#b07cff'], ['#ff8a3d', '#ffd23f'], ['#7fb4ff', '#ffffff']]); for (let k = 0; k < 9; k++) (out.flores ||= []).push([x + rr(-1.1, 1.1), z + rr(-1.1, 1.1), l[k % 3 ? 0 : 1]]); }
   function fern(x, z) {
     const g = grp(x, z, rr(0, 6), rr(0.35, 0.55));
     for (let k = 0; k < 6; k++) { const f = new THREE.Mesh(G.frond, frondMats[1]); f.position.y = 0.6; f.rotation.set(0, k / 6 * Math.PI * 2, 0.5); g.add(f); }
@@ -915,7 +930,7 @@ export function buildIsland(scene) {
     const fx = 62, fz = -20, far = S(new THREE.Group(), fx, fz);
     for (let k = 0; k < 6; k++) far.add(mesh(new THREE.CylinderGeometry(1.32 - k * 0.12, 1.44 - k * 0.12, 1.25, 12), toon(k % 2 ? '#ff4d5e' : '#ffffff'), [0, 0.9 + k * 1.25, 0]));
     far.add(mesh(G.rock, toon('#9aa0aa'), [0, 0, 0], [2.5, 0.8, 2.3])); far.add(mesh(G.cylT, toon('#3b3556'), [0, 8.1, 0], [1.15, 0.2, 1.15])); far.add(mesh(G.cylT, glow('#fff2a8'), [0, 8.7, 0], [0.55, 1, 0.55])); far.add(mesh(G.cone, toon('#3b3556'), [0, 9.6, 0], [0.95, 0.9, 0.95])); for (let k = 0; k < 6; k++) far.add(mesh(G.cyl6, toon('#3b3556'), [Math.cos(k * 1.05) * 0.8, 8.7, Math.sin(k * 1.05) * 0.8], [0.05, 1, 0.05]));
-    far.add(mesh(G.box, toon('#7b4b2a'), [0, 0.95, 1.42], [0.6, 1.1, 0.16])); add(far);
+    far.add(mesh(G.box, toon('#7b4b2a'), [0, 0.95, 1.42], [0.6, 1.1, 0.16])); add(far); out.faro = [fx, far.position.y + 8.7, fz];
     // Globos
     for (const [x, y, z, c1, c2, p] of [[24, 23, -40, '#ff6fa3', '#ffffff', 0], [-66, 21, -28, '#ffb13d', '#fff4d6', 2.4], [54, 25, 28, '#3fa9ff', '#ffe14d', 4.1]]) {
       const b = new THREE.Group();
@@ -943,7 +958,11 @@ export function buildIsland(scene) {
     const f = startFrame();
     out.podium = { x: f.x - f.nx * 5.2 + f.dx * 1.5, z: f.z - f.nz * 5.2 + f.dz * 1.5, ry: Math.atan2(-f.nx, -f.nz) };
   }
-  // Reparto de vegetación por zona
+  // Primero lo que va en un sitio fijo (farolas y rincones) y después las plantas, que lo rodean
+  const faroles = ponFaroles({ grp, mesh, toon, G, limb, playHit }); out.farolas = faroles;
+  const antes = root.children.length; buildRincones({ scene, grp, add, mesh, toon, glow, G, limb, rr, pickR, palm, granArbol, bush, crystals, mushroom, fern, reeds, fence, cajaDe, playHit, root, out, V3 });
+  const ocup = root.children.slice(antes).map((o) => { const b = cajaDe(o, new THREE.Box3()); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, Math.min(2.6, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2)]; }), ocupado = (x, z, m) => ocup.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + m) || faroles.some((f) => Math.hypot(f.x - x, f.z - z) < 1.1);
+  // Reparto de vegetación por zona. Va por manchas (n): donde hay mucho se juntan los árboles y donde hay poco quedan claros con flores
   guard = [];
   for (let gx = -76; gx <= 76; gx += 2.4) for (let gz = -55; gz <= 55; gz += 2.4) {
     const x = gx + rr(-1, 1), z = gz + rr(-1, 1);
@@ -956,27 +975,30 @@ export function buildIsland(scene) {
     if (Math.hypot(x - C.x, z - C.z) < CR + 2.2) continue;
     if (Math.hypot(x - out.podium.x, z - out.podium.z) < 5.5) continue;
     veg++;
-    const p = rnd(), vh = volcanoBase(x, z), tall = pd > 3.7 && !blocksView(x, z);
+    const p = rnd(), vh = volcanoBase(x, z), tall = pd > 3.7 && !blocksView(x, z), n = valorRuido(x + 40, z - 20, 0.021), tipo = valorRuido(x - 9, z + 33, 0.014);
+    if (ocupado(x, z, 0.7)) continue;
     if ((rd < 3.4 || le < 1.6) && p < 0.5) { reeds(x, z); if (p < 0.15) rock(x, z, rr(0.3, 0.6), '#9aa0aa', true); continue; }
     if (vh > 1.4) {
-      if (p < 0.14) rock(x, z, rr(0.5, 1.5), pickR(['#5a4d55', '#7a6a66', '#3e343b']));
-      else if (p < 0.19 && tall) spire(x, z);
-      else if (p < 0.2) steam(x, z);
-      else if (p < 0.26) { if (tall) deadTree(x, z); }
-      else if (p < 0.28) crystals(x, z, 0.6);
+      if (p < 0.13) rock(x, z, rr(0.5, 1.5), pickR(['#5a4d55', '#7a6a66', '#3e343b']));
+      else if (p < 0.13 + 0.13 * n && tall) spire(x, z);
+      else if (p < 0.27) { if (p > 0.255) steam(x, z); else if (tall && n < 0.5) deadTree(x, z); }
+      else if (p < 0.29) crystals(x, z, 0.6);
       continue;
     }
     if (b === 0) {
-      if (m < 0.13) { if (p < 0.08) beachStuff(x, z); else if (p < 0.12) { if (tall) umbrella(x, z); } else if (p < 0.2 && tall) palm(x, z); else if (p < 0.23) driftwood(x, z); }
-      else if (p < 0.22) { if (tall) palm(x, z); } else if (p < 0.34) bush(x, z); else if (p < 0.42) flowerPatch(x, z); else if (p < 0.7) tuft(x, z, '#6fd060');
+      if (m < 0.13) { if (p < 0.07) beachStuff(x, z); else if (p < 0.1) driftwood(x, z); else if (p < 0.16 && n > 0.5 && tall) palm(x, z); else if (p < 0.2) rock(x, z, rr(0.25, 0.55), pickR(['#d9c7a0', '#c4b08a'])); }
+      else if (n > 0.56) { if (p < 0.2) { if (tall) (tipo > 0.5 ? palm : roundTree)(x, z); } else if (p < 0.46) bush(x, z); else if (p < 0.54) flowerPatch(x, z); }
+      else if (p < 0.06) bush(x, z); else if (p < 0.15) flowerPatch(x, z); else if (p < 0.17) rock(x, z, rr(0.3, 0.6), '#a7a99f', true);
     } else if (b === 1) {
-      if (p < 0.3) { if (tall) pine(x, z); else fern(x, z); } else if (p < 0.5) { if (tall) roundTree(x, z, rr(0.85, 1.35), pickR([['#4fc760', '#3fae55'], ['#3fae55', '#2f9a4a']])); else bush(x, z); }
-      else if (p < 0.56) mushroom(x, z); else if (p < 0.59) log(x, z); else if (p < 0.64) rock(x, z, rr(0.4, 0.9), '#9aa0aa', true); else if (p < 0.74) fern(x, z); else tuft(x, z, '#3f9a45');
+      if (n > 0.38) { if (p < 0.58) { if (tall) { if (tipo > 0.5) pine(x, z, rr(0.85, 1.5)); else roundTree(x, z, rr(0.9, 1.45), pickR([['#4fc760', '#3fae55'], ['#3fae55', '#2f9a4a']])); } else (p < 0.3 ? fern : bush)(x, z); } else if (p < 0.72) fern(x, z); else if (p < 0.77) mushroom(x, z); else if (p < 0.8) rock(x, z, rr(0.4, 0.9), '#9aa0aa', true); }
+      else if (p < 0.14) fern(x, z); else if (p < 0.24) flowerPatch(x, z); else if (p < 0.3) mushroom(x, z); else if (p < 0.33) log(x, z); else if (p < 0.4) bush(x, z);
     } else if (b === 3) {
-      if (p < 0.1) bush(x, z); else if (p < 0.18) { if (tall) roundTree(x, z, rr(0.8, 1.15), ['#6fd05a', '#58bd4e']); } else if (p < 0.28) rock(x, z, rr(0.4, 1.1)); else if (p < 0.38) flowerPatch(x, z); else if (p < 0.65) tuft(x, z, '#6fcf5a');
+      if (n > 0.55) { if (p < 0.24) { if (tall) (tipo > 0.55 ? pine : roundTree)(x, z, rr(0.85, 1.2)); } else if (p < 0.4) bush(x, z); else if (p < 0.5) rock(x, z, rr(0.4, 1.1), '#9aa0aa', true); }
+      else if (p < 0.08) bush(x, z); else if (p < 0.17) rock(x, z, rr(0.4, 1)); else if (p < 0.29) flowerPatch(x, z);
     } else if (b === 4) {
-      if (p < 0.12) { if (tall) roundTree(x, z, rr(0.9, 1.3), pickR([['#7fd860', '#66c552'], ['#ffb3c7', '#ff8fb0']])); } else if (p < 0.2) bush(x, z, ['#5ccf5a', '#4cbd4e'], true); else if (p < 0.38) flowerPatch(x, z); else if (p < 0.41) fence(x, z, rr(0, 3)); else if (p < 0.7) tuft(x, z, '#78d860');
-    } else if (p < 0.08) rock(x, z, rr(0.4, 1)); else if (p < 0.16) bush(x, z, ['#5aa85a', '#4c964c']); else if (p < 0.4) tuft(x, z, '#5bb05a');
+      if (n > 0.6) { if (p < 0.26) { if (tall) roundTree(x, z, rr(0.9, 1.35), tipo > 0.62 ? ['#ffb3c7', '#ff8fb0'] : ['#7fd860', '#66c552']); } else if (p < 0.42) bush(x, z, ['#5ccf5a', '#4cbd4e'], true); }
+      else if (p < 0.05) bush(x, z, ['#5ccf5a', '#4cbd4e'], true); else if (p < 0.15) flowerPatch(x, z); else if (p < 0.165) fence(x, z, rr(0, 3)); else if (p < 0.18) rock(x, z, rr(0.3, 0.6), '#a7a99f', true);
+    } else if (p < 0.08) rock(x, z, rr(0.4, 1)); else if (p < 0.2) bush(x, z, ['#5aa85a', '#4c964c']); else if (p < 0.3) flowerPatch(x, z);
   }
   for (const o of guard) if (hitsPlay(o)) root.remove(o);
   guard = null; veg = -1;
@@ -992,6 +1014,7 @@ export function buildIsland(scene) {
 
   // Material común de las piezas que solo cambian de color (el color va en los vértices)
   function vcOf(m) {
+    if (m.userData.hoja) return HOJA;
     if (m.map || m.vertexColors || m.transparent) return null;
     if (m.isMeshBasicMaterial) return glowVC;
     if (!m.isMeshToonMaterial || m.emissive.getHex()) return null;
@@ -1003,21 +1026,24 @@ export function buildIsland(scene) {
   }
   const rec = new Map();
   const baked = bake(root, scene, vcOf, rec);
+  out.hojas = baked.meshes.filter((m) => m.material === HOJA); const chico = (m) => { const b = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox), x = (b.min.x + b.max.x) / 2; return LAKES.every((l) => Math.abs(x - l.x) > 45); }; const lejos = baked.meshes.filter(chico); out.sinReflejo = () => [...lejos, ...amb.zonas, ...amb.sueltos];
   for (const m of out.bakeOne(suelo)) playa.add(m);
   // Adornos altos (árboles, tiendas, postes…): se esconden si la cámara de los turnos tiene que pasar por ahí
   out.props = []; out.veg = [];
   for (const [ch, parts] of rec) {
-    const box = new THREE.Box3().setFromObject(ch), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, alto = box.max.y - Math.max(ground(cx, cz), -9), o = { box, parts, off: false, no: false, ya: false, i: VEG.get(ch), alto };
+    const box = cajaDe(ch, new THREE.Box3()), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, alto = box.max.y - Math.max(ground(cx, cz), -9), o = { box, parts, off: false, no: false, ya: false, i: VEG.get(ch), alto };
     if (o.i !== undefined) out.veg.push(o);
+    o.farol = ch.userData.farol;
     if (box.max.x - box.min.x > 9 || box.max.z - box.min.z > 9 || alto < 1.05) continue;
     out.props.push(o);
   }
   if (out.arcs) out.props.push(...out.arcs);
+  const amb = out.amb = buildAmbiente({ scene, out, faroles });
   out.hideProp = (p, off) => { if (p.off !== off) { p.off = off; quita(p); } };
   // Con menos gráficos se quitan plantas y piedras repartidas por toda la isla (los árboles, menos que la hierba) y se paran las gaviotas
-  let quieto = false;
+  let quieto = false; aguas.q = CAL.agua;
   out.setDetail = () => {
-    cal.value = CAL.agua; quieto = !CAL.viento;
+    quieto = !CAL.viento; if (aguas.q !== CAL.agua) { aguas.q = CAL.agua; for (const m of aguas) { m.fragmentShader = WATER_FS(CAL.agua); m.needsUpdate = true; } } amb.nivel();
     if (out.aves) out.aves.visible = CAL.mod > 0.5;
     const tocan = new Set();
     for (const p of out.veg) { p.no = !cabe(p.i, p.alto > 1.4 ? Math.min(1, CAL.mod + 0.15) : CAL.mod); if (p.no !== p.ya || p.off) { quita(p); for (const q of p.parts) tocan.add(q.m.geometry.index); } }
@@ -1026,7 +1052,7 @@ export function buildIsland(scene) {
   function quita(p) {
     const off = p.off || p.no;
     if (p.ya === off) return;
-    p.ya = off;
+    p.ya = off; if (p.farol !== undefined) amb.apaga(p.farol, off);
     for (const q of p.parts) {
       const ix = q.m.geometry.index;
       if (off) { q.keep = q.keep || ix.array.slice(q.s, q.s + q.n); ix.array.fill(ix.array[q.s], q.s, q.s + q.n); } else ix.array.set(q.keep, q.s);

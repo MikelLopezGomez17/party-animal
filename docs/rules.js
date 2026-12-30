@@ -443,6 +443,7 @@ export function newGame(players, goal, opts) {
     pot: { v: 0, n: 0, pos: potSpot() }, bag: [], seen: {},
     pr: null, msg: null, dice: null, roul: null, mg: null, toast: null, chest: null, traps: [], rk: null, fx: null,
     steps: 0, dir: 1, auto: false, ctx: {}, until: 0, after: null, botAt: 0, win: null,
+    t0: Date.now() - 45e3,   // el reloj del día y la noche (luz.js): cada partida empieza por la mañana
   };
   spawnChest(st);
   freshMissions(st);
