@@ -3687,7 +3687,7 @@ CCi.pon('en', {
 "Las devoluciones se piden en la tienda donde lo compraste, Google Play o App Store. Si se devuelve, el pack deja de funcionar; los Cocotazos de una compra devuelta se quitan de la cuenta.": "Refunds are requested in the store where you bought it, Google Play or the App Store. If it’s refunded, the pack stops working; Cocotazos from a refunded purchase are removed from the account.",
 "Los Cocotazos se ganan jugando y también se venden en packs. Solo sirven para la tienda del juego: no dan ventaja en las partidas, no se cambian por dinero y no pasan de una cuenta a otra.": "Cocotazos are earned by playing and are also sold in bundles. They can only be used in the game’s shop: they give no advantage in matches, can’t be exchanged for money and can’t be moved from one account to another.",
 "Los Cocotazos se ganan jugando. De momento no se pueden comprar, y nunca se cambian por dinero.": "Cocotazos are earned by playing. For now they can’t be bought, and they’re never exchanged for money.",
-"Las del borde de puntos son yendo por el camino principal.": "Dotted borders: only if you take the main path.",
+"Con borde de puntos: solo si sigues por el camino principal.": "Dotted borders: only if you take the main path.",
 "Se le suma lo que saque el Dado extra.": "Whatever the Extra Dice rolls gets added.",
 "Cada compra encarece ese objeto. Los precios suben en la ronda {0}.": "Each purchase makes that item pricier. Prices go up in round {0}.",
 "Cada compra encarece ese objeto hasta la ronda {0}.": "Each purchase makes that item pricier until round {0}.",

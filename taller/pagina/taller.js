@@ -53,7 +53,7 @@ const LOGS = LOGROS.map((l) => apunta('Logros y títulos', 'lo:' + l.id, [['Nomb
 const JUEGOS = R.MINIGAMES.filter((g) => !g.wip);
 for (const g of JUEGOS) apunta('Minijuegos', 'mg:' + g.id, [['Nombre', g.nm], ['Frase corta', g.br], ['Explicación', g.txt], ['Lo que dice el móvil', g.ph], ...(g.vr ? [['Nombre de la sorpresa', g.vr.nm], ['La sorpresa', g.vr.txt]] : [])]);
 const CASILLAS = Object.entries(R.SQ).map(([k, s]) => apunta('Casillas', 'ca:' + k, [['Nombre', s.nm], ['Qué hace', s.txt]]));
-const OBJETOS = Object.entries(R.CARDS).map(([k, c]) => apunta('Objetos de la tienda del tablero', 'ob:' + k, [['Nombre', c.nm], ['Precio', `${c.price} Monedas Doradas`], ['Qué hace', c.txt]]));
+const OBJETOS = Object.entries(R.CARDS).map(([k, c]) => apunta('Objetos de la tienda del tablero', 'ob:' + k, [['Nombre', c.nm], ['Precio', c.mo === c.vu ? `${c.mo} Monedas Doradas al empezar` : `${c.mo} Monedas Doradas al empezar; en las partidas por vueltas, ${c.vu}`], ['Qué hace', c.txt]]));
 const SUCESO = { volcan: 'Caen bolas de lava y esas casillas arden.', marea: 'El agua tapa la playa y el muelle, y se cruza por tablas flotantes con tiburones y remolinos.', lluvia: 'Salen montones de monedas por toda la isla y se cogen al pasar.', rebajas: 'Las tiendas venden a mitad de precio.' };
 const SUCESOS = Object.entries(R.ISLE).map(([k, s]) => apunta('Sucesos de la isla', 'su:' + k, [['Nombre', s.nm], ['Qué pasa', `${SUCESO[k] || ''}${s.rounds ? ` Dura ${s.rounds} rondas.` : ''}`], ...(s.off ? [['Al acabar', s.off]] : [])]));
 const PREMIOS = Object.entries(R.AWARDS).map(([k, a]) => apunta('Premios del final', 'pr:' + k, [['Nombre', a.nm], ['Por qué se da', a.txt]]));

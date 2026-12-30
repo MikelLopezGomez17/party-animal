@@ -1,38 +1,43 @@
 {
- "v": 48,
- "nombre": "4.0.1",
+ "v": 49,
+ "nombre": "4.1",
  "fecha": "2026-12-30",
  "app": 1,
  "notas": [
-  "El juego va mucho más fluido: dibujar la isla y los minijuegos cuesta ahora la mitad.",
-  "Las sombras ya no van a saltos.",
-  "Cada aparato ajusta solo la nitidez para ir fluido y la recuerda para la próxima vez.",
-  "Si bajaste los gráficos en Opciones, ya puedes volver a subirlos."
+  "Tienda nueva: el precio de cada objeto depende de cómo se gane la partida.",
+  "Los precios suben más despacio, hasta el doble como mucho, y el Robo, la Trampa y el Dado extra se hacen más fuertes con las rondas.",
+  "Cada compra encarece ese objeto para todos durante unas rondas: quien llega antes paga menos.",
+  "Con el Dado trucado eliges de 1 a 12, el Escudo dura 4 rondas y la Trampa frena a quien pase por encima.",
+  "El Dado extra da monedas por cada punto en las partidas por monedas o por rondas."
  ],
  "i18n": {
   "en": [
-   "The game runs much more smoothly: drawing the island and the minigames now takes half the work.",
-   "Shadows no longer move in jumps.",
-   "Each device adjusts its own sharpness to stay smooth and remembers it for next time.",
-   "If you lowered the graphics in Options, you can turn them back up now."
+   "New shop: the price of each item depends on how the game is won.",
+   "Prices rise more slowly, to double at most, and Steal, Trap and Extra Dice get stronger as the rounds go by.",
+   "Each purchase makes that item pricier for everyone for a few rounds: whoever gets there first pays less.",
+   "With Loaded Dice you choose from 1 to 12, Shield lasts 4 rounds and Trap stops whoever passes over it.",
+   "Extra Dice gives coins for each of its points in games won by coins or by rounds."
   ],
   "it": [
-   "Il gioco va molto più fluido: disegnare l’isola e i minigiochi ora costa la metà.",
-   "Le ombre non si muovono più a scatti.",
-   "Ogni dispositivo regola da solo la nitidezza per restare fluido e la ricorda per la volta dopo.",
-   "Se avevi abbassato la grafica in Opzioni, ora puoi rialzarla."
+   "Negozio nuovo: il prezzo di ogni oggetto dipende da come si vince la partita.",
+   "I prezzi salgono più piano, al massimo fino al doppio, e Furto, Trappola e Dado extra diventano più forti con il passare dei round.",
+   "Ogni acquisto fa salire il prezzo di quell’oggetto per tutti per qualche round: chi arriva prima paga meno.",
+   "Con il Dado truccato scegli da 1 a 12, lo Scudo dura 4 round e la Trappola ferma chi ci passa sopra.",
+   "Il Dado extra dà monete per ogni suo punto nelle partite a monete o a round."
   ],
   "fr": [
-   "Le jeu est bien plus fluide : dessiner l’île et les mini-jeux demande maintenant deux fois moins de travail.",
-   "Les ombres ne bougent plus par à-coups.",
-   "Chaque appareil règle tout seul la netteté pour rester fluide et la retient pour la prochaine fois.",
-   "Si tu avais baissé les graphismes dans Options, tu peux maintenant les remonter."
+   "Nouvelle boutique : le prix de chaque objet dépend de la façon de gagner la partie.",
+   "Les prix montent plus lentement, jusqu’au double au maximum, et le Vol, le Piège et le Dé bonus deviennent plus forts au fil des manches.",
+   "Chaque achat fait monter le prix de cet objet pour tout le monde pendant quelques manches : qui arrive avant paie moins.",
+   "Avec le Dé pipé, tu choisis de 1 à 12, le Bouclier dure 4 manches et le Piège arrête qui passe dessus.",
+   "Le Dé bonus donne des pièces pour chacun de ses points dans les parties aux pièces ou en manches."
   ],
   "pt": [
-   "O jogo está muito mais fluido: desenhar a ilha e os minijogos agora custa a metade.",
-   "As sombras não se movem mais aos pulos.",
-   "Cada aparelho ajusta sozinho a nitidez para ficar fluido e se lembra dela na próxima vez.",
-   "Se você diminuiu os gráficos em Opções, já pode aumentar de novo."
+   "Loja nova: o preço de cada item depende de como se ganha a partida.",
+   "Os preços sobem mais devagar, até o dobro no máximo, e o Roubo, a Armadilha e o Dado extra ficam mais fortes com o passar das rodadas.",
+   "Cada compra encarece esse item para todo mundo por algumas rodadas: quem chega antes paga menos.",
+   "Com o Dado viciado você escolhe de 1 a 12, o Escudo dura 4 rodadas e a Armadilha para quem passar por cima.",
+   "O Dado extra dá moedas por cada ponto nas partidas por moedas ou por rodadas."
   ]
  },
  "archivos": {
@@ -51,7 +56,7 @@
   "contorno.js": "5e1083659b225e8f656bf1f3b8eb8786d6f99f71297bad38cdb5b8a1233fa675",
   "cuenta.js": "6100883289647dc1e91507cce75ff25c90e1b9e788fc42ac5a1e6af2dd88ac48",
   "cuentaui.js": "d8a2113696ccba544cc3456eb5d11ffd7cef241eef0fbf6d58807946113cee8b",
-  "dados.js": "4888cba4979f3a3aa27c280c812a1112ce4cd2ca10a7e559126e41e953e306e7",
+  "dados.js": "a1414bf66165753d5efceecc5795b5237766a709ef8d52804ca1f235e3a813bd",
   "decor.js": "71df26d7055b74d59af82d06ebefb4143315ba39d57a284652048f813471e729",
   "demo.js": "fc850805bfa257500df926727c5be70210a7e56ae7d7061d50de18cecddc0a3f",
   "directo.js": "2a3dbd2d19e9dea1ec346a196b732ad01d4c020ab332dc8eccb6744517b88a54",
@@ -80,10 +85,10 @@
   "guiamg.js": "71cd42a0b259fa04228c955559ee163fd29f1abb0f4fb64eb7b27211f57c4ffe",
   "iconos.js": "a1dcb7e248cca1872675d56744680c98a035584b59dfb8490a418c9f9f9f7c62",
   "idioma.js": "01f7411ffedc0d61f1be29eb494a4fbbcf5ba8252038f09b42bf64a0668c8ffd",
-  "idiomas/en.js": "b74374f3805eb7310bd6ed85f47ad1711ad3b0ddedc7ae9dd8f8a9955f9b0157",
-  "idiomas/fr.js": "5b6082553037fc5203821d187a72fe6989ab6ff340946e56a90cd07a8a69eff1",
-  "idiomas/it.js": "a8469f31c5255cf64c8691a46ebdd7e0ea31d1d035cac858d8b292193ebd6772",
-  "idiomas/pt.js": "d04aaef6c8f98d321d3e8717398f0605df419f213d9858fc9c72b12a5f3c3893",
+  "idiomas/en.js": "b09e9804b7f2b49341d9271aef4d96beb3b1aee11ec5fb02068d46b3946ffb73",
+  "idiomas/fr.js": "213557f1d6ed8bc10ca6a72c50776fef2b835f81fd5129501d502c6a42b31c35",
+  "idiomas/it.js": "a8bc6ed4f6691999c54443eda27b47d8161854911570816a81de566099cfd8ba",
+  "idiomas/pt.js": "1e62788b66e31412211b57f5929a58b4478230e9b952dc38e82abacd266912f3",
   "img/cabra.png": "cc6b491725a2bd68c64ba1f48bcf189cec691a9fd2375a2dfc6b384bb714b9b2",
   "img/icon-180.png": "eae13a1b27d60955840decadd5217c54fba61a8d362e152c20173a486c10bb60",
   "img/icon-192.png": "f4a6de00633e3267c2f2a472275e6a3a85e3a9e038d2619b38d37ea6ef3a4dcf",
@@ -124,14 +129,14 @@
   "img/mini/voley.png": "5dbaba3ca23f4d5e6888456c55f195d997c94093f308db07d01403de7f8dd425",
   "img/mini/ya.png": "0c9c6961c7d237015473884a44481e4d5eeb418c4ce824a57ec21a30af0212b2",
   "img/moneda.png": "458a9a85bf00e9eacc76fe2b269e23e83773112423856e19f796f444a6ef840a",
-  "index.html": "5055c83cabe0e3f214a601df34e7c272713e0ab7ffe7290c9ac3116421f3fd0e",
+  "index.html": "60fe1142566b1e75561069da4c2ec27001320ac80b316e22eefb1c53380a02e6",
   "island.js": "0332ad60346421954743622712e02698fa24a20b09f24ec57956cd376edb7db7",
   "kartsim.js": "12380420c4ddf00ae1223383ae194a932964de71fc31a182f0c986950a53d35e",
   "legal.js": "e54ed1eebd8c2b750d77d3da56139b1f3746c5d1490038a2a5a7c429aefa7fa2",
   "ligero.js": "79a7e6ac771e966a33c5f5210644091e540c2cd841a51339fce5855fd75a9e1c",
   "logros.js": "c9acb2ec81786ceaae0ed8eda28aa3c3c161eb1e99f16ac3fe72ce3acc444e0f",
   "luz.js": "dfb5557d7a75442a4a1361d62efa610808b29c36f9647f7eeaf4127d4c61e184",
-  "main.js": "50e7a96773eca18a247462d5e3e6f491af0b5c8813d1065a19097b93747c1529",
+  "main.js": "1c348d9d11e14d1273c62cae47bc2915fb9c65c8591ecd5ee306b19ff3c88bc9",
   "mandomovil.js": "c50b4a880c090625f78109b8c9adf8de1e133de415773ad23377be219ec815b8",
   "manifest.json": "7ba150373a85446d196d2995472ce91a766c49b31468f73f0bd2d6713fdc9e86",
   "marcos.js": "5e6031d2598c0ce4e7ecc965e2cd85df7508930216f89559c2bd7db42e2afcb3",
@@ -199,11 +204,11 @@
   "rincones.js": "8ccb1f0f024363e9f66e2084f67c413e4a4e4230aec03bf1a6b233366f83f8db",
   "rmsim.js": "1e3d3e63ca5b917d5c58bb375334e9d4182f4729fb9e716a31cd43bfe406b015",
   "ropa.js": "3f7bb05d790b24d00e07ef8417eddc85ecf00ff054fc17f95dca1559efc57658",
-  "rules.js": "8c78601c1c994ad6948e91a79491f80146eccef916f402462e8cb352adbfb63d",
-  "scene.js": "ffabb1da9fc2bb17c03c9026b3fc6aada9dbb640b85f4bfd9141bcb872b3dd8f",
+  "rules.js": "d5bbb43810fc549958f3bd1f5cc705cced2a9f9f960887578cd52534f18fa70e",
+  "scene.js": "f2e4dbeac6a93188dadf95521996075f2dc9c11d2e6ef9ad867e505c12d08f82",
   "sfx.js": "080546753f27958dc1b99022341ac5e236f64489b21150dd41f1388ee05dda73",
   "sitio.js": "2a251cb788bed9ec99569b987bebf44dc45310fb40a93bab0ce9170560a74407",
-  "tablet.js": "59bba6f99b5bd474b387b88556346c9883fcf1ab0e1a0f95c3df67b347a16534",
+  "tablet.js": "63aa7e19b2844a1dd6f6d70bb9b3df6ee9efe7abdfac8322109f4f84c0b8f2af",
   "tele.js": "7487cbc60bd382ccf4cfe07bc07ee4cf9d8dc0d37aec2493f2596a9fe8e5d229",
   "validar.js": "ea890675e4416de104b348f3349ce6603d242703f89e5b3c3ed1489067031352",
   "vendor/LICENCIA-firebase.txt": "4fdbb2c4a0bb63186d5a59168fabbc46b4acbcc11c7e685bf02c93c5d8ffc3ce",

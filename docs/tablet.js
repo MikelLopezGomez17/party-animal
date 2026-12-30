@@ -80,7 +80,7 @@ const CSS = `
   #ctrl.cgame:not(.ancha) .inner>*{grid-column:1;align-self:start}
   #ctrl.cgame:not(.ancha) #cdice{grid-column:2;grid-row:1/-1;position:sticky;top:12px;height:calc(100dvh - 206px);max-height:640px}
   #ctrl.cgame:not(.ancha) .inner:has(#cdice[hidden]):has(#cmain .pos)>#cmain{grid-column:2;grid-row:1/-1}
-  #ctrl.cgame.ancha #cmain .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ctrl.cgame.ancha #cmain .row{grid-template-columns:repeat(2,minmax(0,1fr))}#ctrl.cgame.ancha #cmain .row.nums{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}#cmain .btn.num{min-height:104px;font-size:32px}.nums .nd img,.nums .nd .cic{width:46px;height:46px}
   #ctrl.conver #cview{width:min(500px,60%)}
   #ctab.sueltas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#ctab.sueltas .caja:nth-child(3){grid-column:2;grid-row:1/3;align-self:stretch;align-content:start}
   #ctrl.cgame #cmain:has(.finpo){grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px}#ctrl.cgame #cmain:has(.finpo)>*{grid-column:1}#ctrl.cgame #cmain:has(.finpo)>.finpo{grid-column:2;grid-row:1/span 6}

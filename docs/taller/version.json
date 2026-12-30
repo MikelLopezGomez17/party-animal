@@ -1,11 +1,12 @@
 {
- "v": 38,
- "dir": "v38",
- "juego": "4.0.1",
+ "v": 39,
+ "dir": "v39",
+ "juego": "4.1",
  "fecha": "2026-12-30",
  "app": 1,
  "notas": [
-  "La isla y los minijuegos cuestan la mitad de dibujar, las sombras no van a saltos y cada aparato ajusta solo su nitidez."
+  "Versión 4.1: la tienda de objetos nueva, con el precio según cómo se gane la partida.",
+  "Las fichas de los seis objetos dicen los dos precios y lo que hacen ahora."
  ],
  "cambian": []
 }

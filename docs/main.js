@@ -1254,7 +1254,7 @@ function promptView(st) {
       break;
     case 'truc':
       v.title = 'Dado trucado: ¿cuánto avanzas?'; v.ya = Number(pr.y) || 0;
-      v.note = pr.o.some((o) => String(o.c).endsWith('+')) ? 'Las del borde de puntos son yendo por el camino principal.' : pr.o.some((o) => o.c) ? '' : 'Se le suma lo que saque el Dado extra.';
+      v.note = pr.o.some((o) => String(o.c).endsWith('+')) ? 'Con borde de puntos: solo si sigues por el camino principal.' : pr.o.some((o) => o.c) ? '' : 'Se le suma lo que saque el Dado extra.';
       break;
     case 'target': v.title = `¿A quién le robas ${ROBO[subidas(st)][0]} monedas?`; break;
     case 'swap': v.title = '¿Con quién cambias el sitio?'; break;
@@ -1742,7 +1742,7 @@ function helpPart(t) {
     h = `<div class="hgrid">${order.filter((k) => SQ[k]).map((k) => `<div class="hitem"><img src="${icon(k)}" alt=""><div><b>${esc(SQ[k].nm)}</b><span>${esc(SQ[k].txt)}</span></div></div>`).join('')}</div>`;
   } else if (t === 'obj') h = `<p class="muted" style="margin:0">Al caer o pasar por una tienda compras todo lo que quieras, hasta llevar ${MAX_CARDS}. Se usan al empezar tu turno, antes de tirar, y puedes usar varios. El escudo se pone solo.</p>
       <p class="muted" style="margin:0">El precio depende de cómo se gane la partida. Cada ${SUBE.cada} rondas sube un poco, hasta el doble como mucho, y el Robo, la Trampa y el Dado extra se hacen más fuertes. Además, cada compra encarece ese objeto para todos durante esas rondas: quien llega antes paga menos.</p>
-      <div class="hgrid">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)}</b><em class="hpr"><i>${c.mo} ${COIN}</i>${c.vu === c.mo ? '' : `<i>Por vueltas: ${c.vu} ${COIN}</i>`}</em><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
+      <div class="hgrid wide">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)}</b><em class="hpr"><i>${c.mo} ${COIN}</i>${c.vu === c.mo ? '' : `<i>Por vueltas: ${c.vu} ${COIN}</i>`}</em><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
   else h = `<p class="muted" style="margin:0">Antes de cada uno se ve una partida de ejemplo de 20 segundos, con el juego y el mando. Si es uno contra los demás dura 30 y enseña las dos partes. De vez en cuando toca la versión sorpresa.</p>
       <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
