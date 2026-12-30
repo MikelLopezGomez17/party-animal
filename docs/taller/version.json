@@ -1,12 +1,11 @@
 {
- "v": 37,
- "dir": "v37",
- "juego": "4.0",
+ "v": 38,
+ "dir": "v38",
+ "juego": "4.0.1",
  "fecha": "2026-12-30",
  "app": 1,
  "notas": [
-  "Versión 4.0: gráficos nuevos en la isla y en los 33 minijuegos, con día, noche y alguna tormenta",
-  "La tienda de Cocotazos, con sus seis packs"
+  "La isla y los minijuegos cuestan la mitad de dibujar, las sombras no van a saltos y cada aparato ajusta solo su nitidez."
  ],
  "cambian": []
 }
