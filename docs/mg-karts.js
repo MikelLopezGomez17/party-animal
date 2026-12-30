@@ -2101,7 +2101,8 @@ export async function play(stage, info) {
   const Q = { lvl: -1 };
   const fogB = [80, 330];
   const applyQ = (lvl, save) => {
-    Q.lvl = lvl; stage.q.lvl = lvl >= 3 ? 3 : 0;   // (desde el 3, sin el acabado ni la sombra del sol: mgkit.js)
+    const otro = Q.lvl !== lvl; Q.lvl = lvl; stage.q.lvl = lvl >= 3 ? 3 : 0;   // (desde el 3, sin el acabado ni la sombra del sol: mgkit.js)
+    if (otro && !MANO) { stage.nit.nv = () => 'k' + lvl; stage.nit.nueva(1); }   // cada escalón recuerda su nitidez
     stage.ponPr(Math.min(stage.dpr, MANO ? CAL.dpr : [9, 1.25, 1, 0.75, 0.6][lvl]) * stage.nit.k);
     // Con menos calidad, menos partículas; desde el 3, solo las de los golpes y los objetos
     fx.k = [1, 0.8, 0.55, 0.3, 0.2][lvl] * (nViews > 2 ? 0.8 : 1); fx.amb = lvl >= 3 ? 0 : fx.k;
@@ -2134,7 +2135,7 @@ export async function play(stage, info) {
     applyQ(start);
     stage.gfxAl = (q) => { if (MANO) { stage.dpr = Math.min(devicePixelRatio || 1, CAL.dpr); applyQ(CAL.kt); return; } applyQ(q === 'baja' ? 3 : 0); };   // si cambian los gráficos en Opciones con la carrera en marcha
     // Si el aparato va justo, primero algo menos de nitidez y, si no basta, un escalón menos, que se guarda (calidad.js)
-    stage.minF = MANO ? 0 : 28; stage.alNit = (r) => { if (r > 0) applyQ(Q.lvl); else if (MANO) { if (calMano() || !calBaja()) applyQ(Q.lvl); } else if (Q.lvl < QMAX) { stage.nit.nueva(1); applyQ(Q.lvl + 1, true); } };
+    stage.minF = MANO ? 0 : 28; stage.alNit = (r) => { if (r > 0) applyQ(Q.lvl); else if (MANO) { if (calMano() || !calBaja()) applyQ(Q.lvl); } else if (Q.lvl < QMAX) applyQ(Q.lvl + 1, true); };
   }
   const quality = () => { if (MGDBG.ktq !== undefined && Q.lvl !== MGDBG.ktq) applyQ(MGDBG.ktq); };   // (solo en las pruebas)
   stage.draw = () => {

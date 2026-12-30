@@ -50,13 +50,14 @@ export const cabe = (i, k = CAL.mod) => k >= 1 || (i * 0.618034 + 0.1) % 1 < k;
 // Para ir fluido, lo primero es dibujar con unos pocos puntos menos (casi no se ve); solo si no basta se quitan cosas. Cada aparato recuerda lo que le fue
 // bien en el tablero y en cada minijuego, y así la próxima vez ya empieza con eso y no hay que cambiar nada a media partida.
 const PISO = { bajo: 0.82, medio: 0.68, alto: 0.6 }, PRUEBA = /[?&]dbg\b/.test(location.search) && !/[?&]autoq\b/.test(location.search);
+let TOPE = 0;   // 30: la pantalla de este aparato va ahora a 30 a la fuerza (los iPhone con el ahorro de batería, algunos portátiles con poca)
 export class Nitidez {
   // clave: dónde se apunta (t: el tablero; si no, el minijuego) · nivel: con qué gráficos
   constructor(clave, nivel = calN) { this.cl = clave; this.nv = nivel; this.nueva(); }
   /** Empieza de nuevo: con lo que le fue bien la última vez o, si no se sabe, con lo del último minijuego. calma: segundos que no cuentan (aún se está montando todo). */
   nueva(calma = 1.6) {
     const m = (lee('pa.nit') || {})[this.nv()] || {}, g = m[this.cl] || (this.cl === 't' ? null : m._); this.k = g ? Math.min(1, Math.max(0.4, g[0])) : 1; this.tb = g ? g[1] : 0;
-    this.calma = calma; this.n = this.acc = this.par = this.mal = this.nada = this.sum = this.cnt = 0; this.men = 1; this.prueba = null; this.harta = this.bajo = false;
+    this.calma = calma; this.n = this.acc = this.par = this.mal = this.nada = this.sum = this.cnt = 0; this.men = 1; this.prueba = null; this.harta = this.bajo = this.vista = false; this.son = 0;
   }
   apunta() { const o = lee('pa.nit') || {}, m = (o[this.nv()] ||= {}), k = Math.round(this.k * 1000) / 1000; m[this.cl] = [k, this.tb]; if (this.cl !== 't') m._ = [k, this.tb]; pon('pa.nit', o); }
   para() { this.n = this.acc = 0; }
@@ -64,18 +65,23 @@ export class Nitidez {
    *  Devuelve 0: nada que hacer · 1: ha cambiado k (hay que poner la nitidez nueva) · -1: con la nitidez no basta. */
   mide(raw, min) {
     if (PRUEBA) return 0; if (raw > 0.25) { if (++this.par < 4) { this.n = this.acc = 0; return 0; } } else this.par = 0;   // un parón suelto no cuenta
+    if (this.son) { if (raw < this.men) this.men = raw; if (--this.son) return 0; const cap = this.men > 0.029; this.men = 1; if (cap) { TOPE = 30; if (this.prueba) this.k = this.prueba.k; this.prueba = null; this.nada = 0; this.calma = 0.5; this.apunta(); return 1; } return this.nada > 1 ? this.seRinde(30, min, 60) : min > 30 ? -1 : 0; }   // (la sonda de más abajo)
     if (this.calma > 0) { this.calma -= raw; return 0; }
     this.n++; this.acc += raw; if (raw < this.men) this.men = raw; if (this.acc < 1) return 0;
-    const fps = this.n / this.acc, meta = Math.min(fpsMax() || 60, this.men > 0.0193 && this.men < 0.0207 ? 50 : 60), piso = MANO ? (mano ? 0.5 : PISO[n]) : 0.75, p = this.prueba;   // (hay teles de 50)
+    const fps = this.n / this.acc, rap = this.men, meta = Math.min(fpsMax() || 60, TOPE && rap > 0.025 ? TOPE : rap > 0.0193 && rap < 0.0207 ? 50 : 60), piso = MANO ? (mano ? 0.5 : PISO[n]) : 0.75, p = this.prueba;   // (hay teles de 50)
     if (fpsMax() === 120 && !self.PA_TOPE) { this.salta = this.men < 0.0095 && fps > 62 && fps < 105 ? (this.salta || 0) + 1 : 0; if (this.salta > 2) self.PA_TOPE = 60; }   // si a 120 no llega siempre, unos fotogramas durarían el doble que otros: mejor 60 clavados (escala.js)
     this.n = this.acc = 0; this.men = 1; this.sum += fps; this.cnt++; this.fps = fps;
-    if (fps >= meta * 0.9) { this.mal = this.nada = 0; if (p) { this.prueba = null; this.apunta(); } return 0; }
+    if (fps >= meta * 0.9) { this.mal = this.nada = 0; this.vista = false; if (p) { this.prueba = null; this.apunta(); } return 0; }
     if (++this.mal < (fps < meta * 0.6 ? 1 : 2)) return 0; this.mal = 0;
-    // Si con menos puntos no ha mejorado nada, lo que va justo no es la gráfica: se le devuelve la nitidez y no se toca más
-    if (p && fps < p.fps * 1.04) { if (++this.nada >= 2) { this.k = p.k; this.prueba = null; this.harta = true; this.calma = 0.6; this.apunta(); return fps < Math.min(min, meta * 0.8) ? -1 : 1; } } else this.nada = 0;
-    if (this.harta || this.k <= piso + 0.005) return fps < Math.min(min, meta * 0.8) ? -1 : 0;
+    if (rap < 0.025) TOPE = 0; const a30 = !TOPE && !this.vista && rap > 0.0305 && fps > 27 && fps < 31.5;
+    // Si con menos puntos no ha mejorado nada, lo que va justo no es la gráfica: se le devuelve la nitidez y no se toca más. Si iba clavado a 30, antes se mira si es
+    // que la pantalla no da más: se dejan de dibujar seis fotogramas (son: el tablero y los minijuegos lo miran) y se ve a qué ritmo llegan
+    if (p && fps < p.fps * 1.04) { if (++this.nada >= 2) { if (a30) return this.sonda(); return this.seRinde(fps, min, meta); } } else this.nada = 0;
+    if (this.harta || this.k <= piso + 0.005) return a30 ? this.sonda() : fps < Math.min(min, meta * 0.8) ? -1 : 0;
     this.prueba = { fps, k: p && this.nada ? p.k : this.k }; this.k = Math.max(piso, this.k * Math.min(0.93, Math.max(0.76, Math.sqrt(fps / meta) * 0.98))); this.tb = Date.now(); this.bajo = true; this.calma = 0.5; this.apunta(); return 1;
   }
+  sonda() { this.vista = true; this.son = 6; return 0; }
+  seRinde(fps, min, meta) { this.k = this.prueba.k; this.prueba = null; this.harta = true; this.calma = 0.6; this.men = 1; this.n = this.acc = 0; this.apunta(); return fps < Math.min(min, meta * 0.8) ? -1 : 1; }
   /** Al acabar: si ha ido sobrado todo el rato y hace tiempo que no baja, la próxima vez prueba con algo más de nitidez. */
-  fin() { if (this.k < 1 && !this.bajo && this.cnt > 8 && Date.now() - this.tb > 9e5) { this.k = Math.min(1, this.k * 1.08); this.apunta(); } }
+  fin() { if (this.k < 1 && !this.bajo && this.cnt > 8 && Date.now() - this.tb > 9e5) { this.k = Math.min(1, this.k * 1.08); this.apunta(); } this.bajo = false; this.cnt = this.sum = 0; }
 }

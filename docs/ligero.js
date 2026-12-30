@@ -31,3 +31,9 @@ export function versionLejos(G, hojaPalma) {
   // m: la matriz de la pieza; hoja: es una copa de hojas recortadas. r: su medida mayor; a: lo ancha que es; l: lo larga
   return (g, m, hoja) => { if (hoja) return mitad(g); const f = M.get(g); if (!f) return g; const e = m.elements, x = Math.hypot(e[0], e[1], e[2]), y = Math.hypot(e[4], e[5], e[6]), z = Math.hypot(e[8], e[9], e[10]); return f(Math.max(x, y, z), Math.max(x, z), y); };
 }
+/** Los efectos que nacen a media partida (anillos, destellos, estelas…) usan todos los mismos cinco materiales sencillos: con una pieza escondida de cada uno, su programa está hecho desde la carga y ninguno da un tirón la primera vez. */
+export function templa(scene) {
+  const g = new THREE.Group(), geo = new THREE.PlaneGeometry(0.01, 0.01), map = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); map.needsUpdate = true;
+  for (const o of [{}, { transparent: true }, { transparent: true, side: THREE.DoubleSide }, { transparent: true, map }, { transparent: true, map, side: THREE.DoubleSide }]) g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial(o)));
+  g.visible = g.matrixAutoUpdate = false; for (const m of g.children) m.matrixAutoUpdate = false; g.name = 'templa'; scene.add(g);
+}

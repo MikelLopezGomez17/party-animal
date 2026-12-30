@@ -1,5 +1,6 @@
 // Escena 3D de CoCo Party: animales chibi, dado, cámara y fichas sobre la isla.
 import { MANO, CAL, calMano, calBaja, Nitidez } from './calidad.js';
+import { templa } from './ligero.js';
 import * as THREE from './vendor/three.module.min.js';
 import { RAMPA, LZ, ponHora, neutro, tono, domo, Acabado, SombraSol, sombraDe, sol, TINTA } from './luz.js';
 import { Contorno } from './contorno.js';
@@ -566,7 +567,7 @@ export class BoardView {
     this.sun = sun;
     this.scene.add(sun);
     this.island = buildIsland(this.scene);
-    this.cielo = domo(); this.cielo.layers.enable(5); this.scene.add(this.cielo); this.aca = new Acabado(this.renderer);
+    templa(this.scene); this.cielo = domo(); this.cielo.layers.enable(5); this.scene.add(this.cielo); this.aca = new Acabado(this.renderer);
     this.island.amb.suena = (n, k) => this.onFx?.(n, k); this.island.amb.tiembla = () => this.shake(0.22);
     this.som = null; this.luzS = new THREE.Vector3();   // la foto de las sombras de la isla: lo que se mueve (animales, dados, cofre…) lleva su mancha debajo
     this.tokens = new Map();
@@ -613,12 +614,14 @@ export class BoardView {
     // El tamaño del lienzo se cambia siempre justo antes de dibujar: si se cambiara al avisar el navegador,
     // el lienzo se quedaría en blanco hasta el fotograma siguiente (un parpadeo).
     this.needResize = true;
-    this.ro = new ResizeObserver(() => { this.needResize = true; });
-    this.ro.observe(canvas.parentElement || canvas);
+    // (si está a la vista solo se mira cuando cambia: preguntarlo en cada fotograma obliga al navegador a colocar la página antes de tiempo)
+    const oculto = () => { this.oculto = !canvas.getClientRects().length; }; oculto(); this.fria = 3;
+    this.ro = new ResizeObserver(() => { this.needResize = true; oculto(); });
+    this.ro.observe(canvas); if (canvas.parentElement) this.ro.observe(canvas.parentElement);
     const loop = (now) => {
       if (!this.alive) return;
       requestAnimationFrame(loop);
-      if (this.paused || document.hidden || !this.canvas.getClientRects().length) { this.last = now; this.nit.para(); return; }
+      if (this.paused || document.hidden || this.oculto) { this.last = now; this.nit.para(); return; }
       if (this.lost) {
         if (now - this.lost > 250 && now - this.lostTry > 1200) { this.lostTry = now; try { this.loseExt?.restoreContext(); } catch { /* */ } }
         this.last = now; this.nit.para();
@@ -630,7 +633,7 @@ export class BoardView {
       this.quality(raw);
       if (this.needResize) this.resize();
       this.update(dt);
-      this.pinta(dt);
+      if (!this.nit.son) this.pinta(dt);
     };
     requestAnimationFrame(loop);
   }
@@ -646,7 +649,8 @@ export class BoardView {
     if (this.isWet) { f.color.copy(this.deepBg).multiplyScalar(1 - 0.5 * q.noche); tono(f.color); (this._bg ||= new THREE.Color()).copy(f.color); this.scene.background = this._bg; } else { tono(f.color.copy(q.nieb)); f.near = q.nc; f.far = q.nl; }
     this.cielo.visible = !this.isWet;
     if (CAL.agua > 1 && !this.isWet && this.q.lvl < 2 && this.camera.position.distanceTo(this.camTarget) < 90) this.espejo(); else for (const l of this.island.lagos) l.material.uniforms.uRK.value = 0;
-    if (on) this.aca.abre(); this.effect.render(this.scene, this.camera); if (on) this.aca.cierra(q); neutro();
+    if (on) this.aca.abre(); if (this.fria && !--this.fria) this.renderer.compile(this.scene, this.camera);   // lo que aún no se ve (faroles, lluvia, rayos, dados…) se deja preparado: si no, cada cosa daría un tirón la primera vez que sale
+    this.effect.render(this.scene, this.camera); if (on) this.aca.cierra(q); neutro();
   }
   // Las sombras de la isla son una foto que se hace una vez para cada tramo del día (luz.js): el resto del tiempo no cuestan nada
   sombras(p, k) {
@@ -676,9 +680,9 @@ export class BoardView {
   applyLevel(lvl, save) {
     const q = this.q;
     if (MANO) { lvl = this.menos ? 4 : CAL.sombra ? 0 : CAL.tinta ? 2 : 4; this.dpr = Math.min(devicePixelRatio || 1, CAL.dpr) * (this.menos || 1); }
-    if (this.aguaQ !== CAL.agua) { if (this.aguaQ !== undefined) this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); this.aguaQ = CAL.agua; }   // al cambiar de gráficos, los materiales llevan otra luz   // bajo, medio o alto (calidad.js)
+    if (this.aguaQ !== CAL.agua) { if (this.aguaQ !== undefined) this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); this.aguaQ = CAL.agua; this.fria = 2; }   // al cambiar de gráficos, los materiales llevan otra luz   // bajo, medio o alto (calidad.js)
     q.lvl = lvl;
-    this.pr = (MANO ? this.dpr : [this.dpr, Math.min(this.dpr, 1.25), Math.min(this.dpr, 1.25), Math.min(this.dpr, 1), Math.min(this.dpr, 0.8)][lvl]) * this.nit.k; if (this.pr !== this.vpr) this.needResize = true;
+    this.nitida();
     this.island.setOutline(MANO ? CAL.tinta : lvl < 3); this.island.amb.nivel(MANO ? 0 : lvl); this.aca.nivel(CAL.agua > 1 && !this.menos && lvl < 1 ? 1 : 0);
     if (save && !MANO) { try { localStorage.setItem('pa.glvl', String(lvl)); } catch { /* */ } }
   }
@@ -700,6 +704,7 @@ export class BoardView {
     }
   }
 
+  nitida() { this.pr = (MANO ? this.dpr : [this.dpr, Math.min(this.dpr, 1.25), Math.min(this.dpr, 1.25), Math.min(this.dpr, 1), Math.min(this.dpr, 0.8)][this.q.lvl]) * this.nit.k; if (this.pr !== this.vpr) this.needResize = true; }
   // Si el dispositivo va justo, primero dibuja con algo menos de nitidez y, si no basta, quita cosas. Lo recuerda para la próxima vez (calidad.js).
   quality(raw) {
     const q = this.q; if (!MANO && q.fixed) return; const r = this.nit.mide(raw, MANO ? (CAL.sombra ? 48 : 30) : q.lvl < 2 ? 38 : 28); if (!r) return;
@@ -723,11 +728,11 @@ export class BoardView {
   sleep(on) {
     if (on) {
       if (this.paused) return;
-      this.paused = true;
+      this.paused = true; this.nit.fin();
       try { this.renderer.setSize(2, 2, false); this.aca.suelta(); this.rtE?.dispose(); this.rtE = null; } catch { /* */ }
       this.vw = this.vh = 0;
     } else {
-      this.paused = false;
+      this.paused = false; this.nitida();
       this.needResize = true;
       this.nit.para(); this.nit.calma = Math.max(this.nit.calma, 1);
     }

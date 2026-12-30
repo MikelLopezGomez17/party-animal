@@ -1,5 +1,6 @@
 // Piezas comunes de los minijuegos: escenario 3D, textos, botones de la tablet, confeti y podio.
 import { MANO, CAL, calMano, calBaja, Nitidez } from './calidad.js';
+import { templa } from './ligero.js';
 import * as THREE from './vendor/three.module.min.js';
 import { ahora, ahoraDia, dentroQ, ponHora, ponLamparas, neutro, tono, factor, tinta2, sombraDe, cercanas, sinFaroles, Acabado, SombraSol, LZ } from './luz.js';
 import { Contorno } from './contorno.js';
@@ -285,7 +286,7 @@ export class Stage {
     this.renderer.autoClear = true;
     this.renderer.setClearColor('#1d1b3a', 1);
     this.effect = new Contorno(this.renderer, { defaultThickness: 0.004, defaultColor: [0.11, 0.1, 0.23] });
-    this.scene = new THREE.Scene();
+    this.scene = new THREE.Scene(); templa(this.scene);
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#8a90b8', 1.7));
     const sun = new THREE.DirectionalLight('#fff3dc', 2.1);
@@ -319,33 +320,37 @@ export class Stage {
     if (!MANO) { Q.lvl = q0; nit.nueva(); } if (q0 || nit.k < 1) setQ(q0);
     // Si cambian los gráficos en Opciones con el juego en marcha, se nota al momento
     const agua0 = CAL.agua, alGfx = (e) => {
-      if (this.aguaQ !== CAL.agua && (this.aguaQ !== undefined || CAL.agua !== agua0)) { this.aguaQ = CAL.agua; this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); if (this.gl.sol) this.gl.sol.vale = false; }   // los materiales llevan otra luz
+      if (this.aguaQ !== CAL.agua && (this.aguaQ !== undefined || CAL.agua !== agua0)) { this.aguaQ = CAL.agua; this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); if (this.gl.sol) this.gl.sol.vale = false; this.fria = 1; }   // los materiales llevan otra luz
       if (MANO) { Q.auto = Q.auto && !calMano(); nit.nueva(); } else Q.auto = e.detail === 'auto';
       if (this.gfxAl) { this.gfxAl(e.detail); return; } if (MANO) { setQ(CAL.tinta ? 0 : 3); return; } Q.lvl = e.detail === 'baja' ? 3 : e.detail === 'auto' && document.body.classList.contains('entele') ? 1 : 0; nit.nueva(); setQ(Q.lvl);
     };
     addEventListener('pa-gfx', alGfx); this.offGfx = () => removeEventListener('pa-gfx', alGfx);
-    let last = null;
+    let last = null, nP = -1; this.otroTam = true; this.fria = 2;
+    // Lo que mide la pantalla se mira solo cuando cambia: preguntarlo en cada fotograma obligaba al navegador a colocar la página dos veces
+    this.ro = new ResizeObserver(() => { this.otroTam = true; }); this.ro.observe(this.canvas); this.ro.observe(this.pads);
     // El dibujo no se para con la pausa (por si cambia el tamaño de la pantalla), pero no avanza nada
     const loop = (t) => {
       if (!this.alive) return;
       window.requestAnimationFrame(loop);
-      const quieto = enPausa();
-      if (quieto && this.canvas.clientWidth === this.w && this.canvas.clientHeight === this.h) return;
+      const quieto = enPausa(), nH = this.pads.childElementCount, top = this.topPad || 0; if (nH !== nP || top !== this.topNow) { nP = nH; this.otroTam = true; }
+      if (quieto && !this.otroTam) return;
       if (last === null) last = t - corrido();
       const now = quieto ? last : Math.max(last, t - corrido());
       const raw = (now - last) / 1000;
       const dt = Math.min(0.05, raw); last = now;
       this.t += dt;
       if (seMide && !quieto) { const r = nit.mide(raw, this.minF || (MANO ? (CAL.sombra ? 48 : 30) : Q.lvl < 2 ? 38 : 26)); if (r) (this.alNit || alNit)(r); }
-      // Los botones de la tablet van debajo del dibujo, sin taparlo.
-      const padH = this.pads.childElementCount ? this.pads.offsetHeight : 0, top = this.topPad || 0;
-      if (padH !== this.padH || top !== this.topNow) { this.padH = padH; this.topNow = top; this.canvas.style.top = `${top}px`; this.canvas.style.height = `calc(100% - ${padH + top}px)`; }
-      const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-      if (w && h && (w !== this.w || h !== this.h)) {
-        this.w = w; this.h = h;
-        this.renderer.setSize(w, h, false);
-        this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-        if (this.onResize) this.onResize(w / h);
+      if (this.otroTam) {
+        this.otroTam = false;
+        // Los botones de la tablet van debajo del dibujo, sin taparlo.
+        const padH = nH ? this.pads.offsetHeight : 0; if (padH !== this.padH || top !== this.topNow) { this.padH = padH; this.topNow = top; this.canvas.style.top = `${top}px`; this.canvas.style.height = `calc(100% - ${padH + top}px)`; }
+        const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+        if (w && h && (w !== this.w || h !== this.h)) {
+          this.w = w; this.h = h;
+          this.renderer.setSize(w, h, false);
+          this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+          if (this.onResize) this.onResize(w / h);
+        }
       }
       if (this.camGoal) {
         const g = this.camGoal, k = 1 - Math.exp(-dt * g.speed);
@@ -356,7 +361,7 @@ export class Stage {
       MGDBG.frames++;
       try { if (this.frame && !quieto) { if (en) callado(() => this.frame(dt, this.t)); else this.frame(dt, this.t); } } catch (e) { console.error(e); }
       if (!quieto) this.palco?.paso(dt);
-      if (MGDBG.norender || !this.w) return;
+      if (MGDBG.norender || !this.w || nit.son) return;
       try { this.pinta(() => { if (this.draw) this.draw(dt, this.t); else if (Q.lvl >= 3) this.renderer.render(this.scene, this.camera); else this.effect.render(this.scene, this.camera); }); this.palco?.dibuja(); } catch (e) { console.error(e); }
     };
     window.requestAnimationFrame(loop);
@@ -386,7 +391,8 @@ export class Stage {
     }
     try {
       if (fuera && this.solar !== false && CAL.agua && lv < 3 && !this.esp) this.sombras(q.p);
-      gl.aca.nivel(CAL.agua > 1 && lv < 1 && !this.esp ? 1 : 0); const fin = gl.aca.abre(); dibuja(); if (fin) gl.aca.cierra(q);
+      gl.aca.nivel(CAL.agua > 1 && lv < 1 && !this.esp ? 1 : 0); const fin = gl.aca.abre(); if (this.fria && !--this.fria) this.renderer.compile(S, this.camera);   // (lo que saldrá más tarde, ya preparado: así no da un tirón la primera vez)
+      dibuja(); if (fin) gl.aca.cierra(q);
     } finally { for (let i = 0; i < n; i++) { const g = G[i], l = g.l; l.color.copy(g.a); if (l.isHemisphereLight) l.groundColor.copy(g.b); else l.position.copy(g.p); g.l = null; } if (nie) nie.color.copy(fo.a); if (fon) fon.copy(fo.b); neutro(); }
   }
   // Sombras del sol sobre el decorado: una foto que solo se repite si cambia el tramo del día, si la cámara se va lejos o si el juego dice que ha movido el decorado (sombraVieja)
@@ -433,7 +439,7 @@ export class Stage {
   }
   dispose() {
     if (!this.alive) return;
-    this.alive = false; this.offGfx();
+    this.alive = false; this.offGfx(); this.ro.disconnect();
     // Si ha ido muy sobrado toda la partida, la próxima vez prueba un nivel mejor
     const Q = this.q, nit = this.nit; nit.fin();
     if (!MANO && Q.auto && Q.lvl > 0 && nit.cnt >= 5 && nit.k > 0.95 && nit.sum / nit.cnt > 50) { try { localStorage.setItem(Q.key, String(Q.lvl - 1)); } catch { /* */ } }

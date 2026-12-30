@@ -306,7 +306,7 @@ export async function play(stage, info) {
       if (!r.alive) { if (r.fall.done) { r.a.rotation.set(0, giro(r.a.rotation.y, 0, dt * 4), Math.sin(t * 1.8 + r.i) * 0.12); u.arms[0].rotation.set(0, 0, -2.3 - Math.sin(t * 7) * 0.4); u.arms[1].rotation.set(0, 0, 2.3 + Math.sin(t * 7 + 1) * 0.4); } else { r.a.rotation.x += dt * 5; } continue; }
       if (phase === 'end') { r.a.rotation.set(0, giro(r.a.rotation.y, 0, dt * 6), 0); u.arms[0].rotation.x = u.arms[1].rotation.x = 0; continue; } if (sp > 0.5) r.a.rotation.y = giro(r.a.rotation.y, Math.atan2(r.vx, r.vz), dt * 12); r.a.rotation.x = r.stun > 0 ? 0.3 : 0; r.a.rotation.z = r.stun > 0 ? Math.sin(t * 16) * 0.16 : r.ink > 0 ? Math.sin(t * 13) * 0.12 : 0; trot(r, u, dt, r.stun > 0 ? 0 : sp, r.y > 0.05);
     }
-    stepFx(stage, dt); drawHud(); { const e = stage.hud.querySelector('.pqen i'); if (e) e.style.width = `${C.en}%`; } if (phase === 'go' && !prac) { const l = Math.ceil(TIME - tNow()); if (l <= 5 && l > 0 && l < beep) { beep = l; sfx.count(); } }
+    stepFx(stage, dt); drawHud(); { const e = stage.hud.querySelector('.pqen i'); if (e) e.style.width = `${Math.round(C.en)}%`; } if (phase === 'go' && !prac) { const l = Math.ceil(TIME - tNow()); if (l <= 5 && l > 0 && l < beep) { beep = l; sfx.count(); } }
   };
   const reset = () => { atk.forEach(end); atk = []; inks.forEach((k) => k.m.removeFromParent()); inks = []; warn(''); huecos = []; flot.length = 0; tiles.forEach((q) => { entera(q); q.sube = undefined; q.sh = 0; q.m.position.y = 0; }); rig.forEach(place); C.en = 45; C.next = 1.4; C.hits = 0; };
   // ---------- En el móvil del pulpo: la misma balsa, desde sus ojos ----------
