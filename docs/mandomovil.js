@@ -17,11 +17,12 @@ body.enpart,#cmg{--mas:1px}
 #ctrl.cgame #cme .pic,#ctrl.cgame #cme>.dot{grid-row:1/3}
 #ctrl.cgame #cme .pic{width:68px;height:68px;border-radius:19px}
 #ctrl.cgame #cme .nm{grid-column:2;font-size:25px;line-height:1.15}
-#ctrl.cgame #cme .gearb{width:44px;height:44px;border-radius:13px}
+/* Los botones, un pelín más pequeños que el dedo: lo que falta lo pone un borde invisible */
+#ctrl.cgame #cme .gearb{width:39px;height:39px;border-radius:12px;padding:5px;position:relative}#ctrl.cgame #cme .gearb::after{content:"";position:absolute;inset:-8px -6px}body.bigb #ctrl.cgame #cme .gearb{width:46px;height:46px}
 #ctrl.cgame #cme .mfil{grid-row:2;grid-column:2/-1;display:flex;align-items:center;gap:6px;min-width:0}
-#ctrl.cgame #cme .rkb{font-size:14.5px;line-height:1.5;padding:0 9px;border-radius:10px}
-#ctrl.cgame #cme .mo{margin-left:auto;font-size:29px;line-height:1.05}
-@media (max-width:345px){#ctrl.cgame #cme{gap:4px 8px;padding:7px 9px}#ctrl.cgame #cme .pic{width:60px;height:60px}#ctrl.cgame #cme .nm{font-size:22px}#ctrl.cgame #cme .rkb{font-size:13px;padding:0 7px}#ctrl.cgame #cme .mo{font-size:26px}}
+#ctrl.cgame #cme .rkb{font-size:12.8px;line-height:1.45;padding:0 8px;border-radius:9px}
+#ctrl.cgame #cme .mo{margin-left:auto;font-size:25px;line-height:1.15}
+@media (max-width:345px){#ctrl.cgame #cme{gap:4px 8px;padding:7px 9px}#ctrl.cgame #cme .pic{width:60px;height:60px}#ctrl.cgame #cme .nm{font-size:22px}#ctrl.cgame #cme .rkb{font-size:12px;padding:0 6px}#ctrl.cgame #cme .mo{font-size:22px}}
 /* Las cinco pestañas: a «Clasificación» y «Reacciones» les toca más sitio, e Inicio sigue justo en el centro */
 #ctabs [data-tab=obj]{flex:.78}#ctabs [data-tab=rk]{flex:1.24}#ctabs [data-tab=fx]{flex:1.17}#ctabs [data-tab=help]{flex:.85}
 @media (max-width:345px){#ctabs button{letter-spacing:-.03em;padding-left:0;padding-right:0}#ctabs button.home{flex:1.02}#ctab .helpin .htabs{gap:3px}#ctab .helpin .htabs button{padding-left:0;padding-right:0;letter-spacing:-.02em}}
@@ -38,6 +39,13 @@ body.enpart,#cmg{--mas:1px}
 #cdice.conres .dres{animation:respop .42s cubic-bezier(.3,1.5,.5,1)}@keyframes respop{from{transform:scale(.3);opacity:0}}
 @media (orientation:portrait) and (max-height:620px),(max-height:480px){#ctrl.cgame #cdice .dwrap{min-height:88px}#ctrl.cgame #cdice .dlabel,#ctrl.cgame #cdice .dres{height:33px}#ctrl.cgame #cdice .dres{font-size:29px}}
 @media (orientation:portrait){#ctrl.cgame #cdice{max-height:clamp(200px,47vh,400px);max-height:clamp(200px,47dvh,400px)}}
+/* En tu turno, si llevas dos o tres objetos distintos van uno al lado del otro, sin la explicación: así se ven todos sin bajar */
+#ctrl.cgame #cmain .row.varios.varios{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:9px}
+@media (orientation:portrait) and (max-height:720px){#ctrl.conobj #cdice.panel{padding:7px 10px 9px;gap:4px}#ctrl.cgame.conobj #cdice .dwrap{min-height:80px;padding:8px}#ctrl.cgame.conobj #cdice .dlabel,#ctrl.cgame.conobj #cdice .dres{height:28px}#ctrl.cgame.conobj #cmain{padding:8px 11px 10px;gap:5px}#cmain .varios .card-opt.hasic{padding:7px 4px;row-gap:4px}}
+#cmain .varios .card-opt.hasic{position:relative;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;row-gap:6px;padding:9px 5px;text-align:center}
+#cmain .varios .card-opt.hasic .cic{grid-row:auto}#cmain .varios .card-opt.hasic .sub{display:none}
+#cmain .varios .card-opt.hasic>span:first-of-type{grid-column:1;align-self:center;white-space:normal;font-size:15px;line-height:1.1}#cmain .varios .card-opt.hasic .cpr{position:absolute;top:5px;right:5px;padding:0 7px}
+@media (max-height:480px) and (orientation:landscape){#ctrl.conobj #cmain .antes{display:none}#ctrl.cgame.conobj #cmain{padding:9px}#ctrl.cgame #cmain .row.varios.varios{gap:7px}#cmain .varios .card-opt.hasic{grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;padding:5px 6px;text-align:left}#cmain .varios .card-opt.hasic .cic{width:34px;height:34px;border-radius:11px}#cmain .varios .card-opt.hasic .cic svg{width:26px;height:26px}#cmain .varios .card-opt.hasic>span:first-of-type{grid-column:2;font-size:13px}}
 /* Objetos: los tres huecos, uno por fila y de lado a lado */
 .inv.filas{grid-template-columns:minmax(0,1fr);gap:12px}
 .inv.filas .icard{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;justify-items:start;align-content:center;gap:3px 15px;box-sizing:border-box;min-height:106px;padding:12px 16px;text-align:left}
@@ -76,14 +84,14 @@ body.enpart,#cmg{--mas:1px}
 @media (max-height:480px) and (orientation:landscape){
   #ctab .helpin .htabs{position:static}
   #ctrl.cgame #cme{padding:6px 10px}#ctrl.cgame #cme .pic{width:56px;height:56px;border-radius:16px}
-  #ctrl.cgame #cme .nm{font-size:22px}#ctrl.cgame #cme .gearb{width:40px;height:40px}#ctrl.cgame #cme .mo{font-size:26px}
+  #ctrl.cgame #cme .nm{font-size:22px}#ctrl.cgame #cme .gearb{width:36px;height:36px}#ctrl.cgame #cme .mo{font-size:22px}
   #ctrl.conver #cview{bottom:calc(54px + max(4px,env(safe-area-inset-bottom)));width:min(340px,46%);min-height:42px}
   #ctabs::before{height:58px;background:linear-gradient(rgba(223,246,255,0),#dff6ff 16px)}
   #ctrl.conver .inner{padding-bottom:112px}
   body.hasping #ctrl.cgame #cdice,#ctrl.cgame #cdice{height:calc(100dvh - 138px)}
   /* Junto al dado, las cartas van de una en una; y cuando no hay dado, la tarjeta ocupa todo el ancho en una sola fila */
   #ctrl.cgame:not(.ancha) #cmain .row{grid-template-columns:minmax(0,1fr)}
-  #ctrl.cgame.ancha .inner>#cme{grid-column:1/-1!important;grid-row:1;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:4px 12px}
+  #ctrl.cgame.ancha .inner>#cme{grid-column:1/-1!important;grid-row:1;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:4px 12px}
   #ctrl.cgame.ancha #cme .pic{grid-row:1;width:46px;height:46px;border-radius:14px}#ctrl.cgame.ancha #cme .mfil{grid-row:1;grid-column:3}
   .dgl{inset:-24px -9px -4px;width:calc(100% + 18px);height:calc(100% + 28px)}
   .inv.filas .icard{min-height:84px;padding:9px 15px}

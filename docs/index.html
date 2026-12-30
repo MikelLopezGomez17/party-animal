@@ -365,6 +365,10 @@ input[type=range]:disabled{opacity:.4}
 .netb{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border:3px solid var(--ink);border-radius:16px;background:#eceef8}.netb b{font:400 26px "Lilita One",sans-serif}.netb span{font-weight:800}
 .netb.g{background:#c9f7da}.netb.y{background:#fff0b3}.netb.r{background:#ffd0d6}
 .cpr s{opacity:.6;font-size:.8em}
+/* Tienda: lo que llevas comprado en esta visita. Aviso de la subida: los seis objetos con su precio de antes y el de ahora */
+.cesta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 7px;font:800 13px Nunito,sans-serif}#cmain .cesta{justify-content:flex-start}.cesta b{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 3px;background:#c9f7da;border:2.5px solid var(--ink);border-radius:13px;font:400 14px "Lilita One",sans-serif;animation:rpop .35s}.cesta .cic{width:26px;height:26px;border-radius:9px;border-width:2px}.cesta .cic svg{width:20px;height:20px}
+.mprec{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}.mprec>span{display:grid;justify-items:center;align-content:start;gap:4px;min-width:0}.mprec small{display:grid;place-items:center;min-height:28px;font:800 12px/1.15 Nunito,sans-serif;color:#4a4870}.mprec em{display:grid;justify-items:center;font:400 18px/1.15 "Lilita One",sans-serif;font-style:normal;white-space:nowrap}.mprec em b{font-weight:400}.mprec s{font-size:13px;opacity:.6}
+#cmain .mprec{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px;margin-top:8px}@media (max-height:480px) and (orientation:landscape){#cmain .mprec{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:4px}}#cmain .mprec>span{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:7px}#cmain .mprec small{display:none}#cmain .mprec em{justify-items:start}
 #cset{z-index:40}
 .vibrow{flex-wrap:wrap}
 .vibrow .olab{flex:1}
@@ -660,6 +664,8 @@ body.hasping.view #cvbar{top:calc(max(3px,env(safe-area-inset-top)) + 21px)}
 #ctrl.cgame #cdice .d3{--s:clamp(54px,min(50cqw,62cqh),220px)}
 #ctrl.cgame #cdice .dwrap:has(.d3:nth-child(2)) .d3{--s:clamp(50px,min(34cqw,60cqh),170px)}
 #ctrl.cgame #cdice .dwrap:has(.d3:nth-child(3)) .d3{--s:clamp(44px,min(20cqw,46cqh),130px)}
+#ctrl.cgame #cdice #cdwrap[data-n="4"],#ctrl.cgame #cdice #cdwrap[data-n="5"]{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;justify-items:center;align-content:center;gap:9cqh 13cqw;padding:12px}#ctrl.cgame #cdice #cdwrap[data-n="5"]{grid-template-columns:repeat(6,auto);column-gap:3cqw}#cdwrap[data-n="5"] .d3{grid-column:span 2}#cdwrap[data-n="5"] .d3:nth-of-type(4){grid-column:2/4}
+#ctrl.cgame #cdice #cdwrap[data-n="4"] .d3{--s:clamp(34px,min(30cqw,36cqh),120px)}#ctrl.cgame #cdice #cdwrap[data-n="5"] .d3{--s:clamp(34px,min(24cqw,36cqh),120px)}
 #ctrl.cgame #cmain{flex:none}
 #ctrl.cgame #cdice .dres{min-height:0;line-height:1}
 #ctrl.cgame #cdice .dres:empty{display:none}
@@ -729,6 +735,7 @@ body.view #board{touch-action:none}
   font:400 74px "Lilita One";-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
 #cfx .coin{width:64px;height:64px}
 #cfx.up{color:#ffd23f}#cfx.down{color:#ff5a6e}
+#cfx.paga{font-size:27px;gap:4px;-webkit-text-stroke-width:5px}#cfx.paga .coin{width:25px;height:25px}
 #cfx.on{animation:cfx 1.7s cubic-bezier(.2,.8,.3,1) forwards}
 @keyframes cfx{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
 #ctrl .me .mo.bump{animation:rpop .5s}
@@ -758,7 +765,7 @@ body.view #board{touch-action:none}
 .d3.hit .sh{animation:dhsh 1.7s cubic-bezier(.3,.6,.4,1)}
 .d3 .f{position:absolute;inset:0;background:#fff;border:4px solid var(--ink);border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;gap:5%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .d3 .f i{border-radius:50%;background:var(--ink)}
-.d3 .f1 i{background:var(--pink);transform:scale(1.5)}
+.d3 .f1 i{background:var(--pink);transform:scale(1.5)}.d3[data-tr] .f{background:#cbbcff}
 /* Con 3D, los dados se pintan en un lienzo encima del tapete (dados.js) y estos se quedan debajo, sin verse, para tocarlos */
 .dwrap.gl{position:relative;overflow:visible!important}.dwrap.gl .d3>*{visibility:hidden}.dgl{position:absolute;inset:-34px -13px -6px;width:calc(100% + 26px);height:calc(100% + 40px);pointer-events:none}
 .d3 .f1{transform:translateZ(calc(var(--s)/2))}

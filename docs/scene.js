@@ -9,7 +9,7 @@ import { TileFx, burbuja } from './efectos.js';
 import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
 import { viste, gorro, gafas, cuello, aura, quieta, manga, destello, ribete, tira, cremallera, TORSO, osc, DESCALZO } from './ropa.js';
 import { pedestal, baila, quieto, esBaile, DURA } from './podio.js';
-import { dado, CARA } from './dados.js';
+import { dado, tinte, CARA } from './dados.js';
 
 // ---------- Catálogo de personajes ----------
 export const ANIMALS = [
@@ -994,6 +994,9 @@ export class BoardView {
       }
     }
     this.syncEvent(st, prev && prev.gid === st.gid);
+    const sube = st.ph === 'msg' && st.msg && st.msg.k === 'precios';
+    if (sube && !this.pxBox) { this.pxBox = new THREE.Group(); for (const v of this.island.shops) { const s = textSprite('+50 %', '#ffd23f', 1.7); s.position.set(v.x, v.y + 1.5, v.z); this.pxBox.add(s); } this.scene.add(this.pxBox); }
+    else if (!sube && this.pxBox) { this.scene.remove(this.pxBox); this.pxBox.traverse((o) => { if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } }); this.pxBox = null; }
     if (st.ph === 'tcin' && st.tn) {
       if (!this.tcin || this.tcin.n !== st.gid + st.tn.n) {
         const tk = this.tokens.get(st.tn.p), D = Math.max(700, Number(st.tn.d) || 2400);
@@ -1346,10 +1349,18 @@ export class BoardView {
     m.scale.setScalar(0);
     m.rotation.y = 0.5 + k * 2.3;   // cada dado, por una cara distinta
     this.scene.add(m);
-    const d = { m, off, giro: k % 2 ? Math.PI / 2 : 0, fase: k * 1.7, spin: new THREE.Vector3(9 + Math.random() * 6, 7 + Math.random() * 6, 5 + Math.random() * 6), target: null, grow: 0 };
+    const d = { m, off, up: 0, giro: k % 2 ? Math.PI / 2 : 0, fase: k * 1.7, spin: new THREE.Vector3(9 + Math.random() * 6, 7 + Math.random() * 6, 5 + Math.random() * 6), target: null, grow: 0 };
     this.dice.push(d);
     return d;
   }
+
+  // Sitio de cada dado: hasta tres, en fila; cuatro o cinco, en dos filas. Los del Dado trucado van morados y con su número a la vista
+  ponDados(n, tr = 0, k = 1) {
+    const a = n > 3 ? Math.ceil(n / 2) : n;
+    this.dice.forEach((d, i) => { const f = i < a ? 0 : 1, m = f ? n - a : a, j = f ? i - a : i; d.off = (j - (m - 1) / 2) * SEPARA * k; d.up = f * SEPARA * 1.04; tinte(d.m, i < tr); });
+  }
+  // El número v hacia arriba y un poco volcado hacia la cámara, para que se lea a la primera
+  cara(v, giro = 0) { return new THREE.Quaternion().setFromEuler(CARA[v]).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.camAz + giro)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(this.camAz), 0, -Math.sin(this.camAz)), 0.46)); }
 
   updateDice(dt, cur) {
     const st = this.st, t = this.t;
@@ -1359,11 +1370,12 @@ export class BoardView {
     const tk = this.tokens.get(rolling ? this.roll.pid : cur?.id);
     if (!tk) return;
     if (!rolling) {
-      // Esperando: dos dados (uno si es el trucado o la tirada extra de los dobles)
-      const n = st.pr.k === 'truc' || st.pr.x ? 1 : 2;
+      // Esperando: los dados que se van a tirar (dos, más los que añadan los objetos; uno en la tirada extra de los dobles)
+      const n = st.pr.k === 'truc' || st.pr.x ? 1 : Math.max(1, Number(st.pr.n) || 2), tr = st.pr.k === 'truc' ? 1 : st.pr.f?.length || 0;
       while (this.dice.length > n) this.scene.remove(this.dice.pop().m);
       while (this.dice.length < n) this.addDie();
-      this.dice.forEach((d, i) => { d.off = (i - (n - 1) / 2) * SEPARA * (this.tapDie ? 1.3 : 1); });
+      this.ponDados(n, tr, this.tapDie ? 1.3 : 1);
+      this.dice.forEach((d, i) => { d.fijo = Number(st.pr.f?.[i]) || 0; });
     } else if (!this.dice.length) this.addDie();
     const base = tk.obj.position, H = 3.15;
     if (rolling) {
@@ -1373,12 +1385,8 @@ export class BoardView {
         r.hit = true;
         const n = r.v.length;
         while (this.dice.length < n) this.addDie();
-        this.dice.forEach((d, i) => {
-          d.off = (i - (n - 1) / 2) * SEPARA;
-          // Se queda con su número hacia arriba y un poco volcado hacia la cámara, para que se lea a la primera
-          d.target = new THREE.Quaternion().setFromEuler(CARA[r.v[i]]).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.camAz + (Math.random() - 0.5) * 0.5))
-            .premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(this.camAz), 0, -Math.sin(this.camAz)), 0.46));
-        });
+        this.ponDados(n, st.dice?.f || 0);
+        this.dice.forEach((d, i) => { d.target = this.cara(r.v[i], (Math.random() - 0.5) * 0.5); });
       }
     }
     const right = new THREE.Vector3(Math.cos(this.camAz), 0, -Math.sin(this.camAz));
@@ -1398,7 +1406,8 @@ export class BoardView {
           y = H + Math.abs(Math.sin(e * 13)) * 0.3 * Math.exp(-e * 5);
           d.m.quaternion.slerp(d.target, Math.min(1, dt * 16));
         }
-      } else {
+      } else if (d.fijo && !(this.poke > 0)) d.m.quaternion.slerp(this.cara(d.fijo), Math.min(1, dt * 10));
+      else {
         d.m.rotation.y += dt * 1.2; d.m.rotation.x = 0.35; d.m.rotation.z = d.giro + Math.sin(t * 1.3 + d.fase) * 0.2;
         if (this.poke > 0) {   // tocado en el móvil: brinco y giro rápido mientras llega la tirada
           this.poke = Math.max(0, this.poke - dt);
@@ -1406,7 +1415,7 @@ export class BoardView {
           y += Math.sin((1 - this.poke / 0.6) * Math.PI) * 0.8;
         } else if (this.tapDie) d.m.scale.setScalar(d.grow * (1.25 + Math.sin(t * 7) * 0.1));
       }
-      d.m.position.set(base.x + right.x * d.off, base.y + y, base.z + right.z * d.off);
+      d.m.position.set(base.x + right.x * d.off, base.y + y + d.up, base.z + right.z * d.off);
     }
   }
 
@@ -1769,9 +1778,9 @@ export class BoardView {
       dist = portrait ? Math.max(15, (c4 ? 6.8 : 5.6) / half) / 1.3 : Math.max(15.5, (c4 ? 10.8 : 10.2) / half);
       const side = c4 + (portrait || this.solo ? 0 : dist * half * 0.47);   // solo: sin clasificación al lado (el Taller)
       target = new THREE.Vector3(P.x + Math.cos(az) * side, ground(P.x, P.z) + (portrait && !this.solo ? 2.3 - dist * 1.3 * tanV * 0.42 : 2.5), P.z - Math.sin(az) * side);
-    } else if (st.ph === 'msg' && st.msg && st.msg.k === 'isle') {
-      // Evento de la isla: la cámara enseña lo que está pasando
-      const e = st.msg.e;
+    } else if (st.ph === 'msg' && st.msg && (st.msg.k === 'isle' || st.msg.k === 'precios')) {
+      // Evento de la isla o subida de precios: la cámara enseña lo que está pasando
+      const e = st.msg.k === 'precios' ? 'rebajas' : st.msg.e;
       if (this.isleN !== st.msg.n) { this.isleN = st.msg.n; this.isleT = t; }
       const q = t - this.isleT;
       if (e === 'volcan') {
@@ -1781,7 +1790,7 @@ export class BoardView {
         else { target = near; dist = 40; az = this.azFor(near) - 0.25 + q * 0.07; el = rad(46); speed = 3; }
       }
       else if (e === 'marea') { target = this.tilePos(9); target.y = 0.5; dist = 44 + q * 2; az = this.azFor(target) - 0.35 + q * 0.12; el = rad(33); speed = 3; }
-      else if (e === 'rebajas') { const v = this.island.shops[0]; target = new THREE.Vector3(v.x, v.y, v.z); dist = q < 2.6 ? 21 : 78; az = this.azFor(target) - 0.3 + q * 0.12; el = rad(q < 2.6 ? 26 : 48); speed = 3; }
+      else if (e === 'rebajas') { const v = this.island.shops[0]; target = new THREE.Vector3(v.x, v.y - (st.msg.k === 'precios' ? 3.4 : 0), v.z); dist = q < 2.6 ? 21 : 78; az = this.azFor(target) - 0.3 + q * 0.12; el = rad(q < 2.6 ? 26 : 48); speed = 3; }
       else { target = this.tilePos(6); target.y = 3; dist = 62 + q * 4; az = this.azFor(target) + q * 0.1; el = rad(38); speed = 2.6; }
       this.pull = 0;
     } else if (cur && this.tokens.get(cur.id)) {

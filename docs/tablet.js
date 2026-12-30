@@ -67,7 +67,7 @@ const CSS = `
 #ctrl.cgame .inner{width:min(700px,100%);gap:12px;padding-bottom:104px}#ctrl.conver .inner{padding-bottom:calc(182px + max(4px,env(safe-area-inset-bottom)))}
 #ctabs{padding-top:5px}#ctabs button{min-height:62px;font-size:14px;gap:2px}#ctabs button span{width:29px;height:29px}#ctabs button.home{min-height:66px}#ctabs button.home span{width:68px;height:68px;margin-top:-34px;padding:14px}#ctabs::before{height:124px}
 #ctrl.conver #cview{bottom:calc(110px + max(4px,env(safe-area-inset-bottom)));width:min(676px,calc(100% - 24px));min-height:58px;font-size:20px}
-#ctrl.cgame #cme{padding:10px 14px;gap:6px 13px}#ctrl.cgame #cme .pic{width:76px;height:76px}#ctrl.cgame #cme .nm{font-size:28px}#ctrl.cgame #cme .gearb{width:50px;height:50px}#ctrl.cgame #cme .rkb{font-size:16px}#ctrl.cgame #cme .mo{font-size:32px}
+#ctrl.cgame #cme{padding:10px 14px;gap:6px 13px}#ctrl.cgame #cme .pic{width:76px;height:76px}#ctrl.cgame #cme .nm{font-size:28px}#ctrl.cgame #cme .gearb{width:45px;height:45px;border-radius:13px;padding:6px}#ctrl.cgame #cme .rkb{font-size:14.4px}#ctrl.cgame #cme .mo{font-size:28px}
 #cturn{font-size:20px;padding:8px 10px}#cmis{padding:9px 14px}#cmis b{font-size:16px}#cmis small{font-size:13px}#cmis .ic{width:40px;height:40px}
 #ctrl.cgame #cdice .dwrap{gap:52px}#ctrl.cgame #cdice .dwrap:has(.d3:nth-child(2)) .d3{--s:clamp(60px,min(36cqw,62cqh),230px)}#ctrl.cgame #cdice .dwrap:has(.d3:nth-child(3)){gap:26px}
 #cmain .row .btn small,#cmain .btn .sub{font-size:13.5px}

@@ -14,7 +14,7 @@
   }
   let SITIO = new Set(), lang = primero(), D = null, MAY = null, PRE, SUF, GEN, quien = () => [], nombres = [];
   const cache = new Map(), ORIG = new WeakMap(), FALTAN = /[?&]faltan\b/.test(location.search) ? new Set() : null;
-  const norm = (s) => s.replace(/[\s\u00a0]+/g, ' ').trim(), HAY = /[A-Za-z\u00c0-\u024f]|\d[.,ºª]\d?/, LETRA = /[A-Za-z\u00c0-\u024f]/, FRASES = /[.!?…:] +[A-Z\u00c0-\u00de¡¿]/;
+  const norm = (s) => s.replace(/[\s\u00a0]+/g, ' ').trim(), HAY = /[A-Za-z\u00c0-\u024f¡]|\d[.,ºª]\d?/, LETRA = /[A-Za-z\u00c0-\u024f]/, FRASES = /[.!?…:] +[A-Z\u00c0-\u00de¡¿]/;
 
   // ---------- Las frases ----------
   function monta(dic) {
@@ -68,6 +68,7 @@
     return null;
   }
   function busca(k, h) {
+    if (k[0] === '¡' && !LETRA.test(k)) return num(k.slice(1)).replace(/!$/, lang === 'fr' ? '\u00a0!' : '!');   // «¡15!»: el ¡ solo es del español
     if (nombres.includes(k)) return k; let r = exacto(k); if (r == null) r = plantilla(k, h); if (r == null) r = trozos(k, h);
     if (r == null) { if (FALTAN && LETRA.test(k) && !/^[+\d.,/ ]+(s|m|ms|min|MB|K)$/.test(k) && !/^©|@/.test(k) && !/^(.|CoCo|Party|CoCo Party|VS|Firebase|GitHub|Three\.js|Nunito|Bot ?\d|K\.O\.|MVP|XP|OK|[xX]\d+!?|≈ .{1,8})$/.test(k)) FALTAN.add(k); return num(k); } return r;
   }
