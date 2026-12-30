@@ -25,7 +25,7 @@ export const TYPE = {
   P: { c: '#f4b183', g: 'cactus' }, C: { c: '#9b5cff', g: '?' }, R: { c: '#ff8a1f', g: 'VS' }, A: { c: '#2fcf76', g: '»' }, B: { c: '#d6457a', g: '«' },
   T: { c: '#ffd84a', g: 'shop' }, W: { c: '#22c2e0', g: 'wave' }, K: { c: '#b8652a', g: 'acorn' }, Y: { c: '#8fe6ff', g: 'geyser' },
   V: { c: '#ff5a1f', g: 'flame' }, D: { c: '#8a7dff', g: 'slide' }, X: { c: '#ffffff', g: 'fork' }, Z: { c: '#ffffff', g: 'zip' },
-  F: { c: '#ff5fd2', g: 'party' }, O: { c: '#ffe14d', g: 'pile' }, J: { c: '#3d5a80', g: 'fin' }, Q: { c: '#c99a4b', g: 'swirl' }, E: { c: '#8d6e63', g: 'rocks' }, M: { c: '#2f8fe0', g: 'wave' }, U: { c: '#1c6fd0', g: 'whirl' },
+  H: { c: '#ff9ad0', g: 'duelo' }, F: { c: '#11a28f', g: 'catapulta' }, I: { c: '#7af0c2', g: 'loro' }, O: { c: '#ffe14d', g: 'pile' }, J: { c: '#3d5a80', g: 'fin' }, Q: { c: '#c99a4b', g: 'swirl' }, E: { c: '#8d6e63', g: 'rocks' }, M: { c: '#2f8fe0', g: 'wave' }, U: { c: '#1c6fd0', g: 'whirl' },
 };
 
 // Dibujo del icono de un tipo de casilla en un lienzo de 256 px. bare: solo el dibujo, sin el hexágono de fondo.
@@ -98,15 +98,33 @@ function glyph(x, t) {
   } else if (g === 'slide') {
     x.beginPath(); x.moveTo(52, 70); x.bezierCurveTo(150, 70, 90, 180, 186, 184); x.lineWidth = 40; x.strokeStyle = ink; x.stroke(); x.lineWidth = 24; x.strokeStyle = white; x.stroke();
     x.beginPath(); x.moveTo(206, 186); x.lineTo(166, 156); x.lineTo(164, 212); x.closePath(); fillStroke(10);
-  } else if (g === 'party') {
-    // Gorro de fiesta con confeti
-    x.beginPath(); x.moveTo(128, 40); x.lineTo(184, 196); x.lineTo(72, 196); x.closePath(); fillStroke(12, '#ffd23f');
-    for (const [a1, a2, c] of [[0.3, 0.42, '#3f8cff'], [0.6, 0.72, '#2fcf76']]) {
-      x.beginPath(); x.moveTo(128 - 56 * a1, 40 + 156 * a1); x.lineTo(128 + 56 * a1, 40 + 156 * a1); x.lineTo(128 + 56 * a2, 40 + 156 * a2); x.lineTo(128 - 56 * a2, 40 + 156 * a2); x.closePath(); x.fillStyle = c; x.fill();
+  } else if (g === 'duelo') {
+    // Dos dados, uno de cada color, que se dan de lado
+    for (const [cx, cy, a, c, pts] of [[170, 152, 0.32, '#ffd23f', [[0, 0], [-1, -1], [1, 1]]], [90, 104, -0.24, white, [[0, 0], [-1, -1], [1, 1], [-1, 1], [1, -1]]]]) {
+      x.save(); x.translate(cx, cy); x.rotate(a);
+      const r = 47, q = 15; x.beginPath(); x.moveTo(-r + q, -r); x.arcTo(r, -r, r, r, q); x.arcTo(r, r, -r, r, q); x.arcTo(-r, r, -r, -r, q); x.arcTo(-r, -r, r, -r, q); x.closePath(); fillStroke(13, c);
+      x.fillStyle = ink; for (const [px, py] of pts) { x.beginPath(); x.arc(px * 23, py * 23, 9.5, 0, 7); x.fill(); }
+      x.restore();
     }
-    x.beginPath(); x.moveTo(128, 40); x.lineTo(184, 196); x.lineTo(72, 196); x.closePath(); x.lineWidth = 12; x.strokeStyle = ink; x.stroke();
-    x.beginPath(); x.arc(128, 40, 18, 0, 7); fillStroke(9, white);
-    for (const [cx, cy, c] of [[52, 92, '#3f8cff'], [204, 96, '#2fcf76'], [60, 170, white], [200, 168, '#ffd23f']]) { x.beginPath(); x.rect(cx - 9, cy - 9, 18, 18); fillStroke(6, c); }
+  } else if (g === 'catapulta') {
+    // Catapulta cargada y, en el aire, por dónde va a salir lo que lleva
+    x.beginPath(); x.moveTo(98, 74); x.quadraticCurveTo(150, 14, 196, 84); x.lineWidth = 26; x.strokeStyle = ink; x.stroke(); x.lineWidth = 12; x.strokeStyle = '#ffd23f'; x.stroke();
+    x.beginPath(); x.moveTo(210, 116); x.lineTo(172, 90); x.lineTo(216, 70); x.closePath(); fillStroke(9, '#ffd23f');
+    x.beginPath(); x.moveTo(136, 118); x.lineTo(176, 194); x.lineTo(96, 194); x.closePath(); fillStroke(12, '#8a5a32');
+    x.beginPath(); x.moveTo(186, 168); x.lineTo(76, 112); x.lineWidth = 34; x.strokeStyle = ink; x.stroke(); x.lineWidth = 17; x.strokeStyle = '#d79a55'; x.stroke();
+    x.beginPath(); x.arc(68, 86, 25, 0, 7); fillStroke(11, '#ff5a6e');
+    x.beginPath(); x.moveTo(30, 98); x.bezierCurveTo(34, 142, 92, 148, 104, 112); x.closePath(); fillStroke(11, '#b9793a');
+    x.beginPath(); x.rect(56, 190, 148, 18); fillStroke(11, '#b9793a');
+    for (const cx of [84, 176]) { x.beginPath(); x.arc(cx, 210, 19, 0, 7); fillStroke(11, '#ffd23f'); x.beginPath(); x.arc(cx, 210, 4, 0, 7); x.fillStyle = ink; x.fill(); }
+  } else if (g === 'loro') {
+    // Un loro de perfil: cresta, cara blanca y pico curvo
+    for (const [a, c] of [[-0.95, '#3f8cff'], [-0.5, '#ffd23f'], [-0.05, '#ff5a6e']]) { x.save(); x.translate(108, 82); x.rotate(a); x.beginPath(); x.moveTo(-13, 0); x.bezierCurveTo(-22, -30, -12, -52, 0, -60); x.bezierCurveTo(12, -52, 22, -30, 13, 0); x.closePath(); fillStroke(11, c); x.restore(); }
+    x.beginPath(); x.moveTo(58, 220); x.bezierCurveTo(44, 168, 44, 74, 112, 66); x.bezierCurveTo(176, 62, 184, 132, 158, 168); x.bezierCurveTo(148, 184, 152, 204, 160, 220); x.closePath(); fillStroke(13, '#ff4d5e');
+    x.beginPath(); x.moveTo(58, 214); x.bezierCurveTo(52, 188, 52, 168, 56, 148); x.bezierCurveTo(82, 158, 98, 186, 98, 214); x.closePath(); x.fillStyle = '#3f8cff'; x.fill();
+    x.beginPath(); x.moveTo(152, 148); x.bezierCurveTo(176, 150, 186, 158, 178, 176); x.bezierCurveTo(166, 178, 154, 172, 148, 160); x.closePath(); fillStroke(10, '#5a4a62');
+    x.beginPath(); x.moveTo(150, 82); x.bezierCurveTo(204, 72, 232, 112, 210, 164); x.bezierCurveTo(202, 146, 184, 140, 150, 142); x.closePath(); fillStroke(12, '#ffc21f');
+    x.beginPath(); x.ellipse(126, 114, 27, 31, 0.1, 0, 7); x.fillStyle = white; x.fill();
+    x.beginPath(); x.arc(130, 108, 11, 0, 7); x.fillStyle = ink; x.fill(); x.beginPath(); x.arc(134, 104, 4, 0, 7); x.fillStyle = white; x.fill();
   } else if (g === 'pile') {
     // Montón de monedas
     for (const [cx, cy] of [[86, 176], [128, 176], [170, 176], [107, 136], [149, 136], [128, 96]]) {
@@ -297,7 +315,8 @@ function splitGrid(geo, gx, gz, nx, nz, skip) {
   return out;
 }
 
-export function buildIsland(scene) {
+// La isla se construye por trozos: cada yield es un respiro en el que la página puede atender un toque o dibujar (ver obraIsla en scene.js).
+export function* islaPasos(scene) {
   let seed = 11;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const rr = (a, b) => a + rnd() * (b - a);
@@ -355,6 +374,7 @@ export function buildIsland(scene) {
   let guard = null;
   let veg = -1; const VEG = new Map();   // las plantas y piedras de adorno, para poner más o menos según los gráficos
   const add = (o) => { root.add(o); if (guard) guard.push(o); if (veg >= 0) VEG.set(o, veg); return o; };
+  let smokeM = null; const HUMO = new THREE.Color('#54343f');
   const out = { tops: [], labels: new THREE.Group(), smoke: [], shops: [], sea: null, moving: [] };
   out.bakeOne = (r) => { const ms = []; bake(r, { add: (m) => ms.push(m) }, (m) => vcOf(m)); return ms; };
   out.bakeWith = (r, to, f) => bake(r, to, f);
@@ -431,6 +451,7 @@ export function buildIsland(scene) {
   }
 
   // ---------- terreno con colores ----------
+  yield;
   {
     const geo = new THREE.PlaneGeometry(200, 150, 272, 204);
     geo.rotateX(-Math.PI / 2);
@@ -445,6 +466,7 @@ export function buildIsland(scene) {
     const ns = (x, z) => 0.5 + 0.28 * Math.sin(x * 0.23 + Math.sin(z * 0.19) * 1.7) + 0.22 * Math.sin(z * 0.31 - Math.sin(x * 0.27) * 1.3);   // manchas grandes
     const inSub = (x, z) => x > SUB_BOX.x0 && x < SUB_BOX.x1 && z > SUB_BOX.z0 && z < SUB_BOX.z1;
     for (let i = 0; i < pos.count; i++) {
+      if (i % 9000 === 8999) yield;
       const x = pos.getX(i), z = pos.getZ(i);
       const m = 1 - islandD(x, z);
       if (m < -0.25 && !inSub(x, z)) { pos.setY(i, -3); col.set([cs.deep.r, cs.deep.g, cs.deep.b], i * 3); aS[i * 4] = 255; continue; }
@@ -505,6 +527,7 @@ export function buildIsland(scene) {
   }
 
   // ---------- casillas ----------
+  yield;
   const R = TILE_R;
   // Los dibujos de las casillas van todos en una lámina (LC columnas de cuadros de 256) y se dibujan de una vez: aI dice qué cuadro le toca a cada casilla. Miran siempre a la cámara (uAz)
   const uAz = { value: 0 }, LC = 5, laminaT = [], lamina = document.createElement('canvas'), laminaX = new THREE.CanvasTexture(lamina); laminaX.colorSpace = THREE.SRGBColorSpace; laminaX.anisotropy = 4;
@@ -512,6 +535,7 @@ export function buildIsland(scene) {
   function pintaCuadro(k) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; drawIcon(cv.getContext('2d'), laminaT[k], true); const x = lamina.getContext('2d'), a = (k % LC) * 256, b = Math.floor(k / LC) * 256; x.clearRect(a, b, 256, 256); x.drawImage(cv, a, b); laminaX.needsUpdate = true; }
   const playa = new THREE.Group(), suelo = new THREE.Group(); scene.add(playa);   // playa: lo que se esconde con la marea alta; suelo: sus piezas sueltas hasta que se funden en una
   const addP = (o) => { suelo.add(o); if (guard) guard.push(o); return o; };
+  yield;
   const plates = buildTiles({ scene, add, addP, playa, mesh, toon, G, R, grad, out });
   TILES.forEach((t, i) => { iconPos.push([t.x, out.tops[i] + 0.066, t.z, t.tide !== undefined]); iconType.push(t.t); plates.color(i, TYPE[t.t].c); });
   { const tipos = [...new Set([...Object.keys(TYPE), ...iconType])]; lamina.width = LC * 256; lamina.height = Math.ceil(tipos.length / LC) * 256; laminaT.push(...tipos); tipos.forEach((_, k) => pintaCuadro(k)); }
@@ -524,6 +548,7 @@ export function buildIsland(scene) {
   // Cambia el dibujo de una casilla (el Botín se coloca en una casilla distinta en cada partida)
   out.setIcon = (i, t) => { if (iconType[i] === undefined || iconType[i] === t) return; iconType[i] = t; iconI.setX(i, cuadro(t)); iconI.needsUpdate = true; plates.color(i, TYPE[t].c); };
   // Camino flotante de la marea alta y charcos de lava que hay siempre en el volcán
+  yield;
   out.tide = buildTide({ scene, mesh, toon, glow, G, R, out, time, bakeOne: (r) => { const ms = []; bake(r, { add: (m) => ms.push(m) }, (m) => vcOf(m)); return ms; }, plates });
   out.setTide = (k) => {
     if (k === out.tide.k) return; out.tide.set(k);
@@ -568,6 +593,7 @@ export function buildIsland(scene) {
   }
 
   // ---------- decorado ----------
+  yield;
   function grp(x, z, ry = rr(0, 6.28), s = 1) { const g = new THREE.Group(); g.position.set(x, ground(x, z), z); g.rotation.y = ry; g.scale.setScalar(s); return add(g); }
   const frondMats = ['#3fbf5a', '#35ad50', '#4ccc63'].map((c) => toon(c, { side: THREE.DoubleSide }));
   function palm(x, z, s = rr(0.85, 1.2)) {
@@ -697,6 +723,7 @@ export function buildIsland(scene) {
 
   // Tiendas
   const SHOP = ['Chiringuito', 'Cabaña', 'Ermitaño', 'Puesto'];
+  yield;
   for (const t of TILES.filter((q) => q.t === 'T' && q.sub === undefined)) {
     const len = Math.hypot(t.x, t.z) || 1;
     let x = t.x - (t.x / len) * 4.4, z = t.z - (t.z / len) * 4.4;
@@ -776,7 +803,7 @@ export function buildIsland(scene) {
     const cy = groundBase(C.x, C.z);
     const lava = new THREE.Mesh(G.disc, glow('#ff7a1f')); lava.rotation.x = -Math.PI / 2; lava.scale.setScalar(CR - 0.2); lava.position.set(C.x, cy + 1.4, C.z); add(lava);
     const pl = new THREE.PointLight('#ff7a20', 120, 40, 1.6); pl.position.set(C.x, cy + 4, C.z); scene.add(pl);
-    const smokeM = toon('#efeaf2', { transparent: true, opacity: 0.9 });
+    smokeM = toon('#efeaf2', { transparent: true, opacity: 0.9 });
     for (let k = 0; k < 7; k++) {
       const m = mesh(G.ico1, smokeM, [C.x, cy + 5, C.z], 1, [rr(0, 3), rr(0, 3), 0]);
       scene.add(m);
@@ -816,6 +843,7 @@ export function buildIsland(scene) {
     }
   }
   // Puentes donde el camino cruza un río: uno solo por cruce, que sigue la curva del camino y pasa por debajo de sus casillas
+  yield;
   {
     const wood = toon('#ffffff', { vertexColors: true, thick: 0.0026 });
     const lay = (pts, o) => { const m = new THREE.Mesh(plankway(pts, o), wood); m.layers.enable(3); m.matrixAutoUpdate = false; scene.add(m); out.tris += m.geometry.attributes.position.count / 3; };
@@ -877,6 +905,7 @@ export function buildIsland(scene) {
     for (const [x, z] of [[20, 60], [-68, 55], [74, 12], [-20, 62]]) { add(mesh(G.sph, toon('#ff4d5e'), [x, 0.2, z], 0.4)); add(mesh(G.cyl6, toon('#ffffff'), [x, 0.5, z], [0.12, 0.5, 0.12])); }
   }
   // Lugares que se reconocen de lejos: molino en el prado, faro en la costa, globos y gaviotas
+  yield;
   {
     const mv = (f) => out.moving.push(f), S = (g, x, z) => { g.position.set(x, ground(x, z), z); return g; };
     const mill = S(new THREE.Group(), -40, 27); mill.rotation.y = 0.15;
@@ -921,10 +950,12 @@ export function buildIsland(scene) {
   }
   // Primero lo que va en un sitio fijo (farolas y rincones) y después las plantas, que lo rodean
   const faroles = ponFaroles({ grp, mesh, toon, G, limb, playHit }); out.farolas = faroles;
+  yield;
   const antes = root.children.length; buildRincones({ scene, grp, add, mesh, toon, glow, G, limb, rr, pickR, palm, granArbol, bush, crystals, mushroom, fern, reeds, fence, cajaDe, playHit, root, out, V3 });
   const ocup = root.children.slice(antes).map((o) => { const b = cajaDe(o, new THREE.Box3()); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, Math.min(2.6, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2)]; }), ocupado = (x, z, m) => ocup.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + m) || faroles.some((f) => Math.hypot(f.x - x, f.z - z) < 1.1);
   // Reparto de vegetación por zona. Va por manchas (n): donde hay mucho se juntan los árboles y donde hay poco quedan claros con flores
   guard = [];
+  yield;
   for (let gx = -76; gx <= 76; gx += 2.4) for (let gz = -55; gz <= 55; gz += 2.4) {
     const x = gx + rr(-1, 1), z = gz + rr(-1, 1);
     const m = 1 - islandD(x, z);
@@ -961,6 +992,7 @@ export function buildIsland(scene) {
       else if (p < 0.05) bush(x, z, ['#5ccf5a', '#4cbd4e'], true); else if (p < 0.15) flowerPatch(x, z); else if (p < 0.165) fence(x, z, rr(0, 3)); else if (p < 0.18) rock(x, z, rr(0.3, 0.6), '#a7a99f', true);
     } else if (p < 0.08) rock(x, z, rr(0.4, 1)); else if (p < 0.2) bush(x, z, ['#5aa85a', '#4c964c']); else if (p < 0.3) flowerPatch(x, z);
   }
+  yield;
   for (const o of guard) if (hitsPlay(o)) root.remove(o);
   guard = null; veg = -1;
   // Nenúfares y muelle pequeño del lago central
@@ -971,6 +1003,7 @@ export function buildIsland(scene) {
   }
   { const l = LAKES[1]; for (let k = 0; k < 6; k++) add(mesh(G.box, toon(k % 2 ? '#a8743f' : '#9c6a3a'), [l.x - l.rx * 0.7 - k * 0.5, 0.65, l.z + 0.5], [0.45, 0.1, 1.3])); }
 
+  yield;
   buildDeep({ scene, add, mesh, toon, glow, G, rr, rnd, pickR, time, sign, out });
 
   // Material común de las piezas que solo cambian de color (el color va en los vértices)
@@ -986,6 +1019,7 @@ export function buildIsland(scene) {
     return toon('#ffffff', o);
   }
   const rec = new Map();
+  yield;
   const baked = bake(root, scene, vcOf, rec, versionLejos(G, alza(suelda(palma(2.7, 0.7, 1.15, 4), true)))), zonasI = baked.zonas;
   out.hojas = baked.meshes.filter((m) => m.material === HOJA);
   // En el reflejo de los lagos solo sale lo que tienen alrededor, y con las piezas sencillas
@@ -994,6 +1028,7 @@ export function buildIsland(scene) {
   out.enfoca = (p, d) => { for (const z of zonasI) { const c = z.caja.distanceToPoint(p) < d + (z.ve === 1 ? 5 : 0) ? 1 : 2; if (c === z.ve) continue; z.ve = c; for (const m of z.m[0]) if (c === 1) m.layers.enable(0); else m.layers.disable(0); for (const m of z.m[1]) if (c === 2) m.layers.enable(0); else m.layers.disable(0); } };
   for (const m of out.bakeOne(suelo)) playa.add(m);
   // Adornos altos (árboles, tiendas, postes…): se esconden si la cámara de los turnos tiene que pasar por ahí
+  yield;
   out.props = []; out.veg = [];
   for (const [ch, parts] of rec) {
     const box = cajaDe(ch, new THREE.Box3()), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, alto = box.max.y - Math.max(ground(cx, cz), -9), o = { box, parts, off: false, no: false, ya: false, i: VEG.get(ch), alto };
@@ -1003,8 +1038,10 @@ export function buildIsland(scene) {
     out.props.push(o);
   }
   if (out.arcs) out.props.push(...out.arcs);
+  yield;
   const amb = out.amb = buildAmbiente({ scene, out, faroles });
   // Para la foto de las sombras vuelven un momento los adornos escondidos porque la cámara pasa por ellos
+  yield;
   const vueltos = []; out.posa = (on) => { if (on) for (const p of out.props) { if (p.off) { p.off = false; quita(p); vueltos.push(p); } } else { for (const p of vueltos) { p.off = true; quita(p); } vueltos.length = 0; } };
   out.hideProp = (p, off) => { if (p.off !== off) { p.off = off; quita(p); } };
   // Con menos gráficos se quitan plantas y piedras repartidas por toda la isla (los árboles, menos que la hierba) y se paran las gaviotas
@@ -1045,13 +1082,16 @@ export function buildIsland(scene) {
     fixedLava.update(t);
     if (!quieto) for (const f of out.moving) f(t);
     uAz.value = az;
+    const rf = out.amb ? out.amb.T.rf : 0; if (rf > 0 || smokeM.rf) { smokeM.rf = rf; smokeM.color.set('#efeaf2').lerp(HUMO, rf * 0.85); }
     for (const s of out.smoke) {
       const u = (t * 0.12 + s.k / 7) % 1;
       s.m.position.set(C.x + s.x - u * 5, s.y0 + u * 16, C.z + s.z - u * 3);
-      s.m.scale.setScalar((0.9 + u * 2.6) * Math.min(1, u * 8) * Math.min(1, (1 - u) * 4));
+      s.m.scale.setScalar((0.9 + u * 2.6) * Math.min(1, u * 8) * Math.min(1, (1 - u) * 4) * (1 + rf * 1.15));
       s.m.rotation.y = t * 0.3 + s.k;
     }
     return under;
   };
   return out;
 }
+/** La isla entera de una vez. */
+export function buildIsland(scene) { const g = islaPasos(scene); let r; do r = g.next(); while (!r.done); return r.value; }

@@ -2,7 +2,7 @@
 // lado un móvil con el mando de verdad y unos dedos que tocan lo mismo que hace su personaje. No es un vídeo grabado: no pesa nada, sale en
 // cualquier idioma y siempre enseña el juego tal como está. En los de uno contra los demás hay dos partes: primero juega quien va solo y luego los otros.
 // Cada minijuego cuenta lo que hacen sus bots con info.dedo (joy, toca, pon, arrastra y apunta); fuera de aquí no existe y no pasa nada.
-import { playMinigame, mandoDemo } from './minigames.js';
+import { playMinigame, mandoDemo, carga } from './minigames.js';
 import { MARCO, CLOCK, LAG, esc } from './mgkit.js';
 import { guiaPasos, DEDO, mayus } from './guiamg.js';
 import { flojo, callado } from './sfx.js';
@@ -163,11 +163,12 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
   const yoMismo = AHORA = { fin: quita, pausa };
   W.addEventListener('resize', mide); mide(); parte = 0; ponPaso(0); parte = -1; nom.innerHTML = `<i style="background:${esc(P(partes[0].yo).co)}"></i>El móvil de ${esc(P(partes[0].yo).nm)}`;
   // Se monta un momento después, para que la presentación entre sin tirones
-  W.setTimeout(() => {
+  const traido = carga(g.id);
+  W.setTimeout(() => traido.then(() => {
     if (muerto) return; CLOCK.off = 0; LAG.rtt = 0; flojo(0); monta?.(); mide(); MARCO.el = dmx;
     try { MG = playMinigame({ id: g.id, mg: { ...S.mg, lv: 2 }, pl: S.pl.map((p) => ({ ...p, bot: true, away: false, cid: null, pad: false })), prizes: () => ({}), dedo, yo: partes[0].yo, leave: () => new Promise(() => {}), onLive: (o) => { if (muerto) return; lv = JSON.parse(JSON.stringify(o)); if (parte < 0) ponParte(0); else mando(); } }); } catch (e) { console.error(e); falla(); return; } finally { MARCO.el = null; }
     ult = W.performance.now();
-  }, 1200);
+  }, () => falla()), 1200);
   W.requestAnimationFrame(bucle);
   return yoMismo;
 }

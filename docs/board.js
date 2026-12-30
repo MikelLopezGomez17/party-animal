@@ -77,11 +77,15 @@ function vDetail(x, z) {
   return rim + (terr + ridges) * mask;
 }
 export const lakeE = (l, x, z) => ((x - l.x) / l.rx) ** 2 + ((z - l.z) / l.rz) ** 2;
-export function riverD(x, z) {
-  let d = 1e9;
-  for (const r of RIVERS) for (const p of r) { const q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) d = q; }
-  return Math.sqrt(d);
+// (Estas cuentas se repiten decenas de miles de veces al construir la isla: van con listas de números sueltos, que es lo que menos tarda.)
+const RIO_X = Float64Array.from(RIVERS.flat(), (p) => p.x), RIO_Z = Float64Array.from(RIVERS.flat(), (p) => p.z), RIO = RIVERS.flat();
+let rioD = 0;   // distancia (al cuadrado) del último punto pedido
+function rioCerca(x, z) {
+  let d = 1e9, k = 0;
+  for (let i = 0; i < RIO_X.length; i++) { const a = RIO_X[i] - x, b = RIO_Z[i] - z, q = a * a + b * b; if (q < d) { d = q; k = i; } }
+  rioD = d; return k;
 }
+export function riverD(x, z) { rioCerca(x, z); return Math.sqrt(rioD); }
 function gBase(x, z) {
   const m = 1 - islandDd(x, z);
   const y = m < 0 ? -3 : -3 + 3.8 * smooth(0, 0.12, m);
@@ -102,11 +106,7 @@ RIVERS.forEach((r) => r.forEach((p, i) => {
   p.l = volcanoBase(r[0].x, r[0].z) > 1 ? low + (4.95 - low) * (1 - smooth(13, 19, i)) : low;
   p.f = p.l > low + 0.05;
 }));
-function riverN(x, z) {
-  let d = 1e9, l = 0, f = false;
-  for (const r of RIVERS) for (const p of r) { const q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) { d = q; l = p.l; f = p.f; } }
-  return [Math.sqrt(d), l, f];
-}
+function riverN(x, z) { const p = RIO[rioCerca(x, z)]; return [Math.sqrt(rioD), p.l, p.f]; }
 
 // ---------- casillas ----------
 export const BIOMES = ['Playa', 'Bosque', 'Volcán', 'Bajada', 'Valle', 'Fondo marino'];
@@ -115,11 +115,11 @@ export const BIOMES = ['Playa', 'Bosque', 'Volcán', 'Bajada', 'Valle', 'Fondo m
 // Donde estaban hay ahora más Retos (R), Monedas (L) y alguna casilla tranquila. Reparto del camino principal:
 // Retos repartidos por toda la isla, nunca dos seguidos, y 8 tiendas (T), una cada 10 a 22 casillas; hay otra en el lago y otra en el valle.
 const TPL = [
-  'SLOLLRWLPNTGRWLNLCLRLATPRW',
-  'LNLRLKLPLTLBRGLNLCLRLKTPLALNLRLGLBLRLKLN',
-  'LPLYTRLVLGNPLYLRLVLTLRYL',
-  'LDRNLALGLPLDRCLTLRLALNLD',
-  'NLRLLGLRLCLJTLRLGALRNLCLRN',
+  'SLOLLRWLPNTGHWLNLCLRLATPFW',
+  'LNLRLKLPLTLBIGLNLCLRLKTPLALNLRLGLBLFLKLN',
+  'LPLYTRLVLGNPLYLFLVLTLRYL',
+  'LDINLALGLPLDRCLTLHLALNLD',
+  'NLRLLGLHLCLJTLRLGALINLCLRN',
 ];
 const spiral = [[-12, -34]];
 for (let i = 0; i <= 14; i++) {
@@ -157,7 +157,7 @@ const nearestMain = ([x, z]) => {
 export const BRANCHES = [
   { id: 'muelle', nm: 'Atajo del muelle', b: 0, n: 8, from: [4, 43], to: [-30, 42], mid: [[-2, 50.5], [-12, 54], [-24, 50.5]], tpl: 'GJWRGJWL', pier: true },
   { id: 'lago', nm: 'Ruta del lago', b: 1, n: 16, from: [-53, 19], to: [-36, -30], mid: [[-45, 20], [-36, 12], [-30, 3], [-29, -10], [-32, -22]], tpl: 'LGNQRCLGTLQNLGLR' },
-  { id: 'valle', nm: 'Camino del valle', b: 4, n: 23, from: [-12, -34], to: [45, 3], mid: [[-18, -27], [-10, -17], [-2, -6], [6, 4], [18, 10], [32, 13]], tpl: 'RNLGLELRLTLPRGLELARCLGL' },
+  { id: 'valle', nm: 'Camino del valle', b: 4, n: 23, from: [-12, -34], to: [45, 3], mid: [[-18, -27], [-10, -17], [-2, -6], [6, 4], [18, 10], [32, 13]], tpl: 'RNLGLELHLTLPRGLELARCLGL' },
 ];
 for (const br of BRANCHES) {
   const a = nearestMain(br.from), z = nearestMain(br.to);
@@ -211,24 +211,29 @@ TILES.forEach((t, i) => { t.id = i; t.y = t.tide !== undefined ? t.y : t.pier ? 
 for (const br of BRANCHES) { br.from = [-br.from[0], br.from[1]]; br.to = [-br.to[0], br.to[1]]; br.mid = br.mid.map(([x, z]) => [-x, z]); }
 
 // Distancia al camino: [distancia, bioma del tramo, altura del camino en ese punto].
+const TRAMOS = new Float64Array(EDGES.length * 5);   // de cada tramo: x, z, lo que avanza en x y en z, y su largo al cuadrado
+EDGES.forEach(([i, j], k) => { const A = TILES[i], B = TILES[j], vx = B.x - A.x, vz = B.z - A.z; TRAMOS.set([A.x, A.z, vx, vz, vx * vx + vz * vz], k * 5); });
 export function pathD(x, z) {
-  let d = 1e9, b = 0, y = 0;
-  for (const [i, j] of EDGES) {
-    const A = TILES[i], B = TILES[j], vx = B.x - A.x, vz = B.z - A.z, l = vx * vx + vz * vz;
-    const t = Math.max(0, Math.min(1, ((x - A.x) * vx + (z - A.z) * vz) / l));
-    const q = (A.x + vx * t - x) ** 2 + (A.z + vz * t - z) ** 2;
-    if (q < d) { d = q; b = t < 0.5 ? A.b : B.b; y = A.y + (B.y - A.y) * t; }
+  let d = 1e9, e = 0, w = 0;
+  for (let k = 0; k < TRAMOS.length; k += 5) {
+    const ax = x - TRAMOS[k], az = z - TRAMOS[k + 1], vx = TRAMOS[k + 2], vz = TRAMOS[k + 3];
+    let t = (ax * vx + az * vz) / TRAMOS[k + 4]; if (t < 0) t = 0; else if (t > 1) t = 1;
+    const p = vx * t - ax, r = vz * t - az, q = p * p + r * r;
+    if (q < d) { d = q; e = k; w = t; }
   }
-  return [Math.sqrt(d), b === 5 ? 0 : b, y];   // los extremos del tramo submarino son playa
+  const [i, j] = EDGES[e / 5], A = TILES[i], B = TILES[j], b = w < 0.5 ? A.b : B.b;
+  return [Math.sqrt(d), b === 5 ? 0 : b, A.y + (B.y - A.y) * w];   // los extremos del tramo submarino son playa
 }
 
+const TRAMO_B = Uint8Array.from(EDGES, ([i]) => (TILES[i].b === 5 ? 0 : TILES[i].b));
 // Cuánto pesa cada zona (playa, bosque, volcán, bajada y valle) en un punto, para mezclar los colores del suelo sin cortes.
 export function biomeW(x, z) {
-  const d = [99, 99, 99, 99, 99];
-  for (const [i, j] of EDGES) {
-    const A = TILES[i], B = TILES[j], q = Math.hypot((A.x + B.x) / 2 - x, (A.z + B.z) / 2 - z), b = A.b === 5 ? 0 : A.b;
+  const d = [9801, 9801, 9801, 9801, 9801];
+  for (let k = 0, i = 0; k < TRAMOS.length; k += 5, i++) {
+    const p = TRAMOS[k] + TRAMOS[k + 2] / 2 - x, r = TRAMOS[k + 1] + TRAMOS[k + 3] / 2 - z, q = p * p + r * r, b = TRAMO_B[i];
     if (q < d[b]) d[b] = q;
   }
+  for (let b = 0; b < 5; b++) d[b] = Math.sqrt(d[b]);
   const n = 2.4 * Math.sin(x * 0.31 + z * 0.17) * Math.cos(z * 0.27 - x * 0.11) + 1.1 * Math.sin(x * 0.9 - z * 0.7) + 0.7 * Math.sin(z * 1.7 + x * 1.1);
   let s = 0, m = Math.min(...d);
   const w = d.map((v, b) => { const e = Math.exp(-Math.max(0, v + n * (b % 2 ? 0.8 : -0.8) - m) / 1.7); s += e; return e; });

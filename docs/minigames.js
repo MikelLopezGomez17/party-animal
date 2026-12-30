@@ -3,48 +3,40 @@
 // La tablet dibuja el minijuego en 3D y manda; los móviles son el mando.
 import { haptic, sfx } from './sfx.js';
 import { MINIGAMES, T, guiaMs } from './rules.js';
-import * as Ya from './mg-ya.js';
-import * as Mates from './mg-mates.js';
-import * as Lava from './mg-lava.js';
-import * as Comba from './mg-comba.js';
-import * as Saco from './mg-saco.js';
-import * as Equilibrio from './mg-equilibrio.js';
-import * as Canoas from './mg-canoas.js';
-import * as Karts from './mg-karts.js';
-import * as Parkour from './mg-parkour.js';
-import * as Baile from './mg-baile.js';
-import * as Flechas from './mg-flechas.js';
-import * as Chef from './mg-chef.js';
-import * as Remo from './mg-remo.js';
-import * as Museo from './mg-museo.js';
-import * as Pulpo from './mg-pulpo.js';
-import * as Sierra from './mg-sierra.js';
-import * as Tarta from './mg-tarta.js';
-import * as Bomba from './mg-bomba.js';
-import * as Cocotero from './mg-cocotero.js';
-import * as Pesca from './mg-pesca.js';
-import * as Balsa from './mg-balsa.js';
-import * as Cangrejo from './mg-cangrejo.js';
-import * as Coquito from './mg-coquito.js';
-import * as Voley from './mg-voley.js';
-import * as Globos from './mg-globos.js';
-import * as Mecha from './mg-mecha.js';
-import * as Trileros from './mg-trileros.js';
-import * as Laberinto from './mg-laberinto.js';
-import * as Camuflados from './mg-camuflados.js';
-import * as Tesoro from './mg-tesoro.js';
-import * as Apisona from './mg-apisona.js';
-import * as Vacas from './mg-vacas.js';
-import * as Loros from './mg-loros.js';
 import { palco, mandoPalco } from './mgpalco.js';
 import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG } from './mgkit.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 import { guiaCartas, guiaBarra } from './guiamg.js';
 export { fmtS, MGDBG, teamName, modeLine } from './mgkit.js';
 
-const MODS = { ya: Ya, mates: Mates, lava: Lava, comba: Comba, saco: Saco, equilibrio: Equilibrio, canoas: Canoas, karts: Karts, parkour: Parkour, baile: Baile, flechas: Flechas, chef: Chef, remo: Remo, museo: Museo, pulpo: Pulpo, sierra: Sierra, tarta: Tarta, bomba: Bomba, cocotero: Cocotero, pesca: Pesca, balsa: Balsa, cangrejo: Cangrejo, coquito: Coquito, voley: Voley, globos: Globos, mecha: Mecha, trileros: Trileros, laberinto: Laberinto, camuflados: Camuflados, tesoro: Tesoro, apisona: Apisona, vacas: Vacas, loros: Loros };
-// Un minijuego en obras (wip: true en rules.js) se cargaría aquí aparte, solo con ?wip en la dirección, para que un fallo suyo no rompa el resto:
-//   if (/[?&]wip\b/.test(location.search)) import('./mg-nuevo.js').then((m) => { MODS.nuevo = m; }).catch(() => {});
+// Cada minijuego se descarga solo cuando va a salir, y así el juego abre con la mitad de archivos. MODS: los que ya están aquí; VIENEN: los que
+// están de camino. Al presentarse un minijuego se pide el suyo; los demás van llegando de uno en uno con el aparato tranquilo (precarga).
+const MODS = {}, VIENEN = {}, dormido = (ms) => new Promise((r) => setTimeout(r, ms));
+async function trae(id) {
+  for (let i = 0; ; i++) {
+    // (si falla la conexión se vuelve a pedir con otra dirección: algunos navegadores recuerdan el fallo de la primera)
+    try { return (MODS[id] = await import(`./mg-${id}.js${i ? '?r=' + i : ''}`)); } catch (e) { console.warn('Minijuego sin cargar:', id, e); if (i > 3) throw e; await dormido(300 * (i + 1) ** 2); }
+  }
+}
+/** Trae un minijuego, si no está ya. */
+export function carga(id) {
+  const q = MINIGAMES.some((m) => m.id === id) ? id : 'ya';
+  if (MODS[q]) return Promise.resolve(MODS[q]);
+  return VIENEN[q] || (VIENEN[q] = trae(q).finally(() => { delete VIENEN[q]; }));
+}
+let previo = false;
+/** Va trayendo los demás poco a poco mientras libre() diga que sí: ninguno hará esperar ni dependerá de la conexión a media partida. */
+export function precarga(libre) {
+  if (previo) return; previo = true;
+  const l = MINIGAMES.map((m) => m.id), ocio = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 80);
+  const uno = () => {
+    while (l.length && MODS[l[0]]) l.shift();
+    if (!l.length) return;
+    if (!libre()) { setTimeout(uno, 1500); return; }
+    carga(l.shift()).catch(() => {}).then(() => setTimeout(() => ocio(uno), 200));
+  };
+  ocio(uno);
+}
 
 // ---------- Entrada principal (tablet) ----------
 // opts: { id, mg, pl: [{id,nm,an,co,h,e,n,bot}], prizes(rank), onLive(obj), leave() }
@@ -83,7 +75,7 @@ export function playMinigame(opts) {
   };
   (async () => {
     let rank = null;
-    try { rank = await (MODS[opts.id] || Ya).play(stage, info); } catch (e) { console.error(e); }
+    try { const m = MODS[opts.id] || await carga(opts.id); if (stopped) return; rank = await m.play(stage, info); } catch (e) { console.error(e); }
     if (stopped) return;
     // Cortinilla de salida: el escenario se quita cuando la pantalla está tapada
     try { await opts.leave?.(); } catch (e) { /* sin cortinilla */ }
@@ -252,6 +244,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
     b.textContent = y ? `Listo${k}` : 'Saltar' + k; b.classList.toggle('ok', y);
   };
   if (s.ph === 'mgintro') {
+    if (!MODS[mg.id]) carga(mg.id).catch(() => {});
     const key = 'i' + mg.n;
     root.querySelector('#cmgh').hidden = true; root.querySelector('#cmgh').dataset.k = '';
     if (CM.key !== key) {
@@ -285,7 +278,12 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   // Acabo de volver tras una desconexión: un bot juega por mí y en 3 segundos me devuelve el mando
   const bk = lv && Array.isArray(lv.bk) ? lv.bk.find((x) => Array.isArray(x) && x[0] === mine.id) : null;
   if (bk && !CM.back && bk[1] > 300) backStart(Number(bk[1]) || 3000);
-  const mod = MODS[mg.id] || Ya;
+  const mod = MODS[mg.id];
+  if (!mod) {   // aún no ha llegado (conexión lenta o recién entrado): se monta en cuanto esté
+    if (CM.pide !== mg.n) { CM.pide = mg.n; carga(mg.id).catch(() => {}).then(() => { if (CM.pide === mg.n) CM.pide = 0; if (CM.el && CM.mgN === mg.n) setTimeout(() => CM.again?.(), MODS[mg.id] ? 0 : 1500); }); }
+    if (CM.key !== 'c' + mg.n) { cmReset(); CM.key = 'c' + mg.n; el.className = 'cmgc intro'; el.innerHTML = `<h2>${esc(g.nm)}</h2><div class="st">Cargando…</div>`; }
+    return true;
+  }
   if (CM.fresh) { CM.fresh = false; CM.key = ''; }   // al recuperar el mando, el mando se monta de nuevo con lo que pasa ahora mismo
   const first = CM.key !== mg.id + mg.n;
   if (first) {

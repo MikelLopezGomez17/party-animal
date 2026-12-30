@@ -1,12 +1,13 @@
 {
- "v": 39,
- "dir": "v39",
- "juego": "4.1",
+ "v": 40,
+ "dir": "v40",
+ "juego": "4.2",
  "fecha": "2026-12-30",
  "app": 1,
  "notas": [
-  "Versión 4.1: la tienda de objetos nueva, con el precio según cómo se gane la partida.",
-  "Las fichas de los seis objetos dicen los dos precios y lo que hacen ahora."
+  "Las tres casillas nuevas, con su dibujo: Duelo de dados, Catapulta y Loro vendedor.",
+  "En Tablero, cuánto dura de verdad cada partida según cuántos sois.",
+  "Los minijuegos se cargan al abrirlos: el Taller arranca antes."
  ],
  "cambian": []
 }

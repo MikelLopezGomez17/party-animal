@@ -6,7 +6,7 @@ import { RAMPA, LZ, ponHora, neutro, tono, domo, Acabado, SombraSol, sombraDe, s
 import { Contorno } from './contorno.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz, flooded } from './board.js';
 import { valor, escudo as conEscudo } from './rules.js';
-import { buildIsland } from './island.js';
+import { buildIsland, islaPasos } from './island.js';
 import { TileFx, burbuja } from './efectos.js';
 import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
 import { viste, gorro, gafas, cuello, aura, quieta, manga, destello, ribete, tira, cremallera, TORSO, osc, DESCALZO } from './ropa.js';
@@ -534,10 +534,16 @@ function buildTrap(color) {
 }
 
 const wrapAng = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const RING_COL = { U: '#1c6fd0', S: '#ffffff', L: '#3fa9ff', G: '#ffc531', N: '#c3c8d6', P: '#ff4d5e', J: '#3d5a80', Q: '#c99a4b', E: '#8d6e63', C: '#9b5cff', R: '#ff8a1f', F: '#ff5fd2', O: '#ffe14d', A: '#2fcf76', B: '#d6457a', T: '#ffd84a', W: '#22c2e0', K: '#b8652a', Y: '#8fe6ff', V: '#ff5a1f', D: '#8a7dff', X: '#ffffff', Z: '#ffffff', M: '#2f8fe0' };
+const RING_COL = { U: '#1c6fd0', S: '#ffffff', L: '#3fa9ff', G: '#ffc531', N: '#c3c8d6', P: '#ff4d5e', J: '#3d5a80', Q: '#c99a4b', E: '#8d6e63', C: '#9b5cff', R: '#ff8a1f', H: '#ff9ad0', F: '#11a28f', I: '#7af0c2', O: '#ffe14d', A: '#2fcf76', B: '#d6457a', T: '#ffd84a', W: '#22c2e0', K: '#b8652a', Y: '#8fe6ff', V: '#ff5a1f', D: '#8a7dff', X: '#ffffff', Z: '#ffffff', M: '#2f8fe0' };
 const rad = THREE.MathUtils.degToRad, CENTRO = new THREE.Vector3();
 
 // ---------- Vista del tablero ----------
+/** La isla, construida a ratos para que la página siga respondiendo: paso() hace un trozo y dice si ya está; fin() acaba lo que falte. */
+export function obraIsla() {
+  const scene = new THREE.Scene(), g = islaPasos(scene); let r = { done: false };
+  const paso = () => { if (!r.done) r = g.next(); return r.done; };
+  return { paso, fin() { while (!paso()); return { scene, island: r.value }; } };
+}
 export class BoardView {
   constructor(canvas, opt = {}) {
     this.canvas = canvas;
@@ -561,7 +567,7 @@ export class BoardView {
     this.dpr = Math.min(devicePixelRatio || 1, MANO ? CAL.dpr : 1.5);
     this.renderer.setPixelRatio(this.dpr);
     this.effect = new Contorno(this.renderer, { defaultThickness: 0.004, defaultColor: [0.11, 0.1, 0.23] });
-    this.scene = new THREE.Scene();
+    this.scene = opt.hecha ? opt.hecha.scene : new THREE.Scene();   // (hecha: la isla que ya ha construido obraIsla)
     this.scene.fog = new THREE.Fog('#cdeeff', 170, 420);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 700);
     this.camTarget = new THREE.Vector3(0, 2, 0);
@@ -571,7 +577,7 @@ export class BoardView {
     sun.position.set(-45, 80, 50);
     this.sun = sun;
     this.scene.add(sun);
-    this.island = buildIsland(this.scene);
+    this.island = opt.hecha ? opt.hecha.island : buildIsland(this.scene);
     templa(this.scene); this.cielo = domo(); this.cielo.layers.enable(5); this.scene.add(this.cielo); this.aca = new Acabado(this.renderer);
     this.island.amb.suena = (n, k) => this.onFx?.(n, k); this.island.amb.tiembla = () => this.shake(0.22);
     this.som = null; this.luzS = new THREE.Vector3();   // la foto de las sombras de la isla: lo que se mueve (animales, dados, cofre…) lleva su mancha debajo
@@ -963,11 +969,14 @@ export class BoardView {
       this.ponEscudo(tk, !over && conEscudo(p) > 0);
       const old = prev && prev.pl.find((q) => q.id === p.id);
       const zipNew = st.ph === 'zip' && st.zip && st.zip.p === p.id && prev?.zip?.n !== st.zip.n;
+      const catNew = st.ph === 'vuelo' && st.cat && st.cat.p === p.id && prev?.cat?.n !== st.cat.n;
       if (!old || tk.sq < 0) {
         tk.base.copy(target); tk.obj.position.copy(target); tk.queue = []; tk.hop = 0; tk.ride = null;
       } else if (zipNew) {
         tk.queue = []; tk.hop = 0; tk.jump = -1;
         tk.ride = { t: 0, from: tk.obj.position.clone(), to: target.clone() };
+      } else if (catNew) {
+        this.despega(tk, target);
       } else if (tk.ride) {
         tk.ride.to.copy(target);
       } else if (old.pos !== p.pos || tk.base.distanceToSquared(target) > 0.0004 && !tk.queue.length && tk.hop === 0) {
@@ -987,6 +996,7 @@ export class BoardView {
       }
     }
     this.syncEvent(st, prev && prev.gid === st.gid);
+    this.island.amb.recta = !!st.rf && st.ph !== 'over';
     const sube = st.ph === 'msg' && st.msg && st.msg.k === 'precios';
     if (sube && !this.pxBox) { this.pxBox = new THREE.Group(); for (const v of this.island.shops) { const s = textSprite('↑', '#ff8fb8', 1.7); s.position.set(v.x, v.y + 1.5, v.z); this.pxBox.add(s); } this.scene.add(this.pxBox); }
     else if (!sube && this.pxBox) { this.scene.remove(this.pxBox); this.pxBox.traverse((o) => { if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } }); this.pxBox = null; }
@@ -1005,9 +1015,9 @@ export class BoardView {
       const c = st.pl.find((q) => q.id === st.ord[st.cur]), tk = c && this.tokens.get(c.id);
       if (tk) {
         const ty = st.pot && st.pot.pos === c.pos ? 'O' : st.ev && st.ev.a && st.ev.a.includes(c.pos) ? (st.ev.k === 'volcan' ? 'V' : 'M') : TILES[c.pos]?.t === 'O' ? 'N' : TILES[c.pos]?.t;
-        const go = st.ph === 'ask' && st.pr ? (st.pr.k === 'rival' ? 'R' : st.pr.k === 'shop' && !st.pr.pass ? 'T' : '') : '';
+        const go = st.ph === 'ask' && st.pr ? (st.pr.k === 'rival' ? 'R' : st.pr.k === 'duelo' ? 'H' : st.pr.k === 'loro' ? 'I' : st.pr.k === 'shop' && !st.pr.pass ? 'T' : '') : '';
         if (go) this.fx.play(go, tk, this.slot(st, c), { co: c.co });
-        this.ringFx(this.slot(st, c), RING_COL[ty] || '#ffffff', 'VJEPQBMU'.includes(ty) ? 2 : 'GOLFRT'.includes(ty) ? 1 : 0);
+        this.ringFx(this.slot(st, c), RING_COL[ty] || '#ffffff', 'VJEPQBMU'.includes(ty) ? 2 : 'GOLFRTHI'.includes(ty) ? 1 : 0);
       }
     }
     // Animación de la casilla en la que ha caído
@@ -1017,7 +1027,9 @@ export class BoardView {
         const at = this.tilePos(st.msg.at ?? c.pos), here = this.slot(st, c), short = 'NXZSLAYDW'.includes(st.msg.sq) && !/atrás/.test(st.msg.b || '');
         const pos = c.pos === st.msg.at ? here : at;
         let pot; if (st.msg.sq === 'O') { pot = this.pot.position.clone().sub(pos); }
-        this.fx.play(st.msg.sq, tk, pos, { sh: st.msg.sh, msg: `${st.msg.t}`, body: st.msg.b, co: c.co, pot, D: short ? 1.4 : 2.3, sp: st.tn && st.tn.d < 1600 ? 1.47 : 1 });
+        // La animación va a la par del aviso (st.msg.d, lo que dura): con los avisos cortos corre más
+        const D = st.msg.sq === 'F' ? 1.1 : short ? 1.4 : 2.3, va = this.tilePos(st.msg.va ?? c.pos), sp = Math.max(0.9, Math.min(1.75, (D + (st.msg.sq === 'F' ? 0.1 : 0)) / ((Number(st.msg.d) || 2400) / 1000 - (st.msg.sq === 'F' ? 0 : 0.12))));
+        this.fx.play(st.msg.sq, tk, pos, { sh: st.msg.sh, msg: `${st.msg.t}`, body: st.msg.b, co: c.co, pot, D, sp, dir: Math.atan2(va.x - pos.x, va.z - pos.z) });
       }
     }
     if (st.ph !== 'msg' && st.ph !== 'ask' && this.fx.list.length) for (const f of this.fx.list) this.fx.release(f.tk);
@@ -1238,6 +1250,10 @@ export class BoardView {
     } else {
       if (tk.posed) { tk.posed = false; a.rotation.x = a.rotation.z = 0; a.scale.setScalar(0.8); a.visible = true; }
       a.position.set(0, y, 0);
+      if (tk.ride?.cat) {   // volteretas en el aire, alrededor de la barriga
+        const g = tk.ride.giro || 0, w = tk.ride.w, C = 0.8; a.quaternion.setFromAxisAngle(w, g).multiply((this._qy ||= new THREE.Quaternion()).setFromEuler(new THREE.Euler(0, tk.face, 0)));
+        a.position.set(C * w.z * Math.sin(g), C - C * Math.cos(g), -C * w.x * Math.sin(g));
+      } else if (tk.cae > 0) { tk.cae = Math.max(0, tk.cae - dt); const k = Math.sin((1 - tk.cae / 0.45) * Math.PI) * 0.34; a.scale.set(0.8 * (1 + k * 0.7), 0.8 * (1 - k), 0.8 * (1 + k * 0.7)); if (!tk.cae) a.scale.setScalar(0.8); }
     }
   }
 
@@ -1388,14 +1404,14 @@ export class BoardView {
       d.m.scale.setScalar(d.grow);
       let y = H + Math.sin(t * 2.4 + d.fase) * 0.08;
       if (rolling && this.roll.hit) {
-        const u = (this.roll.t - 0.24) / 1.2;
+        const u = (this.roll.t - 0.24) / 0.95;
         if (u < 1) {
           y = H + 4 * u * (1 - u) * 2.7;
           const k = 1 - u * 0.55;
           d.m.rotation.x += d.spin.x * dt * k; d.m.rotation.y += d.spin.y * dt * k; d.m.rotation.z += d.spin.z * dt * k;
           if (u > 0.8) d.m.quaternion.slerp(d.target, Math.min(1, dt * 14));
         } else {
-          const e = this.roll.t - 0.24 - 1.2;
+          const e = this.roll.t - 0.24 - 0.95;
           y = H + Math.abs(Math.sin(e * 13)) * 0.3 * Math.exp(-e * 5);
           d.m.quaternion.slerp(d.target, Math.min(1, dt * 16));
         }
@@ -1425,7 +1441,7 @@ export class BoardView {
         const dx = tk.to.x - tk.from.x, dz = tk.to.z - tk.from.z, dist = Math.hypot(dx, dz);
         if (dist > 0.05) tk.face = Math.atan2(dx, dz);
         tk.arc = q.big ? Math.min(9, 2 + dist * 0.12) : q.arc || 0.45;
-        tk.dur = (q.big ? Math.min(2.4, 0.6 + dist * 0.03) : q.dur || 0.32) / (tk.queue.length > 2 ? 1.8 : 1);
+        tk.dur = (q.big ? Math.min(2.4, 0.6 + dist * 0.03) : q.dur || 0.24) / (tk.queue.length > 2 ? 1.8 : 1);
       }
       let hop = 0, lift = 0.9, mood = tk.mood;
       if (tk.ride) {
@@ -1575,7 +1591,8 @@ export class BoardView {
   // Bajada en tirolina: sube al cable, se desliza colgado de la polea y cae en la salida.
   rideStep(tk, dt) {
     const r = tk.ride, [pa, pb] = this.island.zip, HANG = ZIP_HANG;
-    const T1 = 0.55, T2 = 2.8, T3 = 0.8;
+    if (r.cat) return this.vueloStep(tk, dt);
+    const T1 = 0.55, T2 = 2.2, T3 = 0.8;
     r.t += dt;
     const dir = new THREE.Vector3().subVectors(pb, pa), u2 = dir.clone().normalize().multiplyScalar(2);
     const p = tk.obj.position, a0 = pa.clone().add(u2), b0 = pb.clone().sub(u2);
@@ -1606,6 +1623,26 @@ export class BoardView {
       this.trolley.rotation.y = Math.atan2(dir.x, dir.z) + Math.PI / 2;
       tk.a.rotation.z = Math.sin(this.t * 7) * 0.06;
     } else tk.a.rotation.z = 0;
+    return 2;
+  }
+
+  // La catapulta lo suelta: sale desde donde lo ha dejado la cuchara y sube lo bastante para no rozar el monte
+  despega(tk, to) {
+    const p = tk.pose, from = tk.obj.position.clone(); if (p) { from.y += p.y; if (p.off) { from.x += p.off.x; from.z += p.off.z; } }
+    this.fx.release(tk); tk.queue = []; tk.hop = 0; tk.jump = -1; if (tk.emo) { quieto(tk.a); tk.emo = null; }
+    const d = Math.hypot(to.x - from.x, to.z - from.z); let h = Math.min(11, 5 + d * 0.13);
+    for (let k = 1; k < 12; k++) { const u = k / 12, sue = ground(from.x + (to.x - from.x) * u, from.z + (to.z - from.z) * u) + 2.4 - (from.y + (to.y - from.y) * u); if (u > 0.12 && u < 0.88) h = Math.max(h, Math.min(24, sue / (4 * u * (1 - u)))); }
+    tk.ride = { cat: 1, t: 0, from, to: to.clone(), h, w: new THREE.Vector3(to.z - from.z, 0, from.x - to.x).normalize(), az: 0 };
+    let x = to.z - from.z, z = from.x - to.x; const m = from.clone().lerp(to, 0.5), v = this.azFor(m); if (Math.sin(v) * x + Math.cos(v) * z < 0) { x = -x; z = -z; }
+    tk.ride.az = v + wrapAng(Math.atan2(x, z) - v) * 0.6;   // la cámara lo sigue de lado
+  }
+  vueloStep(tk, dt) {
+    const r = tk.ride, D = 1.72; r.t += dt;
+    const u = Math.min(1, r.t / D), p = tk.obj.position; p.lerpVectors(r.from, r.to, u); p.y += 4 * u * (1 - u) * r.h;
+    tk.face = Math.atan2(r.to.x - r.from.x, r.to.z - r.from.z); r.giro = u * Math.PI * 4;
+    if (u < 1) return 2;
+    tk.ride = null; tk.base.copy(r.to); p.copy(r.to); tk.a.rotation.set(0, tk.face, 0); tk.cae = 0.45;
+    this.ringFx(r.to, '#e8dcc6', 1); this.shake(0.55); this.fx.sound?.('kbonk');
     return 2;
   }
 
@@ -1786,13 +1823,18 @@ export class BoardView {
       else if (e === 'rebajas') { const v = this.island.shops[0]; target = new THREE.Vector3(v.x, v.y - (st.msg.k === 'precios' ? 3.4 : 0), v.z); dist = q < 2.6 ? 21 : 78; az = this.azFor(target) - 0.3 + q * 0.12; el = rad(q < 2.6 ? 26 : 48); speed = 3; }
       else { target = this.tilePos(6); target.y = 3; dist = 62 + q * 4; az = this.azFor(target) + q * 0.1; el = rad(38); speed = 2.6; }
       this.pull = 0;
+    } else if (st.ph === 'msg' && st.msg && st.msg.k === 'recta') {
+      // Recta final: el volcán echando humo y, luego, la isla entera con el cielo rojo
+      if (this.isleN !== st.msg.n) { this.isleN = st.msg.n; this.isleT = t; }
+      const q = t - this.isleT; target = this.crater().multiplyScalar(0.6); target.y = q < 2.2 ? 11 : 8; dist = q < 2.2 ? 50 : 84; az = this.azFor(this.crater()) - 0.3 + q * 0.11; el = rad(q < 2.2 ? 17 : 27); speed = q < 2.2 ? 3.5 : 1.8; this.pull = 0;
     } else if (cur && this.tokens.get(cur.id)) {
       const tk = this.tokens.get(cur.id);
       if (this.lastCur !== cur.id) { this.lastCur = cur.id; this.pull = 1; }
       target = tk.obj.position.clone();
       az = this.azFor(target);
       const k = st.pr?.k;
-      if (tk.ride) {
+      if (tk.ride?.cat) { az = tk.ride.az; target.y += 0.4; dist = 25; el = rad(27); speed = 7; }
+      else if (tk.ride) {
         // De lado respecto al cable, mirando desde el sur
         const [pa, pb] = this.island.zip;
         let px = pb.z - pa.z, pz = pa.x - pb.x;

@@ -216,6 +216,9 @@ const SONGS = {
     melA: [5, null, 7, 5, 8, null, 7, 5, null, 6, 5, null, 3, 4, 5, null], melB: [8, 9, 8, null, 7, null, 6, 7, 5, null, 4, null, 5, 6, 7, null], vol: 0.85 },
   fiesta: { bpm: 124, root: 65, sc: 'M', dr: 'dembow', prog: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]],
     melA: [7, null, 6, 5, null, 6, 7, null, 8, null, 7, null, 6, 5, null, null], melB: [5, null, 6, null, 7, 8, null, 9, 8, null, 7, 6, null, 5, null, null], vol: 0.9 },
+  // Recta final: rápida, menor y con el acorde de medio tono más arriba, que no deja descansar
+  recta: { bpm: 144, root: 57, sc: 'm', dr: 'tension', prog: [[0, 3, 7], [1, 5, 8], [0, 3, 7], [-2, 1, 5], [0, 3, 7], [3, 7, 10], [1, 5, 8], [-5, -1, 2]],
+    mel: ['5-55-6-5-5-7-6--', '7-77-6-7-7-5-7--', '5-55-6-5-5-8-7--', '9--7--9-7--6-7--', '8-88-7-6-6-5-6--', '6--8--6-9--8-6--', '7-7-6-6-7-7-5-5-', '3-----3---3-3-3-'], vol: 0.95 },
   // Menú principal: chiringuito tranquilo, con ukelele y olas de fondo. Dieciséis compases para que no canse
   menu: { bpm: 94, root: 62, sc: 'M', dr: 'chiringuito', uke: true, olas: true, prog: [[0, 4, 7, 9], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17], [0, 4, 7, 9], [4, 7, 11, 14], [5, 9, 12, 16], [7, 11, 14, 17]],
     mel: ['5--7--6-5-----3-', '4--5--3---------', '3--5--6-7--6-5--', '6-----5-4-------', '5--7--8-7-----6-', '7--6--5---3-----', '5-6-7--8--7-6-5-', '6---4---5-------',
@@ -233,6 +236,7 @@ const DRUMS = {
   soca: { k: [0, 4, 8, 12], s: [4, 12], lo: [3, 11], hi: [6, 7, 14, 15] },
   reggae: { k: [0, 8, 11], s: [8], lo: [6, 14], hi: [3, 10, 15] },
   chiringuito: { k: [0, 8], s: [], lo: [6, 14], hi: [3, 11, 15] },
+  tension: { k: [0, 4, 8, 12, 14], s: [4, 12], lo: [2, 3, 6, 10, 11, 15], hi: [1, 5, 7, 9, 13] },
 };
 const mus = { want: null, cur: null, gain: null, timer: 0, step: 0, next: 0, noise: null, fade: 0 };
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);

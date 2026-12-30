@@ -2,6 +2,8 @@
 // Cada efecto es una función que prepara sus piezas y devuelve paso(t, dt), con t en segundos desde que cae.
 import { CAL } from './calidad.js';
 import * as THREE from './vendor/three.module.min.js';
+import { RAMPA } from './luz.js';
+import { dado, tinte } from './dados.js';
 
 const TAU = Math.PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const cl = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -40,7 +42,7 @@ export class TileFx {
     view.scene.add(g);
     const az = view.camAz, R = V3(Math.cos(az), 0, -Math.sin(az)), F = V3(Math.sin(az), 0, Math.cos(az));   // derecha de la cámara y hacia la cámara
     const f = {
-      g, tk, t: -0.1, D: (o.D || 2.3), sp: o.sp || 1, sh: !!o.sh, msg: o.msg || '', body: o.body || '', potAt: o.pot || null, co: o.co || '#ffffff', az, R, F, parts: [], coins: [], own: [], done: new Set(), pose: { y: 0, sx: 1, sy: 1, rx: 0, ry: 0, rz: 0, hide: false, mood: 0 }, mesh, G, toon, flat, coinMesh, shape: (s) => this.shape(s),
+      g, tk, view, dir: o.dir || 0, t: -0.1, D: (o.D || 2.3), sp: o.sp || 1, sh: !!o.sh, msg: o.msg || '', body: o.body || '', potAt: o.pot || null, co: o.co || '#ffffff', az, R, F, parts: [], coins: [], own: [], done: new Set(), pose: { y: 0, sx: 1, sy: 1, rx: 0, ry: 0, rz: 0, hide: false, mood: 0 }, mesh, G, toon, flat, coinMesh, shape: (s) => this.shape(s),
       add: (geo, mat, p, s, r, to = g) => { const m = mesh(geo, mat, p, s, r); to.add(m); return m; },
       group: (p = [0, 0, 0], to = g) => { const q = new THREE.Group(); q.position.set(...p); to.add(q); return q; },
       flatT: (c, op = 1) => { const m = flat(c, { transparent: true, opacity: op, depthWrite: false }); m.side = THREE.DoubleSide; f.own.push(m); return m; },
@@ -214,6 +216,42 @@ const FX = {
   R(f) {
     const gl = [-1, 1].map((s) => { const g = f.group(); f.add(f.G.sphere, f.toon(s < 0 ? '#ff3d4e' : '#3f8cff'), [0, 0, 0], [0.62, 0.56, 0.56], [0, 0, 0], g); f.add(f.G.sphere, f.toon(s < 0 ? '#ff3d4e' : '#3f8cff'), [-s * 0.12, 0.38, 0.22], [0.3, 0.2, 0.2], [0, 0, 0], g); f.add(f.G.cyl, f.toon('#ffffff'), [s * 0.62, 0, 0], [0.42, 0.34, 0.42], [0, 0, Math.PI / 2], g); g.rotation.y = f.az; return g; });
     return (t) => { const h = t < 0.35 ? 3.4 - 2.75 * sm(0, 0.35, t) : 0.65 + 0.9 * Math.abs(Math.sin((t - 0.35) * 5.5)) * (t < 1.5 ? 1 : 0); gl.forEach((g, i) => { g.position.copy(f.at((i ? 1 : -1) * h, 3.1, 0.2)); g.scale.setScalar(Math.max(0.01, back(t / 0.2) * (1 - sm(1.7, 2.0, t)))); }); for (let i = 0; i < 3; i++) f.once('k' + i, 0.35 + i * 0.571, () => { f.burst(V3(0, 3.1, 0), 9, [YEL, '#ffffff', '#ff8a1f'], { up: 1.5, v: 3, size: 0.14, geo: f.shape('star'), grav: 5 }); f.snd('punch'); f.shake(0.18); }); f.pose.mood = 1; };
+  },
+  // Duelo de dados: dos dados que botan uno contra otro
+  H(f) {
+    const ds = [0, 1].map((i) => { const m = dado(RAMPA()); if (i) tinte(m, 2); f.g.add(m); return m; }); f.snd('kpop');
+    return (t) => { const k = back(cl(t / 0.25)) * (1 - sm(f.D - 0.3, f.D, t)); ds.forEach((m, i) => { const s = i ? 1 : -1, u = (t * 1.7) % 1, c = Math.abs(Math.sin(t * 5.34)); m.position.copy(f.at(s * (0.5 + 1.15 * (1 - (1 - c) ** 3)), 2.7 + 0.55 * c, 0.3)); m.rotation.set(t * 6 * s, t * 4 + i, u); m.scale.setScalar(Math.max(0.01, 0.8 * k)); }); for (let i = 0; i < 3; i++) f.once('t' + i, 0.588 * (i + 1), () => { f.burst(V3(0, 2.75, 0), 8, [YEL, '#ffffff', '#ff9ad0'], { up: 1.5, v: 2.6, size: 0.13, geo: f.shape('star'), grav: 5 }); f.snd('pop'); }); f.pose.mood = 1; };
+  },
+  // Catapulta: sale del suelo con el animal en la cuchara, se carga y lo lanza (el vuelo lo lleva scene.js)
+  F(f) {
+    const { G, toon } = f, w = '#a8703c', o = '#7a4a28', g = f.group(), L = 1.5, Y = 0.72; g.rotation.y = f.dir;
+    const c = f.group([0, 0, L * 0.94], g);   // el eje queda por delante del animal, hacia donde va a salir
+    for (const s of [-1, 1]) { f.add(G.box, toon(w), [s * 0.46, 0.22, 0], [0.16, 0.18, 2.1], [0, 0, 0], c); f.add(G.box, toon(o), [s * 0.46, 0.5, -0.26], [0.13, 0.86, 0.14], [0.52, 0, 0], c); f.add(G.box, toon(o), [s * 0.46, 0.5, 0.26], [0.13, 0.86, 0.14], [-0.52, 0, 0], c); for (const z of [-0.78, 0.78]) { f.add(G.cyl, toon('#ffd23f'), [s * 0.62, 0.22, z], [0.27, 0.12, 0.27], [0, 0, Math.PI / 2], c); f.add(G.cyl, toon(o), [s * 0.7, 0.22, z], [0.1, 0.06, 0.1], [0, 0, Math.PI / 2], c); } }
+    f.add(G.cyl, toon('#5b5566'), [0, Y, 0], [0.08, 1.16, 0.08], [0, 0, Math.PI / 2], c); f.add(G.box, toon(w), [0, 0.22, 0.95], [1.0, 0.16, 0.16], [0, 0, 0], c);
+    const b = f.group([0, Y, 0], c); f.add(G.box, toon('#d79a55'), [0, 0, -L * 0.4], [0.2, 0.16, L * 1.02], [0, 0, 0], b); f.add(G.half, toon(o), [0, 0.12, -L], [0.5, 0.3, 0.5], [Math.PI, 0, 0], b); f.add(G.box, toon('#5b5566'), [0, -0.1, 0.36], [0.34, 0.36, 0.3], [0, 0, 0], b);
+    const dx = Math.sin(f.dir), dz = Math.cos(f.dir); f.snd('kbonk'); f.D = 1.8;   // la cuchara no lo suelta hasta que empieza el vuelo
+    return (t) => {
+      const e = back(cl(t / 0.22)), x = 1 - sm(f.D, f.D + 0.26, t), q = sm(0.84, 1.08, t), a = -0.2 - 0.3 * sm(0.26, 0.7, t) + Math.sin(t * 70) * 0.02 * sm(0.4, 0.8, t) * (1 - q) + 1.95 * q * q;   // a: cuánto sube el brazo
+      g.scale.setScalar(Math.max(0.01, e * x)); b.rotation.x = a; const h = Y + L * Math.sin(a) + 0.16, z = L * 0.94 - L * Math.cos(a), m = sm(0.05, 0.24, t), l = cl(t / 0.26);
+      f.pose.y = Math.max(0, h) * m + 0.7 * Math.sin(l * Math.PI) * (t < 0.26 ? 1 : 0); f.pose.off = { x: dx * z * m, z: dz * z * m }; f.pose.sy = 1 - 0.14 * sm(0.3, 0.75, t) * (1 - q); f.pose.sx = 2 - f.pose.sy; f.pose.mood = 2;
+      f.once('c', 0.32, () => f.snd('kscrape')); f.once('l', 0.9, () => { f.shake(0.35); f.snd('boing'); f.burst(V3(dx * 1.2, 0.3, dz * 1.2), 10, ['#e8dcc6', '#ffffff', '#cdbfa8'], { up: 2, v: 2.4, size: 0.2, life: 0.6 }); });
+    };
+  },
+  // Loro vendedor: llega volando con su bolsa, se queda aleteando mientras se decide y se va
+  I(f) {
+    const { G, toon } = f, r = '#ff4d5e', z = '#3f8cff', y = '#ffd23f', g = f.group(), p = f.group([0, 0, 0], g);
+    f.add(G.sphere, toon(r), [0, 0, 0], [0.34, 0.46, 0.36], [0.35, 0, 0], p); f.add(G.sphere, toon('#ff8a7a', { outline: false }), [0, -0.05, 0.13], [0.24, 0.33, 0.26], [0.35, 0, 0], p); f.add(G.sphere, toon(r), [0, 0.52, 0.12], 0.3, [0, 0, 0], p);
+    for (const s of [-1, 1]) { f.add(G.sphere, toon('#ffffff', { outline: false }), [s * 0.15, 0.55, 0.29], [0.13, 0.15, 0.1], [0, 0, 0], p); f.add(G.sphere, toon(INK, { outline: false }), [s * 0.16, 0.57, 0.38], 0.055, [0, 0, 0], p); f.add(G.cone, toon(s < 0 ? z : y), [s * 0.08, 0.86, 0.02], [0.08, 0.3, 0.05], [-0.4, 0, s * -0.3], p); f.add(G.box, toon(s < 0 ? z : y), [s * 0.09, -0.52, -0.34], [0.12, 0.6, 0.05], [0.75, 0, s * 0.12], p); }
+    f.add(G.cone, toon('#ffc21f'), [0, 0.44, 0.44], [0.13, 0.3, 0.14], [2.5, 0, 0], p);
+    const al = [-1, 1].map((s) => { const a = f.group([s * 0.26, 0.16, -0.04], p); f.add(G.sphere, toon(r), [s * 0.26, 0, 0], [0.32, 0.07, 0.24], [0, 0, 0], a); f.add(G.sphere, toon(z), [s * 0.58, 0, -0.06], [0.3, 0.06, 0.2], [0, 0, 0], a); return a; });
+    const bo = f.group([0, -0.72, 0.18], p); f.add(G.sphere, toon('#b9793a'), [0, -0.16, 0], [0.26, 0.25, 0.22], [0, 0, 0], bo); f.add(G.cyl, toon('#7a4a28'), [0, 0.08, 0], [0.1, 0.08, 0.1], [0, 0, 0], bo); f.add(f.shape('star'), toon(y, { outline: false }), [0, -0.16, 0.22], 0.11, [0, 0, 0], bo);
+    const v = f.view, n = v.st?.ph === 'ask' ? v.st.pr?.n ?? 1 : 0, fin = f.D; let sale = -1; f.snd('ding'); if (n) f.D = 1e3;   // mientras se decide, el loro espera
+    return (t) => {
+      const st = v.st; if (sale < 0 && (n ? st?.ph !== 'ask' : t > fin - 0.75)) { sale = t; f.D = t + 0.75; if (n && st?.msg?.ob) { f.burst(V3(0, 1.7, 0), 12, [YEL, '#ffffff', '#7af0c2'], { geo: f.shape('star'), up: 2.4, v: 2, size: 0.13, life: 0.9, grav: 5 }); f.pulse = 1; f.snd('pop'); } }
+      const i = 1 - (1 - cl((t + 0.1) / 0.62)) ** 3, o = sale < 0 ? 0 : cl((t - sale) / 0.75), q = o * o, A = f.at(4.6, 4.4, -1.2), B = f.at(1.5, 1.75 + Math.sin(t * 4.2) * 0.1, 0.35), Z = f.at(-4.8, 5.2, -1.4);
+      g.position.lerpVectors(A, B, i); if (q) g.position.lerp(Z, q); const s = Math.max(0.01, 1.08 * Math.min(1, i * 3) * (1 - sm(0.8, 1, o))); g.scale.setScalar(s);
+      g.rotation.y = f.az + (o > 0.05 ? -1.25 : -0.62 + (1 - i) * -0.6) + Math.sin(t * 2) * 0.08; p.rotation.x = 0.1 + 0.25 * (1 - i) + 0.3 * q; const w = Math.sin(t * (o || i < 1 ? 30 : 21)); al.forEach((a, j) => { a.rotation.z = (j ? 1 : -1) * (0.25 + 0.75 * w); }); bo.rotation.z = Math.sin(t * 5) * 0.14; f.pose.mood = 1;
+    };
   },
   // Botín: chorro de monedas desde el montón
   O(f) {

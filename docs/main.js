@@ -2,9 +2,9 @@
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
 import { MANO, TABLET, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
-import { newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs } from './rules.js';
-import { BoardView, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
-import { playMinigame, ctrlMinigame, modeLine } from './minigames.js';
+import { DUELO, ACIERTO, RECTA, RECTA_RD, sabeKey, newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs, DURA } from './rules.js';
+import { BoardView, obraIsla, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
+import { playMinigame, ctrlMinigame, modeLine, carga, precarga } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
 import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowReal } from './mgkit.js';
 import * as RJ from './reloj.js';
@@ -41,7 +41,9 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const COIN = '<span class="coin" role="img" aria-label="Monedas Doradas"></span>';
 const LISTS = { an: ANIMALS, h: HATS, e: EYES, n: NECKS };
 const nombreAn = (id) => (ANIMALS.find((a) => a.id === id) || cosa(id))?.nm || '';
-const GOAL_SUB = { tg100: '≈ 30 min', tg150: '≈ 45 min', tg200: '≈ 1 h', rd20: '≈ 30 min', rd30: '≈ 45 min', rd40: '≈ 1 h', vu2: '≈ 40 min', vu3: '≈ 50 min', vu4: '≈ 1 h 10 min' };
+const durTxt = (m) => (m < 60 ? `≈ ${m} min` : m % 60 ? `≈ ${Math.floor(m / 60)} h ${m % 60} min` : `≈ ${m / 60} h`);
+/** Lo que dura una partida con esa meta y n jugadores, de los que b son bots (van más deprisa: node herramientas/duracion.mjs --bots) */
+const durDe = (g, n, b = 0) => durTxt(Math.round((DURA[g.k + g.v] || DURA.tg150)[Math.max(2, Math.min(4, n || 2)) - 2] * ([1, 0.91, 0.83, 0.73][b] || 0.73) / 5) * 5);
 // Cómo se gana en cada modalidad (g: la meta elegida)
 const GOAL_IC = { tg: 'meta', rd: 'rondas', vu: 'bandera' }, GOAL_NM = { tg: 'Carrera de monedas', rd: 'Por rondas', vu: 'Por vueltas' };
 const goalTxt = (g) => (g.k === 'tg' ? `Gana quien llegue antes a <span class="nw">${g.v} ${COIN}</span>` : g.k === 'vu' ? `Gana quien complete antes ${g.v} vueltas a la isla` : `Gana quien tenga más ${COIN} tras ${g.v} rondas`);
@@ -163,9 +165,11 @@ const deInvitado = (nm) => cleanProfile({ nm, an: pick(['perro', 'gato', 'rana',
 const cargaProf = () => cleanProfile(esInvitado() ? store.get('pa.inv') || deInvitado(viejoProf()?.nm || 'Invitado') : viejoProf() || alAzar('Yo'));
 let myProf = cargaProf(), eraInv = esInvitado();
 
+let obra = null, obrando = false;   // la isla a medio construir (ver renderHome)
 function ensureBoard() {
   if (board) return board;
-  try { board = new BoardView($('board'), { follow: 'auto' }); board.setQuality(store.get('pa.gfx') || 'auto'); } catch (e) { console.error(e); board = null; }
+  try { board = new BoardView($('board'), { follow: 'auto', hecha: obra?.fin() }); board.setQuality(store.get('pa.gfx') || 'auto'); } catch (e) { console.error(e); board = null; }
+  obra = null;
   return board;
 }
 
@@ -176,7 +180,7 @@ function show(mode) {
   $('ginfo').hidden = !inGame;
   $('gcorner').hidden = !inGame;
   $('rside').hidden = !inGame;
-  if (!inGame) for (const id of ['roul', 'mgi', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
+  if (!inGame) for (const id of ['roul', 'mgi', 'duelo', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
   if (!inGame) { paraDemo(); if (MG) { MG.stop(); MG = null; } }
   if (!inGame) { $('mpau').hidden = true; document.body.classList.remove('conmg'); }
   if (!inGame) board?.sleep(mode === 'train');
@@ -205,13 +209,25 @@ function renderHome(play) {
   show('home');
   musicNow();
   renderRejoin();
-  const b = ensureBoard();
-  if (b) b.setLobby([
-    { id: 'd1', nm: '', an: 'cabra', co: '#9b5cff', h: 'atras', e: 'pixel', n: 'cadena' },
-    { id: 'd2', nm: '', an: 'capibara', co: '#2fcf76', h: 'corona', e: 'no', n: 'pajarita' },
-    { id: 'd3', nm: '', an: 'gato', co: '#ff3d7f', h: 'gorra', e: 'trapero', n: 'no' },
-  ]);
+  if (board) return islaInicio();
+  // La isla tarda un rato en construirse: la primera vez sale antes el menú, ya con sus botones, y la isla se va haciendo a ratos y
+  // aparece detrás. Quien entra directo a una sala con el QR ni la construye.
+  if (obrando) return; obrando = true;
+  const sigue = () => {
+    if (S.mode !== 'home' || board) { obrando = false; return; }
+    if (!obra) obra = obraIsla();
+    if (!obra.paso()) { setTimeout(sigue, 0); return; }
+    obrando = false;
+    const c = $('board'); c.style.opacity = 0; ensureBoard();
+    setTimeout(() => { if (board && S.mode === 'home') islaInicio(); c.style.transition = 'opacity .7s'; c.style.opacity = ''; setTimeout(() => { c.style.transition = ''; }, 900); }, 60);
+  };
+  requestAnimationFrame(() => setTimeout(sigue, 40));
 }
+const islaInicio = () => ensureBoard()?.setLobby([
+  { id: 'd1', nm: '', an: 'cabra', co: '#9b5cff', h: 'atras', e: 'pixel', n: 'cadena' },
+  { id: 'd2', nm: '', an: 'capibara', co: '#2fcf76', h: 'corona', e: 'no', n: 'pajarita' },
+  { id: 'd3', nm: '', an: 'gato', co: '#ff3d7f', h: 'gorra', e: 'trapero', n: 'no' },
+]);
 
 $('bPlay').onclick = () => { unlockAudio(); sfx.open(); homePage(true); };
 $('bPlayX').onclick = () => { sfx.close(); homePage(false); };
@@ -503,7 +519,7 @@ function renderSetup() {
       <button class="mode${tg ? ' on' : ''}" data-m="tg" aria-pressed="${tg}"><span class="ic">${ICONS.meta}</span><b>Carrera de monedas</b><small>Gana quien llegue antes a la meta</small></button>
       <button class="mode${S.goal.k === 'rd' ? ' on' : ''}" data-m="rd" aria-pressed="${S.goal.k === 'rd'}"><span class="ic">${ICONS.rondas}</span><b>Por rondas</b><small>Gana quien tenga más al acabar</small></button>
       <button class="mode${S.goal.k === 'vu' ? ' on' : ''}" data-m="vu" aria-pressed="${S.goal.k === 'vu'}"><span class="ic">${ICONS.bandera}</span><b>Por vueltas</b><small>Gana quien las complete antes</small></button>
-    </div><h3>Duración</h3><div class="lens">${GOALS.map((g, i) => (g.k !== S.goal.k ? '' : `<button class="len${g.v === S.goal.v ? ' on' : ''}" data-g="${i}" aria-pressed="${g.v === S.goal.v}"><b>${LEN_NM[i % 3]}</b><span>${tg ? `${g.v} ${COIN}` : g.k === 'vu' ? `${g.v} vueltas` : `${g.v} rondas`}</span><small>${GOAL_SUB[g.k + g.v] || ''}</small></button>`)).join('')}</div>`;
+    </div><h3>Duración</h3><div class="lens">${GOALS.map((g, i) => (g.k !== S.goal.k ? '' : `<button class="len${g.v === S.goal.v ? ' on' : ''}" data-g="${i}" aria-pressed="${g.v === S.goal.v}"><b>${LEN_NM[i % 3]}</b><span>${tg ? `${g.v} ${COIN}` : g.k === 'vu' ? `${g.v} vueltas` : `${g.v} rondas`}</span><small>${durDe(g, n, S.lob.filter((p) => p.ty === 'bot').length)}</small></button>`)).join('')}</div>`;
   const gb = $('goalBox');
   if (gb.dataset.h !== gh) { gb.dataset.h = gh; gb.innerHTML = gh; }
   $('bStart').disabled = n < 2 || no.length > 0;
@@ -597,6 +613,7 @@ $('bStart').onclick = () => {
   wipe(() => {
     delete $('bStart').dataset.go; $('toast').classList.remove('on');
     S.st = newGame(S.lob.map((p) => ({ ...p })), S.goal, PACK.conPack(S.op, S.lob.length));
+    S.st.hace = jugados(); ponSabidos(S.st);
     lastA.clear();
     startGameView();
   });
@@ -693,7 +710,8 @@ function hostAct(pc, a) {
   lastA.set(pc, a.n);
   const p = S.st.pl.find((q) => q.cid === pc);
   if (!p || (typeof a.v !== 'string' && typeof a.v !== 'number')) return false;
-  if (!act(S.st, p.id, { v: a.v, pid: a.pid })) return false;
+  const ap = /^ap(\d+)$/.exec(String(a.pid));   // quien mira un Reto dice quién va a ganar
+  if (!act(S.st, p.id, ap ? { k: 'apu', n: Number(ap[1]), v: a.v } : { v: a.v, pid: a.pid })) return false;
   sfx.tap();
   return true;
 }
@@ -720,7 +738,11 @@ function hostRe(pc, re) {
   showReact(p.id, re);
 }
 // «Saltar» en la guía de un minijuego: cuando lo han pulsado todos los que juegan con su móvil, empieza ya
-const GM = { n: 0, si: new Set() };
+const GM = { n: 0, si: new Set(), t0: 0 };
+// En un Reto, quien mira tiene al menos cuatro segundos para decir quién va a ganar, aunque los dos que juegan salten la explicación
+const faltaApuesta = (mg) => mg.mode === 'reto' && S.st.pl.some((p) => p.ty === 'remote' && online.has(p.cid) && !mg.tm.flat().includes(p.id) && !mg.ap?.[p.id]);
+// ¿Hay alguien con su móvil mirando este Reto? (puede decir quién va a ganar)
+const miran = (st) => st.mg?.mode === 'reto' && st.pl.some((p) => p.ty === 'remote' && online.has(p.cid) && !st.mg.tm.flat().includes(p.id));
 const conMovil = (mg) => mg.tm.flat().map((id) => byId(S.st, id)).filter((p) => p && p.ty === 'remote' && online.has(p.cid));
 function hostSkip(pc, n) {
   const st = S.st;
@@ -731,7 +753,7 @@ function hostSkip(pc, n) {
   GM.si.add(p.id); sfx.tick?.();
   const v = l.filter((q) => GM.si.has(q.id)).length;
   st.mg.sk = [v, l.length];
-  if (v >= l.length) st.until = Date.now(); else onState();
+  if (v >= l.length) { st.until = faltaApuesta(st.mg) ? Math.max(Date.now(), Math.min(st.until, GM.t0 + 4000)) : Date.now(); if (st.until > Date.now()) onState(); } else onState();
   guiaCuenta(st.mg);
 }
 const guiaCuenta = (mg) => { const b = $('mggu').querySelector('button'); if (b) b.textContent = Array.isArray(mg.sk) ? `Saltar ${mg.sk[0]}/${mg.sk[1]}` : 'Saltar'; };
@@ -749,6 +771,13 @@ function leaveHostRoom() {
   if (hostRoom) { hostRoom.leave().catch(() => {}); hostRoom = null; }
   online = new Set();
 }
+
+// Los minijuegos que ya ha jugado cada móvil (lo cuenta él): si los conocen todos los que van a jugar, la explicación es la corta
+const SAB = new Map();
+function ponSabidos(st) { if (st) st.sb = Object.fromEntries(st.pl.filter((p) => p.cid && SAB.has(p.cid)).map((p) => [p.id, SAB.get(p.cid)])); }
+// Los últimos minijuegos jugados en este aparato, del más reciente al más antiguo: en la partida siguiente salen antes otros
+const jugados = () => { const l = store.get('pa.mgr'); return Array.isArray(l) ? l.filter((x) => typeof x === 'string').slice(0, 40) : []; };
+const anotaJugado = (id) => store.set('pa.mgr', [id, ...jugados().filter((x) => x !== id)].slice(0, 40));
 
 const pgSeen = new Map();   // móvil → [su última marca de ping, hora de la tablet al recibirla]
 // Qué aparato es cada jugador. Mientras siga conectado, otro aparato no puede decir que es él (fuera de Claude, cada uno
@@ -775,6 +804,9 @@ function onHostPeers(peers) {
     const q = S.mode === 'game' && S.st && !S.st.tr && S.st.ph !== 'over' && S.st.pl.find((x) => x.cid === p.presence.cid);
     if (q) { toast(`${q.nm} se ha salido: sigue un bot en su sitio`); sfx.leave(); }
   }
+  let sabe = false;
+  for (const c of ctrls) { const { cid: id, sab } = c.presence; if (typeof sab !== 'string' || sab.length > 1500 || (SAB.get(id) || []).join() === sab) continue; SAB.set(id, sab.split(',')); sabe = true; }
+  if (sabe) ponSabidos(S.st);
   // Eco del ping: cada móvil manda una marca y la tablet se la devuelve; así mide la ida y vuelta.
   // Junto a la marca va la hora de la tablet en ese instante: con las dos, el móvil pone su reloj en hora con el de la tablet.
   const pe = {};
@@ -916,7 +948,7 @@ function startGameView() {
   show('game');
   const st = S.st;
   viewAt = Date.now(); PACK.empieza();
-  Object.assign(seen, { tn: 0, md: st.md?.n || 0, msg: 0, dice: st.dice?.n || 0, toast: st.toast?.n || 0, roul: st.ph === 'roul' ? 0 : st.roul?.n || 0, pr: 0, mg: 0, rk: 0, aw: '', pos: -1, cur: '' });
+  Object.assign(seen, { tn: 0, du: 0, cat: 0, md: st.md?.n || 0, msg: 0, dice: st.dice?.n || 0, toast: st.toast?.n || 0, roul: st.ph === 'roul' ? 0 : st.roul?.n || 0, pr: 0, mg: 0, rk: 0, aw: '', pos: -1, cur: '' });
   const b = ensureBoard();
   if (b) { b.st = null; b.prev = null; b.onJump = () => sfx.boing(); b.onFx = (n, k) => (n === 'coin1' ? sfx.coin(1) : sfx[FX_SND[n] || n]?.(k)); }
   clearInterval(loopId);
@@ -1104,6 +1136,7 @@ function onState() {
   renderPrompt();
   effects(st);
   music(st);
+  if (st.mg && S.mgc !== st.mg.id) { S.mgc = st.mg.id; carga(st.mg.id).catch(() => {}); }   // el minijuego que viene se va trayendo desde que se sabe cuál es
   if (st.ph !== 'over') {
     store.set('pa.save', { v: 2, t: Date.now(), code: S.code, goal: S.goal, lob: S.lob, st });
     live.set('h');
@@ -1117,7 +1150,7 @@ function music(st) {
   if (S.mode !== 'game' || !st) return setMusic(null);
   const p = curPlayer(st);
   if (st.ph === 'mg') return; // el minijuego pone su propia música
-  setMusic(st.ph === 'mgintro' ? null : st.ph === 'over' ? 'playa' : ZONES[TILES[p?.pos]?.b ?? 0]);
+  setMusic(st.ph === 'mgintro' ? null : st.ph === 'over' ? 'playa' : st.rf ? 'recta' : ZONES[TILES[p?.pos]?.b ?? 0]);   // en la recta final, la misma en toda la isla
 }
 
 const EV_TAG = { volcan: 'Erupción', marea: 'Marea alta', rebajas: 'Tiendas a mitad de precio' };
@@ -1149,7 +1182,7 @@ function renderHud() {
     }
   }
   const g = st.goal;
-  const gi = $('ginfo'), giH = (g.k === 'tg' ? `Ronda ${st.rd} · Meta ${g.v} ${COIN}` : g.k === 'vu' ? `Ronda ${st.rd} · Meta ${g.v} vueltas` : `Ronda ${Math.min(st.rd, g.v)} de ${g.v}`) + (st.pl.length > 1 && st.rd % PARTY_EVERY === 0 ? ' · Fiesta al acabar' : '') + (st.ev && EV_TAG[st.ev.k] ? ` <span class="evt ${st.ev.k}">${EV_TAG[st.ev.k]} · ${st.ev.t} ${st.ev.t === 1 ? 'ronda' : 'rondas'}</span>` : '');
+  const gi = $('ginfo'), giH = (g.k === 'tg' ? `Ronda ${st.rd} · Meta ${g.v} ${COIN}` : g.k === 'vu' ? `Ronda ${st.rd} · Meta ${g.v} vueltas` : `Ronda ${Math.min(st.rd, g.v)} de ${g.v}`) + (st.pl.length > 1 && st.rd % PARTY_EVERY === 0 ? ' · Fiesta al acabar' : '') + (st.ev && EV_TAG[st.ev.k] ? ` <span class="evt ${st.ev.k}">${EV_TAG[st.ev.k]} · ${st.ev.t} ${st.ev.t === 1 ? 'ronda' : 'rondas'}</span>` : '') + (st.rf && st.ph !== 'over' ? ' <span class="evt recta">Recta final</span>' : '');
   if (gi.dataset.h !== giH) { gi.dataset.h = giH; gi.innerHTML = giH; }
   const oc = $('ocode'), code = S.code || '····';
   if (oc.textContent !== code) oc.textContent = code;
@@ -1212,7 +1245,7 @@ let turnFxT = 0;
 function turnBanner(p, ms = 1950) {
   if (!p) return;
   const el = $('turnfx'), pic = portrait(p);
-  el.style.setProperty('--c', p.co);
+  el.style.setProperty('--c', p.co); el.style.setProperty('--d', ms + 'ms');
   const m = marco(p); $('tfimg').hidden = !pic; $('tfimg').className = m.c.trim(); $('tfimg').style.cssText = m.c ? m.s : ''; if (pic) $('tfimg').src = pic;
   $('tfnm').textContent = p.nm;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -1225,6 +1258,7 @@ const FX_SND = { ksplash: 'splash', kgulp: 'swish', ksizzle: 'gust', kfire: 'who
 function msgSound(m) {
   if (m.k === 'isle') return ({ volcan: sfx.rumble, marea: () => { sfx.splash(); sfx.gust(); }, lluvia: () => sfx.chest(), rebajas: () => { sfx.shop(); sfx.sparkle(); } }[m.e] || sfx.alert)();
   if (m.k === 'precios') { sfx.shop(); return setTimeout(sfx.alert, 380); }
+  if (m.k === 'recta') { sfx.drum(0.9); setTimeout(() => { sfx.rumble(); sfx.stamp(); }, 900); return; }
   const t = String(m.t).toLowerCase(), all = t + ' ' + String(m.b).toLowerCase();
   if (/escudo/.test(t)) return sfx.sparkle();
   if (/trampa puesta/.test(t)) return sfx.pop();
@@ -1267,6 +1301,11 @@ function promptView(st) {
       v.cesta = (Array.isArray(pr.b) ? pr.b : []).filter((c) => CARDS[c]);
       v.px = proxSubida(st) ? `Cada compra encarece ese objeto. Los precios suben en la ronda ${proxSubida(st) + 1}.` : finTramo(st) ? `Cada compra encarece ese objeto hasta la ronda ${finTramo(st) + 1}.` : 'Cada compra encarece ese objeto.';
       if (st.ev && st.ev.k === 'rebajas') v.note = '¡Todo a mitad de precio! ' + v.note;
+      break;
+    case 'duelo': v.title = 'Duelo de dados: elige rival'; v.note = `Un dado por cabeza: el número más alto se lleva ${DUELO} monedas.`; break;
+    case 'loro':
+      v.title = 'Loro vendedor'; v.note = 'Vende un objeto sorpresa a mitad de precio. Hasta que no lo compras, no sabes cuál es.';
+      v.opts.forEach((o) => { if (o.v === 'si') o.coin = true; });
       break;
     case 'rival': v.title = '¡Reto! Elige rival'; v.note = 'Una ruleta decide la apuesta y un minijuego decide quién gana.'; break;
   }
@@ -1361,7 +1400,7 @@ function animateRank(root) {
       el.querySelector('.num').textContent = el.dataset.mo;
     });
     sfx.pop();
-  }, 900);
+  }, 650);
 }
 
 function effects(st) {
@@ -1370,9 +1409,10 @@ function effects(st) {
   // Cinemática de turno: la cinta con el retrato sale mientras la cámara se acerca al animal
   if (st.ph === 'tcin' && st.tn && seen.tn !== st.tn.n) {
     seen.tn = st.tn.n; seen.turn = st.gid + '|' + st.rd + '|' + st.cur;
-    turnBanner(byId(st, st.tn.p), Math.min(1950, st.tn.d * 0.82)); sfx.kwhoosh();
+    turnBanner(byId(st, st.tn.p), Math.min(1950, st.tn.d * 0.96)); sfx.kwhoosh();
   }
   if (st.ph === 'zip' && st.zip && seen.zip !== st.zip.n) { seen.zip = st.zip.n; sfx.zip(); }
+  if (st.ph === 'vuelo' && st.cat && seen.cat !== st.cat.n) { seen.cat = st.cat.n; sfx.whoosh(); setTimeout(() => sfx.gust(), 260); }
   const intro = st.ph === 'msg' && st.msg && st.msg.k === 'intro';
   if (intro) {
     if (seen.msg !== st.msg.n) { seen.msg = st.msg.n; cineIntro(st); }
@@ -1386,8 +1426,8 @@ function effects(st) {
       m.querySelector('h2').textContent = st.msg.t;
       m.querySelector('p').textContent = st.msg.b;
       m.querySelector('.mprec')?.remove(); if (st.msg.k === 'precios') m.insertAdjacentHTML('beforeend', preciosHtml(st));
-      m.classList.toggle('isle', st.msg.k === 'isle' || st.msg.k === 'precios');
-      m.classList.toggle('low', !!st.msg.sq || st.msg.k === 'dbl');   // abajo, para que se vea lo que pasa en la casilla
+      m.classList.toggle('isle', ['isle', 'precios', 'recta'].includes(st.msg.k)); m.classList.toggle('recta', st.msg.k === 'recta');
+      m.classList.toggle('low', !!st.msg.sq || !!st.msg.lw || st.msg.k === 'dbl');   // abajo, para que se vea lo que pasa en la casilla
       m.classList.remove('on'); void m.offsetWidth; m.classList.add('on');
       msgSound(st.msg);
       if (st.msg.m < 0) flash('bad'); else if (st.msg.m > 0 && /\+\d|moneda|bolsa|gana/i.test(st.msg.t + st.msg.b)) flash('good');
@@ -1411,7 +1451,7 @@ function effects(st) {
       el.textContent = diceTxt(st.dice);
       el.classList.add('on');
       sfx.pop();
-    }, 1550);
+    }, 1230);
     diceT2 = setTimeout(() => el.classList.remove('on'), T.dice + 700);
   }
   // Pasos
@@ -1430,7 +1470,7 @@ function effects(st) {
     else sfx.ask();
   }
   // Si un panel sustituye a otro, el fondo oscuro no vuelve a fundirse desde cero (se veía un destello del tablero)
-  const OVS = ['rnd', 'awd', 'roul', 'mgi'], ovWas = OVS.filter((id) => $(id).classList.contains('on'));
+  const OVS = ['rnd', 'awd', 'roul', 'mgi', 'duelo'], ovWas = OVS.filter((id) => $(id).classList.contains('on'));
   // Resumen de la ronda
   const rn = $('rnd');
   if (st.ph === 'round' && st.rk) {
@@ -1472,6 +1512,12 @@ function effects(st) {
     }
     awd.classList.add('on');
   } else awd.classList.remove('on');
+  // Duelo de dados: los dos dados ruedan a la vez y, al parar, crece el que gana
+  const du = $('duelo');
+  if (st.ph === 'duelo' && st.du) {
+    if (st.du.n !== seen.du) { seen.du = st.du.n; ruedaDuelo(st.du, (id) => byId(st, id)); }
+    du.classList.add('on');
+  } else du.classList.remove('on');
   // Ruleta
   const ro = $('roul');
   if (st.ph === 'roul' && st.roul) {
@@ -1482,14 +1528,14 @@ function effects(st) {
   const mi = $('mgi');
   if (st.ph === 'mgintro' && st.mg) {
     if (st.mg.n !== seen.mg) {
-      seen.mg = st.mg.n;
+      seen.mg = st.mg.n; GM.t0 = Date.now(); if (!st.tr) anotaJugado(st.mg.id);
       const mg = st.mg, g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
       const vcard = (id) => vcardOf(byId(st, id));
       // Un bando a cada lado del VS (2 y 2, o 1 y 3); en «todos contra todos», los cuatro en fila con un VS entre cada uno
       $('mgvs').className = 'vs n' + mg.tm.length;
       $('mgvs').innerHTML = mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
       $('mgname').textContent = g.nm;
-      $('mgtxt').textContent = g.txt;
+      $('mgtxt').textContent = mg.bb ? 'Se retan dos bots: lo resuelven en un momento.' : g.txt;
       const vr = mg.vr && g.vr;
       $('mgvr').hidden = !vr;
       if (vr) { $('mgvr').innerHTML = `<b>¡Sorpresa! ${esc(vr.nm)}</b><span>${esc(vr.txt)}</span>`; setTimeout(() => sfx.kgold(), 1700); }
@@ -1498,6 +1544,7 @@ function effects(st) {
       const how = [
         phones.length ? `${g.ph} ${POSE_TXT[g.pose] || ''}` : '',
         pads.length ? `Sin móvil conectado (juega un bot): ${pads.map((p) => p.nm).join(', ')}.` : '',
+        mg.bb && miran(st) ? `Quien mira dice en su móvil quién va a ganar: acertar da ${ACIERTO} monedas.` : '',
       ].filter(Boolean).join(' ');
       mgCss();
       $('mghow').innerHTML = `${phones.length ? poseSvg(g.pose) : ''}<span>${esc(how)}</span>`;
@@ -1507,10 +1554,12 @@ function effects(st) {
       // Con la explicación: el minijuego de verdad jugándose, con el mando al lado (demo.js); si no se puede, los dibujos
       const dura = guiaMs(mg), barra = () => guiaBarra(dura, dura - (st.until - Date.now()));
       const cartas = () => { mi.classList.remove('vid'); $('mggu').innerHTML = guiaCartas(g, undefined, mg.vr) + barra(); guiaCuenta(mg); if (S.st === st && st.ph === 'mgintro') board?.sleep(false); };
-      paraDemo(); mi.classList.toggle('vid', !!mg.gu);
-      if (!mg.gu) $('mggu').innerHTML = ''; else try { explica({ caja: $('mggu'), barra: barra(), g, mg, pl: juegan(st), dura: st.until - Date.now(), monta: () => board?.sleep(true), roto: cartas }); guiaCuenta(mg); } catch (e) { console.error(e); cartas(); }
+      paraDemo(); mi.classList.toggle('vid', !!mg.gu && !mg.co);
+      if (!mg.gu) $('mggu').innerHTML = ''; else if (mg.co) cartas(); else try { explica({ caja: $('mggu'), barra: barra(), g, mg, pl: juegan(st), dura: st.until - Date.now(), monta: () => board?.sleep(true), roto: cartas }); guiaCuenta(mg); } catch (e) { console.error(e); cartas(); }
       sfx.whoosh(); setTimeout(() => sfx.stamp(), 740); setTimeout(() => sfx.alert(), 1150);
+      $('mgapu').hidden = mg.bb || !miran(st);
     }
+    pintaApuestas(st);
     mi.classList.add('on');
   } else if (st.ph !== 'mg' || mgRunning !== st.mg?.n) { if (mi.classList.contains('on')) { paraDemo(); $('mggu').innerHTML = ''; if (st.ph !== 'mg') board?.sleep(false); } mi.classList.remove('on'); }   // al empezar el minijuego la quita la cortina
   for (const id of OVS) { const el = $(id); if (el.classList.contains('on') && !ovWas.includes(id)) el.classList.toggle('swap', ovWas.length > 0); }
@@ -1543,6 +1592,29 @@ function effects(st) {
   } else { clearTimeout(overT); overT = 0; ov.classList.remove('on'); document.body.classList.remove('fin'); }
 }
 
+let dueT = 0;
+function ruedaDuelo(du, de) {
+  const pa = de(du.a), pb = de(du.b), v = du.v, g = v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1;
+  $('duv').className = 'duv';
+  $('duv').innerHTML = [pa, pb].map((p, i) => `<div class="dus">${vcardOf(p)}${dieHtml(false)}<b class="dun">${v[i]}</b></div>`).join('<span class="x">VS</span>');
+  sfx.dice();
+  const l = [...$('duv').querySelectorAll('.d3')];
+  void $('duv').offsetWidth;
+  l.forEach((d, i) => { const [ax, ay] = FACE_ROT[v[i]], c = d.querySelector('.cube'); d.classList.add('hit'); c.style.transform = `rotateZ(${360 + (i ? 9 : -9)}deg) rotateX(${ax + 720}deg) rotateY(${ay + 1080 + i * 360}deg)`; });
+  clearTimeout(dueT);
+  dueT = setTimeout(() => { $('duv').classList.add('ya'); sfx.pop(); if (g >= 0) { $('duv').querySelectorAll('.dus')[g].classList.add('gana'); $('duv').querySelectorAll('.dus')[1 - g].classList.add('pierde'); sfx.good(); } else sfx.bad(); }, 1330);
+}
+// En un Reto, las caras de quienes han dicho que gana cada uno, junto a su tarjeta
+function pintaApuestas(st) {
+  const mg = st.mg; if (mg.mode !== 'reto') return;
+  document.querySelectorAll('#mgvs .vteam').forEach((el, i) => {
+    const id = mg.tm[i]?.[0], l = Object.keys(mg.ap || {}).filter((k) => mg.ap[k] === id), k = l.join();
+    if ((el.dataset.ap || '') === k) return; el.dataset.ap = k;
+    el.querySelector('.apus')?.remove();
+    if (l.length) { el.insertAdjacentHTML('beforeend', `<span class="apus">${l.map((x) => `<i style="background:${esc(byId(st, x)?.co)}">${face(byId(st, x) || {})}</i>`).join('')}</span>`); sfx.pop(); }
+  });
+}
+
 let overT = 0;
 const WHEEL_COL = ['#3f8cff', '#2fcf76', '#ffb020', '#ff3d7f'];
 function drawWheel(labels) {
@@ -1573,7 +1645,7 @@ function spinWheel(ro) {
   w.style.transition = 'none';
   w.style.transform = `rotate(${roulRot}deg)`;
   if (!calm() && typeof w.animate === 'function') {
-    roulAnim = w.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${roulRot}deg)` }], { duration: 2600, easing: 'cubic-bezier(.15,.8,.2,1)', fill: 'backwards' });
+    roulAnim = w.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${roulRot}deg)` }], { duration: 1900, easing: 'cubic-bezier(.15,.8,.2,1)', fill: 'backwards' });
   } else if (!calm()) {
     w.style.transform = `rotate(${from}deg)`;
     void w.getBoundingClientRect();
@@ -1584,7 +1656,7 @@ function spinWheel(ro) {
   const v = labels[i];
   const txt = ro.k === 'mode' ? (v === 'Todos' ? '¡Todos contra todos!' : v === '2 vs 2' ? '¡2 contra 2! Equipos al azar' : v === '1 vs 2' ? '¡1 contra 2!' : '¡1 contra 3!') : `¡Se apuestan ${esc(v)} ${COIN}!`;
   out.classList.remove('res');
-  roulT = setTimeout(() => { out.innerHTML = txt; out.classList.add('res'); sfx.good(); sfx.coin(3); }, 2700);
+  roulT = setTimeout(() => { out.innerHTML = txt; out.classList.add('res'); sfx.good(); sfx.coin(3); }, 1950);
 }
 
 // Botones de la partida
@@ -1727,23 +1799,27 @@ function helpPart(t) {
         <li><b>Lluvia de monedas:</b> salen montones por toda la isla y se cogen al pasar por encima.</li>
         <li><b>Mercadillo:</b> las tiendas venden a mitad de precio durante ${ISLE.rebajas.rounds} rondas.</li>
       </ul>
+      <h3>Recta final</h3>
+      <ul class="rules">
+        <li>Llega en las ${RECTA_RD} últimas rondas, cuando alguien tiene el ${RECTA * 100} % de la meta de monedas o cuando alguien empieza su última vuelta. Cambian la música y el cielo, el volcán echa humo y se encienden las antorchas. Las monedas valen lo mismo que siempre.</li>
+      </ul>
       <h3>Fiestas y retos</h3>
       <ul class="rules">
         <li>Cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos. Una ruleta decide cómo se juega: con 4 jugadores, todos contra todos, 2 contra 2 o 1 contra 3; con 3, todos contra todos o 1 contra 2. Va solo quien lleve más monedas. Con 2 jugadores no hay ruleta: siempre es 1 contra 1.</li>
         <li>Premios: ${FFA_PRIZES[4].join(' / ')} con 4 jugadores, ${FFA_PRIZES[3].join(' / ')} con 3 y ${FFA_PRIZES[2].join(' / ')} con 2. En 2 contra 2, ${TEAM_PRIZE} a cada ganador. ${has1() ? `En uno contra todos, ${SOLO_PRIZE} si gana el que va solo o ${TRIO_PRIZE} a cada uno del equipo.` : ''} Si varios empatan, se reparten los premios de sus puestos.</li>
-        <li>En los Retos eliges rival para un 1 contra 1 y la ruleta decide cuántas monedas os jugáis.</li>
+        <li>En los Retos eliges rival para un 1 contra 1 y la ruleta decide cuántas monedas os jugáis. Quien no juega dice en su móvil quién va a ganar: acertar da ${ACIERTO} ${COIN} y fallar no quita nada.</li>
         <li>Al final hay tres premios: Rey del saco, Pisotón y Manos largas (si falta alguno, Trotamundos o Gafe). Jugando por rondas dan ${AWARD_COINS} ${COIN} cada uno.</li>
       </ul>
       <h3>Si un móvil se desconecta</h3>
       <ul class="rules"><li>Un bot juega por él hasta que vuelva. Para volver, abre el juego en ese móvil, toca «Jugar» y «Volver a la partida anterior»: sigue con su animal. En mitad de un minijuego hay una cuenta atrás de 3 segundos antes de devolverle el mando.</li></ul>`;
   else if (t === 'cas') {
     const icon = (k) => { const c = document.createElement('canvas'); c.width = c.height = 256; drawIcon(c.getContext('2d'), k); return c.toDataURL(); };
-    const order = ['S', 'L', 'G', 'N', 'R', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'D', 'J', 'U', 'Q', 'E', 'X', 'Z'];
+    const order = ['S', 'L', 'G', 'N', 'R', 'H', 'I', 'F', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'D', 'J', 'U', 'Q', 'E', 'X', 'Z'];
     h = `<div class="hgrid">${order.filter((k) => SQ[k]).map((k) => `<div class="hitem"><img src="${icon(k)}" alt=""><div><b>${esc(SQ[k].nm)}</b><span>${esc(SQ[k].txt)}</span></div></div>`).join('')}</div>`;
   } else if (t === 'obj') h = `<p class="muted" style="margin:0">Al caer o pasar por una tienda compras todo lo que quieras, hasta llevar ${MAX_CARDS}. Se usan al empezar tu turno, antes de tirar, y puedes usar varios. El escudo se pone solo.</p>
       <p class="muted" style="margin:0">El precio depende de cómo se gane la partida. Cada ${SUBE.cada} rondas sube un poco, hasta el doble como mucho, y el Robo, la Trampa y el Dado extra se hacen más fuertes. Además, cada compra encarece ese objeto para todos durante esas rondas: quien llega antes paga menos.</p>
       <div class="hgrid wide">${Object.entries(CARDS).map(([k, c]) => `<div class="hitem">${cardIcon(k)}<div><b>${esc(c.nm)}</b><em class="hpr"><i>${c.mo} ${COIN}</i>${c.vu === c.mo ? '' : `<i>Por vueltas: ${c.vu} ${COIN}</i>`}</em><span>${esc(c.txt)}</span></div></div>`).join('')}</div>`;
-  else h = `<p class="muted" style="margin:0">Antes de cada uno se ve una partida de ejemplo de 20 segundos, con el juego y el mando. Si es uno contra los demás dura 30 y enseña las dos partes. De vez en cuando toca la versión sorpresa.</p>
+  else h = `<p class="muted" style="margin:0">La primera vez que juegas a cada uno se ve una partida de ejemplo de 20 segundos, con el juego y el mando (30 si es uno contra los demás, porque enseña las dos partes). Cuando ya lo conocéis todos, sale una explicación de 8 segundos. De vez en cuando toca la versión sorpresa.</p>
       <div class="hgrid wide">${MINIGAMES.filter((g) => !g.wip).map((g) => `<div class="hitem"><div><b>${esc(g.nm)}</b><span>${esc(g.txt)}<br><i>${MD_TX(g.md)}. ${esc(POSE_TXT[g.pose] || '')}</i>${g.vr ? `<br><strong>Sorpresa · ${esc(g.vr.nm)}:</strong> ${esc(g.vr.txt)}` : ''}</span></div></div>`).join('')}</div>`;
   return (HT.cache[t] = h);
 }
@@ -1773,6 +1849,7 @@ $('bAgain').onclick = () => {
   const old = S.st;
   const pl = old.pl.map((p) => ({ id: p.id, nm: p.nm, ...lleva(p), ty: p.ty, cid: p.cid }));
   S.st = newGame(pl, old.goal, PACK.conPack({ ...(old.op || S.op), off: S.op.off }, pl.length));
+  S.st.hace = jugados(); ponSabidos(S.st);
   $('overs').classList.remove('on');
   startGameView();
 };
@@ -1941,6 +2018,8 @@ function ctrlDice(s, mine) { dadosMando(s, mine); $('cdice').classList.toggle('c
 function dadosMando(s, mine) {
   const box = $('cdice'), wrap = $('cdwrap'), lab = $('cdlabel'), res = $('cdres');
   const myTurn = s.ph === 'ask' && s.pr && s.pr.k === 'turn' && mine && s.pr.p === mine.id;
+  const du = s.ph === 'duelo' && s.du && mine ? [s.du.a, s.du.b].indexOf(mine.id) : -1;
+  if (du >= 0) s = { ...s, ph: 'dice', dice: { n: 'd' + s.du.n, p: mine.id, v: [s.du.v[du]] } };   // tu dado del duelo rueda también en tu móvil
   const rolled = (s.ph === 'dice' || s.ph === 'move') && s.dice && Array.isArray(s.dice.v);
   box.hidden = false;
   box.classList.toggle('off', !myTurn && !rolled);
@@ -1996,7 +2075,7 @@ function dadosMando(s, mine) {
   res.textContent = fresh ? '' : txt;
   if (!fresh) return;
   sfx.dice();
-  DIE.t = setTimeout(() => { res.textContent = txt; box.classList.toggle('conres', MANO); sfx.pop(); if (isMine) { haptic(40); } }, 1750);
+  DIE.t = setTimeout(() => { res.textContent = txt; box.classList.toggle('conres', MANO); sfx.pop(); if (isMine) { haptic(40); } }, 1330);
 }
 
 // Sala de espera en el móvil: tu animal, quién más hay, a qué se va a jugar, «¡Listo!» y saludos para la pantalla grande
@@ -2014,7 +2093,7 @@ function lobbyHtml(h, lob) {
     <div class="lbpl">${cards.replace(/>Aún no</g, '>Listo<')}</div>
     <div class="lbbt"><button class="btn small" id="cedit2">${esInvitado() ? 'Cambiar mi nombre' : 'Cambiar mi perfil'}</button><button class="btn small" id="cleave">Salir</button></div>`;
   return `<h2>¡Estás dentro!</h2>
-    <div class="lbtop">${pic ? `<img class="lbpic${C.rdy ? ' go' : ''}" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS[GOAL_IC[g.k]]}</span><b>${GOAL_NM[g.k]}</b><small>${goalTxt(g)}<br>${esc(GOAL_SUB[g.k + g.v] || '')}</small></div></div>
+    <div class="lbtop">${pic ? `<img class="lbpic${C.rdy ? ' go' : ''}" src="${pic}" alt="">` : ''}<div class="lbgoal"><span class="ic">${ICONS[GOAL_IC[g.k]]}</span><b>${GOAL_NM[g.k]}</b><small>${goalTxt(g)}<br>${esc(durDe(g, lob.filter(Boolean).length, lob.filter((p) => p?.b).length))}</small></div></div>
     <button class="btn ${C.rdy ? 'green' : 'pink'}" id="crdy">¡Listo!<span class="sub">${!C.rdy ? 'Sin ti no se puede empezar' : lob.every((p) => !p || p.b || p.rd) ? 'Ya podéis empezar en la pantalla grande' : 'Esperando al resto · toca para quitarlo'}</span></button>
     <div class="lbpl">${cards}</div>
     <div class="lbemo">${EMOTES.map((e) => `<button data-emo="${e.k}" data-sitio="gesto"><span class="ic">${ICONS[e.k]}</span><small>${esc(e.nm)}</small></button>`).join('')}</div>
@@ -2035,10 +2114,12 @@ $('cmain').addEventListener('click', (e) => {
 
 // Mientras se avisa de que suben los precios, en el mando solo está el aviso: así cabe entero también tumbado
 const subenYa = (s) => !!s && s.ph === 'msg' && !!s.msg && s.msg.k === 'precios';
+// Se presenta un Reto de otros dos: en este móvil toca decir quién va a ganar
+const apuesta = (s, mine) => !!s && !!mine && s.ph === 'mgintro' && s.mg?.mode === 'reto' && Array.isArray(s.mg.tm) && !s.mg.tm.flat().includes(mine.id);
 // Misión secreta: solo se enseña la de este móvil, y se puede tapar por si alguien mira
 function missionCard(s, mine, show) {
   const el = $('cmis'), m = mine && s && s.ms && typeof s.ms === 'object' ? s.ms[mine.id] : null;
-  const busy = subenYa(s) || (s && s.ph === 'ask' && s.pr && mine && s.pr.p === mine.id && s.pr.k !== 'turn');
+  const busy = subenYa(s) || apuesta(s, mine) || (s && s.ph === 'ask' && s.pr && mine && s.pr.p === mine.id && s.pr.k !== 'turn');
   const txt = m ? missionText(m, (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?') : '';
   el.hidden = !show || !txt || !!busy;
   if (el.hidden) return;
@@ -2202,8 +2283,8 @@ function renderCtrl() {
   }
   // Mientras eliges otra cosa (tienda, camino, rival…) el dado apagado no pinta nada: deja sitio a las opciones
   const choosing = s && mine && s.ph === 'ask' && s.pr && s.pr.p === mine.id && s.pr.k !== 'turn';
-  const precios = subenYa(s);
-  if (s && mine && !ending && !choosing && !mira && s.ph !== 'round' && !precios) ctrlDice(s, mine); else diceOff();   // (al acabar la ronda, el hueco es para la clasificación; y si suben los precios, para la lista)
+  const precios = subenYa(s) || apuesta(s, mine);
+  if (s && mine && !ending && !choosing && !mira && s.ph !== 'round' && !precios) ctrlDice(s, mine); else diceOff();   // (al acabar la ronda, el hueco es para la clasificación; y si suben los precios o hay que decir quién gana un Reto, para eso)
   // Minijuego a pantalla completa en el móvil
   let inMg = false;
   try {
@@ -2354,6 +2435,14 @@ function youFx(txt) {
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(C.youT); C.youT = setTimeout(() => el.classList.remove('on'), 1300);
 }
+// Los minijuegos que ya ha jugado esta persona: los de este móvil y, con cuenta, los de siempre (sus misiones los cuentan). Se le dicen a la pantalla,
+// que enseña la explicación entera la primera vez y la corta después. La versión sorpresa se apunta aparte
+const sabidos = () => { const l = store.get('pa.sab'), h = cartera()?.p?.h || {}; return [...new Set([...(Array.isArray(l) ? l : []), ...Object.keys(h).filter((k) => k.startsWith('j_')).map((k) => k.slice(2))])].filter((x) => typeof x === 'string' && /^[a-z0-9]{1,14}\*?$/.test(x)).slice(0, 140); };
+function aprende(mg) {
+  const k = sabeKey(mg.id, mg.vr), l = store.get('pa.sab'), t = Array.isArray(l) ? l : [];
+  if (!t.includes(k)) store.set('pa.sab', [...t, ...(mg.vr && !t.includes(mg.id) ? [mg.id] : []), k].slice(-160));
+  ctrlRoom?.presence({ sab: sabidos().join() }).catch(() => {});
+}
 // Señales del móvil según lo que pasa en la partida: empieza, minijuego, fin de ronda y final
 function phoneSignals(s, mine) {
   if (!s || !mine) { C.sig = null; return; }
@@ -2379,6 +2468,8 @@ function phoneSignals(s, mine) {
     if (C.tab !== 'home') { C.tab = 'home'; setTimeout(renderCtrl, 0); }
     youFx('¡Te toca!'); sfx.mine(); haptic([90, 60, 150]);
   }
+  if (s.ph === 'mg' && s.mg && sig.ap !== s.mg.n && s.mg.tm?.flat().includes(mine.id)) { sig.ap = s.mg.n; aprende(s.mg); }
+  if (s.ph === 'msg' && s.msg?.ac?.includes(mine.id) && sig.ac !== s.msg.n) { sig.ac = s.msg.n; youFx('¡Has acertado!'); }
   if (s.ph === 'mgintro' && s.mg && sig.mg !== s.mg.n) { sig.mg = s.mg.n; youFx('¡Minijuego!'); sfx.alert(); haptic([60, 40, 60, 40, 160]); }
   if (s.ph === 'round' && s.rk && sig.rk !== s.rk.n) { sig.rk = s.rk.n; sfx.round(); haptic(45); }
   // Premios finales: aviso cuando se descubre cada uno
@@ -2401,7 +2492,7 @@ function coinNotice(s, mine) {
   const mo = Number(mine.mo) || 0, gid = s.gid || '';
   if (C.mo !== undefined && C.moG === gid && mo !== C.mo) {
     const d = mo - C.mo, fx = $('cfx');
-    const paga = d < 0 && ((s.pr?.k === 'shop' && s.pr.p === mine.id && s.pr.b) || (s.msg?.t === 'Tienda' && s.msg.p === mine.id));   // comprar no es perder: sale en pequeño, junto a tus monedas, y suena la caja
+    const paga = d < 0 && ((s.pr?.k === 'shop' && s.pr.p === mine.id && s.pr.b) || (['Tienda', 'Loro vendedor'].includes(s.msg?.t) && s.msg.p === mine.id));   // comprar no es perder: sale en pequeño, junto a tus monedas, y suena la caja
     const r = paga && document.querySelector('#cme .mo')?.getBoundingClientRect();
     fx.style.left = r ? `${r.left + r.width / 2}px` : ''; fx.style.top = r ? `${r.bottom + 12}px` : '';
     fx.className = d > 0 ? 'up' : r ? 'down paga' : 'down';
@@ -2440,6 +2531,11 @@ function ctrlGameHtml(s, mine) {
     return `<h2>Fin de la ronda ${Number(s.rk.rd) || ''}</h2>${rankHtml(s, mine.id)}
       <p class="muted" style="margin:0">${i === 0 ? '¡Vas en cabeza!' : `Vas ${i + 1}.º.`} Esta ronda: ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} ${COIN}</p>`;
   }
+  // Un Reto de otros dos: dices quién va a ganar mientras se presenta y, si aciertas, cobras
+  if ((s.ph === 'mgintro' || s.ph === 'mg') && s.mg?.mode === 'reto' && Array.isArray(s.mg.tm) && !s.mg.tm.flat().includes(mine.id)) {
+    const ap = s.mg.ap?.[mine.id] || (C.apN === s.mg.n ? C.apV : ''), abre = s.ph === 'mgintro';
+    if (abre || ap) return `<h2>${abre ? '¿Quién va a ganar el Reto?' : `Has dicho que gana ${esc(nm(ap))}`}</h2><p class="muted" style="margin:0">${abre ? `Si aciertas, ganas ${ACIERTO} monedas. Si fallas, no pierdes nada.` : 'Míralo en la pantalla grande.'}</p>${abre ? `<div class="apq">${s.mg.tm.map(([id]) => { const p = s.pl.find((q) => q.id === id) || {}; return `<button data-apu="${esc(id)}" class="${ap === id ? 'on' : ''}" aria-pressed="${ap === id}" style="--c:${esc(p.co)}" ${C.live && !C.host?.pz ? '' : 'disabled'}>${face(p)}<b>${esc(p.nm)}</b></button>`; }).join('')}</div>` : ''}`;
+  }
   if (s.ph === 'ask' && s.pr && s.pr.p === mine.id) {
     const v = promptView(s);
     if (v) {
@@ -2465,6 +2561,8 @@ function ctrlGameHtml(s, mine) {
 
   else if (s.ph === 'move') b = cur && cur.id === mine.id ? 'Mira la pantalla: tu animal avanza.' : `${cur?.nm} se mueve…`;
   else if (s.ph === 'roul') b = s.roul && s.roul.k === 'mode' ? 'La ruleta decide cómo se juega la fiesta…' : 'La ruleta decide la apuesta del reto…';
+  else if (s.ph === 'duelo' && s.du) { t = 'Duelo de dados'; b = `${nm(s.du.a)} contra ${nm(s.du.b)}: el número más alto se lleva ${DUELO} monedas.`; }
+  else if (s.ph === 'vuelo') b = cur && cur.id === mine.id ? '¡Vas por los aires! Mira la pantalla.' : `${cur?.nm} va por los aires…`;
   else if (s.ph === 'zip') b = cur && cur.id === mine.id ? '¡Bajas en tirolina hasta la salida!' : `${cur?.nm} baja en tirolina…`;
   else if ((s.ph === 'mg' || s.ph === 'mgintro') && s.mg && Array.isArray(s.mg.tm)) b = `Minijuego en la pantalla grande: ${modeLine(s.mg, nm)}.`;
   else if (s.ph === 'ask' && cur && cur.id !== mine.id) b = `${cur.nm} está eligiendo…`;
@@ -2483,7 +2581,20 @@ function sendChoice(v) {
   renderCtrl();
   setTimeout(renderCtrl, 4100);
 }
+// Quién va a ganar un Reto que juegan otros: se puede cambiar hasta que empieza
+function sendApuesta(id) {
+  const mg = C.host?.s?.mg;
+  if (!mg || !ctrlRoom || !C.live || C.host.pz || (C.apN === mg.n && C.apV === id)) return;
+  C.apN = mg.n; C.apV = id;
+  sfx.tap(); haptic(18);
+  const a = { n: Date.now(), pid: 'ap' + mg.n, v: id };
+  fastEmit('mi', { c: cid, a });
+  ctrlRoom.presence({ a }).catch(() => {});
+  renderCtrl();
+}
 $('cmain').addEventListener('click', (e) => {
+  const ap = e.target.closest('[data-apu]');   // ojo: data-ap lo lleva <html> (escala.js)
+  if (ap) return sendApuesta(ap.dataset.apu);
   const b = e.target.closest('[data-i]');
   const o = b && C.host?.s?.pr?.o?.[+b.dataset.i];
   if (o) sendChoice(o.v);
@@ -2775,7 +2886,7 @@ async function joinCtrlRoom() {
     }
     if (d.s && typeof d.s === 'object' && typeof d.zs === 'number' && !(h.zs >= d.zs && h.zs - d.zs < 15000)) { C.host = { ...C.host, s: d.s, zs: d.zs }; renderCtrl(); }
   }, () => {});
-  r.presence({ r: 'c', cid, j: code, jn: C.jn, prof: myProf, a: null, re: null, bye: null, rdy: C.rdy ? 1 : 0 }).catch((e) => console.warn(e));
+  r.presence({ r: 'c', cid, j: code, jn: C.jn, prof: myProf, a: null, re: null, bye: null, rdy: C.rdy ? 1 : 0, sab: sabidos().join() }).catch((e) => console.warn(e));
   renderCtrl();
 }
 function retryCtrl(e) {
@@ -3026,5 +3137,7 @@ const TR = montaEntreno({
 });
 $('bTrain').onclick = () => { unlockAudio(); sfx.open(); TR.abre(); };
 montaTablet();   // lo último: sus medidas van por encima de las del móvil
+// Con el menú ya en pantalla van llegando los minijuegos, de uno en uno; mientras se juega a uno, no
+setTimeout(() => precarga(() => !document.hidden && !MG && !document.body.classList.contains('inmg')), 3500);
 if (new URLSearchParams(location.search).has('dbg')) window.__pa = { S, C, onState, renderCtrl, board: () => board, seats: () => mgPl || [], mg: () => MG };   // solo para pruebas
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});

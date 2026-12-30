@@ -1,7 +1,7 @@
 // El tablero de verdad, dibujado en SVG con los mismos datos que usa el juego (board.js) y las mismas reglas de las casillas (rules.js).
 // Dos dibujos uno encima de otro: abajo lo que no se mueve (isla, árboles y casillas) y arriba lo que sí (ficha, tiburones, marea, lava…).
 import { BRANCHES, LAKES, RIVERS, SUB, SUB_N, SUMMIT, TIDE, TILES, VOL, flooded, islandD, lakeE, riverD, volcanoBase } from '../board.js';
-import { AWARDS, CARDS, GOALS, ISLE, MISSIONS, PASS_BONUS, SQ, ZIP_COST } from '../rules.js';
+import { AWARDS, CARDS, GOALS, ISLE, MISSIONS, PASS_BONUS, SQ, ZIP_COST, DURA, DUELO } from '../rules.js';
 import { $, $$, azar, calma, chispas, espera, mio, monedas, pon, uno, vivo } from './web.js';
 
 const P = (x, y, z) => [x * 10, z * 6.6 - y * 6], f1 = (v) => Math.round(v * 10) / 10;
@@ -99,7 +99,7 @@ function di(nm, txt, letra, botones = []) {
   botones.forEach(([t, f, c]) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${c || ''}`; const s = document.createElement('span'); s.textContent = t; b.append(s); b.onclick = f; $('.elige', cartel).append(b); });
   cartel.classList.remove('nuevo'); void cartel.offsetWidth; cartel.classList.add('nuevo');
 }
-const ensena = (l) => di(SQ[l].nm, SQ[l].txt, cas(l) && 'SLGNPCRABTWKYVDXZOJQEMU'.includes(l) ? l : 'M');
+const ensena = (l) => di(SQ[l].nm, SQ[l].txt, l);
 const premio = (k) => { if (!k) return; const [x, y] = enPantalla(XY[pos][0], XY[pos][1] - 50); monedas(k, x, y); if (k < 0) chispas(x, y, { n: 12, col: ['#ffd23f', '#ff9d1f', '#fff'], v: 6 }); flota(k); };
 function flota(k) { const g = document.createElementNS('http://www.w3.org/2000/svg', 'text'); g.setAttribute('text-anchor', 'middle'); g.setAttribute('font-size', 38); g.setAttribute('font-family', 'Lilita One,sans-serif'); g.setAttribute('fill', k > 0 ? '#ffd23f' : '#ff5b6e'); g.setAttribute('stroke', INK); g.setAttribute('stroke-width', 8); g.setAttribute('paint-order', 'stroke'); g.textContent = `${k > 0 ? '+' : '−'}${Math.abs(k)}`; const [x, y] = XY[pos]; S2.append(g); anima(1300, (t) => { g.setAttribute('x', x); g.setAttribute('y', f1(y - 78 - t * 46)); g.setAttribute('opacity', t > 0.7 ? (1 - t) / 0.3 : 1); }).then(() => g.remove()); }
 // Las luces que marcan casillas: para elegir camino o para enseñar dónde hay
@@ -134,6 +134,9 @@ async function cae() {
   if (t === 'L') pega(4); else if (t === 'G') pega(6); else if (t === 'P') pega(-4); else if (t === 'J') pega(-8); else if (t === 'E') pega(-10); else if (t === 'M') pega(-3); else if (t === 'O') pega(Math.round(azar(9, 24)));
   else if (t === 'T') di(SQ.T.nm, SQ.T.txt, 'T', [['Ver qué venden', va('#objetos')]]);
   else if (t === 'R') di(SQ.R.nm, SQ.R.txt, 'R', [['Ver uno al azar', () => document.dispatchEvent(new CustomEvent('ver-juego', { detail: '1v1' }))]]);
+  else if (t === 'H') { const a = 1 + Math.floor(Math.random() * 6), b = (a + Math.floor(Math.random() * 5)) % 6 + 1; pega(a > b ? DUELO : -DUELO); di(SQ.H.nm, a > b ? `Sacas un ${a} y tu rival un ${b}: te llevas sus ${DUELO} monedas.` : `Sacas un ${a} y tu rival un ${b}: se lleva ${DUELO} de tus monedas.`, 'H'); }
+  else if (t === 'I') di(SQ.I.nm, SQ.I.txt, 'I', [['Ver qué objetos hay', va('#objetos')]]);
+  else if (t === 'F') { await espera(650); let j = pos; for (let k = 12 + Math.floor(Math.random() * 16); k > 0; k--) j = sigue(j)[0]; await salta(pos, j, 1300, 260); if (j < pos && j < 30) premio(PASS_BONUS); pos = j; rastro.push(j); }
   else if (t === 'C') { await espera(700); await suceso(uno(['lluvia', 'volcan', 'rebajas'])); }
   else if (t === 'V') { pega(-6); await espera(700); await mueve(sigue(pos)[0]); }
   else if (t === 'A' || t === 'Y' || t === 'D') { await espera(650); if (t === 'A') await anda(3); else { const n = t === 'Y' ? 4 : 5; let j = pos; for (let k = 0; k < n; k++) j = sigue(j)[0]; await salta(pos, j, t === 'Y' ? 900 : 800, t === 'Y' ? 170 : 6); if (j < pos && j < 20) premio(PASS_BONUS); pos = j; rastro.push(j); } }
@@ -183,14 +186,14 @@ function cosas() {
   const abre = (b) => { elige1(mo, b); const c = CARDS[b.dataset.k]; ob.innerHTML = '<b></b><br><span></span>'; $('b', ob).textContent = c.nm; $('span', ob).textContent = c.txt; }; $$('button', mo).forEach((b) => { b.onclick = () => abre(b); }); abre($('button', mo));
   const mi = $('#mision'), lista = ['anda', 'brilla', 'tesoro', 'gana', 'ultimo', 'atajo', 'seis', 'dobles', 'junto', 'intacto'].filter((k) => MISSIONS[k]); let m = '';
   mi.onclick = () => { if (mi.classList.toggle('vista')) { m = uno(lista.filter((k) => k !== m)); $('#mision-t').textContent = MISSIONS[m].txt(); $('#mision-v').textContent = `Premio: ${MISSIONS[m].v} monedas`; } };
-  const me = $('#metas'), DUR = { 100: '30 minutos', 150: '45 minutos', 200: '1 hora', 20: '30 minutos', 30: '45 minutos', 40: '1 hora', 2: '40 minutos', 3: '50 minutos', 4: '70 minutos' };
+  const me = $('#metas');
   me.innerHTML = GOALS.map((g, i) => `<button type="button" data-i="${i}" aria-pressed="false">${g.k === 'tg' ? `${g.v} monedas` : g.k === 'vu' ? `${g.v} vueltas` : `${g.v} rondas`}</button>`).join('');
-  const dice = (b) => { elige1(me, b); const g = GOALS[b.dataset.i]; $('#meta').textContent = `${g.k === 'tg' ? `Gana quien llegue antes a ${g.v} Monedas Doradas.` : g.k === 'vu' ? `Gana quien complete antes ${g.v} vueltas a la isla.` : `Gana quien más Monedas Doradas tenga al acabar la ronda ${g.v}.`} Dura más o menos ${DUR[g.v]}.`; };
+  const dice = (b) => { elige1(me, b); const g = GOALS[b.dataset.i]; $('#meta').textContent = `${g.k === 'tg' ? `Gana quien llegue antes a ${g.v} Monedas Doradas.` : g.k === 'vu' ? `Gana quien complete antes ${g.v} vueltas a la isla.` : `Gana quien más Monedas Doradas tenga al acabar la ronda ${g.v}.`} Dura de ${DURA[g.k + g.v][0]} a ${DURA[g.k + g.v][2]} minutos, según cuántos juguéis.`; };
   $$('button', me).forEach((b) => { b.onclick = () => dice(b); }); dice($$('button', me)[0]);
   const pr = document.createElement('p'); pr.className = 'obj'; pr.innerHTML = `<span>Y al acabar se reparten premios sorpresa:</span> ${Object.values(AWARDS).map((a) => `<span class="premio">${a.nm}</span>`).join(' ')}`; $('#ganar').append(pr);
 }
 function leyenda() {
-  const c = $('#casillas'), t = $('#casilla'), l = ['S', 'L', 'G', 'O', 'T', 'R', 'C', 'A', 'Y', 'D', 'W', 'K', 'X', 'Z', 'N', 'P', 'B', 'V', 'J', 'Q', 'E', 'U'].filter((k) => SQ[k]);
+  const c = $('#casillas'), t = $('#casilla'), l = ['S', 'L', 'G', 'O', 'T', 'R', 'H', 'I', 'F', 'C', 'A', 'Y', 'D', 'W', 'K', 'X', 'Z', 'N', 'P', 'B', 'V', 'J', 'Q', 'E', 'U'].filter((k) => SQ[k]);
   c.innerHTML = l.map((k) => `<button type="button" data-k="${k}" aria-pressed="false"><img src="${cas(k)}" alt="" loading="lazy" width="128" height="128"><span>${SQ[k].nm}</span></button>`).join('');
   $$('button', c).forEach((b) => { b.onclick = () => { const k = b.dataset.k; elige1(c, b); t.hidden = false; t.innerHTML = `<img src="${cas(k)}" alt="" width="128" height="128"><b></b><p></p><div class="elige"><button class="btn" type="button"><span>Verlas en el mapa</span></button></div>`; $('b', t).textContent = SQ[k].nm; $('p', t).textContent = SQ[k].txt; const son = TILES.map((_, i) => i).filter((i) => TILES[i].t === k && (i < FIJAS || k === 'U')); $('.btn', t).onclick = () => { caja.scrollIntoView({ behavior: calma ? 'auto' : 'smooth', block: 'center' }); if (k === 'U') suceso('marea'); ilumina(son); }; ilumina(son); }; });
 }
