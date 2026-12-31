@@ -109,6 +109,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .stepr{gap:6px;flex:none}.stepr .btn.small{min-width:44px!important}.stepr b{min-width:22px}
   .gopt .len span{font-size:14px}
 }
+.quienb{max-height:calc(100dvh - 24px);grid-template-rows:auto auto minmax(0,1fr) auto}#quienl{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;width:100%;overflow:auto;padding:3px 3px 8px}#quienl .btn{display:grid;justify-items:center;gap:4px;padding:8px 4px;font-size:14px}#quienl .lbf{width:64px;height:64px}#quienl .lbf img{width:100%;height:100%;object-fit:contain}
 .byeb{padding:24px;display:grid;justify-items:center;gap:12px;text-align:center;width:min(420px,100%)}.byeb img{width:190px;height:auto}
 #bye{z-index:60;background:linear-gradient(#7fd0ff,#dff6ff 70%)}
 .appbox .btn{width:100%}.appbox:not(:has(.btn:not([hidden]))){display:none!important}
@@ -547,6 +548,7 @@ html[data-mano] .htabs{flex-wrap:nowrap;gap:5px;overflow:visible;padding:2px 0 7
 .hqc{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;padding:14px 12px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink)}
 .hqc em{position:absolute;top:-6px;left:-4px;width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);background:var(--pink);color:#fff;font:400 15px/24px "Lilita One",sans-serif}
 .hqc .ic{width:52px;height:52px;padding:9px;border-radius:15px;background:var(--yellow);border:3px solid var(--ink)}
+.hqs{position:relative;display:grid;gap:3px;margin-top:12px;padding:12px 14px 12px 72px;border:3px solid var(--ink);border-radius:18px;background:#e8f7ff}.hqs .ic{position:absolute;left:12px;top:12px;width:46px;height:46px;padding:8px;border-radius:14px;background:#fff;border:3px solid var(--ink)}.hqs b{font:400 18px "Lilita One",sans-serif}.hqs p{margin:0;font:800 12px/1.35 Nunito,sans-serif;color:#4a4870}
 .hqc b{font:400 18px "Lilita One",sans-serif}.hqc p{margin:0;font:800 12px/1.3 Nunito,sans-serif;color:#4a4870}
 .hitem .cic{flex:none}#help .wide .hitem{align-items:start}
 #help .hgrid.wide,.helpin .hgrid.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
@@ -1038,7 +1040,8 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 <div class="over" id="escan"><div class="wrap panel byeb"><h2>Escanear QR</h2><div class="visor"><video id="escanv" playsinline muted></video><i></i></div><div class="ezoom" id="ezoom"><button type="button" data-z="-0.5" aria-label="Alejar">−</button><input type="range" value="1" aria-label="Zoom de la cámara"><button type="button" data-z="0.5" aria-label="Acercar">+</button><b>1×</b></div><p id="escant" role="status" style="margin:0"></p><a class="btn yellow" id="escanb" href="./CoCoParty.apk" hidden>Descargar la app nueva</a><button class="btn" id="escanX">Cerrar</button></div></div>
 <div class="over" id="donde"><div class="wrap panel byeb"><h2>Entrar en la sala</h2><b id="dondec"></b><p id="dondet" style="margin:0"></p>
   <button class="btn green" id="dondea">Abrir en el juego<span class="sub">La app que tienes instalada</span></button><a class="btn yellow" id="dondeb" href="./CoCoParty.apk" hidden>Descargar el juego</a><button class="btn" id="donden">Seguir en el navegador</button></div></div>
-<div class="over" id="qrz"><div class="wrap panel qrzb"><div class="qrbox" id="qrzq"></div><b id="qrzc"></b><p class="muted" style="margin:0">Apunta con la cámara del móvil</p><button class="btn small" id="qrzX">Cerrar</button></div></div>
+<div class="over" id="quien"><div class="wrap panel byeb quienb"><h2>¿Quién eres?</h2><p style="margin:0">Toca tu personaje: son los que ya han jugado en esa pantalla.</p><div id="quienl"></div><button class="btn" id="quienn">Soy otra persona</button></div></div>
+<div class="over" id="qrz"><div class="wrap panel qrzb"><div class="qrbox" id="qrzq"></div><b id="qrzc"></b><p class="muted" id="qrzt" style="margin:0">Apunta con la cámara del móvil</p><button class="btn small" id="qrzX">Cerrar</button></div></div>
 <div class="over" id="bye"><div class="wrap panel byeb"><img src="./img/logo.png" alt="" width="520" height="486"><h2>¡Hasta la próxima!</h2><p id="byetx" style="margin:0"></p><button class="btn" id="byeX">Volver al juego</button></div></div>
 <div class="over" id="cnet"><div class="wrap panel optbox"><div class="hhead"><h2>Conexión</h2><button class="btn small" id="cnetX">Cerrar</button></div><div id="cnetb"></div></div></div>
 <div class="over" id="opts"><div class="wrap panel optbox">

@@ -8,7 +8,7 @@ const D = new URL('../docs/', import.meta.url).pathname, NOF = new URL('./idioma
 if (process.argv[2] === '--no') { process.argv.slice(3).forEach((x) => nada.add(x)); fs.writeFileSync(NOF, JSON.stringify([...nada].sort(), null, 0).replace(/","/g, '",\n"') + '\n'); process.exit(0); }
 if (!fs.existsSync((process.env.ACORN || '/tmp/acorn') + '/node_modules/acorn')) { console.log('Falta acorn: npm install --prefix /tmp/acorn acorn acorn-walk'); process.exit(2); }
 const pide = createRequire((process.env.ACORN || '/tmp/acorn') + '/node_modules/'), acorn = pide('acorn'), walk = pide('acorn-walk');
-const FUERA = new Set(['sw.js', 'compat.js', 'idioma.js', 'viejo.js', 'mg-sones.js']);
+const FUERA = new Set(['sw.js', 'compat.js', 'idioma.js', 'viejo.js', 'mg-sones.js', 'vela.js']);
 const PH = (i) => String.fromCharCode(0xE000 + i), ES_PH = /[\uE000-\uE0FF]/;
 const ENT = { nbsp: '\u00a0', amp: '&', lt: '<', gt: '>', quot: '"', times: '×', laquo: '«', raquo: '»', middot: '·', hellip: '…', mdash: '—', ndash: '–', rarr: '→', larr: '←' };
 const dec = (s) => s.replace(/&(#?\w+);/g, (m, e) => ENT[e] ?? (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : m));

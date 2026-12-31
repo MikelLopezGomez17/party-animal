@@ -1,0 +1,44 @@
+# Construye la app de Android y la prueba en un Android simulado sin internet (android/prueba/red.cjs). Cada vez que cambia algo de la app.
+name: App de Android
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  prueba:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Bajar el repositorio
+        env: { T: '${{ github.token }}' }
+        run: |   # (actions/checkout no entiende las huellas SHA-256 de este repositorio)
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY.git" .
+          git remote remove origin
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - name: Bajar el Android simulado
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $S/sdkmanager --licenses >/dev/null || true
+          $S/sdkmanager --install emulator 'system-images;android-35;google_apis;x86_64' >/dev/null
+          echo no | $S/avdmanager create avd -n coco -k 'system-images;android-35;google_apis;x86_64' -d pixel_c >/dev/null
+          (cd /tmp && npm init -y >/dev/null && npm i --silent playwright-core)
+      - name: Construir y pasar sus pruebas
+        working-directory: android
+        run: gradle -q -Ppruebas :app:testCaseraDebugUnitTest :app:assembleCaseraRelease
+      - name: Encenderlo, sin internet
+        run: |   # (con un servidor de nombres que no existe no se llega a ninguna web, pero la red de casa funciona)
+          $ANDROID_HOME/emulator/emulator -avd coco -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 3 -dns-server 10.255.255.1 >/tmp/emulador.log 2>&1 &
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          adb shell wm size 1280x800; adb shell wm density 200; adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent KEYCODE_MENU
+          adb install android/app/build/outputs/apk/casera/release/*.apk; adb shell ip -4 -o addr
+      - name: Probar
+        run: mkdir -p /tmp/fotos && NODE_PATH=/tmp/node_modules node android/prueba/red.cjs docs /tmp/fotos
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: android, path: "/tmp/fotos\n/tmp/emulador.log", retention-days: 5 }

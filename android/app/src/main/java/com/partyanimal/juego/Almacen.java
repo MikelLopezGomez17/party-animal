@@ -76,7 +76,9 @@ class Almacen {
         if (!rutaBuena(p)) return null;
         try {
             int v = actual;
-            return v > 0 ? new FileInputStream(new File(dir(v), p)) : cx.getAssets().open("juego/" + p);
+            File f = new File(dir(v), p);
+            // Las canciones no se descargan con las actualizaciones: valen las que trae la app
+            return v > 0 && (f.isFile() || !p.startsWith("canciones/")) ? new FileInputStream(f) : cx.getAssets().open("juego/" + p);
         } catch (IOException e) { return null; }
     }
 

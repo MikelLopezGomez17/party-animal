@@ -31,6 +31,7 @@ import { cosa, deHueco, lleva, LIBRES, DE_PODIO, partesPo, juntaPo } from './cat
 import { paleta, esColor, parecido, colorAzar } from './paleta.js';
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
+import { DE_PANTALLA, sabeRed, misSitios, sitioCorto, sitioLargo, sitioVale, daNota, pideNota } from './red.js';
 import { monta as montaTele } from './tele.js';
 import { guiaCartas, guiaBarra } from './guiamg.js';
 import { explica, paraDemo, pausaDemo } from './demo.js';
@@ -88,6 +89,38 @@ const NO_ROOM_C = !ownNet() ? 'Este dispositivo no puede conectarse a la sala. A
 // (con «index.html» a propósito: así el QR abre siempre el navegador, que es quien sabe pasarle el código a la app)
 const enlace = (code) => `${SITE}index.html?sala=${code}`;
 const withQr = () => ownNet() && hasNet();
+// Por dónde entran los móviles. En la app la sala se abre siempre en la red de casa y, si hay internet, también ahí (net.js).
+//   solo: no hay internet, y el QR lleva a esta misma pantalla, que les da el juego · nada: esta pantalla no está en ninguna red
+const VIA = { ip: [], p: 0, solo: false, nada: false, sin: 0, c: false };
+const sitio = (code) => `${VIA.ip[0]}:${VIA.p}/${code}`;
+// Con internet, el QR lleva además dónde está la pantalla en la wifi: quien tiene la app va por ahí, sin gastar datos
+const enlaceQr = (code) => (VIA.solo ? 'http://' + sitio(code) : enlace(code) + (VIA.ip[0] ? '&r=' + sitioCorto(VIA.ip[0], VIA.p) : ''));
+function miraVia() {
+  const i = hostRoom?.info?.(), huella = () => JSON.stringify([VIA.ip, VIA.p, VIA.solo, VIA.nada]), antes = huella();
+  if (i && i.casa) {
+    Object.assign(VIA, misSitios());
+    VIA.sin = i.net ? 0 : VIA.sin || Date.now();
+    VIA.solo = !i.net && (!!i.falla || Date.now() - VIA.sin > 5000); VIA.nada = VIA.solo && !VIA.ip.length;
+  } else Object.assign(VIA, { ip: [], p: 0, solo: false, nada: false, sin: 0 });
+  if (huella() !== antes) { estadoSala(); pintaUnirse(); pushPresence(); }
+}
+function estadoSala(c = VIA.c) {
+  VIA.c = c;
+  if (!c) setHostStatus('', 'Reconectando…'); else if (VIA.nada) setHostStatus('bad', 'Sin red: conecta esta pantalla a una wifi'); else setHostStatus('ok', VIA.solo ? 'Sin internet: todos en la misma wifi' : withQr() ? 'Sala abierta' : 'Sala abierta: los móviles ya pueden unirse');
+}
+// El QR y cómo se entra, que cambian si se va o vuelve internet
+function pintaUnirse() {
+  if (!withQr()) return;
+  const h = VIA.nada ? 'Conecta esta pantalla a la wifi de casa o a la red que comparta un móvil. No hace falta que tenga internet.'
+    : VIA.solo ? `Sin internet también se juega: conecta los móviles a la misma wifi que esta pantalla y apunta con la cámara al código QR. O escribe en el navegador <b translate="no">${esc(sitio(S.code))}</b>`
+      : 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirse a una partida</b> y escanéalo desde ahí o escribe el código.';
+  $('lobcode').classList.add('qr');
+  if ($('lobhow').dataset.h !== h) { $('lobhow').dataset.h = h; $('lobhow').innerHTML = h; }
+  drawQr($('lobqr'), S.code);
+  if (S.mode === 'train') drawQr($('trqr'), S.code);
+  if ($('opts').classList.contains('on')) drawQr($('oqr'), S.code);
+}
+setInterval(() => { if (hostRoom && !document.hidden && (S.mode === 'setup' || S.mode === 'train' || (S.mode === 'game' && S.st?.ph !== 'mg' && Date.now() % 10e3 < 2500))) miraVia(); }, 2500);
 let qrLib = null;
 const qrMade = new Map();
 async function qrSvg(text) {
@@ -102,12 +135,13 @@ async function qrSvg(text) {
   return svg;
 }
 async function drawQr(el, code) {
-  if (!withQr() || !esCod(code || '')) { el.hidden = true; return; }
-  if (el.dataset.c === code) { el.hidden = false; return; }
-  el.dataset.c = code;
+  if (!withQr() || !esCod(code || '') || VIA.nada) { el.hidden = true; return; }
+  const t = enlaceQr(code);
+  if (el.dataset.c === t) { el.hidden = false; return; }
+  el.dataset.c = t;
   try {
-    const svg = await qrSvg(enlace(code));
-    if (el.dataset.c === code) { el.innerHTML = svg; el.hidden = false; }
+    const svg = await qrSvg(t);
+    if (el.dataset.c === t) { el.innerHTML = svg; el.hidden = false; }
   } catch (e) { console.warn(e); qrLib = null; delete el.dataset.c; el.hidden = true; }
 }
 
@@ -135,7 +169,7 @@ function randomProfile(nm, used = []) {
 
 // ---------- Estado de esta pantalla ----------
 const S = { mode: 'home', lob: [], goal: GOALS[1], op: cleanOpts(store.get('pa.op')), code: '', st: null, pause: 0, pau: null };
-const C = { code: '', joined: false, view: false, host: null, live: false, sent: 0, sentAt: 0, err: '', bad: false, jn: 0, lastPr: 0, rdy: false, slow: false };
+const C = { code: '', joined: false, view: false, host: null, live: false, sent: 0, sentAt: 0, err: '', bad: false, jn: 0, lastPr: 0, rdy: false, slow: false, dir: '' };
 let board = null;
 let hostRoom = null, ctrlRoom = null;
 let online = new Set();
@@ -361,15 +395,15 @@ function renderRejoin() {
   const h = `${code === last ? 'Volver a la sala' : 'Entrar en la sala'} ${esc(code)}<span class="sub">${d ? `Abierta ahora${d.nm.length ? ' · ' + esc(d.nm.join(', ')) : ''}` : 'La última en la que jugaste'}</span>`;
   if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
 }
-function quickJoin(code) {
+function quickJoin(code, dir) {
   unlockAudio(); sfx.go();
-  if (!hasProf()) quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala: code }, () => enterCtrl(code)); else enterCtrl(code);
+  if (!hasProf()) quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala: code }, () => enterCtrl(code, dir)); else enterCtrl(code, dir);
 }
 $('bRejoin').onclick = () => { C.tr = false; quickJoin($('bRejoin').dataset.c); };
 $('bHomeSet').onclick = () => { unlockAudio(); openOpts(); };
 $('bLobSet').onclick = () => openOpts();
 // Tocar el QR lo pone en grande, para apuntar desde lejos
-const qrGrande = (id) => { sfx.open(); $('qrzq').innerHTML = $(id).innerHTML; $('qrzc').textContent = S.code; $('qrz').classList.add('on'); };
+const qrGrande = (id) => { sfx.open(); $('qrzq').innerHTML = $(id).innerHTML; $('qrzc').textContent = S.code; $('qrzt').textContent = VIA.solo ? 'Con el móvil en la misma wifi que esta pantalla, apunta con la cámara' : 'Apunta con la cámara del móvil'; $('qrz').classList.add('on'); };
 $('lobqr').onclick = () => qrGrande('lobqr');
 $('qrz').onclick = (e) => { if (e.target === $('qrz') || e.target.closest('#qrzX, .qrbox')) { sfx.close(); $('qrz').classList.remove('on'); } };
 
@@ -423,7 +457,9 @@ $('bJoin').onclick = () => {
 };
 
 async function keepAwake() {
-  try { await navigator.wakeLock?.request('screen'); } catch { /* no permitido */ }
+  // (una página que no va por https no puede pedirlo: ahí se consigue poniendo un vídeo que no se ve ni se oye)
+  if (!navigator.wakeLock) { if (MANO && !window.PAApp && ownNet() && S.mode === 'ctrl') import('./vela.js').then((m) => m.enciende(), () => {}); return; }
+  try { await navigator.wakeLock.request('screen'); } catch { /* no permitido */ }
 }
 
 // ======================================================================
@@ -529,11 +565,7 @@ function renderSetup() {
       : no.length ? (no.length === 1 ? `Falta ${nombres(no)}<span class="sub">Tiene que tocar «¡Listo!» en su móvil</span>` : `Faltan ${no.length} jugadores<span class="sub">${nombres(no)} tienen que tocar «¡Listo!»</span>`)
         : `¡A jugar!<span class="sub">${n} de 4 jugadores${hum.length ? ' · todos listos' : ''}</span>`;
   $('code').textContent = S.code;
-  if (withQr() && !$('lobcode').classList.contains('qr')) {
-    $('lobcode').classList.add('qr');
-    $('lobhow').innerHTML = 'En cada móvil: apunta con la <b>cámara</b> al código QR. O abre el juego, toca <b>Jugar</b>, <b>Unirse a una partida</b> y escanéalo desde ahí o escribe el código.';
-  }
-  drawQr($('lobqr'), S.code);
+  pintaUnirse();
   ensureLobStage()?.set(S.lob);
   renderLobTags();
   pushPresence();
@@ -608,6 +640,7 @@ $('mgs').onclick = (e) => {
 };
 $('bBack').onclick = () => { sfx.close(); leaveHostRoom(); S.code = ''; renderHome(true); };
 $('bStart').onclick = () => {
+  apuntaGente();
   if (S.lob.length < 2 || noListos().length || $('bStart').dataset.go) return;
   $('bStart').dataset.go = 1;
   sfx.start();
@@ -653,9 +686,10 @@ async function openHostRoom() {
   } finally { if (hostBusy === my) hostBusy = 0; }
   if (stale()) { r.leave().catch(() => {}); return; }
   hostRoom = r; hostTries = hostOcup = 0; presLast = {};
+  VIA.sin = 0; r.onVias?.(() => { if (hostRoom === r) miraVia(); }); miraVia(); daNota(gente());
   if (S.mode !== 'train') PACK.prepara();
   const lost = (e) => { if (hostRoom !== r) return; hostRoom = null; online = new Set(); retryHost(e); renderHud(); };
-  r.onConnection((c) => setHostStatus(c ? 'ok' : '', c ? (withQr() ? 'Sala abierta' : 'Sala abierta: los móviles ya pueden unirse') : 'Reconectando…'), lost);
+  r.onConnection((c) => estadoSala(c), lost);
   r.onPeers((ch) => onHostPeers(ch.peers), lost);
   // Vía rápida: las pulsaciones y el ping llegan además como avisos sueltos, que no esperan al siguiente fotograma.
   if (typeof r.on === 'function') {
@@ -762,6 +796,7 @@ $('mggu').addEventListener('click', (e) => { if (!e.target.closest('button') || 
 function retryHost(e) {
   clearTimeout(hostRetryT);
   if (e && TERMINAL.includes(e.code)) { setHostStatus('bad', NO_ROOM_H); return; }
+  if (e && e.code === 'sinapp') { setHostStatus('bad', 'Para alojar una sala sin internet hace falta la app'); return; }
   hostTries++;
   if (e && e.code === 'muchos') setHostStatus('bad', 'Has abierto muchas salas seguidas. Espera un rato y se abrirá sola'); else if (ownNet() && hostTries > 1) setHostStatus('bad', 'Sin conexión: comprueba el internet de esta pantalla'); else setHostStatus('', 'Reconectando la sala…');
   hostRetryT = setTimeout(() => { if (hostWanted()) openHostRoom(); }, Math.min(10000, 2000 * hostTries));
@@ -779,6 +814,13 @@ function ponSabidos(st) { if (st) st.sb = Object.fromEntries(st.pl.filter((p) =>
 // Los últimos minijuegos jugados en este aparato, del más reciente al más antiguo: en la partida siguiente salen antes otros
 const jugados = () => { const l = store.get('pa.mgr'); return Array.isArray(l) ? l.filter((x) => typeof x === 'string').slice(0, 40) : []; };
 const anotaJugado = (id) => store.set('pa.mgr', [id, ...jugados().filter((x) => x !== id)].slice(0, 40));
+
+// Quién ha jugado en esta pantalla: sin internet, en un móvil sin la app no hay cuentas ni nada guardado, y se elige quién es de esta lista
+const gente = () => { const l = store.get('pa.gente'); return Array.isArray(l) ? l.filter((x) => x && typeof x === 'object').slice(0, 12) : []; };
+function apuntaGente() {
+  const l = S.lob.filter((p) => p.ty === 'remote' && p.cid).map((p) => ({ nm: p.nm, ...lleva({ ...p, co: p.cl || p.co }), c: p.cid }));
+  if (l.length) store.set('pa.gente', [...l, ...gente().filter((x) => !l.some((y) => y.c === x.c || y.nm === x.nm))].slice(0, 12));
+}
 
 const pgSeen = new Map();   // móvil → [su última marca de ping, hora de la tablet al recibirla]
 // Qué aparato es cada jugador. Mientras siga conectado, otro aparato no puede decir que es él (fuera de Claude, cada uno
@@ -918,13 +960,14 @@ function pushLive(l) {
 
 // Lo de las misiones solo viaja si hay cuentas
 function paraMoviles(st) { const s = publicState(st); if (!hayCuentas()) delete s.cu; return s; }
+const rd = () => (VIA.ip[0] ? sitioCorto(VIA.ip[0], VIA.p) : null);   // dónde está esta pantalla en la red de casa: si se va internet, los móviles con la app siguen por ahí
 function pushPresence() {
   dirSay();
   if (!hostRoom) return;
   const pres = S.mode === 'game' && S.st
-    ? { r: 'h', code: S.code, s: paraMoviles(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, pau: S.pau, tr: S.st.tr ? 1 : 0 }
+    ? { r: 'h', code: S.code, s: paraMoviles(S.st), lob: null, no: null, re: S.re || null, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, pau: S.pau, tr: S.st.tr ? 1 : 0, rd: rd() }
     : { r: 'h', code: S.code, s: null, lob: S.lob.map((p) => ({ nm: p.nm, ...lleva(p), cid: p.cid || null, b: p.ty === 'bot' ? 1 : 0, rd: p.rdy ? 1 : 0 })), gl: S.goal,
-      no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, pau: S.pau, tr: S.mode === 'train' ? 1 : 0 };
+      no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, pau: S.pau, tr: S.mode === 'train' ? 1 : 0, rd: rd() };
   // Se manda al momento (sin esperas) y solo lo que ha cambiado desde el último envío.
   const patch = {};
   let n = 0;
@@ -1772,7 +1815,7 @@ const has1 = () => MINIGAMES.some((g) => !g.wip && g.md.includes('1vN'));
 function helpPart(t) {
   if (HT.cache[t]) return HT.cache[t];
   let h = '';
-  if (t === 'go') h = `<div class="hq">${HQ.map(([ic, a, b], i) => `<div class="hqc"><em>${i + 1}</em><span class="ic">${ICONS[ic]}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('')}</div>`;
+  if (t === 'go') h = `<div class="hq">${HQ.map(([ic, a, b], i) => `<div class="hqc"><em>${i + 1}</em><span class="ic">${ICONS[ic]}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('')}</div>${ownNet() ? `<div class="hqs"><span class="ic">${ICONS.wifi}</span><b>Sin internet también se juega</b><p>Hace falta la app en la pantalla grande. Conecta todos los aparatos a la misma wifi, aunque no tenga internet, o a la red que comparta un móvil, y escanea el código QR.</p><p>Si tu móvil también tiene la app, lo que ganes se guarda y se suma a tu cuenta cuando vuelva internet.</p></div>` : ''}`;
   else if (t === 'reg') h = `
       <h3>La partida</h3>
       <ul class="rules">
@@ -2150,7 +2193,13 @@ async function openScan() {
     listo: () => { el.classList.add('lista'); say('Apunta al código QR de la pantalla grande. Si está lejos, acércalo con dos dedos o con la barra'); },
     otro: () => say('Ese QR no es de una sala de CoCo Party'),
     fallo: (t) => say(t, true),
-    sala: (c) => { haptic([40, 40, 90]); closeScan(); quickJoin(c); },
+    // Una pantalla sin internet: la app nueva entra directa; la web pasa a la página que da esa pantalla, llevándose el personaje
+    sala: (c, d, solo) => {
+      if (solo && !sabeRed() && window.PAApp) { el.classList.remove('lista'); return say('Esa pantalla está jugando sin internet. Escanea el QR con la cámara del móvil, fuera de la app, o instala la app nueva una vez.', true); }
+      haptic([40, 40, 90]); closeScan();
+      if (solo && !sabeRed() && DE_PANTALLA?.d !== d) { location.href = `http://${d}/${c}${hasProf() ? '#yo=' + encodeURIComponent(JSON.stringify({ nm: myProf.nm, ...lleva(myProf) })) : ''}`; return; }
+      quickJoin(c, d);
+    },
   });
 }
 function closeScan() { escM?.cierra(); $('escan').classList.remove('on', 'lista'); }
@@ -2352,6 +2401,7 @@ const ICONS = {
   pausa: SV('<path d="M8.500 5v14M15.500 5v14" stroke-width="4"/>'),
   vol: SV('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
   mus: SV('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+  wifi: SV('<path d="M2.5 9.6a14 14 0 0 1 19 0M6 13.3a9 9 0 0 1 12 0M9.4 16.9a4 4 0 0 1 5.2 0"/><circle cx="12" cy="20" r=".9"/>'),
   vib: SV('<rect x="8" y="3.5" width="8" height="17" rx="2"/><path d="M4.5 8.5v7M19.5 8.5v7M2 10.5v3M22 10.5v3"/>'),
   eye: SV('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
   play: SV('<path d="M7 4.500v15l12.500-7.500z"/>'),
@@ -2631,7 +2681,7 @@ const NET_TXT = {
 };
 // Fuera de Claude: por dónde van los botones, directos por la wifi o dando la vuelta por internet
 function viaTxt() {
-  const i = ctrlRoom?.info?.(), h = i && i.peers.find((p) => p.dc) ;
+  const i = ctrlRoom?.info?.(), h = i && (i.casa || i.peers.find((p) => p.dc));
   return !i ? '' : h ? ' Vas <b>directo a la pantalla grande por la wifi</b>, que es lo más rápido.' : ' Ahora mismo vas <b>por internet</b>. Con todos en la misma wifi suele ir más rápido.';
 }
 function openNet() {
@@ -2823,11 +2873,12 @@ clockReset(true);
 
 // ---------- Sala del móvil, con reconexión automática ----------
 let ctrlJoin = 0, ctrlRetryT = 0, ctrlTries = 0, badT = 0, ctrlBusy = 0;   // ctrlBusy: hay una entrada a la sala en marcha
-function enterCtrl(code) {
+function enterCtrl(code, dir) {
   sorteaInvitado(code);
+  const antes = store.get('pa.ctrl'); C.dir = dir || (antes && antes.code === code && sitioVale(antes.dir)) || '';   // dónde está la pantalla en la red de casa, si se sabe
   CP.z = 0; quitaPausa(0);
   C.code = code; C.joined = true; C.rdy = false; C.host = null; C.live = false; C.err = ''; C.bad = false; C.jn = Date.now();
-  store.set('pa.ctrl', { code, t: Date.now(), nm: myProf.nm });
+  store.set('pa.ctrl', { code, t: Date.now(), nm: myProf.nm, dir: C.dir });
   live.set('c');
   show('ctrl');
   keepAwake();
@@ -2848,15 +2899,20 @@ async function joinCtrlRoom() {
     const ns = await roomNs();
     if (stale()) return;
     if (!ns) { C.err = NO_ROOM_C; return renderCtrl(); }
-    try { r = await ns.join(roomName(code), 'c'); } catch (e) { if (!stale()) retryCtrl(e); return; }
+    try { r = await ns.join(roomName(code), 'c', C.dir); } catch (e) { if (!stale()) retryCtrl(e); return; }
   } finally { if (ctrlBusy === my) ctrlBusy = 0; }
   if (stale()) { r.leave().catch(() => {}); return; }
   ctrlRoom = r; ctrlTries = 0; C.err = '';
+  const via = r.info?.();
+  if (via && via.casa && sabeRed()) { C.dir = via.dir; store.set('pa.ctrl', { code, t: Date.now(), nm: myProf.nm, dir: C.dir }); otraVersion(via.v); }
   PACK.presta(r.dueno).then((ok) => { if (ok && ctrlRoom === r) r.presence({ pk: 1 }).catch(() => {}); });   // quien tiene el pack se lo deja a la pantalla
   const lost = (e) => { if (ctrlRoom !== r) return; ctrlRoom = null; C.live = false; retryCtrl(e); };
   r.onConnection((c) => {
     clearTimeout(badT);
-    if (c) { if (C.bad) { C.bad = false; sfx.toggle(true); renderCtrl(); } } else badT = setTimeout(() => { C.bad = true; sfx.error(); haptic([40, 50, 40]); renderCtrl(); }, 2500);
+    if (c) { if (C.bad) { C.bad = false; sfx.toggle(true); renderCtrl(); } } else badT = setTimeout(() => {
+      C.bad = true; sfx.error(); haptic([40, 50, 40]); renderCtrl();
+      if (sabeRed() && ctrlRoom === r) { C.dir = sitioLargo(C.host?.rd) || C.dir; joinCtrlRoom(); }   // la app busca la pantalla otra vez, por internet y por la red de casa
+    }, 2500);
   }, lost);
   r.onPeers((ch) => {
     const hosts = ch.peers.filter((p) => !p.sameTab && p.presence && p.presence.r === 'h' && p.presence.code === code)
@@ -2893,6 +2949,13 @@ async function joinCtrlRoom() {
   r.presence({ r: 'c', cid, j: code, jn: C.jn, prof: myProf, a: null, re: null, bye: null, rdy: C.rdy ? 1 : 0, sab: sabidos().join() }).catch((e) => console.warn(e));
   renderCtrl();
 }
+// Sin internet, el juego de la pantalla y el de este móvil pueden no ser el mismo: se avisa una vez
+let avisadaV = 0;
+async function otraVersion(v) {
+  if (!v || avisadaV === v) return;
+  avisadaV = v;
+  try { const j = await (await fetch('./version.json')).json(); if (j.v !== v) toast('Este móvil y la pantalla tienen versiones distintas del juego. Si algo falla, conéctalos un momento a internet para que se actualicen.', 7000); } catch { /* da igual */ }
+}
 function retryCtrl(e) {
   clearTimeout(ctrlRetryT);
   if (!C.joined) return;
@@ -2901,6 +2964,8 @@ function retryCtrl(e) {
   const cerrada = !!(e && e.code === 'noexiste' && C.host);
   // (si la pantalla acaba de poner el código, puede tardar un momento en estar: se mira tres veces)
   if (e && e.code === 'noexiste' && !cerrada && ctrlTries >= 2) { ctrlTries = 0; if (MANO && store.get('pa.ctrl')?.code === C.code) store.del('pa.ctrl'); C.err = `No hay ninguna sala con el código ${C.code}. Mira que sea el que sale en la pantalla grande.`; return renderCtrl(); }
+  if (e && e.code === 'nocasa' && !C.host && ctrlTries >= 1) { ctrlTries = 0; C.err = 'No encuentro esa pantalla. Mira que este aparato esté en la misma wifi que ella, aunque no tenga internet, y que el código sea ese.'; return renderCtrl(); }
+  if (e && e.code === 'llena') { C.err = 'Esa sala ya está llena.'; return renderCtrl(); }
   if (e && e.code === 'muchos') { C.err = 'Has probado muchos códigos seguidos. Espera un rato y vuelve a entrar.'; return renderCtrl(); }
   C.bad = !cerrada;
   renderCtrl();
@@ -3048,6 +3113,16 @@ function preguntaDonde(sala, noApp, sigue) {
   // Si el juego no está instalado, el navegador vuelve aquí con «app=no»
   const falta = () => { $('dondet').textContent = 'No se ha abierto el juego: en este aparato no está instalado o es una versión antigua. Descárgalo e instálalo encima, o sigue en el navegador.'; $('dondeb').hidden = false; if (!VIEJA) $('dondeb').href = PLAY.url; };
   $('dondea').hidden = esIphone; $('dondeb').hidden = true;
+  // La página que da una pantalla sin internet: aquí solo se puede pasar a la app nueva
+  const casa = DE_PANTALLA && `intent://casa/${DE_PANTALLA.d}/${sala}#Intent;scheme=partyanimal;package=com.partyanimal.juego;S.browser_fallback_url=${encodeURIComponent(`http://${DE_PANTALLA.d}/${sala}?app=no`)};end`;
+  if (casa) {
+    $('dondet').textContent = noApp ? 'No se ha abierto el juego: en este móvil no está instalado o es una versión antigua. Puedes seguir en el navegador.' : '¿Tienes la app nueva? Entra desde ella y lo que ganes se guarda en tu cuenta. Si no, sigue en el navegador.';
+    $('dondea').hidden = noApp;
+    $('dondea').onclick = () => { sfx.go(); location.href = casa; };
+    $('donden').onclick = () => { unlockAudio(); sfx.tap(); el.classList.remove('on'); sigue(); };
+    el.classList.add('on');
+    return;
+  }
   $('dondet').textContent = esIphone ? 'El iPhone no deja que un QR abra el juego de la pantalla de inicio. Si lo tienes ahí, ábrelo, toca «Jugar», «Unirse a una partida» y «Escanear QR», o escribe este código. También puedes seguir aquí.' : '¿Tienes el juego instalado? Puedes entrar desde él o seguir en el navegador.';
   if (noApp && !esIphone) falta();
   let pase = null, desde = 0;
@@ -3071,7 +3146,7 @@ async function dePase(n) {
   try { window.paSala(await leePase(n)); } catch (e) { console.warn(e); toast(e && e.code === 'noexiste' ? 'Ese enlace ha caducado. Escanea otra vez el QR' : 'No se ha podido entrar. Comprueba la conexión y escanea otra vez el QR'); }
 }
 // La app de Android avisa por aquí cuando se abre desde un QR y ya estaba en marcha
-window.paSala = (code) => {
+window.paSala = (code, dir) => {
   if (esPase(code)) { dePase(code); return true; }
   if (!esCod(code) || (S.mode === 'ctrl' && C.joined && C.code === code)) return true;
   if (S.mode === 'game') { toast('Este aparato tiene una partida abierta. Sal de ella para entrar en otra'); return true; }
@@ -3079,9 +3154,19 @@ window.paSala = (code) => {
   if (S.mode === 'setup') $('bBack').click();
   if (S.mode === 'train') TR.cierra();
   $('edmodal').classList.remove('on'); $('cta')?.classList.remove('on'); C.tr = false;
-  quickJoin(code);
+  quickJoin(code, sitioVale(dir));
   return true;
 };
+
+// En la página que da una pantalla sin internet no están las cuentas ni lo guardado en este móvil: se elige quién es de los que ya han jugado en ella
+async function quienEres(sigue) {
+  const l = (await pideNota().then((x) => (Array.isArray(x) ? x : []))).slice(0, 12).map(cleanProfile), el = $('quien');
+  if (!l.length) return quienSoy({}, sigue);
+  $('quienl').innerHTML = l.map((p, i) => { const f = portrait(p); return `<button class="btn" data-q="${i}"><span class="lbf${marco(p).c}" style="${esc(marco(p).s)}">${f ? `<img src="${f}" alt="">` : ''}</span><span translate="no">${esc(p.nm)}</span></button>`; }).join('');
+  $('quienl').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; unlockAudio(); sfx.good(); el.classList.remove('on'); keepProf(l[b.dataset.q]); sigue(); };
+  $('quienn').onclick = () => { unlockAudio(); sfx.tap(); el.classList.remove('on'); quienSoy({}, sigue); };
+  el.classList.add('on');
+}
 
 function start(d) {
   const hs = d && d.S, hc = d && d.C;
@@ -3101,16 +3186,19 @@ function start(d) {
     return renderCtrl();
   }
   // Código QR (…?sala=K7M2P): entra directo a esa partida como mando
-  const qs = new URLSearchParams(location.search), sala = esPase(qs.get('sala')) ? qs.get('sala') : limpiaCod(qs.get('sala')), noApp = qs.get('app') === 'no';
-  if (qs.has('sala')) { qs.delete('sala'); qs.delete('app'); history.replaceState(null, '', location.pathname + (String(qs) ? '?' + qs : '') + location.hash); }
+  const qs = new URLSearchParams(location.search), sala = DE_PANTALLA ? DE_PANTALLA.c : esPase(qs.get('sala')) ? qs.get('sala') : limpiaCod(qs.get('sala')), noApp = qs.get('app') === 'no', dir = sitioLargo(qs.get('r')) || sitioVale(qs.get('r'));
+  if (DE_PANTALLA && location.hash.startsWith('#yo=')) { try { keepProf(cleanProfile(JSON.parse(decodeURIComponent(location.hash.slice(4))))); } catch { /* no era un personaje */ } history.replaceState(null, '', location.pathname + location.search); }
+  if (qs.has('sala') || (DE_PANTALLA && noApp)) { qs.delete('sala'); qs.delete('app'); qs.delete('r'); history.replaceState(null, '', location.pathname + (String(qs) ? '?' + qs : '') + location.hash); }
   if (esPase(sala)) { renderHome(); dePase(sala); return; }
   if (esCod(sala)) {
     const entra = () => {
-      if (hasProf()) return enterCtrl(sala);
+      if (hasProf()) return enterCtrl(sala, dir);
+      if (DE_PANTALLA) return quienEres(() => enterCtrl(sala));
       store.set('pa.ctrl', { code: sala, t: Date.now() });   // si cancela el perfil, en el inicio le queda el botón de esa sala
-      quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala }, () => enterCtrl(sala));
+      quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado', sala }, () => enterCtrl(sala, dir));
     };
-    if (enNavegador()) { renderHome(); preguntaDonde(sala, noApp, entra); return; }
+    const yaEstaba = DE_PANTALLA && (live.get()?.m === 'c' || (esIphone && !noApp));   // (al recargar a mitad de partida no se pregunta; en el iPhone, sin internet, no hay otra)
+    if (enNavegador() && !yaEstaba) { renderHome(); preguntaDonde(sala, noApp, entra); return; }
     if (!hasProf()) renderHome();
     return entra();
   }
@@ -3118,7 +3206,7 @@ function start(d) {
   const was = live.get(), age = was && typeof was.t === 'number' ? Date.now() - was.t : Infinity;
   const ctrl = store.get('pa.ctrl');
   if (was && was.m === 'h' && age < 20 * 60e3 && resumeHost()) return;
-  if (was && was.m === 'c' && age < 3 * 3600e3 && ctrl && esCod(ctrl.code || '')) return enterCtrl(ctrl.code);
+  if (was && was.m === 'c' && age < 3 * 3600e3 && ctrl && esCod(ctrl.code || '')) return enterCtrl(ctrl.code, sitioVale(ctrl.dir));
   renderHome();
 }
 setInterval(live.beat, 5000);

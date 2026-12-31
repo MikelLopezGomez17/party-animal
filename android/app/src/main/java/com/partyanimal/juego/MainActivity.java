@@ -8,7 +8,12 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -32,7 +37,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetAddress;
+import java.net.Socket;
 import java.util.Collections;
 import java.util.Map;
 
@@ -48,12 +56,19 @@ public class MainActivity extends Activity {
     private String sala = "";   // la del QR con el que se ha abierto la app
     private String google = "";   // la dirección con la que ha vuelto Google
     private ValueCallback<Uri[]> espera;   // la página que está esperando los archivos elegidos
+    private Red red;   // jugar sin internet, por la red de casa
+    private WifiManager.WifiLock wifi;   // para que la wifi conteste sin pereza mientras se juega
+    private String sitio = "";   // dónde está la pantalla del QR, si es de la red de casa
     private Extras extras;   // lo que solo tiene la app de la tienda: compras y anuncios
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         almacen = new Almacen(this);
         extras = new Extras(this);
+        red = new Red(almacen::abre, this::enchufe, () -> runOnUiThread(() -> {
+            String t = red.recoge();
+            if (web != null && !t.isEmpty()) web.evaluateJavascript("window.paRed&&paRed(" + t + ")", null);
+        }));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         caja = new FrameLayout(this);
         caja.setBackgroundColor(Color.parseColor("#1D1B3A"));
@@ -68,7 +83,7 @@ public class MainActivity extends Activity {
             return in;
         });
         // (al volver desde la lista de apps recientes, Android repite el último aviso: ese ya no cuenta)
-        if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) { sala = codigo(getIntent().getData()); google = deGoogle(getIntent().getData()); }
+        if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) { sala = codigo(getIntent().getData()); sitio = casa(getIntent().getData()); google = deGoogle(getIntent().getData()); }
         abre();
         completa();
     }
@@ -77,9 +92,35 @@ public class MainActivity extends Activity {
     static String codigo(Uri u) {
         if (u == null || !u.isHierarchical()) return "";
         boolean mio = BuildConfig.ESQUEMA.equals(u.getScheme());
-        if (mio && !"sala".equals(u.getHost())) return "";
+        if (mio && !"sala".equals(u.getHost()) && casa(u).isEmpty()) return "";
         String c = mio ? u.getLastPathSegment() : u.getQueryParameter("sala");
         return c != null && c.matches("[0-9A-Z]{5}") ? c : "";
+    }
+
+    /** Dónde está la pantalla, si el QR es de una red de casa: partyanimal://casa/192.168.1.34:8765/C2D3F. O "". */
+    static String casa(Uri u) {
+        if (u == null || !u.isHierarchical() || !BuildConfig.ESQUEMA.equals(u.getScheme()) || !"casa".equals(u.getHost()) || u.getPathSegments().size() != 2) return "";
+        String d = u.getPathSegments().get(0);
+        return Red.deCasa(d) != null ? d : "";
+    }
+
+    /** Un enchufe que llegue a un aparato de la red de casa. Cuando la wifi no tiene internet, Android lo saca todo por los datos del móvil: hay que pedirle esa red. */
+    private Socket enchufe(InetAddress a) throws IOException {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        for (Network n : cm.getAllNetworks()) {
+            LinkProperties lp = cm.getLinkProperties(n);
+            if (lp != null) for (LinkAddress l : lp.getLinkAddresses()) if (Red.vecinas(l.getAddress(), a, l.getPrefixLength())) return n.getSocketFactory().createSocket();
+        }
+        return new Socket();   // (el móvil que comparte su red llega sin más)
+    }
+
+    @SuppressWarnings("deprecation")
+    private synchronized void despierta(boolean si) {
+        if (wifi == null) {
+            wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY : WifiManager.WIFI_MODE_FULL_HIGH_PERF, "coco:juego");
+            wifi.setReferenceCounted(false);
+        }
+        if (si) wifi.acquire(); else if (wifi.isHeld()) wifi.release();
     }
 
     /** Lo que trae Google al volver, tal cual (state, code…), o "". Solo sirve si lo ha pedido este mismo juego: lo mira cuenta.js. */
@@ -92,10 +133,10 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         String g = deGoogle(i.getData());
         if (!g.isEmpty() && web != null) { web.evaluateJavascript("!!(window.paGoogle&&paGoogle('" + g + "'))", r -> { if (!"true".equals(r) && web != null) web.loadUrl(INICIO + "?" + g); }); return; }
-        String c = codigo(i.getData());
+        String c = codigo(i.getData()), d = casa(i.getData());
         if (c.isEmpty() || web == null) return;
         // Si el juego aún no ha arrancado y no contesta, se abre ya en esa sala
-        web.evaluateJavascript("!!(window.paSala&&paSala('" + c + "'))", r -> { if (!"true".equals(r) && web != null) web.loadUrl(INICIO + "?sala=" + c); });
+        web.evaluateJavascript("!!(window.paSala&&paSala('" + c + "','" + d + "'))", r -> { if (!"true".equals(r) && web != null) web.loadUrl(INICIO + "?sala=" + c + "&r=" + d); });
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
@@ -120,8 +161,8 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Cliente());
         web.setWebChromeClient(new Ventanas());
         caja.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        web.loadUrl(!google.isEmpty() ? INICIO + "?" + google : sala.isEmpty() ? INICIO : INICIO + "?sala=" + sala);
-        sala = google = "";
+        web.loadUrl(!google.isEmpty() ? INICIO + "?" + google : sala.isEmpty() ? INICIO : INICIO + "?sala=" + sala + "&r=" + sitio);
+        sala = google = sitio = "";
     }
 
     private void cierra() {
@@ -147,7 +188,7 @@ public class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) completa(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { cierra(); super.onDestroy(); }
+    @Override protected void onDestroy() { cierra(); red.apaga(); despierta(false); super.onDestroy(); }
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
@@ -256,8 +297,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void empieza(int v) { almacen.empieza(v); }
         @JavascriptInterface public boolean copia(int v, String p) { return almacen.copia(v, p); }
         @JavascriptInterface public boolean pon(int v, String p, String b64) { try { return almacen.pon(v, p, Base64.decode(b64, Base64.DEFAULT)); } catch (IllegalArgumentException e) { return false; } }
-        @JavascriptInterface public boolean activa(int v) { return almacen.activa(v); }
+        @JavascriptInterface public boolean activa(int v) { boolean si = almacen.activa(v); red.olvida(); return si; }
         @JavascriptInterface public void listo() { almacen.listo(); }
+        /** Jugar sin internet (ver docs/red.js). */
+        @JavascriptInterface public String red(String q, String a) {
+            if (q.equals("abre") || q.equals("une")) despierta(true); else if (q.equals("cierra") || q.equals("deja")) despierta(false);
+            return red.pide(q, a);
+        }
         @JavascriptInterface public void salir() { runOnUiThread(MainActivity.this::finishAndRemoveTask); }
         @JavascriptInterface public void recarga() { runOnUiThread(() -> { cierra(); abre(); completa(); }); }
     }
