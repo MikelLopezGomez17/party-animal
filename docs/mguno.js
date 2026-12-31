@@ -19,8 +19,10 @@ const CSS = `
 #cmg .unv3 .pqst{padding:.1em .8em;border-radius:99px;background:rgba(29,27,58,.72)}#cmg .unv3 .pqst:empty{visibility:hidden}
 #cmg .unv3 .dp{opacity:.86}#cmg .unv3 .lab{text-shadow:0 1px 4px #000,0 0 6px #000;opacity:1;color:#fff}
 #cmg .unv3 #pqbt{transition:opacity .15s}#cmg .unv3 #pqbt.fan{opacity:.16}
+#cmg .unv3 .pq2{justify-content:flex-end;gap:clamp(8px,2.4cqmin,18px)}#cmg .unv3 .pq2 .pqj{width:min(18cqw,43cqh,146px)}
+@container cmg (max-aspect-ratio:1/1){#cmg .unv3 .pq2{justify-content:center}#cmg .unv3 .pq2 .pqj{width:min(30cqw,20cqh,146px)}}
 #cmg .uncd{position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:conic-gradient(rgba(29,27,58,.72) calc(var(--p,0)*1%),transparent 0)}`;
-const estilo = () => { css(); if (document.getElementById('uncss')) return; const s = document.createElement('style'); s.id = 'uncss'; s.textContent = (self.PAz || String)(CSS); document.head.appendChild(s); };
+export const estilo = () => { css(); if (document.getElementById('uncss')) return; const s = document.createElement('style'); s.id = 'uncss'; s.textContent = (self.PAz || String)(CSS); document.head.appendChild(s); };
 
 /** Quien va solo toca en su vista en 3D del campo: manda { k, x, z (metros), f: dedo puesto, s: toques }. lim: [x0, x1, z0, z1]. */
 export function mandoDedo(c, k, play, { lim, frase, extra = '' }) {
@@ -35,18 +37,19 @@ export function mandoDedo(c, k, play, { lim, frase, extra = '' }) {
 }
 
 /** Joystick y botón encima de la vista en 3D (quien va solo, o quien se esconde). */
-export function mandoVista(c, k, btn, lab, play, color = '', extra = '') {
-  estilo(); const { el, g } = c; mandoCorre(c, k, btn ? `${btn}<i class="uncd"></i>` : '', lab, `<div class="unf" id="unf"></div>${extra}`);
+export function mandoVista(c, k, btn, lab, play, color = '', extra = '', btn2 = '', color2 = '') {
+  estilo(); const { el, g } = c, cd = '<i class="uncd"></i>'; mandoCorre(c, k, btn ? btn + cd : '', lab, `<div class="unf" id="unf"></div>${extra}`, false, btn2 ? btn2 + cd : '');
   g.v3 = vista(c, el.querySelector('#unf'), play); if (g.v3) g.v3.E.mando = () => [g.x, g.y]; el.classList.toggle('unv3', !!g.v3); c.onLeave(() => el.classList.remove('unv3'));
-  if (color && btn) el.querySelector('#pqbt').style.setProperty('--g', color);
+  if (color && btn) el.querySelector('#pqbt').style.setProperty('--g', color); if (color2 && btn2) el.querySelector('#pqb2').style.setProperty('--g', color2);
 }
 /** El botón se va llenando mientras no se puede volver a usar. q: lo que falta, de 0 a 1 */
-export function recarga(el, q) { const b = el.querySelector('#pqbt'), i = b?.querySelector('.uncd'); if (!i) return; const v = Math.round(clamp(q, 0, 1) * 100); if (b.dataset.v === String(v)) return; b.dataset.v = v; i.style.setProperty('--p', v); b.classList.toggle('vac', v > 0); }
+export function recarga(el, q, sel = '#pqbt') { const b = el.querySelector(sel), i = b?.querySelector('.uncd'); if (!i) return; const v = Math.round(clamp(q, 0, 1) * 100); if (b.dataset.v === String(v)) return; b.dataset.v = v; i.style.setProperty('--p', v); b.classList.toggle('vac', v > 0); }
 
 /** Cámara fija que mete todos esos puntos en la vista del móvil, se ponga como se ponga. m(asp): márgenes [izquierda, arriba, derecha, abajo] */
 export function vistaFija(stage, pts, cab, m, fov = 46) { stage.onResize = (a) => encuadra(stage.camera, a, { cab, giro: 180, fov, pts, m: m(a) }); stage.onResize((stage.w || 3) / (stage.h || 2)); }
 export const VACIO = () => [0.02, 0.1, 0.02, 0.03];   // solo hay vista
 export const CON_MANDO = (a) => (a > 1.1 ? [0.24, 0.12, 0.2, 0.04] : [0.03, 0.09, 0.03, 0.4]);   // con la palanca a un lado y el botón al otro
+export const CON_DOS = (a) => (a > 1.1 ? [0.25, 0.11, 0.33, 0.04] : [0.03, 0.09, 0.03, 0.42]);   // y con dos botones
 
 /** Una cinta entre dos curvas: L es una lista de [punto de abajo, punto de arriba]. */
 export function cinta(L, cierra = false) {

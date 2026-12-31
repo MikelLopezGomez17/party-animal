@@ -222,7 +222,7 @@ function pintaMarca(el, mk, mg, mine, s, nmOf) {
     return `<span class="${yo ? 'yo ' : ''}${lead.includes(i) ? 'va' : ''}">${mg.mode === '2v2' && !mg.sec ? forma(EQUIPO[i], TEAM_COL[i]) : ''}<i class="d" data-i="${esc([...String(t.nm)][0] || '?')}" style="background:${/^#[0-9a-f]{3,8}$/i.test(t.col) ? t.col : '#fff'}"></i><em>${esc(nm)}</em>${val(v)}</span>`;
   }).join('');
   // Si no caben los nombres, se queda la inicial dentro del punto de color. Se vuelve a mirar al girar el móvil, al cambiar de juego o si cambian las palabras (los números no cuentan: así no baila)
-  const forma = `${mg.n}|${CM.el.firstElementChild.clientWidth}|${el.textContent.replace(/\d+/g, '#')}`; if (el.dataset.w !== forma) { el.dataset.w = forma; el.classList.remove('ini'); }
+  const cabe = `${mg.n}|${CM.el.firstElementChild.clientWidth}|${el.textContent.replace(/\d+/g, '#')}`; if (el.dataset.w !== cabe) { el.dataset.w = cabe; el.classList.remove('ini'); }
   if (!el.classList.contains('ini')) { const justo = [...el.querySelectorAll('em')].some((e) => e.scrollWidth > e.clientWidth + 1) || el.scrollWidth > el.clientWidth + 1; el.classList.toggle('ini', justo); }
 }
 

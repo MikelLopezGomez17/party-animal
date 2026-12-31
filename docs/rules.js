@@ -26,7 +26,7 @@ export const GOALS = [
 export const META_EQ = { tg100: 160, tg150: 230, tg200: 300, vu2: 3, vu3: 5, vu4: 7 };
 export const metaEq = (g) => { const v = !g.b && META_EQ[g.k + g.v]; return v ? { k: g.k, v, b: g.v } : g; };
 // Cuánto dura una partida de verdad, en minutos, con 2, 3 y 4 jugadores: sale de jugar cientos de partidas a cámara rápida (herramientas/duracion.mjs)
-export const DURA = { tg100: [25, 30, 35], tg150: [35, 55, 60], tg200: [55, 80, 90], rd20: [40, 45, 60], rd30: [55, 70, 85], rd40: [75, 95, 115], vu2: [45, 55, 65], vu3: [65, 80, 105], vu4: [95, 115, 130], to5: [10, 10, 10], to10: [15, 15, 20], to15: [25, 25, 25] };
+export const DURA = { tg100: [25, 30, 35], tg150: [35, 55, 60], tg200: [55, 80, 90], rd20: [40, 45, 60], rd30: [55, 70, 85], rd40: [75, 95, 115], vu2: [45, 55, 65], vu3: [65, 80, 95], vu4: [95, 115, 130], to5: [10, 10, 10], to10: [15, 15, 20], to15: [25, 25, 25] };
 // Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, guía de los minijuegos (pr), sorpresas y minijuegos apagados.
 // eq: por equipos, dos contra dos toda la partida. pj: cómo se hacen las parejas en los 2 contra 2 (0 al azar, 1 rotando, 2 siempre las mismas). pa: con quién va la primera persona de la sala (ver parejas).
 export const cleanOpts = (o) => {
@@ -351,6 +351,34 @@ export const MINIGAMES = [
     ph: 'Joystick para correr y REPARA, varias veces, al lado de una grieta. Al final, toca a quien creas que es el topo.',
   },
   {
+    id: 'toro', nm: 'El toro mecánico', ro: ['el toro', 'jinete'], pose: 'h', md: ['1vN'],
+    br: 'Aguantad encima del toro mientras alguien lo gira, lo frena y lo hace saltar.',
+    vr: { nm: 'Toro desbocado', txt: 'De vez en cuando el toro se vuelve loco unos segundos y nadie lo maneja.' },
+    txt: 'Una persona maneja el toro mecánico desde la cabina y el resto se sube encima. Cuando el toro gira, te tira hacia fuera: inclínate hacia el lado al que gira para no caerte. Cuando salta, agárrate: dejar pulsado AGARRA te sujeta, pero cansa enseguida. Cada persona tiene 2 vidas (3, si solo montan dos): con cada caída se pierde una y se vuelve a subir. Si al cabo de 1 minuto queda alguien encima, gana quien monta; si no, gana el toro.',
+    ph: 'El toro: joystick a los lados para girar, SALTA y FRENA. Quien monta: joystick a los lados para inclinarse y AGARRA, sin soltarlo, cuando vaya a saltar.',
+  },
+  {
+    id: 'via', nm: 'La vía loca', ro: ['las vías', 'casco'], pose: 'h', md: ['1vN'],
+    br: 'Coged gemas en la mina sin que os pille ninguna vagoneta.',
+    vr: { nm: 'Doble sentido', txt: 'Las vagonetas salen por los dos lados de la mina.' },
+    txt: 'En la mina hay cuatro vías con cambios de aguja. Una persona manda las vagonetas y decide por dónde va cada una tocando los cambios, también cuando ya están en marcha. El resto corre por las vías y recoge las gemas que van saliendo: las normales valen 1 y las doradas, 3. Si te pilla una vagoneta, sales volando y se pierden 2 gemas. Si el resto llena la carretilla de gemas antes de 1 minuto, gana; si no, gana quien lleva las vías.',
+    ph: 'Las vías: en tu móvil ves la mina; toca un túnel para mandar una vagoneta y un cambio para girarlo. Los cascos: joystick para correr y SALTA para pasar por encima de las vagonetas.',
+  },
+  {
+    id: 'cambio', nm: '¿Qué ha cambiado?', ro: ['el apagón', 'linterna'], pose: 'any', md: ['1vN'],
+    br: 'Se va la luz, alguien cambia tres cosas y hay que señalar cuáles.',
+    vr: { nm: 'Visto y no visto', txt: 'Hay la mitad de tiempo para mirar la habitación antes del apagón.' },
+    txt: 'Mirad bien la habitación, porque a los pocos segundos se va la luz. A oscuras, una persona cambia tres cosas: el color, el tamaño, el sitio… Cuando vuelve la luz, el resto señala en su móvil lo que cree que ha cambiado. Cada persona tiene una marca (dos, si solo buscan dos), así que habladlo y no señaléis lo mismo. Se juega en dos habitaciones, con seis cambios en total. Si el resto encuentra cuatro, gana; si no, gana el apagón.',
+    ph: 'El apagón: en tu móvil ves la habitación a oscuras; toca tres cosas para cambiarlas. Las linternas: toca en tu móvil el dibujo de lo que ha cambiado. Puedes corregir hasta que se acabe el tiempo.',
+  },
+  {
+    id: 'orquesta', nm: 'La orquesta de la selva', ro: ['la batuta', 'instrumento'], pose: 'h', md: ['1vN'],
+    br: 'Tocad justo cuando baja la batuta, aunque acelere o frene.',
+    vr: { nm: 'Golpes mudos', txt: 'Cuando la batuta se pone roja, en ese golpe no hay que tocar.' },
+    txt: 'Una persona dirige la orquesta y el resto toca. Cada vez que la batuta llega abajo hay que tocar a la vez. Quien dirige puede acelerar, frenar y hacer un amago, que es parar la batuta a medio camino. Si tocas a destiempo o te saltas un golpe, pierdes una vida; tienes 5 (6 si solo tocan dos). Si al cabo de 1 minuto sigue tocando alguien, gana la orquesta; si no, gana la batuta.',
+    ph: 'La batuta: joystick arriba para acelerar, abajo para frenar, y AMAGO para engañar. La orquesta: pulsa TOCA justo cuando la batuta llegue abajo.',
+  },
+  {
     id: 'muro', nm: 'El muro de la selva', pose: 'h', md: ['todos', '1v1'],
     br: 'Métete en un hueco antes de que el muro te tire al agua.',
     vr: { nm: 'Muros bailones', txt: 'Los muros se mueven de lado a lado mientras se acercan: el hueco nunca está quieto.' },
@@ -391,6 +419,34 @@ export const MINIGAMES = [
     vr: { nm: 'Cocos saltarines', txt: 'Los disparos rebotan en el suelo, en las rocas y en la valla.' },
     txt: 'Cada pareja va en un carro con un cañón de bambú. Una persona conduce y la otra apunta y dispara. Los cocos se cargan pasando por encima, y en el carro caben 6. Darle al otro carro vale 2 puntos, lo hace dar vueltas y le tira cocos al suelo; reventar una piñata vale 1. A mitad de la partida os cambiáis el sitio. Gana la pareja que sume más puntos.',
     ph: 'Si conduces, joystick para llevar el carro y TURBO para acelerar. Si disparas, joystick para apuntar y FUEGO. Tus cocos salen arriba.',
+  },
+  {
+    id: 'munecos', nm: 'Muñecos gigantes', pose: 'h', md: ['2v2'],
+    br: 'Una persona mueve las piernas y la otra los brazos. ¡Fuera del ring!',
+    vr: { nm: 'Ring de gelatina', txt: 'El suelo resbala: cuesta frenar y los empujones llegan más lejos.' },
+    txt: 'Cada pareja lleva por dentro un muñeco gigante. Una persona mueve las piernas: anda por el ring y puede plantar los pies para aguantar los empujones. La otra mueve los brazos: apunta y empuja. Echad al otro muñeco del ring para ganar el asalto. Si el asalto se alarga, el borde del ring se hunde. En cada asalto os cambiáis. Gana la pareja que gane antes tres asaltos.',
+    ph: 'Las piernas: joystick para andar y PLANTA, sin soltarlo, para aguantar. Los brazos: joystick para apuntar y EMPUJA.',
+  },
+  {
+    id: 'zumos', nm: 'El bar de zumos', pose: 'any', md: ['2v2'],
+    br: 'Cada persona tiene dos frutas. Echadlas en el orden de la receta.',
+    vr: { nm: 'Receta de memoria', txt: 'La receta se ve unos segundos y desaparece.' },
+    txt: 'Cada pareja tiene una batidora y una receta en la pizarra. Tú tienes dos frutas en tu móvil y tu pareja, las otras dos: echadlas una a una en el orden de la receta. Si alguien se equivoca, la batidora salpica y el zumo empieza otra vez. Con cada zumo se cambian las frutas, y las recetas son cada vez más largas. Gana la pareja que sirva más zumos en 1 minuto.',
+    ph: 'Tienes dos botones, uno por fruta. Mira la pizarra y pulsa cuando le toque a una de las tuyas.',
+  },
+  {
+    id: 'submarino', nm: 'El submarino a ciegas', pose: 'any', md: ['2v2'],
+    br: 'Una persona ve las rocas y la otra lleva el timón sin ver nada.',
+    vr: { nm: 'Corrientes', txt: 'Las corrientes empujan el submarino hacia un lado.' },
+    txt: 'Cada pareja va en un submarino por una cueva a oscuras. Una persona ve las rocas en el sonar de su móvil y la otra lleva el timón sin ver nada: hay que decirle de viva voz hacia dónde ir. Cada barrera de rocas tiene un hueco. Pasar por él vale 1 punto y coger la perla, 1 más. Si chocáis, no hay puntos y el submarino se tambalea. A mitad de camino os cambiáis. Gana la pareja que sume más puntos.',
+    ph: 'Si ves el sonar, dile a tu pareja «izquierda», «derecha» o «recto». Si llevas el timón, joystick a los lados. No vale enseñarse el móvil.',
+  },
+  {
+    id: 'vuelo', nm: 'El globo a medias', pose: 'h', md: ['2v2'],
+    br: 'Una persona sube y baja el globo y la otra lo lleva a los lados.',
+    vr: { nm: 'Día de viento', txt: 'Las rachas de viento empujan los globos hacia un lado.' },
+    txt: 'Cada pareja va en un globo. Una persona maneja el fuego: si lo deja pulsado, el globo sube, y si lo suelta, baja. La otra maneja la hélice, que lo lleva a los lados. Pasad por los aros: los normales valen 1 punto y los dorados, 3. Si chocáis con una gaviota, el globo da vueltas y pierde altura. A mitad os cambiáis. Gana la pareja que sume más puntos.',
+    ph: 'Si llevas el fuego, deja pulsado FUEGO para subir y suéltalo para bajar. Si llevas la hélice, joystick a los lados.',
   },
   // ---------- Los del cangrejo gigante: todos juntos contra él. No salen en la ruleta: solo cuando él aparece en la isla ----------
   {
