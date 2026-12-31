@@ -23,6 +23,7 @@ export const TILE_R = 1.18;
 export const TYPE = {
   // l: el trébol de noche · h: lo que tapa la niebla · cg: por donde pasan los cangrejos (los tres salen según el momento de la partida)
   l: { c: '#c9ff5a', g: 'trebol', de: 1 }, h: { c: '#9db0cf', g: 'nube' }, cg: { c: '#ffb38a', g: 'cangrejo' },
+  c: { c: '#3b2a63', g: 'jefe' },   // la que despierta al cangrejo gigante
   S: { c: '#ffffff', g: 'SALIDA' }, L: { c: '#a6dc3c', g: 'trebol' }, G: { c: '#ffc531', g: 'bag' }, N: { c: '#c3c8d6', g: 'dot' },
   P: { c: '#f4b183', g: 'cactus' }, C: { c: '#9b5cff', g: '?' }, R: { c: '#ff8a1f', g: 'VS' }, A: { c: '#2fcf76', g: '»' }, B: { c: '#d6457a', g: '«' },
   T: { c: '#ffd84a', g: 'shop' }, W: { c: '#22c2e0', g: 'wave' }, K: { c: '#b8652a', g: 'acorn' }, Y: { c: '#8fe6ff', g: 'geyser' },
@@ -80,8 +81,8 @@ function glyph(x, t) {
     const nu = () => { x.beginPath(); x.moveTo(74, 152); x.bezierCurveTo(30, 152, 30, 98, 72, 98); x.bezierCurveTo(74, 52, 138, 42, 154, 82); x.bezierCurveTo(196, 70, 222, 110, 198, 138); x.bezierCurveTo(192, 148, 184, 152, 174, 152); x.closePath(); };
     nu(); fillStroke(20); nu(); x.fillStyle = '#eef4ff'; x.fill();
     for (const [a, b, y] of [[58, 176, 182], [92, 206, 212]]) { x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.lineWidth = 28; x.strokeStyle = ink; x.stroke(); x.lineWidth = 13; x.strokeStyle = '#eef4ff'; x.stroke(); }
-  } else if (g === 'cangrejo') {
-    // Un cangrejo de frente, con las pinzas en alto
+  } else if (g === 'cangrejo' || g === 'jefe') {
+    // Un cangrejo de frente, con las pinzas en alto; el gigante lleva corona y mala cara
     for (const s of [-1, 1]) {
       for (const [a, b] of [[62, 178], [74, 196], [52, 158]]) { x.beginPath(); x.moveTo(128 + s * 44, 156); x.lineTo(128 + s * (a + 24), b + 6); x.lineWidth = 20; x.strokeStyle = ink; x.stroke(); x.lineWidth = 8; x.strokeStyle = '#ff6242'; x.stroke(); }
       x.beginPath(); x.moveTo(128 + s * 52, 138); x.lineTo(128 + s * 82, 104); x.lineWidth = 26; x.strokeStyle = ink; x.stroke(); x.lineWidth = 12; x.strokeStyle = '#ff6242'; x.stroke();
@@ -91,6 +92,7 @@ function glyph(x, t) {
     x.beginPath(); x.ellipse(128, 154, 66, 46, 0, 0, 7); fillStroke(12, '#ff6242');
     for (const s of [-1, 1]) { x.beginPath(); x.arc(128 + s * 22, 86, 17, 0, 7); fillStroke(9); x.beginPath(); x.arc(128 + s * 20, 88, 7, 0, 7); x.fillStyle = ink; x.fill(); }
     x.beginPath(); x.arc(128, 152, 22, 0.35, 2.8); x.lineWidth = 9; x.strokeStyle = ink; x.stroke();
+    if (g === 'jefe') { for (const s of [-1, 1]) { x.beginPath(); x.moveTo(128 + s * 44, 66); x.lineTo(128 + s * 8, 82); x.lineWidth = 11; x.strokeStyle = ink; x.stroke(); } x.beginPath(); x.moveTo(98, 60); x.lineTo(92, 24); x.lineTo(113, 41); x.lineTo(128, 15); x.lineTo(143, 41); x.lineTo(164, 24); x.lineTo(158, 60); x.closePath(); fillStroke(11, '#ffd23f'); }
   } else if (g === 'dot') { x.beginPath(); x.arc(128, 128, 22, 0, 7); fillStroke(10); }
   else if (g === 'SALIDA') text('SALIDA', 62, 132, '#ff3d7f', 12);
   else if (g === 'fork') {

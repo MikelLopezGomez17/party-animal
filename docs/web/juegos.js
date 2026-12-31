@@ -2,9 +2,9 @@
 import { MINIGAMES } from '../rules.js';
 import { guiaCartas } from '../guiamg.js';
 import { $, $$, azar, calma, centro, chispas, monedas, queSalgan, uno } from './web.js';
-const COL = { r: '#ff3d7f', b: '#3f8cff', y: '#ffd23f', g: '#2fcf76' };
+const COL = { r: '#ff3d7f', b: '#3f8cff', y: '#ffd23f', g: '#2fcf76', c: '#ff5a36' };
 // Cada modo, con bolitas: quién va contra quién
-const MODOS = { todos: ['Todos contra todos', 'r b y g'], '1v1': ['1 contra 1', 'r - b'], '2v2': ['2 contra 2', 'r r - b b'], '1vN': ['Uno contra todos', 'r - b b b'] };
+const MODOS = { todos: ['Todos contra todos', 'r b y g'], '1v1': ['1 contra 1', 'r - b'], '2v2': ['2 contra 2', 'r r - b b'], '1vN': ['Uno contra todos', 'r - b b b'], jefe: ['Todos contra el cangrejo', 'r b y g - c'] };
 const gente = (m) => `<span class="gente" aria-hidden="true">${MODOS[m][1].split(' ').map((c) => (c === '-' ? '<i class="s"></i>' : `<i style="--g:${COL[c]}"></i>`)).join('')}</span>`;
 const mini = (id) => `../img/mini/${id}.png`;
 let modo = '', orden = MINIGAMES.slice(), actual = 0, abierta = false;

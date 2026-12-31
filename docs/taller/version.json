@@ -1,14 +1,13 @@
 {
- "v": 46,
- "dir": "v46",
- "juego": "5.2",
+ "v": 47,
+ "dir": "v47",
+ "juego": "5.3",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Versión 5.2: seis minijuegos nuevos para probar",
-  "Por parejas: El futbolín, La caja fuerte y El carro de cocos",
-  "Todos contra todos y 1 contra 1: El muro de la selva, El desfile y Farol",
-  "Cada uno, con su versión sorpresa, su canción y su explicación"
+  "Versión 5.3: el cangrejo gigante, con sus tres minijuegos para probar",
+  "Cocos a la boca, Suelta el cofre y Sobre el caparazón: los tres son todos contra él",
+  "Casilla nueva «Cangrejo gigante» y las frases del loro cuando aparece"
  ],
  "cambian": []
 }

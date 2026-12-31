@@ -19,7 +19,8 @@ agua|Otra vez a remojo|agua|10|Que te pille 10 veces una ola, un remolino o la m
 monedas|Ahorrando|monmg|600|Gana 600 Monedas Doradas en minijuegos|Bolsillos llenos
 racha|Sin faltar uno|racha|14|Haz misiones 14 días seguidos|Cada día, un coco
 cosas|Armario lleno|cosas|15|Compra 15 cosas en la tienda|Puro estilo
-equipo|Chócala|gequipo|15|Gana 15 minijuegos en equipo|Mejor en equipo`;
+equipo|Chócala|gequipo|15|Gana 15 minijuegos en equipo|Mejor en equipo
+cangrejo|Mariscada|jefe|5|Vence 5 veces al cangrejo gigante|Terror de los cangrejos`;
 /** { id, nm, k, n, x: qué hacer, ti: título, da: premio o null } */
 export const LOGROS = L.trim().split('\n').map((l) => { const [id, nm, k, n, x, ti, da] = l.split('|'); return { id, nm, k, n: Number(n), x, ti, da: da ? cosa(da) : null }; });
 /** El título de un perfil (ti es el logro del que sale), o ''. */

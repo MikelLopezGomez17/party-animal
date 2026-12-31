@@ -128,10 +128,12 @@ export async function partido(stage, info, J) {
   E.go = true; E.T0 = performance.now(); E.ph = 'go'; envia(true); J.sale?.(); const tq = setInterval(() => { clearInterval(tq); if (stage.alive && E.ph === 'go' && !J.cartel) stage.big(''); }, 800);
   const tl = setInterval(() => envia(), J.ms || 100); while (stage.alive && (J.sinT || E.t() < J.T) && !J.acaba?.()) await wait(50); clearInterval(tl); if (!stage.alive) return null;
   fin = Math.max(0, Math.ceil(J.T - E.t())); E.ph = 'end'; E.go = false; envia(true); if (J.cierre) await J.cierre(); if (!stage.alive) return null;
-  const vals = teamAvg(info.teams, J.valor), rank = rankBy(vals, J.desempate ? teamAvg(info.teams, J.desempate) : null); if (MGDBG.dbg) MGDBG.dbg.fin = { id: J.id, vals, rank: rank.slice(), pos: rank.pos };
-  const f = J.final(rank, vals); stage.big(f.big, f.big.length > 9 ? 'pop' : 'pop go'); stage.sub(f.sub || ''); hud(); sfx.good();
-  for (const r of J.rig) if (r.ti === rank[0] || (rank.pos && rank.pos[rank.indexOf(r.ti)] === 1)) { const q = new THREE.Vector3(); r.a.getWorldPosition(q); q.y += 1.6; confetti(stage, q, 30, 0.8); r.gana = true; }
+  const vals = teamAvg(info.teams, J.valor), rank = rankBy(vals, J.desempate ? teamAvg(info.teams, J.desempate) : null); if (J.vence) rank.ok = !!J.vence();   // contra el cangrejo gigante: ¿lo han vencido?
+  if (MGDBG.dbg) MGDBG.dbg.fin = { id: J.id, vals, rank: rank.slice(), pos: rank.pos, ok: rank.ok };
+  const f = J.final(rank, vals); stage.big(f.big, f.big.length > 9 ? 'pop' : 'pop go'); stage.sub(f.sub || ''); hud(); if (rank.ok === false) sfx.lose(); else sfx.good();
+  for (const r of J.rig) if (rank.ok ?? (r.ti === rank[0] || (rank.pos && rank.pos[rank.indexOf(r.ti)] === 1))) { const q = new THREE.Vector3(); r.a.getWorldPosition(q); q.y += 1.6; confetti(stage, q, 30, 0.8); r.gana = true; }
   await wait(2700); if (!stage.alive) return null;
+  if (rank.ok === false) return rank;   // se ha escapado: no hay podio
   stage.big(''); stage.sub(''); J.world.visible = false; J.quita?.(); stage.onResize = null; stage.frame = (dt) => stepFx(stage, dt); await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)]))); return rank;
 }
 // Los eliminados: vuelan en arco hasta el agua (r.x0, r.z0 → r.dx, r.dz; r.agua va de 0 a 1) y se quedan flotando con su flotador

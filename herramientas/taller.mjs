@@ -39,7 +39,7 @@ export const VER = ${JSON.stringify(ver)};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
 ${partes}
-const MD_NM = Object.fromEntries(['todos', '1v1', '2v2', '1vN'].map((m) => [m, MD_TX([m])]));
+const MD_NM = Object.fromEntries(['todos', '1v1', '2v2', '1vN', 'jefe'].map((m) => [m, MD_TX([m])]));
 export const ZONAS = ${JSON.stringify(zonas)};
 export { LISTS, DE_TIENDA, COLOR_NM, COIN, COCO, POSE_TXT, MD_NM, MD_TX, cardIcon, ICONS, EMOTES, helpPart };
 `;

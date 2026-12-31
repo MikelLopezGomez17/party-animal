@@ -22,23 +22,24 @@ export const GOALS = [
   { k: 'vu', v: 2, nm: '2 vueltas' }, { k: 'vu', v: 3, nm: '3 vueltas' }, { k: 'vu', v: 4, nm: '4 vueltas' },
 ];
 // Cuánto dura una partida de verdad, en minutos, con 2, 3 y 4 jugadores: sale de jugar cientos de partidas a cámara rápida (herramientas/duracion.mjs)
-export const DURA = { tg100: [25, 30, 35], tg150: [35, 50, 55], tg200: [55, 80, 95], rd20: [35, 45, 55], rd30: [55, 70, 80], rd40: [75, 90, 110], vu2: [45, 50, 60], vu3: [65, 80, 95], vu4: [90, 110, 135] };
+export const DURA = { tg100: [25, 35, 40], tg150: [35, 50, 60], tg200: [55, 75, 90], rd20: [40, 50, 55], rd30: [55, 70, 85], rd40: [70, 95, 115], vu2: [45, 55, 60], vu3: [75, 85, 100], vu4: [95, 110, 130] };
 // Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, guía de los minijuegos (pr), sorpresas y minijuegos apagados.
 export const cleanOpts = (o) => {
   const ids = MINIGAMES.filter((m) => !m.wip).map((m) => m.id), off = Array.isArray(o?.off) ? ids.filter((id) => o.off.includes(id)) : [];
-  return { bd: [0, 1, 2].includes(o?.bd) ? o.bd : 1, bf: o?.bf === false || o?.bf === 0 ? 0 : 1, pr: o?.pr === false || o?.pr === 0 ? 0 : 1, sp: o?.sp === false || o?.sp === 0 ? 0 : 1, off: ids.length - off.length >= 3 ? off : [] };
+  return { bd: [0, 1, 2].includes(o?.bd) ? o.bd : 1, bf: o?.bf === false || o?.bf === 0 ? 0 : 1, pr: o?.pr === false || o?.pr === 0 ? 0 : 1, sp: o?.sp === false || o?.sp === 0 ? 0 : 1, off: ids.filter((id) => !DEL_JEFE.includes(id) && !off.includes(id)).length >= 3 ? off : [] };
 };
 // Por defecto, la normal.
 export const cleanGoal = (g) => GOALS.find((o) => g && o.k === g.k && o.v === g.v) || GOALS[1];
 
 export const T = {
-  turn: 1400, turnBot: 800, isle: 4600, precios: 4600, recta: 4600, noche: 4800,
+  turn: 1400, turnBot: 800, isle: 4600, jefe: 7000, precios: 4600, recta: 4600, noche: 4800,
   intro: 7400, zip: 3700, dice: 1650, step: 225, msg: 2000, short: 1100, roul: 2500, bot: 600, round: 2700, drum: 1200, award: 3100,
   duelo: 2700, vuelo: 1900,
   // presentación de un minijuego: sin explicación, explicación entera (con uno contra los demás, las dos partes), la corta para quien ya lo conoce y la de un Reto entre dos bots (con gente mirando, da tiempo a decir quién gana)
   mgintro: 5500, guia: 20000, guia1: 30000, corta: 8000, bots: 3200, bots1: 5200,
 };
 export const TREBOL = [4, 6];   // lo que da un trébol, de día y de noche
+export const JEFE = [8, 4];   // si se vence al cangrejo gigante: lo que cobra cada persona y lo que se reparte, de más, quien más ha ayudado
 export const DUELO = 5, ACIERTO = 2;   // lo que se lleva quien gana un Duelo de dados y lo que da acertar quién gana un Reto
 // Premios finales: se entregan al acabar la partida, antes del podio. En «Por rondas» dan monedas;
 // en «Carrera de monedas» y «Por vueltas» son de honor (ya ha ganado quien llegó a la meta).
@@ -384,17 +385,38 @@ export const MINIGAMES = [
     txt: 'Cada pareja va en un carro con un cañón de bambú. Una persona conduce y la otra apunta y dispara. Los cocos se cargan pasando por encima, y en el carro caben 6. Darle al otro carro vale 2 puntos, lo hace dar vueltas y le tira cocos al suelo; reventar una piñata vale 1. A mitad de la partida os cambiáis el sitio. Gana la pareja que sume más puntos.',
     ph: 'Si conduces, joystick para llevar el carro y TURBO para acelerar. Si disparas, joystick para apuntar y FUEGO. Tus cocos salen arriba.',
   },
+  // ---------- Los del cangrejo gigante: todos juntos contra él. No salen en la ruleta: solo cuando él aparece en la isla ----------
+  {
+    id: 'boca', nm: 'Cocos a la boca', pose: 'h', md: ['jefe'],
+    br: 'Tiradle cocos al cangrejo cuando abra la boca.',
+    txt: 'El cangrejo gigante sale del mar delante de la playa. Coged cocos de la arena y tirádselos cuando abra la boca: si la tiene cerrada, rebotan. Si le entran varios casi a la vez se atraganta, y mientras le dura cada coco le hace el doble. Cuidado con sus pinzas, que caen donde está la sombra. Si se queda sin vida antes de que acabe el tiempo, lo habéis vencido.',
+    ph: 'Joystick para moverte. Coge un coco pasando por encima, ponte delante de su boca y pulsa TIRA cuando la abra. Huye de las sombras: son sus pinzas.',
+  },
+  {
+    id: 'cuerda', nm: 'Suelta el cofre', pose: 'any', md: ['jefe'],
+    br: 'Tirad a la vez de la cuerda para que no se lleve el cofre.',
+    txt: 'El cangrejo gigante se quiere llevar el cofre al mar y lo tenéis atado con una cuerda. Hay que pulsar ¡TIRA! al ritmo del tambor, justo cuando se cierra el aro: cuanto más a la vez tiréis, más fuerte es el tirón. Si el aro es rosa, él pega un estirón y hay que dejar el botón pulsado hasta que pase. Si el cofre llega a la arena antes de que acabe el tiempo, lo habéis vencido; si no, se lo lleva.',
+    ph: 'Pulsa ¡TIRA! cuando se cierra el aro, al ritmo del tambor. Si el aro es rosa, deja el botón pulsado hasta que pase.',
+  },
+  {
+    id: 'caparazon', nm: 'Sobre el caparazón', pose: 'h', md: ['jefe'],
+    br: 'Pisad a la vez los puntos que se encienden en su caparazón.',
+    txt: 'Estáis encima del cangrejo gigante. En su caparazón se encienden tantos puntos como personas jugáis, y hay que pisarlos todos a la vez para que le duela. A mitad de la pelea cada punto lleva un nombre, y solo vale si lo pisa esa persona. Sus pinzas barren el caparazón: hay que saltar cuando pasan. Si se queda sin vida antes de que acabe el tiempo, lo habéis vencido.',
+    ph: 'Joystick para correr hasta un punto encendido y quedarte encima; si llevan nombre, busca el tuyo. SALTA para que la pinza te pase por debajo.',
+  },
 ];
+/** Los minijuegos del cangrejo gigante. */
+export const DEL_JEFE = MINIGAMES.filter((m) => m.md.includes('jefe')).map((m) => m.id);
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };
 export const TEAM_PRIZE = 8, SOLO_PRIZE = 10, TRIO_PRIZE = 4;
 // Cómo se llama cada modo según cuántos juegan: siendo tres, el de «uno contra todos» es un 1 contra 2
-export const modoNm = (m, n = 4) => (m === 'todos' ? 'Todos' : m === '2v2' ? '2 contra 2' : m === '1vN' ? (n === 3 ? '1 contra 2' : '1 contra 3') : '1 contra 1');
+export const modoNm = (m, n = 4) => (m === 'todos' ? 'Todos' : m === 'jefe' ? 'Contra el cangrejo' : m === '2v2' ? '2 contra 2' : m === '1vN' ? (n === 3 ? '1 contra 2' : '1 contra 3') : '1 contra 1');
 /** ¿Se puede jugar en ese modo siendo n? El 1 contra 1, con tres o cuatro, solo sale en los Retos. */
-export const modoCabe = (m, n) => (m === '1v1' ? true : m === '2v2' ? n > 3 : n > 2);
+export const modoCabe = (m, n) => (m === '1v1' || m === 'jefe' ? true : m === '2v2' ? n > 3 : n > 2);
 /** ¿Puede tocar este minijuego en la Fiesta siendo n? */
-export const cabe = (g, n) => g.md.some((m) => (m === '1v1' ? n < 3 : modoCabe(m, n)));
-export const MODE_NM = { todos: 'Todos contra todos', '2v2': '2 contra 2', '1vN': 'Uno contra todos', reto: 'Reto' };
+export const cabe = (g, n) => g.md.some((m) => (m === 'jefe' ? false : m === '1v1' ? n < 3 : modoCabe(m, n)));
+export const MODE_NM = { todos: 'Todos contra todos', '2v2': '2 contra 2', '1vN': 'Uno contra todos', reto: 'Reto', jefe: 'Todos contra el cangrejo' };
 // Lo que hay en cada atajo, para avisar al elegir camino.
 const RISK = { muelle: 'hay tiburones', lago: 'hay arenas movedizas', valle: 'hay desprendimientos' };
 
@@ -425,12 +447,14 @@ export const SQ = {
   D: { nm: 'Tobogán', col: '#8a7dff', txt: 'Bajas 5 casillas de golpe.' },
   X: { nm: 'Cruce', col: '#ffffff', txt: 'Al salir eliges entre dos caminos.' },
   Z: { nm: 'Cima del volcán', col: '#ffffff', txt: `Al salir puedes coger la tirolina hasta la salida por ${ZIP_COST} monedas.` },
+  c: { nm: 'Cangrejo gigante', col: '#ff6a4a', txt: 'Quien cae aquí lo despierta y jugáis todos contra él. Sale dos veces por partida como mucho; después, la casilla se apaga.' },
 };
 
 // ---------- Utilidades ----------
 // Tipo de una casilla en esta partida: el Botín tiene su sitio y los eventos de la isla tapan casillas unas rondas.
 const BASE_O = TILES.findIndex((s) => s.t === 'O');
 export function tileT(st, i) {
+  if (st && st.kr && st.kr.p.includes(i)) return st.kr.n < VECES ? 'c' : 'N';
   const t = BOARD[i] ? sismo(st)?.get(i) || BOARD[i].t : 'N';
   if (st && st.pot && i === st.pot.pos) return 'O';
   if (st && st.ev && st.ev.a && st.ev.a.includes(i)) return st.ev.k === 'volcan' ? 'V' : 'M';
@@ -442,11 +466,11 @@ const MUEVE = 'LNGRCAPBHIKF', SISMO_N = 34;
 let SIS = { k: '', m: null };
 export function sismo(st) {
   if (!st || !st.sm) return null;
-  const k = st.sm + '|' + st.pot?.pos;
+  const k = st.sm + '|' + st.pot?.pos + '|' + st.kr?.p;
   if (SIS.k === k) return SIS.m;
   let s = Math.abs(Number(st.sm) | 0) % 2147483646 + 1;
   const mezcla = (a) => { for (let i = a.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const l = BOARD.filter((q) => q.tide === undefined && q.id !== st.pot?.pos && MUEVE.includes(q.t)).map((q) => q.id), llana = (i) => 'LN'.includes(BOARD[i].t), m = new Map();
+  const l = BOARD.filter((q) => q.tide === undefined && q.id !== st.pot?.pos && !st.kr?.p.includes(q.id) && MUEVE.includes(q.t)).map((q) => q.id), llana = (i) => 'LN'.includes(BOARD[i].t), m = new Map();
   const van = mezcla(l.filter((i) => !llana(i))).slice(0, SISMO_N), sitios = mezcla(l.filter(llana));
   van.forEach((i, n) => { const j = sitios[n]; if (j !== undefined) { m.set(i, BOARD[j].t); m.set(j, BOARD[i].t); } });
   SIS = { k, m };
@@ -466,6 +490,28 @@ export function potSpot() {
 }
 const rnd = (n) => Math.floor(Math.random() * n);
 const pick = (arr) => arr[rnd(arr.length)];
+// ---------- El cangrejo gigante ----------
+// Tres casillas lo despiertan: pasada la playa, a mitad de camino y en el fondo del mar, siempre por donde pasa todo el mundo. Cambian un poco en cada partida.
+// Sale dos veces como mucho (kr.n las cuenta) y, si con la partida al 60 % no ha salido ninguna, aparece él solo
+export const VECES = 2, SOLO_SALE = 0.6;
+const GUARIDAS = [[26, 28], [56, 65], [112, 133]];
+export const guaridas = (pot = -9) => GUARIDAS.map(([a, b]) => pick(BOARD.map((q) => q.id).filter((i) => i >= a && i <= b && 'LN'.includes(BOARD[i].t) && Math.abs(i - pot) > 1)));
+/** Cuánto se lleva jugado, de 0 a 1. */
+export const jugado = (st) => (st.goal.k === 'rd' ? (st.rd - 1 + st.cur / st.pl.length) / st.goal.v : st.goal.k === 'vu' ? Math.max(...st.pl.map((p) => (p.vu || 0) + 1 - falta(p.pos) / falta(0))) / st.goal.v : ranking(st)[0].mo / st.goal.v);
+// ¿Le toca salir solo? No justo después de otro minijuego (ya), salvo que se esté acabando la partida
+function saleSolo(st, ya = false) {
+  if (!st.kr || st.kr.n || !st.kr.p.length || st.tr || st.pl.length < 2) return false;
+  const k = jugado(st);
+  return k >= SOLO_SALE && (ya || k >= 0.75 || (st.tn?.n || 0) > (st.mgT ?? -1));
+}
+function invoca(st, p = null, src = 'turno') {
+  st.kr = { ...st.kr, n: st.kr.n + 1 };
+  st.ctx = { ...st.ctx, mode: 'jefe', fs: { solo: null, src } };
+  delete st.ctx.rival;
+  say(st, '¡El cangrejo gigante!', p ? `${p.nm} lo ha despertado. ¡Todos contra él! Si lo vencéis, ${JEFE[0]} monedas para cada persona y ${JEFE[1]} más para quien más ayude.` : `Sale del mar con ganas de pelea. ¡Todos contra él! Si lo vencéis, ${JEFE[0]} monedas para cada persona y ${JEFE[1]} más para quien más ayude.`, 'mgintro', T.jefe, p?.id || null, 1);
+  st.msg.k = 'isle'; st.msg.e = 'kr'; if (p) st.msg.i = p.pos;
+  pio(st, 'jefe');
+}
 export const byId = (st, id) => st.pl.find((p) => p.id === id);
 export const curPlayer = (st) => byId(st, st.ord[st.cur]);
 const others = (st, id) => st.pl.filter((p) => p.id !== id);
@@ -580,6 +626,7 @@ export function newGame(players, goal, opts) {
     steps: 0, dir: 1, auto: false, ctx: {}, until: 0, after: null, botAt: 0, win: null,
     t0: Date.now() - 45e3,   // el reloj del día y la noche (luz.js): cada partida empieza por la mañana
   };
+  st.kr = { p: DEL_JEFE.every((id) => st.op.off.includes(id)) ? [] : guaridas(st.pot.pos), n: 0 };
   spawnChest(st);
   freshMissions(st);
   const first = curPlayer(st);
@@ -729,6 +776,7 @@ function cambiaHora(st) {
 
 // Cada turno empieza con una cinemática corta: la cámara se acerca girando y el animal salta. Después ya se puede tirar.
 function startTurn(st) {
+  if (saleSolo(st)) return invoca(st);
   if (enRecta(st)) return recta(st);
   if (cambiaHora(st)) return;
   st.ctx = {};
@@ -984,7 +1032,7 @@ function endTurn(st) {
 
 // Fin de la ronda (ya han tirado todos). Cada dos rondas hay Fiesta: un minijuego obligatorio para todos.
 function endRound(st) {
-  if (st.rd % PARTY_EVERY === 0 && st.pl.length > 1) return fiesta(st);
+  if (st.rd % PARTY_EVERY === 0 && st.pl.length > 1) return saleSolo(st, true) ? invoca(st, null, 'ronda') : fiesta(st);
   return closeRound(st);
 }
 function closeRound(st) {
@@ -1215,6 +1263,7 @@ function landOn(st) {
       return say(st, '¡Arenas movedizas!', `${p.nm} se hunde, retrocede 4 casillas${got > 0 ? ` y pierde ${mon(got)}` : got < 0 ? ' (el escudo salva sus monedas)' : ''}.`, autoMove(st, 4, -1), T.msg, p.id, -1);
     }
     case 'O': return botin(st, p);
+    case 'c': return invoca(st, p, 'fiesta');
     case 'Y': return say(st, '¡Géiser!', `${p.nm} sale disparado 4 casillas hacia delante.`, autoMove(st, 4, 1), T.short, p.id, 1);
     case 'D': return say(st, '¡Tobogán!', `${p.nm} baja 5 casillas de golpe.`, autoMove(st, 5, 1), T.short, p.id, 1);
     case 'V': {
@@ -1459,7 +1508,7 @@ function startMinigameIntro(st) {
       const sh = [...ids].sort(() => Math.random() - 0.5);
       tm = [sh.slice(0, 2), sh.slice(2, 4)];
     } else if (mode === '1vN') { const solo = g.sec ? pick(ids) : fs.solo; tm = [[solo], ids.filter((id) => id !== solo)]; }   // si el papel es secreto, le toca a cualquiera
-    else { mode = 'todos'; tm = ids.map((id) => [id]); }
+    else { if (mode !== 'jefe') mode = 'todos'; tm = ids.map((id) => [id]); }
   }
   const ids = tm.flat(), vr = surprise(st, g), bots = ids.every((id) => byId(st, id)?.ty === 'bot');   // entre dos bots no hay nada que explicar
   st.mg = { n: (st.mg?.n || 0) + 1, id: g.id, mode, tm, bet, src, res: null, prac: false, gu: st.op.pr && !bots ? 1 : 0, vr, lv: st.op.bd, ...(g.sec && mode === '1vN' ? { sec: 1 } : {}), ...(bots ? { bb: 1 } : {}), ...(sabida(st, ids, g.id, vr) ? { co: 1 } : {}) };
@@ -1495,7 +1544,7 @@ export function trainGame(players, o) {
   else if (o.rol === 'par' || o.rol === 'riv') {
     const l = o.rol === 'par' || hum.length !== 2 ? [...hum, ...bots] : [hum[0], bots[0], hum[1], bots[1]];
     mode = '2v2'; tm = [l.slice(0, 2), l.slice(2, 4)];
-  } else if (o.rol !== 'todos' && o.rol !== 'uno') {
+  } else if (o.rol === 'jefe') mode = 'jefe'; else if (o.rol !== 'todos' && o.rol !== 'uno') {
     const sec = MINIGAMES.find((m) => m.id === o.id)?.sec, solo = o.rol === 'azar' ? pick([...hum, ...bots]) : o.rol === 'bueno' ? (sec && bots.length ? pick(bots) : bots[0]) || hum[hum.length - 1] : o.rol;
     mode = '1vN'; tm = [[solo], players.map((p) => p.id).filter((id) => id !== solo)];
   }
@@ -1507,7 +1556,7 @@ export function trainGame(players, o) {
 function startMinigame(st) {
   const all = st.mg.tm.flat().map((id) => byId(st, id));
   // Si solo juegan bots no hace falta verlo: se decide al azar.
-  if (all.every((p) => !p || p.ty === 'bot')) return resolveMinigame(st, st.mg.tm.map((_, i) => i).sort(() => Math.random() - 0.5));
+  if (all.every((p) => !p || p.ty === 'bot')) return resolveMinigame(st, st.mg.tm.map((_, i) => i).sort(() => Math.random() - 0.5), null, Math.random() < 0.7);
   st.ph = 'mg';
   st.pr = null;
 }
@@ -1518,11 +1567,13 @@ function startMinigame(st) {
 export function validPos(rank, pos) {
   return Array.isArray(rank) && Array.isArray(pos) && pos.length === rank.length && pos[0] === 1 && pos.every((p, i) => i === 0 || p === pos[i - 1] || p === i + 1);
 }
-export function mgPrizes(mg, rank, pos = null) {
+// Contra el cangrejo gigante, rank va de quien más ha ayudado a quien menos, y ok dice si lo han vencido.
+export function mgPrizes(mg, rank, pos = null, ok = rank.ok) {
   const pz = {};
   const tm = mg.tm;
   const ps = validPos(rank, pos) ? pos : rank.map((_, i) => i + 1);
   const tie = ps[1] === 1;   // empate en cabeza
+  if (mg.mode === 'jefe') { const mas = Math.ceil(JEFE[1] / ps.filter((x) => x === 1).length); rank.forEach((ti, i) => { pz[tm[ti][0]] = ok ? JEFE[0] + (ps[i] === 1 ? mas : 0) : 0; }); return pz; }
   if (mg.mode === 'reto') { pz[tm[rank[0]][0]] = tie ? 0 : mg.bet; pz[tm[rank[1]][0]] = tie ? 0 : -mg.bet; return pz; }
   if (mg.mode === 'todos') {
     const t = FFA_PRIZES[tm.length] || FFA_PRIZES[4];
@@ -1548,9 +1599,11 @@ export function validRank(mg, v) {
   return Array.isArray(v) && v.length === n && v.every((x) => Number.isInteger(x) && x >= 0 && x < n) && new Set(v).size === n;
 }
 
-function resolveMinigame(st, rank, pos = null) {
+function resolveMinigame(st, rank, pos = null, ok = false) {
   const mg = st.mg;
   if (!validPos(rank, pos)) pos = null;
+  st.mgT = st.tn?.n || 0;
+  if (mg.mode === 'jefe') return finJefe(st, rank, pos, !!ok);
   const pz = mgPrizes(mg, rank, pos);
   const tie = !!pos && pos[1] === 1;
   const res = pos ? { rank, pz, pos } : { rank, pz };
@@ -1605,6 +1658,16 @@ function resolveMinigame(st, rank, pos = null) {
   if (mg.mode === '2v2') return say(st, `¡Ganan ${names(win)}!`, `+${TEAM_PRIZE} monedas para cada uno.`, after, T.msg + 600, win[0], 1);
   if (rank[0] === 0) return say(st, `¡${byId(st, win[0]).nm} puede con todos!`, `Gana en solitario y se lleva ${SOLO_PRIZE} monedas.`, after, T.msg + 600, win[0], 1);
   return say(st, '¡Gana el equipo!', `${names(win)}: +${TRIO_PRIZE} monedas cada uno.`, after, T.msg + 600, win[0], 1);
+}
+
+// Se acabó la pelea con el cangrejo gigante: si lo han vencido cobran todos, y quien más ha ayudado, un poco más
+function finJefe(st, rank, pos, ok) {
+  const mg = st.mg, pz = mgPrizes(mg, rank, pos, ok), ps = pos || rank.map((_, i) => i + 1), l = rank.filter((_, i) => ps[i] === 1).map((ti) => mg.tm[ti][0]), after = mg.src === 'ronda' ? 'rclose' : mg.src === 'turno' ? 'turn' : 'end';
+  for (const id of mg.tm.flat()) { cu(st, id, 'mini'); cu(st, id, 'j_' + mg.id); if (ok) { cu(st, id, 'jefe'); mis(st, id, 'gana'); const p = byId(st, id); if (p) { gain(p, pz[id]); cu(st, id, 'monmg', pz[id]); } } }
+  mg.res = { rank, pz, ok: ok ? 1 : 0, ...(pos ? { pos } : {}) };
+  if (!ok) { pio(st, 'jefeno'); return say(st, '¡El cangrejo se escapa!', st.kr && st.kr.n < VECES ? 'Se vuelve al mar muerto de risa y esta vez no cobra nadie. ¡Pero aún puede volver!' : 'Se vuelve al mar muerto de risa y esta vez no cobra nadie.', after, T.msg + 1200, null, -1); }
+  const mas = pz[l[0]] - JEFE[0], q = list(l.map((id) => byId(st, id)?.nm || '?')); pio(st, 'jefesi', l[0]);
+  say(st, '¡Cangrejo vencido!', l.length > 1 ? `+${JEFE[0]} monedas para cada persona y ${mas} más para ${q}, que son quienes más han ayudado.` : `+${JEFE[0]} monedas para cada persona y ${mas} más para ${q}, que es quien más ha ayudado.`, after, T.msg + 1800, null, 1);
 }
 
 // Partidas guardadas con el tablero anterior (130 casillas en el camino principal): los atajos han cambiado de número.
@@ -1694,7 +1757,7 @@ export function act(st, pid, a) {
       if (!d || typeof d !== 'object') continue;
       for (const k of ['pu', 'st']) { const v = Math.floor(Number(d[k])); if (v > 0 && v < 1e5) { stat(st, p.id)[k] += v; cu(st, p.id, k, v); } }
     }
-    resolveMinigame(st, a.v, a.p);
+    resolveMinigame(st, a.v, a.p, a.w);
     return true;
   }
   if (a.k === 'mis') return st.ms?.[pid]?.i === a.i && eligeMision(st, pid, a.v);
@@ -1863,7 +1926,7 @@ export function publicState(st) {
   const s = { ...st, pl: st.pl.map(({ tr, m0, l0, ...q }) => q) };
   delete s.ctx; delete s.after; delete s.botAt; delete s.until; delete s.mn; delete s.pid; delete s.mp;
   delete s.bag; delete s.seen; delete s.mgLast; delete s.jg; delete s.hace; delete s.sb; delete s.mgh; delete s.fe; delete s.stats; delete s.fin; delete s.op; delete s.nv; delete s.vrForce; delete s.evb; delete s.evAt; delete s.evn; delete s.evForce; delete s.xtra; delete s.lo; delete s.li; delete s.ra; delete s.nn;
-  delete s.cuBot;
+  delete s.cuBot; delete s.mgT;
   const keep = (k, ...phases) => { if (!phases.includes(st.ph)) delete s[k]; };
   keep('msg', 'msg', 'over');
   keep('dice', 'dice', 'move');

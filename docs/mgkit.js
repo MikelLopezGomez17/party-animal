@@ -32,6 +32,7 @@ export function teamName(mg, ti, nmOf) {
 // Texto corto del modo: "Todos contra todos", "Ana y Leo contra Pepe y Lola"...
 export function modeLine(mg, nmOf) {
   if (mg.sec) return 'Alguien es el topo';
+  if (mg.mode === 'jefe') return 'Todos contra el cangrejo';
   if (mg.mode === 'todos') return mg.tm.length === 2 ? `${nmOf(mg.tm[0][0])} contra ${nmOf(mg.tm[1][0])}` : 'Todos contra todos';
   const side = (ids) => ids.map(nmOf).join(ids.length > 2 ? ', ' : ' y ');
   return `${side(mg.tm[0])} contra ${side(mg.tm[1])}`;

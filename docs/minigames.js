@@ -278,7 +278,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
     if (CM.key !== key) {
       cmReset();
       CM.key = key;
-      root.querySelector('#cmtt').innerHTML = `${esc(g.nm)}<small>${esc(mg.mode === 'reto' ? 'Reto' : 'Fiesta')}</small>`;
+      root.querySelector('#cmtt').innerHTML = `${esc(g.nm)}<small>${esc(mg.mode === 'reto' ? 'Reto' : mg.mode === 'jefe' ? 'Cangrejo gigante' : 'Fiesta')}</small>`;
       el.className = 'cmgc intro' + (mg.gu ? ' gui' : '');
       if (mg.gu) {   // La guía: solo lo que me toca a mí, y «Saltar» si ya me lo sé
         el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' && !mg.sec ? (ti ? 1 : 0) : undefined, mg.vr)}

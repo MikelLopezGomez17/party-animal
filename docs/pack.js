@@ -12,7 +12,7 @@ import { sesion, alCambiar, servidor, hayCuentas } from './cuenta.js';
 const GRATIS = new Set('ya comba lava · mates globos saco · remo sierra tarta · chef museo pulpo'.split(' '));
 const VENTA_WEB = false;   // true cuando ya se pueda comprar en las tiendas: desde entonces la web también tiene candados
 const APP = window.PATienda || null, vende = !!APP;
-const TODOS = MINIGAMES.filter((m) => !m.wip), FUERA = TODOS.filter((m) => !GRATIS.has(m.id)).map((m) => m.id);
+const TODOS = MINIGAMES.filter((m) => !m.wip), FUERA = TODOS.filter((m) => !GRATIS.has(m.id) && !m.md.includes('jefe')).map((m) => m.id);
 const hay = () => hayCuentas() && (vende || VENTA_WEB || globalThis.PA_PACK === 1);
 
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };

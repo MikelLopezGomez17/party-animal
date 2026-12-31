@@ -6,7 +6,7 @@ import { RAMPA, LZ, ponHora, neutro, tono, domo, Acabado, SombraSol, sombraDe, s
 import { Contorno } from './contorno.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz, flooded } from './board.js';
 import { valor, escudo as conEscudo, tileT } from './rules.js';
-import { Vivo } from './vivo.js';
+import { Vivo, SALE } from './vivo.js';
 import { buildIsland, islaPasos } from './island.js';
 import { TileFx, burbuja } from './efectos.js';
 import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
@@ -1818,6 +1818,12 @@ export class BoardView {
       else if (e === 'niebla') { target = cur ? this.tilePos(cur.pos) : this.tilePos(6); target.y += 1; dist = 33 - Math.min(9, q * 2.4); az = this.azFor(target) - 0.3 + q * 0.1; el = rad(27); speed = 2.4; }
       else if (e === 'sismo') { const v = cur && q > 1.7 ? this.tilePos(cur.pos) : this.crater().multiplyScalar(0.6); target = v; if (!(cur && q > 1.7)) target.y = 5; dist = cur && q > 1.7 ? 34 : 60; az = this.azFor(target) - 0.2 + q * 0.09; el = rad(cur && q > 1.7 ? 47 : 40); speed = 3; }
       else if (e === 'desfile') { const v = this.vivo.cerca(cur ? this.tilePos(cur.pos) : this.tilePos(6)); target = v ? v.clone() : this.tilePos(6); target.y += 0.8; dist = q < 3 ? 15 - q * 0.5 : 27; az = this.azFor(target) - 0.45 + q * 0.13; el = rad(q < 3 ? 29 : 42); speed = 3; }
+      else if (e === 'kr') {
+        // Primero la casilla que tiembla (si lo ha despertado alguien) y luego el mar, de donde sale
+        const i = st.msg.i, w = i === undefined ? 0 : SALE.espera;
+        if (q < w) { target = this.tilePos(i); target.y += 0.9; dist = 17 - q * 2.4; az = this.azFor(target) - 0.3 + q * 0.12; el = rad(33); speed = 5; }
+        else { const u = q - w; target = new THREE.Vector3(SALE.x, u < 0.8 ? 2 : 3.6, SALE.z); dist = u < 0.8 ? 46 : 45 - Math.min(5, u * 1.1); az = 0.42 - u * 0.055; el = rad(u < 0.8 ? 14 : 8); speed = 4.4; }
+      }
       else if (e === 'rebajas') { const v = this.island.shops[0]; target = new THREE.Vector3(v.x, v.y - (st.msg.k === 'precios' ? 3.4 : 0), v.z); dist = q < 2.6 ? 21 : 78; az = this.azFor(target) - 0.3 + q * 0.12; el = rad(q < 2.6 ? 26 : 48); speed = 3; }
       else { target = this.tilePos(6); target.y = 3; dist = 62 + q * 4; az = this.azFor(target) + q * 0.1; el = rad(38); speed = 2.6; }
       this.pull = 0;
