@@ -1,6 +1,71 @@
 {
  "reels": [
   {
+   "id": "uvas",
+   "nm": "Las 12 uvas… pero con cocos",
+   "sub": "Felicita el 2027 · sale a medianoche",
+   "fmt": "Parodia de algo famoso",
+   "pj": "Todos",
+   "gan": "Se han acabado las uvas",
+   "voz": 0,
+   "sale": {
+    "d": "2027-01-01",
+    "es": "00:00",
+    "en": "05:00",
+    "nota": "Felicita el año: en español sale a las 12 en punto de la noche."
+   },
+   "es": {
+    "v": 1,
+    "texto": "Se nos han acabado las uvas y alguien ha tenido una idea 🥥🎆 ¡Feliz 2027 de parte de todo CoCo Party! El juego sale a mediados de enero. Síguenos para jugar el primero #cocoparty #feliz2027 #añonuevo #uvas #humor",
+    "yt": {
+     "titulo": "¡Feliz 2027! Las 12 uvas... pero con cocos 🥥",
+     "descripcion": "Se nos han acabado las uvas. Cocos teníamos de sobra.\n\n¡Feliz 2027 de parte de todo CoCo Party! 🎆\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #feliz2027",
+     "etiquetas": [
+      "coco party",
+      "feliz 2027",
+      "feliz año nuevo",
+      "las 12 uvas",
+      "campanadas",
+      "nochevieja",
+      "fin de año",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¡Feliz 2027! 🥥 ¿Te has comido las 12 uvas a tiempo?"
+    },
+    "peso": 14332806
+   },
+   "en": {
+    "v": 1,
+    "texto": "Spain eats 12 grapes at midnight. We ran out of grapes 🥥🎆 Happy 2027 from everyone at CoCo Party! Out mid-January. Follow us to play it first #cocoparty #happy2027 #newyear #12grapes #funny",
+    "yt": {
+     "titulo": "Happy 2027! 12 grapes... but with coconuts 🥥",
+     "descripcion": "In Spain you eat 12 grapes at midnight, one for each bell. We ran out of grapes. We had plenty of coconuts.\n\nHappy 2027 from everyone at CoCo Party! 🎆\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #happy2027",
+     "etiquetas": [
+      "coco party",
+      "happy 2027",
+      "happy new year",
+      "12 grapes",
+      "twelve grapes",
+      "spanish new year tradition",
+      "new years eve",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Happy 2027! 🥥 What do you do at midnight in your country?"
+    },
+    "peso": 13831834
+   }
+  },
+  {
    "id": "topo",
    "nm": "¿Quién es el topo?",
    "sub": "Corto con voz · Adivina el culpable",
