@@ -299,6 +299,34 @@ export const MINIGAMES = [
     txt: 'Cuatro loros, uno de cada color, cantan una canción. Cuando se callan, hay que repetirla en el móvil con los cuatro colores y en el mismo orden. Cada ronda es la canción de antes con una nota más, y cada vez la cantan más deprisa. Si te equivocas o no terminas a tiempo, te cae un coco en la cabeza y pierdes una vida. Tienes dos vidas: gana quien quede en pie. Si os elimináis a la vez, gana quien haya acertado más notas.',
     ph: 'Cuatro botones grandes: rojo, azul, amarillo y verde. Cada color lleva también su dibujo y su nota.',
   },
+  {
+    id: 'galeon', nm: 'El galeón y la balsa', ro: ['el pirata', 'náufrago'], pose: 'h', md: ['1vN'],
+    br: 'Llevad las tablas a la balsa mientras os llueven cocos.',
+    vr: { nm: 'Cocos rodantes', txt: 'Al caer, los cocos no se paran: siguen rodando hacia la balsa y tiran a quien pillen.' },
+    txt: 'Uno dispara cocos desde la cubierta de un galeón y los demás quieren escapar de la cala en una balsa. Al pie del barco hay ocho tablas (siete si corren dos y cuatro si corre uno solo): para coger una basta con pasar por encima, y luego hay que llevarla a la balsa. Con una tabla encima se corre menos. Cada coco avisa con una sombra roja antes de caer: a quien pilla lo deja aturdido un momento, y si llevaba una tabla, sale volando de vuelta al barco. Mientras ruedas no te dan. Si la balsa tiene todas las tablas antes de 1 minuto, escapan y ganan; si no, gana quien dispara.',
+    ph: 'Quien dispara: toca la arena donde quieras que caiga el coco y, si dejas el dedo, sigues disparando. Los demás: joystick para correr y RUEDA para esquivar.',
+  },
+  {
+    id: 'ovejas', nm: 'El perro y las ovejas', ro: ['el perro', 'oveja'], pose: 'h', md: ['1vN'],
+    br: 'Un perro pastor contra unas ovejas que no quieren ir al corral.',
+    vr: { nm: 'Barrizal', txt: 'Ha llovido y hay charcos de barro que frenan mucho a quien los pisa. Las ovejas los pueden saltar; el perro, no.' },
+    txt: 'Uno hace de perro pastor y los demás, de ovejas. A la oveja que toca el perro, al corral. Si solo hay dos ovejas, tiene que pillar a cada una dos veces y, si hay una sola, tres: hasta entonces solo pierden lana. El perro corre un poco más, pero las ovejas pueden saltar las filas de pacas de paja, que él tiene que rodear, y meterse en las matas, donde no se las ve, 4 segundos como mucho. Al ladrar, el perro suelta una onda: a quien pille en el suelo lo deja de piedra un momento y a quien esté en una mata lo hace salir. La onda se esquiva saltando. Gana el perro si las mete a todas antes de 1 minuto; si queda alguna suelta, ganan las ovejas.',
+    ph: 'El perro: joystick para correr y LADRA para soltar la onda. Las ovejas: joystick para correr y SALTA para saltar las pacas, la onda y hasta al perro. Para esconderte, entra en una mata y suelta la palanca.',
+  },
+  {
+    id: 'manguera', nm: 'La manguera', ro: ['el bombero', 'campista'], pose: 'h', md: ['1vN'],
+    br: 'Encended todas las hogueras a la vez mientras os las apagan.',
+    vr: { nm: 'Noche de viento', txt: 'Hay rachas de viento que tuercen el chorro de la manguera: quien apunta tiene que corregir.' },
+    txt: 'De noche, en el campamento, uno está subido al depósito de agua con una manguera y los demás quieren que ardan a la vez las cuatro hogueras (tres si son dos y dos si juega uno solo). Para encender una, ponte al lado con la antorcha encendida; si además soplas, prende mucho antes, y si ya arde y la están mojando, soplar la aviva. El agua apaga las hogueras y también a quien pilla: lo tira al suelo y le apaga la antorcha, que se vuelve a encender en los braseros de los lados o en una hoguera que arda. El agua del depósito se gasta y, si se acaba, hay que esperar a que se llene un poco. Si arden todas antes de 1 minuto, ganan los demás; si no, gana la manguera.',
+    ph: 'La manguera: deja el dedo puesto en tu móvil para que salga agua y muévelo para apuntar. Los demás: joystick para correr y SOPLA, muchas veces seguidas, para que el fuego prenda.',
+  },
+  {
+    id: 'gancho', nm: 'La máquina del gancho', ro: ['el gancho', 'peluche'], pose: 'h', md: ['1vN'],
+    br: 'Haceos pasar por peluches para que no os pesque el gancho.',
+    vr: { nm: 'Peluches a pilas', txt: 'Algunos peluches de verdad también se mueven, así que no te fíes de todo lo que corre.' },
+    txt: 'Uno maneja el gancho de una máquina de peluches y los demás están dentro. De cada animal hay varios peluches iguales: sin moverte no hay quien te distinga, pero si el gancho baja encima de ti hay que correr, y entonces se nota quién eres. A quien pesca el gancho lo lleva al agujero de los premios; por el camino, pataleando deprisa, a lo mejor se suelta. Cada poco se va la luz y los peluches cambian de sitio: aprovecha para cambiarte tú también. Si solo hay una persona dentro, hay que pescarla dos veces. Gana el gancho si los pesca a todos antes de 1 minuto; si queda alguien dentro, ganan los peluches.',
+    ph: 'El gancho: joystick para moverlo y BAJA para soltarlo. Los peluches: joystick para correr (en tu móvil una flecha señala cuál eres) y PATALEA, muchas veces, si te pesca.',
+  },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };
