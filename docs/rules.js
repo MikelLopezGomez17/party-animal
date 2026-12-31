@@ -26,7 +26,7 @@ export const GOALS = [
 export const META_EQ = { tg100: 160, tg150: 230, tg200: 300, vu2: 3, vu3: 5, vu4: 7 };
 export const metaEq = (g) => { const v = !g.b && META_EQ[g.k + g.v]; return v ? { k: g.k, v, b: g.v } : g; };
 // Cuánto dura una partida de verdad, en minutos, con 2, 3 y 4 jugadores: sale de jugar cientos de partidas a cámara rápida (herramientas/duracion.mjs)
-export const DURA = { tg100: [25, 30, 35], tg150: [35, 55, 60], tg200: [55, 80, 90], rd20: [40, 45, 60], rd30: [55, 70, 85], rd40: [75, 95, 115], vu2: [45, 55, 65], vu3: [65, 80, 105], vu4: [95, 115, 130], to5: [10, 10, 10], to10: [15, 15, 20], to15: [25, 25, 25] };
+export const DURA = { tg100: [25, 30, 35], tg150: [35, 55, 60], tg200: [55, 80, 90], rd20: [40, 45, 60], rd30: [55, 70, 85], rd40: [75, 95, 115], vu2: [45, 55, 65], vu3: [65, 80, 95], vu4: [95, 115, 130], to5: [10, 10, 10], to10: [15, 15, 20], to15: [25, 25, 25] };
 // Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, guía de los minijuegos (pr), sorpresas y minijuegos apagados.
 // eq: por equipos, dos contra dos toda la partida. pj: cómo se hacen las parejas en los 2 contra 2 (0 al azar, 1 rotando, 2 siempre las mismas). pa: con quién va la primera persona de la sala (ver parejas).
 export const cleanOpts = (o) => {

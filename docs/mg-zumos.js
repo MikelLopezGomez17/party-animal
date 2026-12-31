@@ -68,7 +68,7 @@ export async function play(stage, info) {
     prepara() { warn(''); for (const ti of [0, 1]) { const e = E[ti]; Object.assign(e, { n: 0, v: e.v + 1, s: 0, st: 0, js: [] }); nueva(ti); eqs[ti].ni = 0; } vas.forEach((q) => { q.on = false; q.k = 0; }); },
     marca: () => E.map((e) => String(e.n)), lider: () => (E[0].n === E[1].n ? [] : [E[0].n > E[1].n ? 0 : 1]), valor: (id) => E[info.team.get(id)].n, desempate: (id) => { const e = E[info.team.get(id)]; return e.p / Math.max(1, e.c.length); }, rec: (r) => E[r.ti].n,
     vivo: () => ({ ju: rig.map((r) => [r.p.id, r.ti, r.fr[0], r.fr[1]]), eq: E.map((e) => [e.v, e.n, e.s, e.p]) }),
-    final: (rank) => (rank.pos?.[1] === 1 ? { big: '¡Empate!', sub: 'Los dos bares están llenos' } : { big: `¡Gana el ${EQ[rank[0]].nm.toLowerCase()}!`, sub: E[rank[0]].n === 1 ? 'Ha servido 1 zumo' : `Ha servido ${E[rank[0]].n} zumos` }), sim, pinta,
+    final: (rank) => (rank.pos?.[1] === 1 ? { big: '¡Empate!', sub: 'Los dos bares están llenos' } : { big: `¡Gana el ${EQ[rank[0]].nm.toLowerCase()}!`, sub: E[0].n === E[1].n ? 'Empate a zumos: tenía más fruta en la batidora' : E[rank[0]].n === 1 ? 'Ha servido 1 zumo' : `Ha servido ${E[rank[0]].n} zumos` }), sim, pinta,
   };
   info.input = (pid, mi) => { const r = byPid.get(pid); if (!r || r.p.bot || mi?.k !== 'zu' || !J.E.go) return; const j = Number(mi.j) || 0, f = Math.round(Number(mi.f)); if (Number(mi.v) !== E[r.ti].v || j === r.jn) return; r.jn = j; if (r.fr.includes(f)) echa(r, f); };
   info.onSeat = (pid) => { const r = byPid.get(pid); if (r) r.jn = null; };

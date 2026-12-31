@@ -93,7 +93,7 @@ export async function play(stage, info) {
   // ---------- Bots ----------
   function apaga(dt) { T.prox -= dt; if (T.prox > 0 || cambiadas() >= PORR) return; T.prox = rand(1.3, 2.6); const L = OBJ.filter((o) => !o.st), o = L[Math.floor(Math.random() * L.length)], n = info.dedo ? 1 : 1 + Math.floor(Math.random() * 3); info.dedo?.sigue(SOLO, [['mapa', '#unm', [o.i, 0], [o.i, 0], 200]]); toca(o.i, n); }
   function busca(r, dt, i) {
-    const L = lv(r.p), a = T.ma.get(r.p.id); if (!r.pl) r.pl = { t: rand(2, 5.5) + i * 0.8, v: OBJ.filter((o) => o.st).map((o) => [o.i, Math.random() < 1 - Math.pow(1 - [0.44, 0.58, 0.7][L], 1 / NC)]) }; r.pl.t -= dt; if (r.pl.t > 0 || a.length >= NF) return; r.pl.t = rand(1.4, 3);
+    const L = lv(r.p), a = T.ma.get(r.p.id); if (!r.pl) r.pl = { t: rand(2, 5.5) + i * 0.8, v: OBJ.filter((o) => o.st).map((o) => [o.i, Math.random() < 1 - Math.pow(1 - (NC > 2 ? [0.58, 0.72, 0.84] : [0.44, 0.58, 0.7])[L], 1 / NC)]) }; r.pl.t -= dt; if (r.pl.t > 0 || a.length >= NF) return; r.pl.t = rand(1.4, 3);
     const ya = new Set([...T.ma.values()].flat()), v = r.pl.v.filter(([k, ve]) => ve && !ya.has(k)), q = v.length ? v[Math.floor(Math.random() * v.length)][0] : (() => { const l = OBJ.filter((o) => !ya.has(o.i) && !r.pl.v.some(([k, ve]) => k === o.i && !ve)); return l[Math.floor(Math.random() * l.length)].i; })(); a.push(q); info.dedo?.toca(r.p.id, `[data-o="${q}"]`, 240); sfx.pop(); J.envia?.(true);
   }
   // ---------- Lo que pasa: mirar → a oscuras → buscar → solución, dos veces ----------
