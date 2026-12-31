@@ -40,7 +40,7 @@ function empieza() {
   if (u) {
     const g = lee(llave(u));
     b = { v: Number(g?.b?.v) || 0, ...M.limpiaCartera(g?.b), inv: inventario(g?.b?.inv) };
-    ops = Array.isArray(g?.ops) ? g.ops.filter((o) => o && Number.isInteger(o.d)).slice(-40) : [];
+    ops = Array.isArray(g?.ops) ? g.ops.filter((o) => o && Number.isInteger(o.d)).slice(-300) : [];
     if (g?.ult && typeof g.ult.g === 'string' && Array.isArray(g.ult.gana) && g.ult.antes) ult = g.ult;
     rehaz(); trae();
   }

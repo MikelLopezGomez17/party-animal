@@ -6,6 +6,7 @@
 //     cartera/<id> = { v, m: Cocotazos, t, prog: misiones, inv }   (ver cartera.js)
 //   Todo eso lo escribe solo nuestro servidor (servidor/); el juego lo lee y se lo pide. A mano solo se puede cambiar el perfil.
 import { NET, ownNet, makeBox, pasaporte } from './net.js';
+import { DE_PANTALLA } from './red.js';
 import { SITE, API, SERVIDOR } from './sitio.js';
 import { directo } from './directo.js';
 
@@ -22,7 +23,7 @@ const cfg = () => ({ ...CUENTAS, ...(globalThis.PA_CUENTAS || {}) });
 /** La página a la que vuelve Google. */
 export const vuelve = () => cfg().vuelta;
 /** ¿Se puede tener cuenta aquí? Solo fuera de Claude y con la clave puesta. */
-export const hayCuentas = () => ownNet() && !!cfg().key;
+export const hayCuentas = () => ownNet() && !!cfg().key && !DE_PANTALLA;   // (en la página que da una pantalla sin internet no se puede entrar)
 export const hayGoogle = () => hayCuentas() && !!cfg().google;
 /** «Continuar con Apple» lo hace el propio iPhone, sin salir del juego (en los demás aparatos no está). */
 export const hayApple = () => hayCuentas() && typeof window.PATienda?.apple === 'function';

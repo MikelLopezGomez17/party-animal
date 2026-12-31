@@ -67,6 +67,7 @@ function mapa(out, luces) {
 }
 
 // ---------- La tormenta: colores que se mezclan con los de la hora ----------
+const NEN = C('#56668f');   // la niebla de noche
 const RO = { sol: C('#ff8a4e'), cie: C('#d8707c'), tie: C('#7c3f44'), top: C('#ffebdd'), bot: C('#d0949c'), rim: C('#ffab68'), nieb: C('#b8332c'), cen: C('#8e0d1c'), hor: C('#ff4a1c'), deep: C('#4a1c4a'), mid: C('#8f3f58'), shal: C('#f58f74') };   // la recta final
 const TO = { sol: C('#8fa2c8'), cie: C('#8fa1c9'), tie: C('#56636a'), top: C('#e8edf8'), bot: C('#a0abd2'), rim: C('#b9c8e8'), nieb: C('#8b9cb8'), cen: C('#4c5d84'), hor: C('#9aa9c2'), deep: C('#1a5284'), mid: C('#33809e'), shal: C('#8dc0c4') };
 
@@ -160,7 +161,8 @@ void main() { float g = uT * 0.55; vec3 ax = normalize(aM == 0.0 ? uSolD : vec3(
   const suave0 = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), T = { k: 0, moj: 0, sig: 4, fl: 0, tr: -1, ll: 0, rf: 0 }, F = {};
   for (const [k, v] of Object.entries(ahora())) F[k] = v.isColor ? v.clone() : v;
 
-  const amb = { apaga, zonas, suena: null, tiembla: null, l: 0, T, recta: false,
+  T.ni = 0;
+  const amb = { apaga, zonas, suena: null, tiembla: null, l: 0, T, recta: false, niebla: false,
     // Cuánto se dibuja según los gráficos: l es el nivel automático de teles y ordenadores
     nivel(l = amb.l) { amb.l = l; const k = CAL.mod >= 1 ? [0.85, 0.7, 0.5, 0.32, 0.2][l] : CAL.mod >= 0.7 ? 0.45 : 0.16; amb.k = k; amb.fx = Math.min(CAL.fx, [1, 1, 0.8, 0.5, 0.3][l]); for (const f of flores) f.count = Math.round(f.userData.n * Math.min(1, k + 0.3)); cantos.count = Math.round(cantos.userData.n * Math.min(1, k + 0.2)); lg.setDrawRange(0, luces.length + Math.round(verdes.length * amb.fx)); llg.setDrawRange(0, 6 * Math.round(NL * amb.fx)); gotas.visible = amb.fx > 0.4; for (const m of out.hojas) m.visible = k > 0.3; },
     // Prepara lo de este fotograma y devuelve los colores: los de la hora, con la tormenta encima si la hay
@@ -172,6 +174,9 @@ void main() { float g = uT * 0.55; vec3 ax = normalize(aM == 0.0 ? uSolD : vec3(
         if (k > 0.7 && (T.sig -= dt) < 0) { T.sig = 7 + Math.random() * 7; T.fl = 1; T.tr = 0.5 + Math.random() * 0.8; if (!suave0) haz(); }
         if ((T.ll -= dt) < 0) { T.ll = 1.3; amb.suena?.('lluvia', k); }
       }
+      // Niebla: lo de lejos se pierde en un blanco azulado (los bancos que tapan las casillas van en vivo.js)
+      T.ni = amb.niebla ? Math.min(1, T.ni + dt / 3.2) : Math.max(0, T.ni - dt / 2.2); const ni = T.ni * T.ni * (3 - 2 * T.ni);
+      if (ni > 0) { c.set('#dbe6ee').lerp(NEN, q.noche); F.nieb.lerp(c, ni * 0.92); F.hor.lerp(c, ni * 0.85); F.cen.lerp(c, ni * 0.5); F.nc = mix(F.nc, 30, ni); F.nl = mix(F.nl, 185, ni); F.si *= 1 - 0.26 * ni; F.hi *= 1 + 0.12 * ni; F.nube *= 1 - ni; F.est *= 1 - 0.8 * ni; F.sat *= 1 - 0.1 * ni; F.far = Math.max(F.far, 0.55 * ni); }
       // Recta final: el cielo se pone rojo, se encienden las antorchas y las farolas y el volcán echa chispas
       T.rf = amb.recta ? Math.min(1, T.rf + dt / 2.6) : Math.max(0, T.rf - dt / 1.4); const rf = T.rf * T.rf * (3 - 2 * T.rf), ve = rf > 0 && !bajo;
       if (rf > 0) {

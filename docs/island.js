@@ -21,6 +21,8 @@ const FONT = '"Lilita One", "Arial Black", Arial, sans-serif';
 
 export const TILE_R = 1.18;
 export const TYPE = {
+  // l: el trébol de noche · h: lo que tapa la niebla · cg: por donde pasan los cangrejos (los tres salen según el momento de la partida)
+  l: { c: '#c9ff5a', g: 'trebol', de: 1 }, h: { c: '#9db0cf', g: 'nube' }, cg: { c: '#ffb38a', g: 'cangrejo' },
   S: { c: '#ffffff', g: 'SALIDA' }, L: { c: '#a6dc3c', g: 'trebol' }, G: { c: '#ffc531', g: 'bag' }, N: { c: '#c3c8d6', g: 'dot' },
   P: { c: '#f4b183', g: 'cactus' }, C: { c: '#9b5cff', g: '?' }, R: { c: '#ff8a1f', g: 'VS' }, A: { c: '#2fcf76', g: '»' }, B: { c: '#d6457a', g: '«' },
   T: { c: '#ffd84a', g: 'shop' }, W: { c: '#22c2e0', g: 'wave' }, K: { c: '#b8652a', g: 'acorn' }, Y: { c: '#8fe6ff', g: 'geyser' },
@@ -53,10 +55,10 @@ function glyph(x, t) {
     for (const pase of [0, 1]) for (let k = 0; k < 4; k++) {
       x.save(); x.translate(128, 122); x.rotate(k * Math.PI / 2 + Math.PI / 4);
       x.beginPath(); x.moveTo(0, -4); x.bezierCurveTo(-34, -26, -56, -58, -38, -80); x.bezierCurveTo(-24, -96, -6, -90, 0, -76); x.bezierCurveTo(6, -90, 24, -96, 38, -80); x.bezierCurveTo(56, -58, 34, -26, 0, -4); x.closePath();
-      if (!pase) { x.lineWidth = 22; x.strokeStyle = ink; x.stroke(); } else { x.fillStyle = '#2bb35a'; x.fill(); x.beginPath(); x.moveTo(0, -18); x.lineTo(0, -58); x.lineWidth = 6; x.strokeStyle = '#8be0a2'; x.stroke(); }
+      if (!pase) { x.lineWidth = 22; x.strokeStyle = ink; x.stroke(); } else { x.fillStyle = TYPE[t].de ? '#22c95d' : '#2bb35a'; x.fill(); x.beginPath(); x.moveTo(0, -18); x.lineTo(0, -58); x.lineWidth = 6; x.strokeStyle = '#8be0a2'; x.stroke(); }
       x.restore();
     }
-    text('+4', 84, 128, white, 16);
+    text(TYPE[t].de ? '+6' : '+4', 84, 128, TYPE[t].de ? '#ffe14d' : white, 16);
   } else if (g === 'cactus') {
     // Cactus con dos brazos, pinchos y una flor
     const cu = () => { x.beginPath(); x.moveTo(128, 206); x.lineTo(128, 82); x.moveTo(128, 158); x.lineTo(80, 158); x.lineTo(80, 116); x.moveTo(128, 140); x.lineTo(176, 140); x.lineTo(176, 100); };
@@ -73,6 +75,22 @@ function glyph(x, t) {
     x.beginPath(); x.rect(64, 116, 128, 86); fillStroke(12, white);
     x.beginPath(); x.moveTo(48, 118); x.lineTo(72, 62); x.lineTo(184, 62); x.lineTo(208, 118); x.closePath(); fillStroke(12, '#ff3d7f');
     x.beginPath(); x.rect(110, 146, 36, 56); fillStroke(9, '#8a5a32');
+  } else if (g === 'nube') {
+    // Una nube y dos bancos de niebla por debajo
+    const nu = () => { x.beginPath(); x.moveTo(74, 152); x.bezierCurveTo(30, 152, 30, 98, 72, 98); x.bezierCurveTo(74, 52, 138, 42, 154, 82); x.bezierCurveTo(196, 70, 222, 110, 198, 138); x.bezierCurveTo(192, 148, 184, 152, 174, 152); x.closePath(); };
+    nu(); fillStroke(20); nu(); x.fillStyle = '#eef4ff'; x.fill();
+    for (const [a, b, y] of [[58, 176, 182], [92, 206, 212]]) { x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.lineWidth = 28; x.strokeStyle = ink; x.stroke(); x.lineWidth = 13; x.strokeStyle = '#eef4ff'; x.stroke(); }
+  } else if (g === 'cangrejo') {
+    // Un cangrejo de frente, con las pinzas en alto
+    for (const s of [-1, 1]) {
+      for (const [a, b] of [[62, 178], [74, 196], [52, 158]]) { x.beginPath(); x.moveTo(128 + s * 44, 156); x.lineTo(128 + s * (a + 24), b + 6); x.lineWidth = 20; x.strokeStyle = ink; x.stroke(); x.lineWidth = 8; x.strokeStyle = '#ff6242'; x.stroke(); }
+      x.beginPath(); x.moveTo(128 + s * 52, 138); x.lineTo(128 + s * 82, 104); x.lineWidth = 26; x.strokeStyle = ink; x.stroke(); x.lineWidth = 12; x.strokeStyle = '#ff6242'; x.stroke();
+      x.beginPath(); x.arc(128 + s * 84, 78, 33, -1.57 + s * 0.42, -1.57 + s * 0.42 + Math.PI * 2 * 0.86 * s, s < 0); x.lineTo(128 + s * 84, 78); x.closePath(); fillStroke(11, '#ff6242');
+      x.beginPath(); x.moveTo(128 + s * 20, 122); x.lineTo(128 + s * 22, 88); x.lineWidth = 18; x.strokeStyle = ink; x.stroke(); x.lineWidth = 7; x.strokeStyle = '#ff6242'; x.stroke();
+    }
+    x.beginPath(); x.ellipse(128, 154, 66, 46, 0, 0, 7); fillStroke(12, '#ff6242');
+    for (const s of [-1, 1]) { x.beginPath(); x.arc(128 + s * 22, 86, 17, 0, 7); fillStroke(9); x.beginPath(); x.arc(128 + s * 20, 88, 7, 0, 7); x.fillStyle = ink; x.fill(); }
+    x.beginPath(); x.arc(128, 152, 22, 0.35, 2.8); x.lineWidth = 9; x.strokeStyle = ink; x.stroke();
   } else if (g === 'dot') { x.beginPath(); x.arc(128, 128, 22, 0, 7); fillStroke(10); }
   else if (g === 'SALIDA') text('SALIDA', 62, 132, '#ff3d7f', 12);
   else if (g === 'fork') {
@@ -543,10 +561,12 @@ export function* islaPasos(scene) {
   const lamF = Math.ceil(laminaT.length / LC); iconM.onBeforeCompile = (h) => { enciende(h, { vd: 'uniform float uAz; attribute float aI;\n', v: (v) => v.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float c = cos(uAz), s = sin(uAz); transformed.xy = vec2(c * transformed.x - s * transformed.y, s * transformed.x + c * transformed.y); }').replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv = vec2((mod(aI, ${LC}.0) + uv.x) / ${LC}.0, 1.0 - (floor(aI / ${LC}.0) + 1.0 - uv.y) / ${lamF}.0);`) }); h.uniforms.uAz = uAz; };
   const iconG = G.disc.clone(), iconI = new THREE.InstancedBufferAttribute(new Float32Array(iconType.map((t) => cuadro(t))), 1), iconos = new THREE.InstancedMesh(iconG, iconM, iconType.length); iconG.setAttribute('aI', iconI); iconos.frustumCulled = false; iconos.renderOrder = 1; scene.add(iconos);
   const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), _ip = V3(0, 0, 0), _is = V3(R * 0.64, R * 0.64, R * 0.64), _iv = V3(0, 0, 0);
-  const ponIcono = (i) => { const q = iconPos[i], w = q[3] ? !(out.tide && out.tide.on) : q[5]; iconos.setMatrixAt(i, _im.compose(_ip.set(q[0], q[1] + (q[3] ? (out.tide && out.tide.dy) || 0 : q[4] || 0), q[2]), _iq, _iv.copy(_is).multiplyScalar(w ? 0 : q[6] ?? 1))); iconos.instanceMatrix.needsUpdate = true; };
+  const ponIcono = (i) => { const q = iconPos[i], w = q[3] ? !(out.tide && out.tide.on) : q[5]; iconos.setMatrixAt(i, _im.compose(_ip.set(q[0], q[1] + (q[3] ? (out.tide && out.tide.dy) || 0 : q[4] || 0), q[2]), _iq, _iv.copy(_is).multiplyScalar(w ? 0 : (q[6] ?? 1) * (q[7] ?? 1)))); iconos.instanceMatrix.needsUpdate = true; };
   iconType.forEach((_, i) => ponIcono(i));
   // Cambia el dibujo de una casilla (el Botín se coloca en una casilla distinta en cada partida)
   out.setIcon = (i, t) => { if (iconType[i] === undefined || iconType[i] === t) return; iconType[i] = t; iconI.setX(i, cuadro(t)); iconI.needsUpdate = true; plates.color(i, TYPE[t].c); };
+  // Qué dibujo tiene ahora una casilla o, con s, a qué tamaño se ve (el terremoto las hace saltar)
+  out.icono = (i, s) => { if (s === undefined) return iconType[i]; iconPos[i][7] = s; ponIcono(i); };
   // Camino flotante de la marea alta y charcos de lava que hay siempre en el volcán
   yield;
   out.tide = buildTide({ scene, mesh, toon, glow, G, R, out, time, bakeOne: (r) => { const ms = []; bake(r, { add: (m) => ms.push(m) }, (m) => vcOf(m)); return ms; }, plates });

@@ -8,7 +8,10 @@
 //     · la clave de la sala solo se entrega a quien acierta el código de 5 letras y números, y se pueden probar 30 por hora;
 //     · cuando se alcanzan entre sí (lo normal en la misma wifi) se abre además una conexión directa entre ellos
 //       (WebRTC), mucho más rápida. Si esa vía duda o se corta, se sigue por la base de datos sin que se note.
+//   En las apps, además, la sala se abre en la red de casa (red.js), que no necesita internet: es por donde se juega si se puede.
 // La sala propia ofrece lo mismo que el juego usa de la de Claude: presence(), emit(), on(), onPeers(), onConnection() y leave().
+
+import { DE_PANTALLA, Cable, sabeRed, buscaSitio } from './red.js';
 
 export const NET = {
   // Dirección de la base de datos. No es un secreto: lo que se puede leer y escribir lo deciden sus reglas
@@ -38,7 +41,7 @@ const okKey = (k) => typeof k === 'string' && KEY.test(k) && !BADKEY.has(k);
 /** ¿Estamos fuera de Claude (web propia o app)? Se mira en el momento, no al cargar. */
 export const ownNet = () => typeof (G.claude && G.claude.use) !== 'function';
 /** ¿Hay salas con móviles? Dentro de Claude, siempre; fuera, cuando ya está puesta la base de datos. */
-export const hasNet = () => !ownNet() || !!config().db;
+export const hasNet = () => !ownNet() || !!config().db || !!DE_PANTALLA || sabeRed();
 
 function config() {
   const o = G.PA_NET && typeof G.PA_NET === 'object' ? G.PA_NET : {};
@@ -295,8 +298,10 @@ const gathered = (pc, ms) => new Promise((res) => {
 });
 
 class Room {
-  constructor(name, role, cfg, box, dueno, yo) {
-    this.name = name; this.role = role === 'h' ? 'h' : 'c'; this.cfg = cfg; this.box = box;
+  constructor(name, role, cfg, yo) {
+    this.name = name; this.role = role === 'h' ? 'h' : 'c'; this.cfg = cfg;
+    this.relay = null; this.box = null; this.dueno = '';   // la vía de internet
+    this.casa = null; this.falla = ''; this.hVias = new Set();   // la de la red de casa · por qué no hay internet
     this.me = miSitio(yo); this.t0 = Date.now();
     this.state = {}; this.stateT = {}; this.n = 0; this.dirty = new Set(); this.flushT = 0; this.lastFlush = 0;
     this.peers = new Map();
@@ -306,16 +311,15 @@ class Room {
     this.chg = { joined: new Set(), left: [], updated: new Set() };
     this.q = Promise.resolve();      // cola de cifrado: mantiene el orden de salida
     this.rq = Promise.resolve();     // cola de descifrado: mantiene el orden de llegada
-    this.hbAt = 0; this.snapAt = -1e9; this.snapT = 0; this.beaconT = 0; this.epoch = 0;
-    this.relay = new Relay('sala/' + dueno, this.role, this.me, { state: () => this.onRelay(), msg: (t, de) => this.onRelayMsg(t, de), gone: (id) => this.onGone(id) });
+    this.hbAt = 0; this.snapAt = -1e9; this.snapT = 0; this.beaconT = 0; this.epoch = 0; this.sonda = 0;
     this.timer = setInterval(() => this.tick(), TICK);
-    this.wake = () => { if (G.document && document.hidden) return; this.beat(false); setTimeout(() => { if (!this.left) this.relay.check(1500); }, 2200); };
+    this.wake = () => { if (G.document && document.hidden) return; this.beat(false); setTimeout(() => { if (!this.left) { this.relay?.check(1500); this.casa?.check(1500); } }, 2200); };
     this.bye = () => { if (!this.left) this.post({ t: 'bye' }, { relay: 'all' }); };
     addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); addEventListener('pageshow', this.wake);
     addEventListener('pagehide', this.bye);
     const self = this;
     this.api = Object.freeze({
-      name, dueno,   // de quién es la sala (la pantalla que aloja)
+      name, get dueno() { return self.dueno; },   // de quién es la sala (la pantalla que aloja)
       presence: (patch) => self.presence(patch),
       emit: (topic, data) => self.emit(topic, data),
       directa: () => self.directa(),
@@ -326,9 +330,52 @@ class Room {
       onConnection: (fn, onError) => self.listen(self.hConn, fn, () => self.conn),
       leave: () => self.leave(),
       info: () => self.info(),
+      onVias: (fn) => { self.hVias.add(fn); return () => { self.hVias.delete(fn); }; },
       setRtc: (on) => self.setRtc(on),
     });
   }
+
+  // ----- Por dónde se habla: por internet, por la red de casa o por las dos a la vez (cada móvil, por la suya) -----
+  porNet(dueno, box) {
+    this.dueno = dueno; this.box = box; this.falla = '';
+    this.relay = new Relay('sala/' + dueno, this.role, this.me, { state: () => this.onRelay(this.relay), msg: (t, de) => this.onRelayMsg(t, de), gone: (id) => this.onGone(id) });
+  }
+  porCasa(cod, dir) {
+    this.casa = new Cable(this.role, cod, this.me, dir, {
+      state: () => this.onRelay(this.casa),
+      msg: (t, de) => { let m; try { m = JSON.parse(t); } catch { return; } if (!this.left && m) this.recv(m, de || m.i, true); },
+      gone: (id) => { if (id) this.onGone(id); else for (const p of this.peers.values()) if (p.red) this.onGone(p.id); },
+    });
+    this.casa.abre();
+  }
+  // La pantalla que ya está en la red de casa abre la misma sala en internet, para quien no esté en esa wifi. Si no hay internet, se
+  // vuelve a probar cada poco: cuando vuelve, la sala ya está también ahí
+  async tambienNet(cod) {
+    for (let k = 1; !this.left; k++) {
+      try {
+        const { uid, s, box } = await laSala('h', cod, this.cfg);
+        if (this.left) return;
+        if (!this.me.startsWith(uid)) this.cambia(uid);
+        this.porNet(s.u, box);
+        return;
+      } catch (e) {
+        if (this.left) return;
+        this.falla = (e && e.code) || 'upstream_error';
+        this.avisaVias();
+        if (this.falla === 'ocupado' || this.falla === 'unavailable') return;   // (ese código es de otra sala, o aquí no hay salas por internet)
+      }
+      await new Promise((r) => setTimeout(r, Math.min(20000, 3000 * k)));
+    }
+  }
+  // Las reglas de la base de datos solo dejan escribir con la identidad que da Firebase: si la que había no era esa, se cambia
+  cambia(uid) {
+    this.post({ t: 'bye' }, { relay: 'all' });
+    this.me = miSitio(uid); this.selfObj = this.snap = null; this.snapAt = -1e9;
+    this.chg.updated.add(this.me); this.deliver();
+    this.sendSnap();
+  }
+  avisaVias() { for (const f of [...this.hVias]) { try { f(); } catch (e) { console.error(e); } } }
+  get ok() { return !!(this.relay && this.relay.ok) || !!(this.casa && this.casa.ok); }
 
   listen(set, fn, first) {
     if (typeof fn !== 'function') throw new TypeError('hace falta una función');
@@ -366,7 +413,7 @@ class Room {
   schedFlush() {
     if (this.flushT || this.left) return;
     let fast = true;
-    for (const p of this.peers.values()) if (this.dcState(p) !== 2) { fast = false; break; }
+    for (const p of this.peers.values()) if (!p.red && this.dcState(p) !== 2) { fast = false; break; }
     const wait = fast ? 0 : Math.max(0, this.lastFlush + RELAY_GAP - now());
     if (wait > 0) this.flushT = setTimeout(() => { this.flushT = 0; this.flush(); }, wait);
     else { this.flushT = -1; queueMicrotask(() => { this.flushT = 0; this.flush(); }); }
@@ -400,7 +447,7 @@ class Room {
   }
 
   // ----- Envío -----
-  // relay: 'all' (también por la base de datos) o, por defecto, solo si a alguien no se le llega por la vía directa.
+  // relay: 'all' (también por la base de datos) o, por defecto, solo si a alguien no se le llega por la vía directa. via: solo por esa.
   post(m, o = {}) {
     if (this.cfg.lose && m.t === 'p' && Math.random() < this.cfg.lose) return;   // solo para pruebas: pierde cambios a propósito
     m.i = this.me; m.r = this.role;
@@ -412,8 +459,16 @@ class Room {
       if (st) { try { p.rtc.dc.send(json); } catch { /* */ } }
       if (st < 2) slow.push(p);
     }
-    if (o.relay !== 'all' && !slow.length) return;
-    this.q = this.q.then(() => this.box.seal(enc.encode(json))).then((t) => { this.relay.pub(t); }).catch(() => {});
+    const { casa, relay } = this, l = o.relay !== 'all' ? slow : o.to ? [o.to] : null;   // l: a quién (null: a todos, se les conozca o no)
+    if (l && !l.length) return;
+    if (casa && o.via !== relay) {
+      const q = l && l.filter((p) => p.red);
+      if (!q || q.length === this.peers.size) casa.pub(json); else for (const p of q) casa.pub(json, p.id);
+    }
+    // Con todos en la red de casa no se gasta internet: quien llegue por ahí pregunta, y entonces se le contesta
+    if (relay && o.via !== casa && (l ? l.some((p) => !p.red) : o.via || !casa || m.t === 'bye' || [...this.peers.values()].some((p) => !p.red))) {
+      this.q = this.q.then(() => this.box.seal(enc.encode(json))).then((t) => { relay.pub(t); }).catch(() => {});
+    }
   }
   // Avisos sueltos (una pulsación, el estado de un minijuego): no se guardan ni se repiten, solo corren
   emit(topic, data) {
@@ -427,15 +482,16 @@ class Room {
     return () => { this.hMsg.get(topic)?.delete(fn); };
   }
   // ¿Se llega a todos por la vía directa, sin pasar por la base de datos? Entonces no hay por qué contar los avisos
-  directa() { for (const p of this.peers.values()) if (this.dcState(p) !== 2) return false; return this.peers.size > 0; }
+  directa() { for (const p of this.peers.values()) if (!p.red && this.dcState(p) !== 2) return false; return this.peers.size > 0; }
   ask(p) { p.askAt = now(); this.post({ t: 'q', to: p.id }, { relay: 'all', to: p }); }
 
   // ----- Llegada -----
-  onRelay() {
-    if (this.left) return;
+  onRelay(via) {
+    if (this.left || !via) return;
     this.hbAt = 0;
-    if (this.relay.ok) { this.post({ t: 'q' }, { relay: 'all', dc: false }); if (this.n) { this.snapAt = -1e9; this.sendSnap(); } }
+    if (via.ok) { this.post({ t: 'q' }, { relay: 'all', dc: false, via }); if (this.n) { this.snapAt = -1e9; this.sendSnap(); } }
     this.syncConn();
+    this.avisaVias();
     if (this.onJoin) this.onJoin();
   }
   onRelayMsg(text, de) {
@@ -443,13 +499,14 @@ class Room {
       if (!u8 || this.left) return;
       let m;
       try { m = JSON.parse(dec.decode(u8)); } catch { return; }
-      this.recv(m, de);
+      this.recv(m, de, false);
     }).catch((e) => console.error(e));
   }
   // La base de datos ha borrado el sitio de alguien: se ha ido o se le ha cortado. Si no vuelve a dar señales en 2,5 s, fuera.
   onGone(id) { const p = this.peers.get(id); if (p) p.heard = Math.min(p.heard, now() - GONE + 2500); }
   // de: el sitio del que ha llegado. Quien firma tiene que ser su dueño: un móvil no puede hablar en nombre de otro.
-  recv(m, de) {
+  // red: si ha venido por la red de casa (se le contesta por donde se le oye); sin decirlo, es que ha venido directo.
+  recv(m, de, red) {
     if (!m || typeof m !== 'object' || m.i !== de || m.i === this.me || !/^[A-Za-z0-9]{8,64}$/.test(m.i)) return;
     if (m.r !== (this.role === 'h' ? 'c' : 'h')) return;
     let p = this.peers.get(m.i);
@@ -457,11 +514,11 @@ class Room {
     if (!p) {
       if (this.peers.size >= 12) return;     // tope de seguridad
       p = { id: m.i, t0: 0, pres: Object.create(null), ver: new Map(), base: 0, contig: 0, ooo: new Set(), hbv: 0, holeAt: 0, askAt: 0, ready: false,
-        heard: now(), obj: null, rtc: null, rtcNext: now() + 300, rtcFail: 0 };
+        heard: now(), obj: null, red: !!red, rtc: null, rtcNext: now() + 300, rtcFail: 0 };
       this.peers.set(p.id, p);
       if (this.n) this.sendSnap();           // a quien acaba de aparecer se le manda ya mi estado, sin esperar a que lo pida
     }
-    p.heard = now();
+    p.heard = now(); if (red !== undefined) p.red = red;
     if (typeof m.t0 === 'number') p.t0 = m.t0;
     if (m.t === 'e') {
       const l = this.hMsg.get(m.k);
@@ -552,7 +609,7 @@ class Room {
     });
   }
   syncConn() {
-    let c = this.relay.ok;
+    let c = this.ok;
     if (!c) for (const p of this.peers.values()) if (this.dcState(p)) { c = true; break; }
     if (c === this.conn) return;
     this.conn = c;
@@ -563,7 +620,13 @@ class Room {
     if (this.left) return;
     const t = now();
     if (t - this.hbAt >= HB) this.beat(false);
-    this.relay.check();
+    this.relay?.check(); this.casa?.check();
+    // La pantalla, con todos en la red de casa, no usa la base de datos: para saber si sigue habiendo internet manda un aviso cada 10 s, y si
+    // no lo hay prueba a volver cada 20 (la biblioteca va espaciando los intentos hasta 5 minutos, y así el QR tardaría en cambiar)
+    if (this.casa && this.relay && t - this.sonda > (this.relay.ok ? 10000 : 20000)) {
+      this.sonda = t;
+      if (this.relay.ok) this.post({ t: 'hb', v: this.n, t0: this.t0 }, { relay: 'all', dc: false, via: this.relay }); else { FB.m.goOffline(FB.db); FB.m.goOnline(FB.db); }
+    }
     for (const p of [...this.peers.values()]) {
       if (t - p.heard > GONE) { this.dropPeer(p); continue; }
       // Hueco: sé que se me ha escapado algún cambio (me falta un número o el latido va por delante).
@@ -587,7 +650,7 @@ class Room {
   rtcTick(p, t) {
     const r = p.rtc;
     if (!r) {
-      if (this.role === 'c' && this.cfg.rtc && RTC && p.ready && t >= p.rtcNext && p === this.host()) this.rtcOffer(p);
+      if (this.role === 'c' && this.cfg.rtc && RTC && p.ready && !p.red && t >= p.rtcNext && p === this.host()) this.rtcOffer(p);
       return;
     }
     if (r.dc && r.dc.readyState === 'open') {
@@ -672,8 +735,9 @@ class Room {
   }
   info() {
     const peers = [];
-    for (const p of this.peers.values()) if (p.ready) peers.push({ id: p.id, dc: this.dcState(p), ms: p.rtc ? p.rtc.rtt : null });
-    return { own: true, role: this.role, rtc: !!(this.cfg.rtc && RTC), net: this.relay.ok, ms: this.relay.ms, peers };
+    for (const p of this.peers.values()) if (p.ready) peers.push({ id: p.id, dc: this.dcState(p), red: !!p.red, ms: p.rtc ? p.rtc.rtt : null });
+    const { casa, relay } = this;
+    return { own: true, role: this.role, rtc: !!(this.cfg.rtc && RTC), net: !!(relay && relay.ok), casa: !!(casa && casa.ok), dir: (casa && casa.dir) || '', v: (casa && casa.v) || 0, falla: this.falla, ms: casa && casa.ok ? casa.ms : relay ? relay.ms : null, peers };
   }
 
   leave() {
@@ -684,34 +748,72 @@ class Room {
     removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake);
     removeEventListener('pagehide', this.bye);
     for (const p of this.peers.values()) this.rtcClose(p, false);
-    this.peers.clear(); this.hPeers.clear(); this.hConn.clear(); this.hMsg.clear();
-    const relay = this.relay;
-    this.q.then(() => new Promise((r) => setTimeout(r, 150))).then(() => relay.close());   // deja salir la despedida
+    this.peers.clear(); this.hPeers.clear(); this.hConn.clear(); this.hMsg.clear(); this.hVias.clear();
+    const { relay, casa } = this;
+    this.q.then(() => new Promise((r) => setTimeout(r, 150))).then(() => { relay?.close(); casa?.close(); });   // deja salir la despedida
     return Promise.resolve();
   }
 }
 
 // Cada llamada da una sala nueva e independiente: si el juego pide dos veces la misma (por ejemplo, al volver a
 // primer plano mientras aún estaba entrando) y descarta una, salir de la descartada no afecta a la otra.
-async function join(name, role) {
+async function join(name, role, dir = '') {
   if (typeof name !== 'string' || !/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(name)) throw fail('invalid_argument', 'nombre de sala no válido');
-  const cfg = config();
-  if (!cfg.db) throw fail('unavailable', 'todavía no hay base de datos');
-  const cod = name.slice(3).toUpperCase(), esH = role === 'h';
+  const cfg = config(), cod = name.slice(3).toUpperCase(), esH = role === 'h';
   if (!/^pa-[a-z0-9]{5}$/.test(name)) throw fail('invalid_argument', 'código de sala no válido');
+  if (DE_PANTALLA) { if (esH) throw fail('sinapp', 'para alojar hace falta la app'); return entraCasa(name, cod, cfg, DE_PANTALLA.d); }
+  if (!sabeRed()) return entraNet(name, role, cod, cfg);
+  if (esH) {
+    const room = new Room(name, 'h', cfg, idYo());
+    room.porCasa(cod);
+    if (!room.casa.ok) { room.leave(); return entraNet(name, role, cod, cfg); }
+    if (cfg.dbg) (G.__paRooms = G.__paRooms || []).push(room);
+    room.tambienNet(cod);
+    return room.api;
+  }
+  if (dir) { try { return await entraCasa(name, cod, cfg, dir, 3000); } catch (e) { if (e.code === 'muchos' || e.code === 'llena') throw e; } }
+  // Con solo el código, se mira a la vez por internet y por la red de casa, y se entra por donde antes aparezca la pantalla
+  return primera([entraNet(name, role, cod, cfg), buscaSitio(cod).then((d) => { if (!d) throw fail('nocasa', 'no está en la red de casa'); return entraCasa(name, cod, cfg, d); })]);
+}
+const primera = (l) => new Promise((ok, no) => {
+  let ya = false, quedan = l.length; const fallos = [];
+  for (const p of l) p.then((r) => { if (ya) r.leave(); else { ya = true; ok(r); } }, (e) => { fallos.push(e || {}); if (!--quedan && !ya) no(['muchos', 'llena', 'noexiste', 'nocasa'].map((c) => fallos.find((x) => x.code === c)).find(Boolean) || fallos[0]); });
+});
+// Mi identidad en la red de casa: la de internet, si este aparato ya la tiene, o una al azar que se queda aquí
+function idYo() {
+  if (anon && anon.uid) return anon.uid;
+  let id = ''; try { id = localStorage.getItem('pa.yo') || ''; } catch { /* */ }
+  if (!/^[A-Za-z0-9]{20}$/.test(id)) { id = hex(crypto.getRandomValues(new Uint8Array(10))); try { localStorage.setItem('pa.yo', id); } catch { /* */ } }
+  return id;
+}
+/** Lo que hace falta para hablar por internet en esa sala: la identidad, dónde está y su clave. */
+async function laSala(role, cod, cfg) {
+  if (!cfg.db) throw fail('unavailable', 'todavía no hay base de datos');
   const [yo] = await Promise.all([pasaporte(false, 15 * 60e3), fbLoad(cfg.db)]);
-  let room;
   usa();
   try {
     let t;
-    const s = await Promise.race([esH ? abreSala(yo.uid, cod) : buscaSala(yo.uid, cod), new Promise((_, no) => { t = setTimeout(() => no(fail('upstream_error', 'la sala no responde')), 10000); })]).finally(() => clearTimeout(t));
-    room = new Room(name, role, cfg, await makeBox(cfg.ns + '|' + s.k), s.u, yo.uid);
+    const s = await Promise.race([role === 'h' ? abreSala(yo.uid, cod) : buscaSala(yo.uid, cod), new Promise((_, no) => { t = setTimeout(() => no(fail('upstream_error', 'la sala no responde')), 10000); })]).finally(() => clearTimeout(t));
+    return { uid: yo.uid, s, box: await makeBox(cfg.ns + '|' + s.k) };
   } finally { suelta(); }
-  if (cfg.dbg) (G.__paRooms = G.__paRooms || []).push(room);   // solo para pruebas
+}
+async function entraNet(name, role, cod, cfg) {
+  const { uid, s, box } = await laSala(role, cod, cfg), room = new Room(name, role, cfg, uid);
+  room.porNet(s.u, box);
+  return dentro(room, () => room.relay.ok, () => (room.relay.denied ? 'upstream_error' : ''), 10000);
+}
+function entraCasa(name, cod, cfg, dir, ms = 6000) {
+  const room = new Room(name, 'c', cfg, idYo());
+  room.porCasa(cod, dir);
+  return dentro(room, () => room.casa.ok, () => room.casa.no, ms);
+}
+// Espera a estar dentro de verdad
+async function dentro(room, si, mal, ms) {
+  if (room.cfg.dbg) (G.__paRooms = G.__paRooms || []).push(room);   // solo para pruebas
   await new Promise((res, rej) => {
-    const no = () => { clearTimeout(t); room.onJoin = null; room.leave(); rej(fail('upstream_error', 'la sala no responde')); };
-    const t = setTimeout(no, 10000);
-    room.onJoin = () => { if (room.relay.ok) { clearTimeout(t); room.onJoin = null; res(); } else if (room.relay.denied) no(); };
+    const no = (c) => { clearTimeout(t); room.onJoin = null; room.leave(); rej(fail(c || 'upstream_error', 'la sala no responde')); };
+    const t = setTimeout(no, ms, '');
+    room.onJoin = () => { if (si()) { clearTimeout(t); room.onJoin = null; res(); } else { const c = mal(); if (c) no(c); } };
     room.onJoin();
   });
   return room.api;
@@ -722,7 +824,7 @@ let nsP = null;
 export function roomNs() {
   if (!nsP) {
     nsP = ownNet()
-      ? Promise.resolve(config().db ? { own: true, join } : null)
+      ? Promise.resolve(hasNet() ? { own: true, join } : null)
       : Promise.resolve(G.claude.use.call(G.claude, 'room')).then((r) => (r ? { own: false, join: (name) => r.join(name) } : null), () => null);
   }
   return nsP;

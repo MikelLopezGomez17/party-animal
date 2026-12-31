@@ -1,13 +1,18 @@
 // Escáner del código QR de la sala, con la cámara de este aparato. Las imágenes se miran aquí mismo: no se guardan ni salen del móvil.
 import { esCod } from './net.js';
+import { sitioVale, sitioLargo } from './red.js';
 let on = null;   // lo que hay en marcha ahora mismo
 const MOTIVO = {
   NotAllowedError: 'No hay permiso para usar la cámara. Dáselo al juego en los ajustes del móvil o escribe el código.',
   NotFoundError: 'Este aparato no tiene cámara. Escribe el código.',
   NotReadableError: 'Otra aplicación está usando la cámara. Ciérrala y vuelve a probar.',
 };
-// Saca el código de la sala de lo que pone en el QR
-export const salaDe = (tx) => { const c = (/[?&]sala=([0-9A-Za-z]{5})(?![0-9A-Za-z])/.exec(String(tx)) || ['', ''])[1].toUpperCase(); return esCod(c) ? c : ''; };
+// Saca la sala de lo que pone en el QR: { c: su código, d: dónde está la pantalla en la red de casa, si lo dice, solo: si está jugando sin internet }
+export const salaDe = (tx) => {
+  const t = String(tx), l = /^http:\/\/([\d.]+:\d+)\/([0-9A-Za-z]{5})$/.exec(t), c = ((l && l[2]) || (/[?&]sala=([0-9A-Za-z]{5})(?![0-9A-Za-z])/.exec(t) || ['', ''])[1]).toUpperCase();
+  const d = l ? sitioVale(l[1]) : sitioLargo((/[?&]r=([0-9a-f]+)/.exec(t) || ['', ''])[1]);
+  return esCod(c) && (d || !l) ? { c, d, solo: !!l } : null;
+};
 
 const TOPE = 6;   // hasta cuántas veces se puede acercar
 export async function abre(video, { sala, otro, listo, fallo, barra }) {
@@ -46,7 +51,7 @@ export async function abre(video, { sala, otro, listo, fallo, barra }) {
       g.drawImage(video, (W - w) / 2, (H - h) / 2, w, h, 0, 0, cv.width, cv.height);
       let r = '';
       try { r = leer(g.getImageData(0, 0, cv.width, cv.height)); } catch { /* en esta imagen no hay ningún QR */ }
-      if (r) { const c = salaDe(r); if (c) { cierra(); sala(c); return; } otro?.(); }
+      if (r) { const c = salaDe(r); if (c) { cierra(); sala(c.c, c.d, c.solo); return; } otro?.(); }
     }
     yo.t = setTimeout(mira, 90);
   };

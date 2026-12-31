@@ -109,6 +109,15 @@ function avisaApp() {
   $('pactno').onclick = () => { luego = -1; d.remove(); };
 }
 
+// Para jugar sin internet hace falta la app de la 5.0, que lleva dentro lo que da el juego a los demás. Con la de antes todo sigue igual: se
+// ofrece solo aquí, en Opciones, y se instala una vez
+const sinCasa = () => !!APP && !window.PATienda && typeof APP.red !== 'function';
+function ofreceCasa() {
+  const d = caja(`<img src="./img/icon-192.png" alt=""><h2>Jugar sin internet</h2><p>Hace falta instalar la app nueva, una sola vez. Se pone encima de la que tienes y no pierdes nada.</p><p>Es imprescindible en la tablet que hace de pantalla. En los móviles es opcional: sin ella, entran desde el navegador.</p>
+    <a class="btn green" href="${CASA}CoCoParty.apk">Descargar la app</a><button class="btn small" id="pactno">Ahora no</button>`);
+  $('pactno').onclick = () => d.remove();
+}
+
 let mirando = false, mirado = 0;
 // mano: lo ha pedido el jugador con «Buscar actualizaciones» (cuenta también la versión que dejó para luego). Dice qué ha pasado.
 async function mira(mano = false) {
@@ -155,6 +164,7 @@ let invita = null;   // en Android y PC, el navegador ofrece instalar
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invita = e; botonApp(); });
 function botonApp() {
   const b = $('bApp'); if (!b) return;
+  if (sinCasa()) { b.hidden = false; b.innerHTML = 'Jugar sin internet<span class="sub">Con la app nueva: se instala una vez</span>'; b.onclick = ofreceCasa; return; }
   const T = esAndroid ? PLAY : esIOS ? APPLE : null;
   b.hidden = instalada() || !(esIOS || esAndroid || invita);
   if (b.hidden) return;
