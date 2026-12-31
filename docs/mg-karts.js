@@ -3029,6 +3029,7 @@ export async function play(stage, info) {
   stage.free(world);
   // En el podio se ven de cerca: animales nuevos, con todo el detalle
   const animals = new Map(order.map((p) => [p.id, buildAnimal(p)]));
+  for (const k of race.karts) if (k.fin) info.rec[rig[k.i].p.id] = k.fin;
   await podium(stage, info, rank, animals);
   return rank;
 }

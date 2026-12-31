@@ -1,13 +1,12 @@
 {
- "v": 47,
- "dir": "v47",
- "juego": "5.3",
+ "v": 48,
+ "dir": "v48",
+ "juego": "5.4",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Versión 5.3: el cangrejo gigante, con sus tres minijuegos para probar",
-  "Cocos a la boca, Suelta el cofre y Sobre el caparazón: los tres son todos contra él",
-  "Casilla nueva «Cangrejo gigante» y las frases del loro cuando aparece"
+  "Versión 5.4: torneo de minijuegos, partidas por equipos, parejas a elegir, récords, reto del día y símbolos además de colores",
+  "Los minijuegos ya enseñan la forma de cada pinza, loro y madriguera si se encienden los símbolos"
  ],
  "cambian": []
 }

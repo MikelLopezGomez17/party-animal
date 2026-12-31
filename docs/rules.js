@@ -15,21 +15,26 @@ export const BETS = [3, 5, 7, 10];
 export const MAX_CARDS = 3, ESC_R = 4, TRUCO = 12;   // objetos que caben, rondas que dura el escudo y hasta dónde llega el Dado trucado
 export const DICE = 2, MAX_DICE = MAX_CARDS * 2;   // dados de cada tirada, y los que puede haber con los objetos (cada trucado son uno o dos)
 export const POT_MAX = 30;
-// Duración de la partida: por meta de monedas (tg), por número de rondas (rd) o por vueltas completas a la isla (vu).
+// Duración de la partida: por meta de monedas (tg), por número de rondas (rd), por vueltas completas a la isla (vu) o un torneo de unos cuantos minijuegos, sin tablero (to).
 export const GOALS = [
   { k: 'tg', v: 100, nm: 'Rápida' }, { k: 'tg', v: 150, nm: 'Normal' }, { k: 'tg', v: 200, nm: 'Larga' },
   { k: 'rd', v: 20, nm: '20 rondas' }, { k: 'rd', v: 30, nm: '30 rondas' }, { k: 'rd', v: 40, nm: '40 rondas' },
   { k: 'vu', v: 2, nm: '2 vueltas' }, { k: 'vu', v: 3, nm: '3 vueltas' }, { k: 'vu', v: 4, nm: '4 vueltas' },
+  { k: 'to', v: 5, nm: '5 minijuegos' }, { k: 'to', v: 10, nm: '10 minijuegos' }, { k: 'to', v: 15, nm: '15 minijuegos' },
 ];
+// Por equipos, la meta es de la pareja entera: las monedas de las dos personas juntas, o las vueltas que suman entre las dos. Con estos números dura lo mismo que jugando por libre (herramientas/duracion.mjs)
+export const META_EQ = { tg100: 160, tg150: 230, tg200: 300, vu2: 3, vu3: 5, vu4: 7 };
+export const metaEq = (g) => { const v = !g.b && META_EQ[g.k + g.v]; return v ? { k: g.k, v, b: g.v } : g; };
 // Cuánto dura una partida de verdad, en minutos, con 2, 3 y 4 jugadores: sale de jugar cientos de partidas a cámara rápida (herramientas/duracion.mjs)
-export const DURA = { tg100: [25, 35, 40], tg150: [35, 50, 60], tg200: [55, 75, 90], rd20: [40, 50, 55], rd30: [55, 70, 85], rd40: [70, 95, 115], vu2: [45, 55, 60], vu3: [75, 85, 100], vu4: [95, 110, 130] };
+export const DURA = { tg100: [25, 30, 35], tg150: [35, 55, 60], tg200: [55, 80, 90], rd20: [40, 45, 60], rd30: [55, 70, 85], rd40: [75, 95, 115], vu2: [45, 55, 65], vu3: [65, 80, 105], vu4: [95, 115, 130], to5: [10, 10, 10], to10: [15, 15, 20], to15: [25, 25, 25] };
 // Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, guía de los minijuegos (pr), sorpresas y minijuegos apagados.
+// eq: por equipos, dos contra dos toda la partida. pj: cómo se hacen las parejas en los 2 contra 2 (0 al azar, 1 rotando, 2 siempre las mismas). pa: con quién va la primera persona de la sala (ver parejas).
 export const cleanOpts = (o) => {
   const ids = MINIGAMES.filter((m) => !m.wip).map((m) => m.id), off = Array.isArray(o?.off) ? ids.filter((id) => o.off.includes(id)) : [];
-  return { bd: [0, 1, 2].includes(o?.bd) ? o.bd : 1, bf: o?.bf === false || o?.bf === 0 ? 0 : 1, pr: o?.pr === false || o?.pr === 0 ? 0 : 1, sp: o?.sp === false || o?.sp === 0 ? 0 : 1, off: ids.filter((id) => !DEL_JEFE.includes(id) && !off.includes(id)).length >= 3 ? off : [] };
+  return { bd: [0, 1, 2].includes(o?.bd) ? o.bd : 1, bf: o?.bf === false || o?.bf === 0 ? 0 : 1, pr: o?.pr === false || o?.pr === 0 ? 0 : 1, sp: o?.sp === false || o?.sp === 0 ? 0 : 1, eq: o?.eq ? 1 : 0, pj: [0, 1, 2].includes(o?.pj) ? o.pj : 0, pa: [0, 1, 2].includes(o?.pa) ? o.pa : -1, off: ids.filter((id) => !DEL_JEFE.includes(id) && !off.includes(id)).length >= 3 ? off : [] };
 };
 // Por defecto, la normal.
-export const cleanGoal = (g) => GOALS.find((o) => g && o.k === g.k && o.v === g.v) || GOALS[1];
+export const cleanGoal = (g) => GOALS.find((o) => g && o.k === g.k && o.v === (g.b || g.v)) || GOALS[1];   // b: la de antes de pasarla a equipos
 
 export const T = {
   turn: 1400, turnBot: 800, isle: 4600, jefe: 7000, precios: 4600, recta: 4600, noche: 4800,
@@ -57,6 +62,8 @@ export const AWARDS = {
   mini: { nm: 'Alma de la fiesta', txt: 'Más minijuegos ganados', u: ['minijuego', 'minijuegos'], st: 'mg' },
   gasto: { nm: 'Bolsillo roto', txt: 'Más monedas gastadas en las tiendas', u: ['moneda', 'monedas'], st: 'gs' },
   secreto: { nm: 'Alto secreto', txt: 'Más misiones secretas cumplidas', u: ['misión', 'misiones'], st: 'se' },
+  racha: { nm: 'En racha', txt: 'Más minijuegos ganados seguidos', u: ['minijuego', 'minijuegos'], st: 'rm' },
+  pina: { nm: 'Buena compañía', txt: 'Más minijuegos ganados en equipo', u: ['minijuego', 'minijuegos'], st: 'ge' },
 };
 
 // Precio de salida según lo que decide la partida: mo, las monedas (a una meta o por rondas); vu, las vueltas. Cada objeto vale lo que da en ese modo.
@@ -497,7 +504,7 @@ export const VECES = 2, SOLO_SALE = 0.6;
 const GUARIDAS = [[26, 28], [56, 65], [112, 133]];
 export const guaridas = (pot = -9) => GUARIDAS.map(([a, b]) => pick(BOARD.map((q) => q.id).filter((i) => i >= a && i <= b && 'LN'.includes(BOARD[i].t) && Math.abs(i - pot) > 1)));
 /** Cuánto se lleva jugado, de 0 a 1. */
-export const jugado = (st) => (st.goal.k === 'rd' ? (st.rd - 1 + st.cur / st.pl.length) / st.goal.v : st.goal.k === 'vu' ? Math.max(...st.pl.map((p) => (p.vu || 0) + 1 - falta(p.pos) / falta(0))) / st.goal.v : ranking(st)[0].mo / st.goal.v);
+export const jugado = (st) => (st.goal.k === 'rd' ? (st.rd - 1 + st.cur / st.pl.length) / st.goal.v : st.goal.k === 'vu' ? Math.max(...st.pl.map((p) => dupla(st, p).reduce((a, q) => a + (q.vu || 0) + 1 - falta(q.pos) / falta(0), 0))) / st.goal.v : ranking(st)[0].mo / st.goal.v);
 // ¿Le toca salir solo? No justo después de otro minijuego (ya), salvo que se esté acabando la partida
 function saleSolo(st, ya = false) {
   if (!st.kr || st.kr.n || !st.kr.p.length || st.tr || st.pl.length < 2) return false;
@@ -515,6 +522,24 @@ function invoca(st, p = null, src = 'turno') {
 export const byId = (st, id) => st.pl.find((p) => p.id === id);
 export const curPlayer = (st) => byId(st, st.ord[st.cur]);
 const others = (st, id) => st.pl.filter((p) => p.id !== id);
+// Las tres maneras de emparejar a cuatro: la primera persona de la lista, con la segunda, con la tercera o con la cuarta
+const TRES = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];
+/** Las parejas de una lista de cuatro, o null. k: cuál de las tres; si no se dice, dos personas van juntas contra los dos bots. */
+export function parejas(pl, k = -1) {
+  if (pl.length !== 4) return null;
+  const h = pl.flatMap((p, i) => (p.ty === 'bot' ? [] : [i])), junta = ([a, b, c, d]) => (h[0] === a && h[1] === b) || (h[0] === c && h[1] === d);
+  const t = TRES[k] || (h.length === 2 && TRES.find(junta)) || TRES[0];
+  return [[pl[t[0]].id, pl[t[1]].id], [pl[t[2]].id, pl[t[3]].id]];
+}
+/** Jugando por equipos: en cuál va (0 o 1), y quién es su pareja. */
+export const equipoDe = (st, id) => (st?.eq ? st.eq.findIndex((t) => t.includes(id)) : -1);
+export const pareja = (st, id) => st?.eq?.find((t) => t.includes(id))?.find((x) => x !== id) || null;
+const rivales = (st, id) => { const q = pareja(st, id); return st.pl.filter((p) => p.id !== id && p.id !== q); };
+const ajena = (st, t, p) => t.by !== p.id && t.by !== pareja(st, p.id);   // una trampa de otro (la de tu pareja no te pilla)
+/** Los nombres de quien gana o de quien va delante: el suyo o, por equipos, los de la pareja. */
+export const nmEq = (st, p) => { const q = byId(st, pareja(st, p.id)); return q ? `${p.nm} y ${q.nm}` : p.nm; };
+/** ¿Ha ganado la partida? Por equipos, ganan los dos. */
+export const haGanado = (st, id) => st.win === id || (!!st.win && pareja(st, st.win) === id);
 const ranking = (st) => [...st.pl].sort((a, b) => b.mo - a.mo);
 // Casillas que faltan hasta la Salida por el camino más corto. En la Salida, la vuelta entera
 let FALTA = null;
@@ -526,12 +551,27 @@ export function falta(i) {
   return FALTA[i] ?? 1e3;
 }
 // Lo que cuenta para ir primero: las monedas o, jugando por vueltas, las vueltas hechas y lo que falta para la siguiente
-export const valor = (st, p) => (st.goal?.k === 'vu' ? (Number(p.vu) || 0) * 1000 - falta(Number(p.pos) || 0) : Number(p.mo) || 0);
-export const clasif = (st) => [...st.pl].sort((a, b) => valor(st, b) - valor(st, a));
-export const puesto = (st, p) => 1 + st.pl.filter((q) => q && valor(st, q) > valor(st, p)).length;
-const mon = (n) => (n === 1 ? '1 moneda' : `${n} monedas`);
+// Por equipos cuentan las dos personas: la bolsa es común (las dos llevan lo mismo) y las vueltas se suman
+const dupla = (st, p) => { const q = pareja(st, p.id); return q ? [p, byId(st, q)] : [p]; };
+export const valor = (st, p) => (st.goal?.k === 'vu' ? dupla(st, p).reduce((a, q) => a + (Number(q.vu) || 0) * 1000 - falta(Number(q.pos) || 0), 0) : Number(p.mo) || 0);
+/** Vueltas hechas: las suyas o, por equipos, las de la pareja. */
+export const dadas = (st, p) => dupla(st, p).reduce((a, q) => a + (Number(q.vu) || 0), 0);
+export const clasif = (st) => [...st.pl].sort((a, b) => valor(st, b) - valor(st, a) || equipoDe(st, a.id) - equipoDe(st, b.id));
+export const puesto = (st, p) => 1 + (st.eq ? st.eq.filter((t) => valor(st, byId(st, t[0])) > valor(st, p)).length : st.pl.filter((q) => q && valor(st, q) > valor(st, p)).length);
+const mon = (n) => (n === 1 ? '1 moneda' : `${n} monedas`), pts = (n) => (n === 1 ? '1 punto' : `${n} puntos`);
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} y ${a[a.length - 1]}`);
 export const goalText = (g) => (g.k === 'tg' ? `Meta: ${g.v} monedas` : `${g.v} rondas`);
+/** ¿Es un torneo de minijuegos, sin tablero? */
+export const esTorneo = (st) => st?.goal?.k === 'to';
+// Por equipos, cada pareja tiene una sola bolsa. Lo que gana o pierde cualquiera se apunta a quien le pasa y aquí se le iguala a la otra persona (em: lo que había en cada bolsa)
+function bolsa(st) {
+  if (!st.eq || !st.em) return;
+  st.eq.forEach((ids, t) => {
+    const l = ids.map((id) => byId(st, id)).filter(Boolean), v = Math.max(0, st.em[t] + l.reduce((a, p) => a + p.mo - st.em[t], 0));
+    for (const p of l) p.mo = v;
+    st.em[t] = v;
+  });
+}
 
 function gain(p, n) { p.mo = Math.max(0, p.mo + n); }
 // Lo que hace cada persona en la partida, para las misiones de su cuenta (misiones.js). Cada móvil lee lo suyo al acabar la ronda.
@@ -594,7 +634,7 @@ function espera(st, p, n) {
   for (let k = 0; k < n; k++) {
     if (BOARD[i].nx.length > 1 || BOARD[i].zip !== undefined) x = '+';
     i = nxOf(st, i)[0];
-    if (!escudo(p) && st.traps.some((t) => t.pos === i && t.by !== p.id)) return 'tr' + x;
+    if (!escudo(p) && st.traps.some((t) => t.pos === i && ajena(st, t, p))) return 'tr' + x;
     if (cangrejos(st, i)) return 'cg' + x;
   }
   return dibT(st, i) + x;
@@ -609,28 +649,37 @@ const closest = (i, ok) => { let b = -1, d = 1e9; BOARD.forEach((q, k) => { if (
 
 // ---------- Creación ----------
 export function newGame(players, goal, opts) {
+  const op = cleanOpts(opts), g0 = cleanGoal(goal), to = g0.k === 'to';   // en el torneo, mo son los puntos
   const pl = players.map((p, i) => ({
     id: p.id || 'p' + i, nm: p.nm, an: p.an, co: p.co, h: p.h || 'no', e: p.e || 'no', n: p.n || 'no',
     // cl: color de la ropa cuando no coincide con el color propio (lo eligió igual que otro jugador)
     ...(p.cl && p.cl !== p.co ? { cl: p.cl } : {}),
     ...(p.ro ? { ro: p.ro } : {}), ...(p.au ? { au: p.au } : {}), ...(p.ma ? { ma: p.ma } : {}),   // ropa, aura y marco de la tienda
     ...(p.ba ? { ba: p.ba } : {}), ...(p.po ? { po: p.po } : {}), ...(p.ti ? { ti: p.ti } : {}),   // baile, podio propio y título
-    ty: p.ty, cid: p.cid || null, pos: 0, mo: START_COINS, m0: START_COINS, cd: [], tr: [], ...(cleanGoal(goal).k === 'vu' ? { vu: 0 } : {}),
+    ty: p.ty, cid: p.cid || null, pos: 0, mo: to ? 0 : START_COINS, m0: to ? 0 : START_COINS, cd: [], tr: [], ...(g0.k === 'vu' ? { vu: 0 } : {}),
   }));
   const ord = pl.map((p) => p.id);
   for (let i = ord.length - 1; i > 0; i--) { const j = rnd(i + 1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+  // Por equipos: los turnos se alternan, una persona de cada pareja, y la bolsa común empieza con lo de las dos
+  const eq = op.eq ? parejas(pl, op.pa) : null;
+  if (eq) { const [a, b] = shuffle(eq.map((t) => shuffle([...t]))); ord.splice(0, 4, a[0], b[0], a[1], b[1]); for (const p of pl) p.mo = p.m0 = to ? 0 : START_COINS * 2; }
   const st = {
-    v: 3, mp: MAP, gid: Math.random().toString(36).slice(2, 8), ph: 'intro', goal: cleanGoal(goal), op: cleanOpts(opts), pl, ord, cur: 0, rd: 1, pid: 0, mn: 0,
+    v: 3, mp: MAP, gid: Math.random().toString(36).slice(2, 8), ph: 'intro', goal: eq ? metaEq(g0) : g0, op, pl, ord, ...(eq ? { eq, em: eq.map(() => (to ? 0 : START_COINS * 2)) } : {}), cur: 0, rd: 1, pid: 0, mn: 0,
     pot: { v: 0, n: 0, pos: potSpot() }, jg: {},
     pr: null, msg: null, dice: null, roul: null, mg: null, toast: null, chest: null, traps: [], rk: null, fx: null,
     steps: 0, dir: 1, auto: false, ctx: {}, until: 0, after: null, botAt: 0, win: null,
     t0: Date.now() - 45e3,   // el reloj del día y la noche (luz.js): cada partida empieza por la mañana
   };
-  st.kr = { p: DEL_JEFE.every((id) => st.op.off.includes(id)) ? [] : guaridas(st.pot.pos), n: 0 };
+  st.kr = { p: to || DEL_JEFE.every((id) => st.op.off.includes(id)) ? [] : guaridas(st.pot.pos), n: 0 };
+  if (to) {
+    say(st, '¡Empieza el torneo!', eq ? `${st.goal.v} minijuegos, sin tablero. Gana la pareja que sume más puntos.` : `${st.goal.v} minijuegos, sin tablero. Gana quien sume más puntos.`, 'torneo', T.intro);
+    st.msg.k = 'intro';
+    return st;
+  }
   spawnChest(st);
   freshMissions(st);
   const first = curPlayer(st);
-  const how = st.goal.k === 'tg' ? `Gana quien llegue antes a ${st.goal.v} Monedas Doradas.` : st.goal.k === 'vu' ? `Gana quien complete antes ${st.goal.v} vueltas a la isla.` : `Gana quien tenga más Monedas Doradas tras ${st.goal.v} rondas.`;
+  const how = eq ? (st.goal.k === 'tg' ? `Gana la pareja que llegue antes a ${st.goal.v} Monedas Doradas.` : st.goal.k === 'vu' ? `Gana la pareja que sume antes ${st.goal.v} vueltas a la isla.` : `Gana la pareja que tenga más Monedas Doradas tras ${st.goal.v} rondas.`) : st.goal.k === 'tg' ? `Gana quien llegue antes a ${st.goal.v} Monedas Doradas.` : st.goal.k === 'vu' ? `Gana quien complete antes ${st.goal.v} vueltas a la isla.` : `Gana quien tenga más Monedas Doradas tras ${st.goal.v} rondas.`;
   say(st, '¡Empieza la fiesta!', `${how} Empieza ${first.nm}.`, 'turn', T.intro);
   st.msg.k = 'intro';   // cinemática de inicio: vuelo sobre la isla y orden de turnos
   return st;
@@ -676,7 +725,7 @@ function toast(st, txt, k) { st.toast = { n: (st.toast?.n || 0) + 1, txt, ...(k 
 const suma = (l) => l.reduce((a, b) => a + b, 0);
 
 function winner(st) {
-  if (st.goal.k === 'vu') return st.pl.find((p) => p.vu >= st.goal.v) || null;
+  if (st.goal.k === 'vu') return st.pl.find((p) => dadas(st, p) >= st.goal.v) || null;
   if (st.goal.k !== 'tg') return null;
   const top = ranking(st)[0];
   return top.mo >= st.goal.v ? top : null;
@@ -706,9 +755,9 @@ function finish(st, w) {
   st.pr = null;
   st.aw = { n: (st.aw?.n || 0) + 1, i: -1, r: 0, c: st.goal.k === 'rd' ? AWARD_COINS : 0, list: awardList(st) };
   if (!st.aw.list.length) return over(st);
-  const b = st.goal.k === 'tg' ? `${w.nm} llega a ${mon(w.mo)}.` : st.goal.k === 'vu' ? `${w.nm} completa las ${st.goal.v} vueltas.` : `Se acabaron las ${st.goal.v} rondas.`;
+  const b = esTorneo(st) ? `Se acabaron los ${st.goal.v} minijuegos.` : st.goal.k === 'rd' ? `Se acabaron las ${st.goal.v} rondas.` : st.eq ? (st.goal.k === 'tg' ? `${nmEq(st, w)} llegan a ${mon(w.mo)}.` : `${nmEq(st, w)} suman las ${st.goal.v} vueltas.`) : st.goal.k === 'tg' ? `${w.nm} llega a ${mon(w.mo)}.` : `${w.nm} completa las ${st.goal.v} vueltas.`;
   const extra = st.aw.c ? `Antes del podio, los premios finales: ${st.aw.c} monedas cada uno.` : 'Antes del podio, los premios de honor.';
-  say(st, '¡Fin de la partida!', `${b} ${extra}`, 'award', T.msg + 500, st.goal.k === 'rd' ? null : w.id, 1);
+  say(st, esTorneo(st) ? '¡Fin del torneo!' : '¡Fin de la partida!', `${b} ${extra}`, 'award', T.msg + 500, st.goal.k === 'rd' || esTorneo(st) ? null : w.id, 1);
 }
 
 // Cada premio va en dos pasos: primero se anuncia (redoble) y luego se descubre quién se lo lleva (aw.r = 1).
@@ -736,25 +785,26 @@ function over(st) {
   const orden = clasif(st), gente = st.pl.filter((p) => p.ty !== 'bot').length;
   for (const p of st.pl) {
     cu(st, p.id, 'parti');
-    if (p.id === w.id) cu(st, p.id, 'victo');
+    if (haGanado(st, p.id)) cu(st, p.id, 'victo');
     if (st.pl.length > 2 && orden.findIndex((q) => valor(st, q) === valor(st, p)) < 2) cu(st, p.id, 'podio');
     if (gente > 1) cu(st, p.id, 'amigo');
-    if (st.goal.v >= { rd: 30, vu: 3, tg: 150 }[st.goal.k]) cu(st, p.id, 'larga');
+    if ((st.goal.b || st.goal.v) >= { rd: 30, vu: 3, tg: 150, to: 10 }[st.goal.k]) cu(st, p.id, 'larga');
     cu(st, p.id, 'honor', (st.aw?.list || []).filter((a) => a.ids.includes(p.id)).length);
   }
   st.pr = null;
-  const b = st.goal.k === 'tg' ? `Llega a ${mon(w.mo)}.` : st.goal.k === 'vu' ? `Es quien antes completa las ${st.goal.v} vueltas.` : `Termina con ${mon(w.mo)} tras ${st.goal.v} rondas.`;
-  st.msg = { n: ++st.mn, t: `¡${w.nm} gana!`, b, p: w.id, m: 1 };
+  const b = st.eq ? (esTorneo(st) ? `Terminan con ${pts(w.mo)} en ${st.goal.v} minijuegos.` : st.goal.k === 'tg' ? `Llegan a ${mon(w.mo)}.` : st.goal.k === 'vu' ? `Son quienes antes suman las ${st.goal.v} vueltas.` : `Terminan con ${mon(w.mo)} tras ${st.goal.v} rondas.`)
+    : esTorneo(st) ? `Termina con ${pts(w.mo)} en ${st.goal.v} minijuegos.` : st.goal.k === 'tg' ? `Llega a ${mon(w.mo)}.` : st.goal.k === 'vu' ? `Es quien antes completa las ${st.goal.v} vueltas.` : `Termina con ${mon(w.mo)} tras ${st.goal.v} rondas.`;
+  st.msg = { n: ++st.mn, t: st.eq ? `¡Ganan ${nmEq(st, w)}!` : `¡${w.nm} gana!`, b, p: w.id, m: 1 };
 }
 
 // Recta final: las tres últimas rondas, alguien con el 80 % de la meta de monedas o alguien en su última vuelta. Se avisa una vez y ya no se quita.
 // Solo cambia el ambiente (música, cielo, volcán y antorchas): las monedas son las de siempre
 export const RECTA = 0.8, RECTA_RD = 3;
-const enRecta = (st) => !st.rf && !st.tr && (st.goal.k === 'rd' ? st.rd > st.goal.v - RECTA_RD : st.goal.k === 'vu' ? st.pl.some((p) => p.vu >= st.goal.v - 1) : ranking(st)[0].mo >= st.goal.v * RECTA);
+const enRecta = (st) => !st.rf && !st.tr && (st.goal.k === 'rd' ? st.rd > st.goal.v - RECTA_RD : st.goal.k === 'vu' ? st.pl.some((p) => dadas(st, p) >= st.goal.v - 1) : ranking(st)[0].mo >= st.goal.v * RECTA);
 function recta(st) {
   const a = clasif(st)[0], q = st.goal.v - st.rd + 1;
   st.rf = 1;
-  say(st, '¡Recta final!', st.goal.k === 'rd' ? (q > 1 ? `Quedan ${q} rondas. ¡Todo puede cambiar!` : 'Es la última ronda. ¡Todo puede cambiar!') : st.goal.k === 'vu' ? `${a.nm} ya va por su última vuelta a la isla.` : `${a.nm} ya tiene ${a.mo} monedas de las ${st.goal.v} que hacen falta.`, 'turn', T.recta, st.goal.k === 'rd' ? null : a.id, 1);
+  say(st, '¡Recta final!', st.goal.k === 'rd' ? (q > 1 ? `Quedan ${q} rondas. ¡Todo puede cambiar!` : 'Es la última ronda. ¡Todo puede cambiar!') : st.eq ? (st.goal.k === 'vu' ? `A ${nmEq(st, a)} solo les falta una vuelta a la isla.` : `${nmEq(st, a)} ya tienen ${a.mo} monedas de las ${st.goal.v} que hacen falta.`) : st.goal.k === 'vu' ? `${a.nm} ya va por su última vuelta a la isla.` : `${a.nm} ya tiene ${a.mo} monedas de las ${st.goal.v} que hacen falta.`, 'turn', T.recta, st.goal.k === 'rd' ? null : a.id, 1);
   st.msg.k = 'recta';
 }
 
@@ -794,7 +844,7 @@ function turnPrompt(st, p) {
   if (st.ctx.dbl) return ask(st, p.id, 'turn', [{ v: 'roll', l: 'Tirar el dado extra' }], { x: 1 });
   // Antes de tirar se usan todos los objetos que se quiera. Los dados (extra y trucado) se guardan en ctx y salen en la tirada:
   // dx, cuántos dados de más; tr, las caras de los números elegidos con los trucados, que van en lugar de los dos dados de siempre
-  const o = [{ v: 'roll', l: 'Tirar los dados' }], tr = st.ctx.tr || [], q = others(st, p.id);
+  const o = [{ v: 'roll', l: 'Tirar los dados' }], tr = st.ctx.tr || [], q = rivales(st, p.id);
   const pon = (v, l, si = true) => { const n = p.cd.filter((c) => c === v).length; if (n && si) o.push({ v, l, ...(n > 1 ? { n } : {}) }); };
   pon('dado2', 'Usar Dado extra');
   pon('trucado', 'Usar Dado trucado');
@@ -809,7 +859,7 @@ const dados = (st) => (st.ctx.tr?.length || DICE) + (st.ctx.dx || 0);
 const caras = (n) => (n > 6 ? [6, n - 6] : [n]);
 
 function roundSummary(st) {
-  st.rk = { n: (st.rk?.n || 0) + 1, rd: st.rd - 1, rows: clasif(st).map((p) => ({ id: p.id, mo: p.mo, d: p.mo - p.m0, ...(st.goal.k === 'vu' ? { vu: p.vu, a: p.l0 || 0 } : {}) })) };
+  st.rk = { n: (st.rk?.n || 0) + 1, rd: st.rd - 1, rows: clasif(st).filter((p) => !st.eq || st.eq.some((t) => t[0] === p.id)).map((p) => ({ id: p.id, mo: p.mo, d: p.mo - p.m0, ...(st.goal.k === 'vu' ? { vu: dadas(st, p), a: p.l0 || 0 } : {}) })) };
   clasif(st).forEach((p, i) => { p.m0 = p.mo; if (st.goal.k === 'vu') p.l0 = i; });
   const [a, b] = clasif(st), z = clasif(st).pop();
   if (valor(st, a) > valor(st, b)) { if (st.li && st.li !== a.id) pio(st, 'lider', a.id, st.li); st.li = a.id; }
@@ -817,7 +867,7 @@ function roundSummary(st) {
   st.ph = 'round';
   st.pr = null;
   st.until = Date.now() + T.round;
-  st.after = subidas(st) > subidas({ rd: st.rd - 1 }) ? 'precios' : isleDue(st) ? 'isle' : 'turn';
+  st.after = esTorneo(st) ? 'torneo' : subidas(st) > subidas({ rd: st.rd - 1 }) ? 'precios' : isleDue(st) ? 'isle' : 'turn';
 }
 
 // ---------- Eventos de la isla ----------
@@ -979,7 +1029,7 @@ export const missionText = (m, nmOf) => (m && MISSIONS[m.k] ? MISSIONS[m.k].txt(
 function newMission(st, p) {
   const old = st.ms[p.id], tiene = (m) => (m ? (m.o || [m]).map((x) => x.k) : []), used = new Set(st.pl.flatMap((q) => tiene(st.ms[q.id])));
   const all = Object.keys(MISSIONS).filter((k) => st.pl.length >= (MISSIONS[k].p || 2)), libres = all.filter((k) => !used.has(k)), i = (old?.i || 0) + 1;
-  const o = shuffle(libres.length > 1 ? libres : all).slice(0, 2).map((k) => ({ k, ...(k === 'ruina' ? { t: pick(others(st, p.id)).id } : {}) }));
+  const o = shuffle(libres.length > 1 ? libres : all).slice(0, 2).map((k) => ({ k, ...(k === 'ruina' ? { t: pick(rivales(st, p.id)).id } : {}) }));
   st.ms[p.id] = { i, o };
   if (p.ty === 'bot' || st.tr) eligeMision(st, p.id, rnd(o.length));
 }
@@ -1107,7 +1157,7 @@ function cruza(st, p) {
   cu(st, p.id, 'vuelta');
   if (st.goal.k !== 'vu') return false;
   p.vu = (p.vu || 0) + 1;
-  if (p.vu < st.goal.v || st.fin) return false;
+  if (dadas(st, p) < st.goal.v || st.fin) return false;
   st.steps = 0; st.auto = false;
   finish(st, p);
   return true;
@@ -1117,7 +1167,7 @@ function frena(st, p) {
   if (st.steps < 1) return;
   if (cangrejos(st, p.pos)) { st.steps = 0; toast(st, `Pasan los cangrejos: ${p.nm} se para aquí`); pio(st, 'cangrejos', p.id); return; }
   if (st.ctx.trapDone) return;
-  const i = st.traps.findIndex((x) => x.pos === p.pos && x.by !== p.id);
+  const i = st.traps.findIndex((x) => x.pos === p.pos && ajena(st, x, p));
   if (i < 0) return;
   if (!escudo(p)) { st.steps = 0; return; }
   const o = byId(st, st.traps.splice(i, 1)[0].by);
@@ -1172,7 +1222,7 @@ function stepOnce(st) {
   pickCoins(st, p, next);
   if (next === 0) {
     if (cruza(st, p)) return 'done';
-    toast(st, st.goal.k === 'vu' ? (p.vu === st.goal.v - 1 ? `¡Última vuelta de ${p.nm}! +${PASS_BONUS} monedas` : `${p.nm} completa la vuelta ${p.vu}: +${PASS_BONUS} monedas`) : `${p.nm} pasa por la salida: +${PASS_BONUS} monedas`);
+    toast(st, st.goal.k === 'vu' ? (dadas(st, p) === st.goal.v - 1 ? `¡Última vuelta de ${nmEq(st, p)}! +${PASS_BONUS} monedas` : `${p.nm} completa la vuelta ${dadas(st, p)}: +${PASS_BONUS} monedas`) : `${p.nm} pasa por la salida: +${PASS_BONUS} monedas`);
   }
   chestAt(st, p, next);
   frena(st, p);
@@ -1196,7 +1246,7 @@ function autoMove(st, n, dir) { st.ctx.am = { n, dir }; return 'auto'; }
 
 // Al caer se apunta en el aviso de qué casilla es (sq), para que el tablero haga su animación; sh: le ha salvado el escudo.
 function land(st) {
-  const p = curPlayer(st), at = p.pos, n = st.mn, t = st.traps.some((x) => x.pos === at && x.by !== p.id) && !st.ctx.trapDone ? 'trampa' : tileT(st, at), auto = st.auto;
+  const p = curPlayer(st), at = p.pos, n = st.mn, t = st.traps.some((x) => x.pos === at && ajena(st, x, p)) && !st.ctx.trapDone ? 'trampa' : tileT(st, at), auto = st.auto;
   landOn(st);
   if (st.ph === 'msg' && st.msg && st.mn > n && !st.msg.k && (!auto || t === 'trampa')) {
     st.msg.sq = t; st.msg.at = at;
@@ -1210,7 +1260,7 @@ function landOn(st) {
   const p = curPlayer(st);
   const t = tileT(st, p.pos);
   // Trampa de otro jugador
-  const ti = st.traps.findIndex((x) => x.pos === p.pos && x.by !== p.id);
+  const ti = st.traps.findIndex((x) => x.pos === p.pos && ajena(st, x, p));
   if (ti >= 0 && !st.ctx.trapDone) {
     st.ctx.trapDone = true;
     const tr = st.traps.splice(ti, 1)[0];
@@ -1304,7 +1354,8 @@ function botin(st, p) {
 }
 
 function squirrel(st, p) {
-  const lead = clasif(st)[0];
+  // Por equipos, si va delante la pareja rival, se lo quita a quien más lleve de los dos
+  const c0 = clasif(st)[0], lead = st.eq && c0.id !== p.id ? (c0.id === pareja(st, p.id) ? p : dupla(st, c0).sort((a, b) => b.cd.length - a.cd.length)[0]) : c0;
   const cards = shuffle(lead.cd.filter((c) => c !== 'escudo')).slice(0, Math.min(st.no ? 2 : 1, MAX_CARDS - p.cd.length));
   if (lead.id !== p.id && cards.length) {
     for (const c of cards) { lead.cd.splice(lead.cd.indexOf(c), 1); p.cd.push(c); }
@@ -1368,14 +1419,14 @@ function shop(st, p, pass = false) {
 }
 
 function challenge(st, p) {
-  const o = others(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})` }));
+  const o = rivales(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})` }));
   if (!o.length) return endTurn(st);
   ask(st, p.id, 'rival', o);
 }
 
 // Duelo de dados: un dado por cabeza y el número más alto se lleva unas monedas del otro. Se tiran solos. Con un único rival no hay nada que elegir
 function retaDados(st, p) {
-  const l = others(st, p.id);
+  const l = rivales(st, p.id);
   if (!l.length) return endTurn(st);
   if (l.length < 2) return duelo(st, l[0].id);
   ask(st, p.id, 'duelo', l.map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})`, ...(escudo(q) ? { s: 'Lleva escudo: no pierde nada' } : {}) })));
@@ -1448,14 +1499,14 @@ function startRoulette(st) {
 
 // Minijuegos que se pueden jugar en un modo, quitando los desactivados en la sala
 // Con dos jugadores, y en los Retos, «todos contra todos» es un 1 contra 1.
-const poolOf = (st, mode) => (mode === 'todos' && (st.ctx?.rival || st.pl.length < 3) ? '1v1' : mode);
+const poolOf = (st, mode) => (mode === 'todos' && (st.ctx?.rival || st.pl.length < 3 || st.ctx?.de?.length === 2) ? '1v1' : mode);
 const gamesFor = (st, m0, mode = poolOf(st, m0)) => MINIGAMES.filter((m) => !m.wip && !st.op.off.includes(m.id) && m.md.includes(mode));
 
 // Fiesta: la ruleta decide el modo entre los que tienen algún minijuego (la mitad de las veces, todos contra todos).
 function startModeRoulette(st) {
   const n = st.pl.length;
   // Un modo del que ya han salido todos los juegos descansa mientras a otro le quede alguno sin salir en esta partida
-  const ya = st.jg || {}, has = (m) => gamesFor(st, m), all = (n >= 4 ? ['todos', '2v2', '1vN'] : n === 3 ? ['todos', '1vN'] : ['todos']).filter((m) => has(m).length);
+  const ya = st.jg || {}, has = (m) => gamesFor(st, m), all = (st.eq ? ['2v2', 'todos'] : n >= 4 ? ['todos', '2v2', '1vN'] : n === 3 ? ['todos', '1vN'] : ['todos']).filter((m) => has(m).length);
   const fresh = all.filter((m) => has(m).some((g) => !ya[g.id])), av = fresh.length ? fresh : all;
   if (av.length < 2) { st.ctx.mode = av[0] || 'todos'; return startMinigameIntro(st); }
   // Con tres modos, la mitad de la rueda es para el primero; con dos (siendo tres), mitad y mitad
@@ -1494,6 +1545,37 @@ function surprise(st, g) {
   return 1;
 }
 
+// Las parejas de un 2 contra 2: las de los equipos o, como se haya elegido en la sala, siempre las mismas, rotando o al azar. Dentro de cada una, el sitio de cada persona cambia
+function dosYdos(st, ids) {
+  const l = st.eq || (st.op.pj === 2 ? parejas(st.pl, st.op.pa) : st.op.pj === 1 ? parejas(st.pl, st.rp = ((st.rp ?? rnd(3)) + 1) % 3) : null), z = shuffle([...ids]);
+  return l ? l.map((t) => shuffle([...t])) : [z.slice(0, 2), z.slice(2, 4)];
+}
+
+// ---------- Torneo de minijuegos ----------
+// Sin tablero ni turnos: la ruleta dice cómo se juega, se juega, se suman los puntos (mo) y sale la clasificación. rd es el número del minijuego
+function torneo(st) {
+  // En los de uno contra los demás va quien menos veces haya ido y, entre esas personas, quien lleve más puntos
+  const so = st.so || (st.so = {}), solo = [...clasif(st)].sort((a, b) => (so[a.id] || 0) - (so[b.id] || 0))[0].id;
+  st.ctx = { fs: { solo, src: 'torneo' } };
+  if (st.rd === st.goal.v && st.goal.v > 1 && !st.rf) {
+    st.rf = 1;
+    say(st, '¡Recta final!', 'Es el último minijuego. ¡Todo puede cambiar!', 'fmode', T.recta, null, 1);
+    st.msg.k = 'recta';
+    return;
+  }
+  say(st, `Minijuego ${st.rd} de ${st.goal.v}`, st.pl.length > 2 ? '¡La ruleta decide cómo se juega!' : '¡A por los puntos!', 'fmode', T.short + 300, null, 1);
+}
+// Al acabar cada uno. Después del último, si hay empate en cabeza, otro más solo para quienes empatan (tres como mucho)
+function cierraJuego(st) {
+  if (st.mg?.src !== 'desempate') st.rd++;
+  if (st.rd <= st.goal.v) return roundSummary(st);
+  const v = valor(st, clasif(st)[0]), l = clasif(st).filter((p) => valor(st, p) === v);
+  if (l.length <= (st.eq ? 2 : 1) || (st.nd || 0) >= 3) return finish(st, clasif(st)[0]);
+  st.nd = (st.nd || 0) + 1;
+  st.ctx = { de: l.map((p) => p.id), mode: st.eq ? '2v2' : 'todos', fs: { solo: null, src: 'desempate' } };
+  say(st, '¡Desempate!', st.eq ? `Las dos parejas empatan a ${pts(v)}. Un minijuego más: quien lo gane se lleva el torneo.` : `${list(l.map((p) => p.nm))} empatan a ${pts(v)}. Un minijuego más: quien lo gane se lleva el torneo.`, 'mgintro', T.msg + 1200, null, 1);
+}
+
 function startMinigameIntro(st) {
   const g = nextGame(st, st.ctx.rival ? 'todos' : st.ctx.mode || 'todos');
   let mode, tm, bet = 0, src;
@@ -1503,14 +1585,12 @@ function startMinigameIntro(st) {
   } else {
     const fs = st.ctx.fs || { solo: curPlayer(st).id, src: 'fiesta' };
     mode = st.ctx.mode || 'todos'; src = fs.src;
-    const ids = st.ord.filter((id) => byId(st, id));
-    if (mode === '2v2') {
-      const sh = [...ids].sort(() => Math.random() - 0.5);
-      tm = [sh.slice(0, 2), sh.slice(2, 4)];
-    } else if (mode === '1vN') { const solo = g.sec ? pick(ids) : fs.solo; tm = [[solo], ids.filter((id) => id !== solo)]; }   // si el papel es secreto, le toca a cualquiera
+    const ids = st.ctx.de || st.ord.filter((id) => byId(st, id));   // de: quienes desempatan un torneo
+    if (mode === '2v2') tm = dosYdos(st, ids); else if (mode === '1vN') { const solo = g.sec ? pick(ids) : fs.solo; tm = [[solo], ids.filter((id) => id !== solo)]; }   // si el papel es secreto, le toca a cualquiera
     else { if (mode !== 'jefe') mode = 'todos'; tm = ids.map((id) => [id]); }
   }
   const ids = tm.flat(), vr = surprise(st, g), bots = ids.every((id) => byId(st, id)?.ty === 'bot');   // entre dos bots no hay nada que explicar
+  if (mode === '1vN' && esTorneo(st)) st.so[tm[0][0]] = (st.so[tm[0][0]] || 0) + 1;
   st.mg = { n: (st.mg?.n || 0) + 1, id: g.id, mode, tm, bet, src, res: null, prac: false, gu: st.op.pr && !bots ? 1 : 0, vr, lv: st.op.bd, ...(g.sec && mode === '1vN' ? { sec: 1 } : {}), ...(bots ? { bb: 1 } : {}), ...(sabida(st, ids, g.id, vr) ? { co: 1 } : {}) };
   // En un Reto, quien no juega dice quién va a ganar: los bots, al azar; la gente, desde su móvil (ver act)
   const miran = mode === 'reto' ? st.pl.filter((p) => !ids.includes(p.id)) : [];
@@ -1574,6 +1654,7 @@ export function mgPrizes(mg, rank, pos = null, ok = rank.ok) {
   const ps = validPos(rank, pos) ? pos : rank.map((_, i) => i + 1);
   const tie = ps[1] === 1;   // empate en cabeza
   if (mg.mode === 'jefe') { const mas = Math.ceil(JEFE[1] / ps.filter((x) => x === 1).length); rank.forEach((ti, i) => { pz[tm[ti][0]] = ok ? JEFE[0] + (ps[i] === 1 ? mas : 0) : 0; }); return pz; }
+  if (mg.src === 'desempate') { tm.forEach((ids, ti) => ids.forEach((id) => { pz[id] = !tie && ti === rank[0] ? 1 : 0; })); return pz; }   // un punto: el que decide
   if (mg.mode === 'reto') { pz[tm[rank[0]][0]] = tie ? 0 : mg.bet; pz[tm[rank[1]][0]] = tie ? 0 : -mg.bet; return pz; }
   if (mg.mode === 'todos') {
     const t = FFA_PRIZES[tm.length] || FFA_PRIZES[4];
@@ -1607,13 +1688,14 @@ function resolveMinigame(st, rank, pos = null, ok = false) {
   const pz = mgPrizes(mg, rank, pos);
   const tie = !!pos && pos[1] === 1;
   const res = pos ? { rank, pz, pos } : { rank, pz };
-  const after = mg.src === 'ronda' ? 'rclose' : 'end';   // la Fiesta de fin de ronda no pasa el turno: cierra la ronda
+  const to = esTorneo(st), after = to ? 'tclose' : mg.src === 'ronda' ? 'rclose' : 'end';   // la Fiesta de fin de ronda no pasa el turno: cierra la ronda
   const names = (ids) => list(ids.map((id) => byId(st, id)?.nm || '?'));
   if (!tie) { for (const id of mg.tm[rank[0]]) mis(st, id, mg.mode === 'reto' ? 'reto' : 'gana'); if (mg.mode !== 'reto') for (const id of mg.tm[rank[rank.length - 1]]) mis(st, id, 'ultimo'); }
   const win = mg.tm[rank[0]];
   // Quién lleva una racha de minijuegos ganados
   if (!st.ra) st.ra = {};
   for (const id of mg.tm.flat()) st.ra[id] = !tie && win.includes(id) ? (st.ra[id] || 0) + 1 : 0;
+  for (const id of win) if (!tie && st.ra[id] > 1) { const q = stat(st, id); q.rm = Math.max(q.rm || 0, st.ra[id]); }
   const ra = win.find((id) => st.ra[id] > 1); if (ra) pio(st, 'racha', ra, null, st.ra[ra]);
   // Para las misiones de la cuenta: qué minijuegos ha jugado cada uno y cómo le ha ido
   mg.tm.forEach((ids, ti) => ids.forEach((id) => {
@@ -1624,7 +1706,7 @@ function resolveMinigame(st, rank, pos = null, ok = false) {
     if (mg.mode === 'reto') cu(st, id, 'reta');
     if (mg.mode === 'todos' && tm4(mg) && (pos ? pos[k] : k + 1) <= 2) mis(st, id, 'dos');
     if (gana1) anota(st, id, mg.mode === 'reto' ? 're' : 'mg');
-    if (ids.length > 1) { cu(st, id, 'equipo'); if (gana1) cu(st, id, 'gequipo'); }
+    if (ids.length > 1) { cu(st, id, 'equipo'); if (gana1) { cu(st, id, 'gequipo'); anota(st, id, 'ge'); } }
     if (mg.mode === '1vN' && ids.length === 1 && gana1) cu(st, id, 'solo');
   }));
   if (mg.mode === 'reto') {
@@ -1643,16 +1725,26 @@ function resolveMinigame(st, rank, pos = null, ok = false) {
     if (ac.length) st.msg.ac = ac;
     return;
   }
-  for (const [id, v] of Object.entries(pz)) { const p = byId(st, id); if (p && v > 0) { gain(p, v); cu(st, id, 'monmg', v); } }
+  for (const [id, v] of Object.entries(pz)) { const p = byId(st, id); if (p && v > 0) { gain(p, v); if (!to) cu(st, id, 'monmg', v); } }
   mg.res = res;
+  if (mg.src === 'desempate') return tie ? say(st, '¡Empate otra vez!', 'Hace falta otro minijuego.', after, T.msg + 400, null, 1) : win.length > 1 ? say(st, `¡${names(win)} ganan el desempate!`, 'El torneo es suyo.', after, T.msg + 400, win[0], 1) : say(st, `¡${names(win)} gana el desempate!`, 'El torneo es suyo.', after, T.msg + 400, win[0], 1);
   if (mg.mode === 'todos') {
     const parts = rank.map((ti) => mg.tm[ti][0]).filter((id) => pz[id] > 0).map((id) => `${byId(st, id).nm} +${pz[id]}`);
+    if (to) {
+      if (tie) return say(st, '¡Empate!', `${names(rank.filter((_, i) => pos[i] === 1).map((ti) => mg.tm[ti][0]))} se reparten los puntos. ${parts.join(' · ')} puntos.`, after, T.msg + 700, null, 1);
+      return say(st, `¡${byId(st, win[0]).nm} gana el minijuego!`, `${parts.join(' · ')} puntos.`, after, T.msg + 400, win[0], 1);
+    }
     if (tie) {
       const firsts = rank.filter((_, i) => pos[i] === 1).map((ti) => mg.tm[ti][0]);
       return say(st, '¡Empate!', `${names(firsts)} se reparten el premio. ${parts.join(' · ')} monedas.`, after, T.msg + 900, null, 1);
     }
     return say(st, `¡${byId(st, win[0]).nm} gana la fiesta!`, `${parts.join(' · ')} monedas.`, after, T.msg + 600, win[0], 1);
   }
+  // Los puntos del torneo, y por equipos, lo que entra en la bolsa de la pareja
+  if (to && tie) return say(st, '¡Empate!', mg.mode === '2v2' ? `Os repartís los puntos: +${pz[win[0]]} para cada persona.` : `Os repartís los puntos: ${byId(st, mg.tm[0][0]).nm} +${pz[mg.tm[0][0]]} y el equipo +${pz[mg.tm[1][0]]} para cada persona.`, after, T.msg + 600, null, 1);
+  if (to && mg.mode === '2v2') return say(st, `¡Ganan ${names(win)}!`, st.eq ? `+${TEAM_PRIZE * 2} puntos para la pareja.` : `+${TEAM_PRIZE} puntos para cada persona.`, after, T.msg + 400, win[0], 1);
+  if (to) return rank[0] === 0 ? say(st, `¡${byId(st, win[0]).nm} puede con todos!`, `Gana en solitario y se lleva ${SOLO_PRIZE} puntos.`, after, T.msg + 400, win[0], 1) : say(st, '¡Gana el equipo!', `${names(win)}: +${TRIO_PRIZE} puntos para cada persona.`, after, T.msg + 400, win[0], 1);
+  if (st.eq && mg.mode === '2v2') return tie ? say(st, '¡Empate!', `Os repartís el premio: +${pz[win[0]] * 2} monedas para cada pareja.`, after, T.msg + 600, null, 1) : say(st, `¡Ganan ${names(win)}!`, `+${TEAM_PRIZE * 2} monedas para la bolsa de la pareja.`, after, T.msg + 600, win[0], 1);
   if (tie && mg.mode === '2v2') return say(st, '¡Empate!', `Os repartís el premio: +${pz[win[0]]} monedas para cada uno.`, after, T.msg + 600, null, 1);
   if (tie) return say(st, '¡Empate!', `Os repartís el premio: ${byId(st, mg.tm[0][0]).nm} +${pz[mg.tm[0][0]]} y el equipo +${pz[mg.tm[1][0]]} cada uno.`, after, T.msg + 900, null, 1);
   if (mg.mode === '2v2') return say(st, `¡Ganan ${names(win)}!`, `+${TEAM_PRIZE} monedas para cada uno.`, after, T.msg + 600, win[0], 1);
@@ -1685,8 +1777,9 @@ function newMap(st) {
   if (st.pr && st.pr.k === 'branch') for (const o of st.pr.o) o.v = f(o.v);
 }
 
-// Avanza fases con tiempo. Devuelve true si cambió algo.
-export function tick(st, now = Date.now()) {
+// Avanza fases con tiempo. Devuelve true si cambió algo. Por equipos, después de cada cosa se iguala la bolsa de cada pareja.
+export function tick(st, now = Date.now()) { const r = avanza(st, now); if (r) bolsa(st); return r; }
+function avanza(st, now) {
   if (st && !st.op) st.op = cleanOpts();   // partidas guardadas de antes
   if (st && st.mp !== MAP) newMap(st);
   if (!st || st.ph === 'over' || st.ph === 'ask' || st.ph === 'mg' || st.ph === 'lobby') return false;
@@ -1716,7 +1809,7 @@ export function tick(st, now = Date.now()) {
     case 'zipend': {
       const p = curPlayer(st);
       if (cruza(st, p)) break;
-      say(st, '¡Tirolina!', st.goal.k === 'vu' ? `${p.nm} llega volando a la salida: vuelta ${p.vu} completa y ${PASS_BONUS} monedas.` : `${p.nm} llega volando a la salida y cobra ${PASS_BONUS} monedas.`, 'end', T.msg, p.id, 1);
+      say(st, '¡Tirolina!', st.goal.k === 'vu' ? `${p.nm} llega volando a la salida: vuelta ${dadas(st, p)} completa y ${PASS_BONUS} monedas.` : `${p.nm} llega volando a la salida y cobra ${PASS_BONUS} monedas.`, 'end', T.msg, p.id, 1);
       break;
     }
     case 'auto': st.ph = 'move'; st.steps = st.ctx.am.n; st.dir = st.ctx.am.dir; st.auto = true; st.until = now; break;
@@ -1724,6 +1817,8 @@ export function tick(st, now = Date.now()) {
     case 'vuela': vuela(st, now); break;
     case 'cae': cae(st); break;
     case 'rclose': closeRound(st); break;
+    case 'torneo': torneo(st); break;
+    case 'tclose': cierraJuego(st); break;
     case 'mgintro': startMinigameIntro(st); break;
     case 'fmode': startModeRoulette(st); break;
     case 'mg': startMinigame(st); break;
@@ -1746,7 +1841,8 @@ function cierraTienda(st, p, pass) {
 }
 
 // Acción de un jugador (o de la tablet en nombre de alguien). Devuelve true si se aceptó.
-export function act(st, pid, a) {
+export function act(st, pid, a) { const r = actua(st, pid, a); if (r) bolsa(st); return r; }
+function actua(st, pid, a) {
   if (!st || !a) return false;
   if (a.k === 'mgres') {
     if (st.ph !== 'mg' || pid !== '#host') return false;
@@ -1789,14 +1885,14 @@ export function act(st, pid, a) {
         ask(st, p.id, 'truc', Array.from({ length: TRUCO }, (_, i) => ({ v: i + 1, ...(st.ctx.dx ? {} : { c: espera(st, p, ya + i + 1) }) })), { n: 1, ...(ya ? { y: ya } : {}) });
       } else if (a.v === 'robo') {
         use('robo');
-        ask(st, p.id, 'target', others(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})`, ok: q.mo > 0, ...(escudo(q) ? { s: 'Lleva escudo: el robo falla' } : {}) })));
+        ask(st, p.id, 'target', rivales(st, p.id).map((q) => ({ v: q.id, l: `${q.nm} (${q.mo})`, ok: q.mo > 0, ...(escudo(q) ? { s: 'Lleva escudo: el robo falla' } : {}) })));
       } else if (a.v === 'trampa') {
         use('trampa');
         st.traps.push({ pos: p.pos, by: p.id });
         say(st, 'Trampa puesta', `${p.nm} deja una trampa en su casilla.`, 'turn2', T.short, p.id);
       } else if (a.v === 'cambio') {
         use('cambio');
-        ask(st, p.id, 'swap', others(st, p.id).map((q) => ({ v: q.id, l: q.nm, s: `Está en: ${SQ[tileT(st, q.pos)].nm}`, ok: q.pos !== p.pos })));
+        ask(st, p.id, 'swap', rivales(st, p.id).map((q) => ({ v: q.id, l: q.nm, s: `Está en: ${SQ[tileT(st, q.pos)].nm}`, ok: q.pos !== p.pos })));
       }
       return true;
     case 'truc':
@@ -1868,7 +1964,7 @@ function mejorTruco(st, p) {
     i = nxOf(st, i)[0];
     if (i === 0) va += PASS_BONUS;
     if (st.chest?.pos === i) va += st.chest.v;
-    const t = tapada(st, i) ? '' : tileT(st, i), para = !escudo(p) && st.traps.some((x) => x.pos === i && x.by !== p.id), v = va + (para ? -TRAMPA[subidas(st)][0] : t === 'O' ? st.pot.v : V[t] || 0) + (vu ? k * 1.5 : 0);
+    const t = tapada(st, i) ? '' : tileT(st, i), para = !escudo(p) && st.traps.some((x) => x.pos === i && ajena(st, x, p)), v = va + (para ? -TRAMPA[subidas(st)][0] : t === 'O' ? st.pot.v : V[t] || 0) + (vu ? k * 1.5 : 0);
     if (v > s) { s = v; n = k; }
     if (para || cangrejos(st, i)) break;
   }
@@ -1887,9 +1983,9 @@ export function botAct(st) {
   const richest = () => ok.map((o) => byId(st, o.v)).sort((a, b) => b.mo - a.mo)[0];
   switch (pr.k) {
     case 'turn': {
-      if (has('robo') && others(st, p.id).some((q) => q.mo > 0 && !escudo(q)) && Math.random() < 0.7 * K) return { v: 'robo' };
+      if (has('robo') && rivales(st, p.id).some((q) => q.mo > 0 && !escudo(q)) && Math.random() < 0.7 * K) return { v: 'robo' };
       if (has('trampa') && Math.random() < 0.6 * K) return { v: 'trampa' };
-      if (has('cambio') && others(st, p.id).some((q) => falta(q.pos) < falta(p.pos) - (vu ? 9 : 25)) && Math.random() < (vu ? 0.8 : 0.6) * K) return { v: 'cambio' };
+      if (has('cambio') && rivales(st, p.id).some((q) => falta(q.pos) < falta(p.pos) - (vu ? 9 : 25)) && Math.random() < (vu ? 0.8 : 0.6) * K) return { v: 'cambio' };
       // El Dado trucado: por vueltas, a correr; con monedas, si hay algo bueno a tiro
       if (has('trucado') && !pr.f && (vu ? Math.random() < 0.8 * K : !pr.e && (mejorTruco(st, p).s >= 5 || Math.random() < 0.15))) return { v: 'trucado' };
       if (has('dado2') && (vu || !pr.f) && Math.random() < (vu ? 0.8 : 0.6) * K) return { v: 'dado2' };
@@ -1926,7 +2022,7 @@ export function publicState(st) {
   const s = { ...st, pl: st.pl.map(({ tr, m0, l0, ...q }) => q) };
   delete s.ctx; delete s.after; delete s.botAt; delete s.until; delete s.mn; delete s.pid; delete s.mp;
   delete s.bag; delete s.seen; delete s.mgLast; delete s.jg; delete s.hace; delete s.sb; delete s.mgh; delete s.fe; delete s.stats; delete s.fin; delete s.op; delete s.nv; delete s.vrForce; delete s.evb; delete s.evAt; delete s.evn; delete s.evForce; delete s.xtra; delete s.lo; delete s.li; delete s.ra; delete s.nn;
-  delete s.cuBot; delete s.mgT;
+  delete s.cuBot; delete s.mgT; delete s.em; delete s.rp; delete s.so;
   const keep = (k, ...phases) => { if (!phases.includes(st.ph)) delete s[k]; };
   keep('msg', 'msg', 'over');
   keep('dice', 'dice', 'move');

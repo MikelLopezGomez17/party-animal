@@ -753,6 +753,7 @@ export async function play(stage, info) {
   world.visible = false; fastEl.remove(); songEl.remove(); song = null;
   S.background = null;
   stage.frame = (dt) => stepFx(stage, dt);
+  info.marcas(rig, (r) => r.score);
   await podium(stage, info, rank, animals);
   return rank;
 }

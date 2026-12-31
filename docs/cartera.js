@@ -128,6 +128,11 @@ function mete(op, prisa) {
 }
 export const cambia = (i) => { mete({ o: 'cambia', i }, true); };
 
+// ---------- Récords y reto del día (marcas.js) ----------
+export const marca = (op) => { mete({ o: 'marca', ...op }); };
+/** El reto de hoy, conseguido: lo que se gana con ello. */
+export const logra = () => mete({ o: 'reto' }, true);
+
 // ---------- La partida ----------
 /** Lo que ha dado esta partida: { g, gana: [...], antes: lo que llevaba al empezar }. */
 export const dePartida = (g) => (ult && ult.g === g ? ult : null);

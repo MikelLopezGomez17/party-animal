@@ -9,7 +9,7 @@ import { deLogros } from './logros.js';
 export const MONEDA = 'Cocotazos';
 /** «1 Cocotazo», «25 Cocotazos». */
 export const cocos = (n) => `${Number(n).toLocaleString('es-ES')} ${n === 1 ? 'Cocotazo' : MONEDA}`;
-export const VALE = { dia: [20, 25, 30], cofre: 25, sem: [120, 150, 180], racha3: 20, racha7: 50 };
+export const VALE = { dia: [20, 25, 30], cofre: 25, sem: [120, 150, 180], racha3: 20, racha7: 50, reto: 20 };
 
 // Cada misión: [qué se cuenta, cuánto, texto]. Van en grupos de 5 días sin repetir tema el mismo día.
 const FACIL = [
@@ -67,17 +67,22 @@ export function deSemana(sem) {
 
 // ---------- La cartera ----------
 // m: Cocotazos. p: { d, w: día y semana de lo apuntado · di, se: lo que se lleva de cada misión · s: cuál se ha cambiado (-1 ninguna)
+//   rec: récords { minijuego: marca, o [mejor racha, la de ahora] } · rd: último día con el reto conseguido
 //   j: minijuegos distintos de esta semana · r: [días seguidos, último día] · g: { partida: lo ya contado } · h: totales de siempre · de: por ingresar }
 export const vacia = () => ({ m: 0, p: { d: 0, w: 0, di: [0, 0, 0], s: -1, se: [0, 0, 0], j: [], r: [0, 0], g: {}, h: {}, de: 0 } });
 const num = (x, mx = 1e7) => { const v = Math.floor(Number(x)); return v > 0 ? Math.min(v, mx) : 0; };
 const tres = (a) => [0, 1, 2].map((i) => num(Array.isArray(a) ? a[i] : 0));
 const cont = (o) => { const r = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 120)) if (/^[a-z0-9_]{1,16}$/.test(k) && num(o[k])) r[k] = num(o[k]); return r; };
+const esM = (v) => typeof v === 'number' && v >= 0 && v < 1e6;
+const recs = (r) => { const l = Object.entries(r && typeof r === 'object' ? r : {}).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && (esM(v) || (Array.isArray(v) && v.length === 2 && v.every(esM)))).slice(0, 80); return l.length ? { rec: Object.fromEntries(l) } : {}; };
+/** Una marca nueva encima de la que había (x): se queda la mejor. m: gana la más baja · r: son victorias seguidas, [la mejor racha, la de ahora]. */
+export const juntaMarca = (x, { v, m, r }) => (r ? [Math.max(v, Array.isArray(x) ? x[0] : 0), v] : typeof x !== 'number' ? v : m ? Math.min(x, v) : Math.max(x, v));
 /** Deja una cartera leída con la forma buena, venga como venga. */
 export function limpiaCartera(c) {
   let p = c?.p ?? c?.prog; if (typeof p === 'string') try { p = JSON.parse(p); } catch { p = null; }
   p = p && typeof p === 'object' ? p : {};
   const g = {}; if (p.g && typeof p.g === 'object') for (const k of Object.keys(p.g).slice(-3)) if (/^[a-z0-9]{1,12}$/.test(k)) g[k] = cont(p.g[k]);
-  return { m: num(c?.m, 999999), p: { d: num(p.d), w: num(p.w), di: tres(p.di), s: [0, 1, 2].includes(p.s) ? p.s : -1, se: tres(p.se), j: Array.isArray(p.j) ? p.j.filter((x) => typeof x === 'string' && x.length < 16).slice(0, 40) : [], r: [num(p.r?.[0]), num(p.r?.[1])], g, h: cont(p.h), de: num(p.de, 1e6), ...(p.dl ? { dl: 1 } : {}) } };
+  return { m: num(c?.m, 999999), p: { d: num(p.d), w: num(p.w), di: tres(p.di), s: [0, 1, 2].includes(p.s) ? p.s : -1, se: tres(p.se), j: Array.isArray(p.j) ? p.j.filter((x) => typeof x === 'string' && x.length < 16).slice(0, 40) : [], r: [num(p.r?.[0]), num(p.r?.[1])], g, h: cont(p.h), de: num(p.de, 1e6), ...(p.dl ? { dl: 1 } : {}), ...recs(p.rec), ...(num(p.rd) ? { rd: num(p.rd) } : {}) } };
 }
 /** Las misiones del día de esta cartera (con el cambio hecho) y lo que lleva de cada una. */
 export function misDia(c) {
@@ -99,6 +104,7 @@ export const diasSeguidos = (c) => (c.p.r[1] >= c.p.d - 1 ? c.p.r[0] : 0);
  *   { o: 'entra', d, g }    ha empezado la partida g: se cuenta desde cero
  *   { o: 'lleva', d, g, a } lo que lleva en la partida g (a = total desde que empezó, no lo de ahora)
  *   { o: 'cambia', d, i }   cambia la misión i de hoy
+ *   { o: 'marca', d, i, v, m?, r? } un récord del minijuego i · { o: 'reto', d } el reto del día, conseguido
  * Se puede repetir lo mismo sin que cuente dos veces.
  */
 export function apunta(c, op) {
@@ -107,6 +113,8 @@ export function apunta(c, op) {
   if (op.o === 'cambia') { if (p.s < 0 && !misDia(c)[op.i].ok) { p.s = op.i; p.di[op.i] = 0; } return gana; }
   const guarda = (a) => { delete p.g[op.g]; p.g[op.g] = a; const k = Object.keys(p.g); while (k.length > 3) delete p.g[k.shift()]; };
   if (op.o === 'dev') { if (!p.dl) { p.dl = 1; p.de += num(op.v, 1300); } return gana; }   // se devuelve lo que costaron las luces del podio, que ya no están
+  if (op.o === 'marca') { if (/^[a-z]{2,12}$/.test(op.i) && esM(op.v)) (p.rec ||= {})[op.i] = juntaMarca(p.rec?.[op.i], op); return gana; }
+  if (op.o === 'reto') { if (p.rd !== p.d) { p.rd = p.d; p.de += VALE.reto; gana.push({ q: 'reto', x: 'Reto del día', v: VALE.reto }); } return gana; }
   if (op.o === 'entra') { if (!p.g[op.g]) guarda({}); return gana; }
   if (op.o !== 'lleva') return gana;
   const a = cont(op.a), ya = p.g[op.g];

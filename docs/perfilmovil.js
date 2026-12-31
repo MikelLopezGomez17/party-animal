@@ -57,6 +57,7 @@ export const CSSM = `
 .mvpv canvas.mk{position:absolute;inset:0;margin:auto;width:82%;height:auto;aspect-ratio:1;box-sizing:border-box;border-radius:44px;--mg:clamp(16px,3dvh,24px)}
 .pmpi{display:grid;gap:9px}.pmpi .pfpi h3{font-size:27px}.pmpi .pfpi{gap:9px}
 /* Las misiones */
+.pfre{border-radius:18px;box-shadow:0 3px 0 var(--ink)}.pfre>div>b{font-size:18px}.pfre button{min-height:40px}.pmmis>.pfre{grid-column:1/-1}
 .pmcf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;padding:13px;border:3px solid var(--ink);border-radius:20px;background:linear-gradient(120deg,#fff0ae,#ffd23f 70%);box-shadow:0 4px 0 var(--ink)}.pmcf.si{background:linear-gradient(120deg,#d9f8e4,#7ce3a6)}
 .pmcf .pmti{width:66px;height:66px;border-radius:19px}.pmcf .pmti>.icn{width:42px;height:42px}.pmcf b{display:block;font:400 20px/1.1 "Lilita One",sans-serif}.pmcf small{font:800 13px/1.25 Nunito,sans-serif}
 .pmse{display:flex;gap:6px;margin-top:6px}.pmse i{display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border:3px solid var(--ink);border-radius:50%;background:#fff9}.pmse i.on{background:var(--green)}.pmse .icn{width:16px;height:16px}
@@ -120,6 +121,7 @@ export function vistas(g, u) {
       <div class="pmra"><b>${icon('llama')}<span>${r ? `Llevas ${r} ${r === 1 ? 'día seguido' : 'días seguidos'}` : 'Haz una misión cada día y suma días seguidos'}</span></b><div class="pmdi" role="img" aria-label="Premio el día 3 y el día 7" style="--e:${en > 1 ? (en - 1) / 6 : 0}">${[1, 2, 3, 4, 5, 6, 7].map((i) => { const v = i === 3 ? VALE.racha3 : i === 7 ? VALE.racha7 : 0; return `<span class="${i <= en ? 'on' : ''}${v ? ' p' : ''}"><i>${i <= en ? icon('tick') : v ? icon('regalo') : i}</i><small>${v ? `+${v}${u.COCO}` : ''}</small></span>`; }).join('')}</div></div>
       <div class="pmh"><h3>Misiones de hoy</h3><span class="pmrl">${icon('reloj')}Nuevas en ${u.falta(q)}</span></div>
       <ul class="pmls">${hoy.map((m, i) => mision(m, D[i], !m.ok && c.p.s < 0 ? `<button type="button" data-cambia="${i}"${seguro === i ? ' class="ya"' : ''}>${icon('cambia')}<span>${seguro === i ? '¿Seguro? Solo una al día. Toca otra vez' : 'Cambiar'}</span></button>` : '')).join('')}</ul>
+      ${u.reto()}
       <div class="pmh"><h3>Misiones de la semana</h3><span class="pmrl">${icon('dias')}${q.dias === 1 ? 'Último día' : `Quedan ${q.dias} días`}</span></div>
       <ul class="pmls">${sem.map((m) => mision(m, '#cfe3ff')).join('')}</ul>
       <p class="pfn">Se cobran solas. Cuentan al acabar cada ronda, también si juegas con bots. En el entrenamiento, no.</p>${aviso()}`;

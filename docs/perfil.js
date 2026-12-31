@@ -1,5 +1,7 @@
 // CoCo Party: las tres ventanas de una cuenta (el Perfil con sus logros, las misiones y la tienda) y el resumen al acabar la partida.
 import { cocos, misDia, misSem, saldo, diasSeguidos, VALE } from './misiones.js';
+import { retoHoy, vista as laMarca } from './marcas.js';
+import { MINIGAMES } from './rules.js';
 import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, compra, logros, hecho, ojea } from './cartera.js';
 import { COSAS, RAREZA, HUECO, cosa, partesPo, juntaPo } from './catalogo.js';
 import { titulo, loDa, LOGROS } from './logros.js';
@@ -35,6 +37,7 @@ const CSS = `
 .pfm.cof{background:#fff3c9;border-style:dashed}.pfm.cof.si{background:#d3f8e1;border-style:solid}
 .pfr{display:grid;gap:7px;padding:10px 12px;border-radius:14px;background:#eef0fb}.pfr>b{font:800 13.5px/1.3 Nunito,sans-serif}
 .pfr div{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.pfr span{display:grid;place-items:center;height:34px;border-radius:9px;border:2px solid #b9bbd6;background:#fff;font:900 11px/1 Nunito,sans-serif;color:#56577a}.pfr span.on{background:var(--yellow);border-color:var(--ink);color:var(--ink)}.pfr span .coco{width:16px;height:16px;vertical-align:-3px}
+.pfre{display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;padding:10px 13px 10px 10px;border:3px solid var(--ink);border-radius:14px;background:var(--yellow)}.pfre.si{background:#d3f8e1;border-color:#12703a}.pfre img{flex:none;width:112px;height:auto;aspect-ratio:8/5;object-fit:cover;border:3px solid var(--ink);border-radius:11px;display:block}.pfre>div{display:grid;gap:2px;flex:1 1 130px;min-width:0}.pfre small{font:900 11.5px/1.2 Nunito,sans-serif}.pfre>div>b{font:400 17px/1.1 "Lilita One",sans-serif}.pfre .mrc{justify-content:flex-start;font-size:16px}.pfre .pr{font:400 17px/1 "Lilita One",sans-serif;white-space:nowrap}.pfre button{margin-left:auto}.pfre>em{font:400 15px/1 "Lilita One",sans-serif;color:#0d4f29}
 .pfn{font:700 12px/1.35 Nunito,sans-serif;color:#56577a}.pfn.av{padding:9px 12px;border-radius:12px;background:#fff3c9;color:var(--ink)}
 .pfin{width:100%;display:grid;gap:8px;text-align:left}.pfin .tot{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px;border:3px solid var(--ink);border-radius:14px;background:var(--yellow);font:400 22px/1.1 "Lilita One",sans-serif}.pfin .tot .coco{width:36px;height:36px}
 .pfin p{margin:0}.pfin .pfm{padding:8px 11px}.pfin .pfm.si .ba{display:none}.pfin .pfm>b{font-size:12.5px}.pfin .pfm .pr{font-size:14px}
@@ -98,7 +101,7 @@ export function monta(g) {
       ${[...l].sort((a, b) => b.ok - a.ok).map((x) => `<div class="pflo${x.ok ? ' si' : ''}"><b>${x.ok ? '✓ ' : ''}${g.esc(x.nm)}</b><small>${g.esc(x.x)}${x.ok ? '' : `. Título: «${g.esc(x.ti)}»`}</small>${x.ok ? `<button class="po${ti === x.id ? ' on' : ''}" type="button" data-ti="${x.id}" aria-pressed="${ti === x.id}">${ti === x.id ? '✓ ' : ''}«<span>${g.esc(x.ti)}</span>»</button>` : `<span class="ba" role="img" aria-label="Llevas ${x.c} de ${x.n}"><i style="--p:${Math.round(100 * x.c / x.n)}%"></i>${x.c.toLocaleString('es-ES')} de ${x.n.toLocaleString('es-ES')}</span>`}${x.da ? `<button class="im" type="button" data-ver="${x.da.id}" aria-label="Ver el premio: ${g.esc(x.da.nm)}"><span></span><i>${g.esc(x.da.nm)}</i></button>` : ''}</div>`).join('')}`;
   };
   const CC = montaPacks({ esc: g.esc, sfx: g.sfx, COCO, pinta: () => { if (abierto() && !V) pinta(); }, fiesta: () => (abierto() ? ov.firstElementChild : null) });
-  const M = MANO ? vistas(g, { COCO, puesto, falta }) : null;
+  const M = MANO ? vistas(g, { COCO, puesto, falta, reto: () => reto() }) : null;
   // La cabecera del móvil: «Cerrar» en la pantalla principal (rojo en la tienda) y una flecha roja para volver en las de dentro
   function cabeza() {
     if (!M) return;
@@ -171,6 +174,7 @@ export function monta(g) {
       <button class="btn pink" type="button" data-edita>Cambiar mi animal</button>`}
       ${hoja === 'tie' ? tiendaHtml(q) : hoja === 'log' ? logrosHtml() : `<div class="pfh"><h3>Misiones de hoy</h3><small>Nuevas en ${falta(q)}</small></div>
       <ul class="pfl">${hoy.map((m, i) => fila(m, { boton: !m.ok && c.p.s < 0 ? `<button type="button" data-cambia="${i}"${seguro === i ? ' class="ya"' : ''}>${seguro === i ? '¿Seguro? Solo una al día. Toca otra vez' : 'Cambiar por otra'}</button>` : '' })).join('')}${fila(cof).replace('class="pfm', 'class="pfm cof')}</ul>
+      ${reto()}
       <div class="pfr"><b>${r ? `Llevas ${r} ${plural(r, 'día seguido', 'días seguidos')}` : 'Haz una misión cada día y suma días seguidos'}</b><div role="img" aria-label="Premio el día 3 y el día 7">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<span class="${n <= en ? 'on' : ''}">${n === 3 ? `+${VALE.racha3}` : n === 7 ? `+${VALE.racha7}` : n}</span>`).join('')}</div></div>
       <div class="pfh"><h3>Misiones de la semana</h3><small>${q.dias === 1 ? 'Último día' : `Quedan ${q.dias} días`}</small></div>
       <ul class="pfl">${sem.map((m) => fila(m)).join('')}</ul>
@@ -178,6 +182,8 @@ export function monta(g) {
       ${enCuenta() ? '' : '<p class="pfn av">De momento esto se guarda solo en este móvil. Pasará a tu cuenta en cuanto se pueda.</p>'}`;
     if (caja.dataset.h !== h) { caja.dataset.h = h; caja.innerHTML = h; if (hoja !== 'mis') rellena(); }
   }
+  // El reto del día: se juega en el entrenamiento, en este mismo aparato
+  const reto = () => { const R = retoHoy(g.cerrados?.() || []), m = MINIGAMES.find((x) => x.id === R.id); return `<div class="pfre${R.ok ? ' si' : ''}"><img src="./img/mini/${m.id}.png" alt="" width="320" height="200"><div><small>Reto del día</small><b>${g.esc(m.nm)}</b>${laMarca(m.id, R.v)}</div><span class="pr">${COCO}+${VALE.reto}</span>${R.ok ? '<em>Conseguido</em>' : document.documentElement.dataset.ap === 'tele' ? '' : '<button class="btn small pink" type="button" data-reto>Jugar</button>'}</div>`; };
   const abierto = () => ov.classList.contains('on');
   function cierra(calla) { if (!abierto()) return; if (calla !== true) g.sfx.close(); ov.classList.remove('on'); clearInterval(luego); seguro = -1; V = null; lo = false; turno++; sueltaPrevia(); caja.dataset.h = ''; caja.innerHTML = ''; }
   /** Abre una de las tres ventanas: 'log' (el Perfil), 'mis' o 'tie'. Sin cuenta no hay nada que enseñar y devuelve false. */
@@ -189,6 +195,7 @@ export function monta(g) {
   }
   ov.onclick = (e) => {
     if (e.target === ov || e.target.closest('[data-x]')) return cierra();
+    if (e.target.closest('[data-reto]')) { g.sfx.open(); cierra(true); g.reto(); return; }
     if (e.target.closest('[data-edita]')) { g.sfx.tap(); cierra(true); g.edita(() => abre()); return; }
     if (M) {
       if (e.target.closest('[data-logros]')) { g.sfx.open(); lo = true; pinta(); ov.firstElementChild.scrollTop = 0; return; }

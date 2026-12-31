@@ -2,10 +2,11 @@
 import { MANO, CAL, calMano, calBaja, Nitidez } from './calidad.js';
 import { templa } from './ligero.js';
 import * as THREE from './vendor/three.module.min.js';
+import { SIM, traza } from './simbolos.js';
 import { RAMPA, LZ, ponHora, neutro, tono, domo, Acabado, SombraSol, sombraDe, sol, TINTA } from './luz.js';
 import { Contorno } from './contorno.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz, flooded } from './board.js';
-import { valor, escudo as conEscudo, tileT } from './rules.js';
+import { valor, escudo as conEscudo, tileT, haGanado, pareja, esTorneo } from './rules.js';
 import { Vivo, SALE } from './vivo.js';
 import { buildIsland, islaPasos } from './island.js';
 import { TileFx, burbuja } from './efectos.js';
@@ -394,7 +395,9 @@ export function textSprite(txt, color = '#ffffff', size = 1, coin = false) {
     const cx = coin ? w / 2 - 62 : w / 2;
     ctx.lineWidth = 22; ctx.strokeStyle = '#1d1b3a'; ctx.strokeText(txt, cx, h / 2 + 4);
     ctx.fillStyle = color; ctx.fillText(txt, cx, h / 2 + 4);
-    if (coin) drawCoin(ctx, cx + tw / 2 + 66, h / 2, 50);
+    if (coin === 'pt') { ctx.beginPath(); for (const [x, y] of CINCO(54, 0.5)) ctx.lineTo(cx + tw / 2 + 66 + x, h / 2 + 4 + y); ctx.closePath(); ctx.lineWidth = 18; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fill(); }
+    else if (coin && coin[0] === 'f') traza(ctx, +coin[1], cx + tw / 2 + 66, h / 2 + 2, 50, color, 0.2);
+    else if (coin) drawCoin(ctx, cx + tw / 2 + 66, h / 2, 50);
   });
   const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const s = new THREE.Sprite(m);
@@ -409,8 +412,10 @@ const SEPARA = 1.56;   // de dado a dado: girando no se tocan ni las esquinas
 // Colores de las opciones en los cruces (mismos en el tablero y en los botones).
 export const ROUTE_COL = ['#36c9ff', '#ffb020', '#ff5fa2'];
 // Orden final: el ganador primero y luego por monedas.
-export function finalOrder(st) { return [...st.pl].sort((a, b) => (b.id === st.win) - (a.id === st.win) || valor(st, b) - valor(st, a)); }
+export function finalOrder(st) { return [...st.pl].sort((a, b) => (b.id === st.win) - (a.id === st.win) || haGanado(st, b.id) - haGanado(st, a.id) || valor(st, b) - valor(st, a)); }
 const PODIUM = [[0, 2.2, 0], [-2.45, 1.6, 0.25], [2.45, 1.15, 0.25], [4.85, 0.62, 0.7]];
+// Por equipos, la pareja que gana arriba, en el centro, y la otra a los lados
+const PODEQ = [[0, 2.2, 0], [2.3, 2.2, 0], [-2.35, 1.15, 0.25], [4.65, 1.15, 0.25]], sitios = (st) => (st?.eq ? PODEQ : PODIUM);
 const emojiCache = new Map();
 // Podio final: una tarima con arco de globos, focos y corona. Encima va el podio de cada uno, a la altura de su puesto (ponPodios)
 function buildPodium() {
@@ -469,8 +474,9 @@ function bubbleTex(txt) {
 }
 // Flecha hacia abajo (sprite) para marcar el primer paso de cada camino en un cruce
 const arrowTexCache = new Map();
-function arrowTex(col) {
-  if (arrowTexCache.has(col)) return arrowTexCache.get(col);
+function arrowTex(col, fo = -1) {   // fo: con los símbolos puestos, la forma de ese camino
+  if (!SIM.on) fo = -1; const cual = col + fo;
+  if (arrowTexCache.has(cual)) return arrowTexCache.get(cual);
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160;
   const c = cv.getContext('2d');
   c.beginPath();
@@ -478,8 +484,9 @@ function arrowTex(col) {
   c.lineJoin = 'round'; c.lineWidth = 18; c.strokeStyle = '#1d1b3a'; c.stroke();
   c.fillStyle = col; c.fill();
   c.lineWidth = 5; c.strokeStyle = '#ffffff'; c.stroke();
+  if (fo >= 0) traza(c, fo, 64, 68, 27);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  arrowTexCache.set(col, tex);
+  arrowTexCache.set(cual, tex);
   return tex;
 }
 
@@ -506,6 +513,13 @@ function stepBadge() {
   return o;
 }
 
+// Estrella: los puntos de los torneos
+const CINCO = (r, k = 0.48) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * k : r; return [Math.cos(a) * q, Math.sin(a) * q]; });
+let ESTR = null;
+export function starMesh(s = 0.22) {
+  if (!ESTR) { const f = new THREE.Shape(CINCO(1.25, 0.52).map(([x, y]) => new THREE.Vector2(x, -y))); ESTR = new THREE.ExtrudeGeometry(f, { depth: 0.36, bevelEnabled: false }); ESTR.translate(0, 0, -0.18); }
+  const g = new THREE.Group(); g.add(mesh(ESTR, toon('#ffd23f'), [0, 0, 0], [s, s, s])); return g;
+}
 export function coinMesh(s = 0.22) {
   const g = new THREE.Group();
   g.add(mesh(G.cyl, toon('#ffc21f'), [0, 0, 0], [s, s * 0.22, s], [Math.PI / 2, 0, 0]));
@@ -777,11 +791,11 @@ export class BoardView {
     this.syncTraps([]);
   }
 
-  syncTokens(pl) {
+  syncTokens(pl, eq = null) {   // eq: los dos equipos, si se juega por parejas
     const ids = new Set(pl.map((p) => p.id));
     for (const [id, tk] of this.tokens) if (!ids.has(id)) { this.scene.remove(tk.obj); freeObject(tk.obj); this.tokens.delete(id); }
     for (const p of pl) {
-      const key = aspecto(p);
+      const ti = eq ? eq.findIndex((t) => t.includes(p.id)) : -1, key = aspecto(p) + (ti < 0 ? '' : '|' + ti);
       let tk = this.tokens.get(p.id);
       if (tk && tk.key !== key) { this.scene.remove(tk.obj); freeObject(tk.obj); this.tokens.delete(p.id); tk = null; }
       if (!tk) {
@@ -795,6 +809,8 @@ export class BoardView {
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.63, 28), flat(p.co || '#fff'));
         ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
         obj.add(ring);
+        // Por equipos, otro aro por fuera con el color del equipo
+        if (ti >= 0) { const q = new THREE.Mesh(new THREE.RingGeometry(0.64, 0.84, 28), flat(['#3f8cff', '#ff3d7f'][ti])); q.rotation.x = -Math.PI / 2; q.position.y = 0.038; obj.add(q); }
         this.scene.add(obj);
         tk = { obj, a, key, base: new THREE.Vector3(), queue: [], hop: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), mood: 0, moodT: 0, face: 0, sq: -1, jump: -1, arc: 0.35, dur: 0.32 };
         this.tokens.set(p.id, tk);
@@ -806,7 +822,7 @@ export class BoardView {
   podiumFrame() { const P = this.island.podium; return { P, m: new THREE.Matrix4().makeRotationY(P.ry).setPosition(P.x, ground(P.x, P.z), P.z) }; }
   podiumSpot(st, p) {
     const r = Math.min(3, finalOrder(st).findIndex((q) => q.id === p.id));
-    const { m } = this.podiumFrame(), [x, y, z] = PODIUM[r];
+    const { m } = this.podiumFrame(), [x, y, z] = sitios(st)[r];
     return new THREE.Vector3(x, y + 0.02, z).applyMatrix4(m);
   }
   setPodium(st) {
@@ -845,9 +861,9 @@ export class BoardView {
     if (P.userData.de) { P.remove(P.userData.de); freeObject(P.userData.de); }
     const g = P.userData.de = new THREE.Group();
     P.userData.tics = o.map((p, i) => {
-      const [x, y, z] = PODIUM[i], q = pedestal(p.po, y - 0.12, p.cl || p.co), n = escudo(i);
+      const [x, y, z] = sitios(st)[i], q = pedestal(p.po, y - 0.12, p.cl || p.co), pu = st.eq ? i >> 1 : i, n = escudo(pu);
       q.position.set(x, 0.14, z); g.add(q);
-      n.position.set(x, Math.max(0.5, y * 0.44), z + 1.3); n.scale.setScalar([1.05, 0.9, 0.76, 0.6][i]); n.rotation.x = -0.05; g.add(n);
+      n.position.set(x, Math.max(0.5, y * 0.44), z + 1.3); n.scale.setScalar([1.05, 0.9, 0.76, 0.6][pu]); n.rotation.x = -0.05; g.add(n);
       return q.userData.tic;
     });
     P.add(g);
@@ -861,11 +877,15 @@ export class BoardView {
     for (const f of u.tics || []) f(t);
     if (w) {
       // La corona flota sobre el ganador
-      u.crown.position.set(0, PODIUM[0][1] + 2.45 + w.a.userData.rig.position.y * 0.8 + Math.sin(t * 2.6) * 0.09, 0); u.crown.rotation.y = t * 1.3;
+      const L = sitios(this.st), q = pareja(this.st, this.st.win), w2 = q && this.tokens.get(q);
+      u.crown.position.set(L[0][0], L[0][1] + 2.45 + w.a.userData.rig.position.y * 0.8 + Math.sin(t * 2.6) * 0.09, 0); u.crown.rotation.y = t * 1.3;
+      // Por equipos, una corona para cada persona de la pareja
+      if (w2 && !u.crown2) { u.crown2 = u.crown.clone(); this.podium.add(u.crown2); }
+      if (u.crown2) { u.crown2.visible = !!w2; if (w2) { u.crown2.position.set(L[1][0], L[1][1] + 2.45 + w2.a.userData.rig.position.y * 0.8 + Math.sin(t * 2.6 + 1) * 0.09, 0); u.crown2.rotation.y = 1 - t * 1.3; } }
       // Quien tiene baile propio lo hace quede como quede; si no, el que gana brinca y los demás aplauden
       for (const p of this.st.pl) {
         const tk = this.tokens.get(p.id); if (!tk || tk.hop !== 0 || tk.queue.length) continue;
-        if (esBaile(p.ba)) { if (!tk.emo) tk.emo = { k: 'baile', b: p.ba, t: 0 }; } else if (tk === w) { if (!w.emo) w.emo = { k: ['baile', 'salto', 'baile', 'giro'][Math.floor(t / 2.4) % 4], t: 0 }; } else { tk.mood = 1; tk.moodT = 0.3; }
+        if (esBaile(p.ba)) { if (!tk.emo) tk.emo = { k: 'baile', b: p.ba, t: 0 }; } else if (tk === w || tk === w2) { if (!tk.emo) tk.emo = { k: ['baile', 'salto', 'baile', 'giro'][Math.floor(t / 2.4) % 4], t: 0 }; } else { tk.mood = 1; tk.moodT = 0.3; }
       }
       // Fuegos artificiales detrás
       if ((u.next -= dt) < 0) { u.next = 0.7 + Math.random() * 0.8; const p = new THREE.Vector3((Math.random() - 0.5) * 9, 6 + Math.random() * 2.6, -3.5 - Math.random() * 2).applyMatrix4(this.podiumFrame().m), c = ['#ff3d7f', '#ffd23f', '#36c9ff', '#2fcf76', '#b06bff'][Math.floor(Math.random() * 5)]; for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, e = (Math.random() - 0.3) * 1.6, q = mesh(G.sphere, flat(i % 3 ? c : '#ffffff'), [p.x, p.y, p.z], 0.12); q.castShadow = false; this.scene.add(q); this.rings.push({ m: q, t: 0, v: new THREE.Vector3(Math.cos(a) * 4.6 * Math.cos(e), 3 + Math.sin(e) * 4.6, Math.sin(a) * 4.6 * Math.cos(e)) }); } }
@@ -898,7 +918,7 @@ export class BoardView {
           q.position.lerpVectors(pa, pb, k / n); q.position.y -= 0.35;
           q.userData.k = k; g.add(q);
         }
-        const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: arrowTex(col), transparent: true, depthWrite: false }));
+        const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: arrowTex(col, i % ROUTE_COL.length), transparent: true, depthWrite: false }));
         b.scale.set(1.5, 1.875, 1); b.renderOrder = 4;
         b.position.set(pa.x, pa.y + 2.2, pa.z);
         b.userData = { k: -1, beacon: true, y: b.position.y, v: o.v, ok: o.ok !== false };
@@ -908,7 +928,7 @@ export class BoardView {
       let id = Number(o.v);
       if (TILES[id]) {
         // Flecha de color que bota encima de la primera casilla de cada camino
-        const t = TILES[id], b = new THREE.Sprite(new THREE.SpriteMaterial({ map: arrowTex(col), transparent: true, depthWrite: false }));
+        const t = TILES[id], b = new THREE.Sprite(new THREE.SpriteMaterial({ map: arrowTex(col, i % ROUTE_COL.length), transparent: true, depthWrite: false }));
         b.scale.set(1.5, 1.875, 1); b.renderOrder = 4;
         b.position.set(t.x, this.island.tops[id] + 2.4, t.z);
         b.userData = { k: -1, beacon: true, y: b.position.y, v: o.v, ok: o.ok !== false };
@@ -929,6 +949,12 @@ export class BoardView {
   slot(st, p) {
     const here = st.pl.filter((q) => q.pos === p.pos);
     const v = this.tilePos(p.pos);
+    // En un torneo no se anda por el tablero: en fila delante de la salida, y por equipos, cada pareja junta
+    if (esTorneo(st)) {
+      const l = st.eq ? st.eq.flat() : st.ord, i = l.indexOf(p.id), n = l.length, x = (i - (n - 1) / 2) * 1.34 + (st.eq ? (i < n / 2 ? -0.22 : 0.22) : 0), y = v.y;
+      v.x += x; v.z += 0.35; if (Math.abs(x) > 1) v.y = Math.min(y, ground(v.x, v.z) + 0.02);
+      return v;
+    }
     if (here.length === 1) return v;
     const a = (here.indexOf(p) / here.length) * Math.PI * 2 + (here.length === 2 ? 0 : Math.PI / 4), r = here.length === 2 ? 0.72 : 0.82;
     v.x += Math.cos(a) * r; v.z += Math.sin(a) * r;
@@ -959,7 +985,7 @@ export class BoardView {
   setState(st) {
     const prev = this.st;
     this.st = st;
-    this.syncTokens(st.pl);
+    this.syncTokens(st.pl, st.eq);
     // Partida nueva o revancha: todos vuelven a su sitio sin saltos
     if (prev && (prev.gid !== st.gid || (prev.ph === 'over' && st.ph !== 'over'))) for (const tk of this.tokens.values()) { tk.sq = -1; tk.ride = null; tk.mood = 0; tk.moodT = 0; }
     const over = st.ph === 'over' && st.win;
@@ -1037,7 +1063,7 @@ export class BoardView {
     if (st.ph !== 'msg' && st.ph !== 'ask' && this.fx.list.length) for (const f of this.fx.list) this.fx.release(f.tk);
     if (prev && prev.gid === st.gid && st.pl.some((p) => { const o = prev.pl.find((q) => q.id === p.id); return o && p.mo < o.mo - 2; })) this.shake(0.55);
     if (st.dice && (!prev || !prev.dice || prev.dice.n !== st.dice.n) && st.ph === 'dice') this.startRoll(st);
-    if (prev && st.win && !prev.win) { const tk = this.tokens.get(st.win); if (tk) { tk.mood = 1; tk.moodT = 999; } }
+    if (prev && st.win && !prev.win) for (const id of [st.win, pareja(st, st.win)]) { const tk = id && this.tokens.get(id); if (tk) { tk.mood = 1; tk.moodT = 999; } }
     // Cofre
     if (st.chest) {
       const key = st.chest.n + '|' + st.chest.v;
@@ -1118,7 +1144,7 @@ export class BoardView {
   floatText(pid, txt, col) {
     const tk = this.tokens.get(pid);
     if (!tk) return;
-    const s = textSprite(txt, col, 0.95, true);
+    const s = textSprite(txt, col, 0.95, this.st && esTorneo(this.st) ? 'pt' : true);
     s.position.copy(tk.obj.position).add(new THREE.Vector3(0, 2.8, 0));
     this.scene.add(s);
     this.floats.push({ s, t: 0 });
@@ -1300,7 +1326,7 @@ export class BoardView {
     const tk = this.tokens.get(pid);
     if (!tk) return;
     for (let i = 0; i < n; i++) {
-      const m = coinMesh(0.2);
+      const m = this.st && esTorneo(this.st) ? starMesh(0.2) : coinMesh(0.2);
       m.position.copy(tk.obj.position).add(new THREE.Vector3(0, 1.4, 0));
       const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 1.6;
       this.scene.add(m);
@@ -1426,7 +1452,7 @@ export class BoardView {
     this.t += dt;
     const t = this.t;
     const st = this.st;
-    const cur = st && st.ph !== 'over' ? st.pl.find((q) => q.id === st.ord[st.cur]) : null;
+    const cur = st && st.ph !== 'over' && !esTorneo(st) ? st.pl.find((q) => q.id === st.ord[st.cur]) : null;
     this.fx.update(dt);
     for (const tk of this.tokens.values()) {
       if (tk.hop === 0 && tk.queue.length) {
@@ -1831,6 +1857,9 @@ export class BoardView {
       // Recta final: el volcán echando humo y, luego, la isla entera con el cielo rojo
       if (this.isleN !== st.msg.n) { this.isleN = st.msg.n; this.isleT = t; }
       const q = t - this.isleT; target = this.crater().multiplyScalar(0.6); target.y = q < 2.2 ? 11 : 8; dist = q < 2.2 ? 50 : 84; az = this.azFor(this.crater()) - 0.3 + q * 0.11; el = rad(q < 2.2 ? 17 : 27); speed = q < 2.2 ? 3.5 : 1.8; this.pull = 0;
+    } else if (esTorneo(st)) {
+      // Torneo: de cerca, con los animales en fila
+      target = this.tilePos(0).add(new THREE.Vector3(0, portrait ? 0.4 : -0.1, 0.4)); dist = Math.max(10.5, (0.9 + st.pl.length * 0.78) / (tanV * asp)) / (portrait ? 1.3 : 1); az = Math.sin(t * 0.22) * 0.3; el = rad(15); speed = 2.4; this.pull = 0;
     } else if (cur && this.tokens.get(cur.id)) {
       const tk = this.tokens.get(cur.id);
       if (this.lastCur !== cur.id) { this.lastCur = cur.id; this.pull = 1; }

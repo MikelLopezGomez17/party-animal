@@ -783,6 +783,7 @@ export async function play(stage, info) {
   for (const R of ropes) R.rope.visible = R.trail.visible = R.shadow.visible = false;
   slap.visible = false;
   stage.frame = (dt) => stepFx(stage, dt);
+  info.marcas(rig, (r) => r.score - (r.alive ? 5 : 0));
   await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)])));
   return rank;
 }

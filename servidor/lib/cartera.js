@@ -24,6 +24,8 @@ export function limpiaOps(ops, hoy) {
     if (!o || typeof o !== 'object') return null;
     const d = Math.min(hoy, Math.max(hoy - 3, Math.floor(Number(o.d)) || hoy));
     if (o.o === 'cambia') return [0, 1, 2].includes(o.i) ? { o: 'cambia', d, i: o.i } : null;
+    if (o.o === 'reto') return { o: 'reto', d };   // el reto del día: apunta() ya mira que sea uno al día
+    if (o.o === 'marca') return typeof o.i === 'string' && /^[a-z]{2,12}$/.test(o.i) && Number(o.v) >= 0 && Number(o.v) < 1e5 ? { o: 'marca', d, i: o.i, v: Math.round(Number(o.v) * 1000) / 1000, ...(o.m ? { m: 1 } : {}), ...(o.r ? { r: 1 } : {}) } : null;   // un récord: no da nada
     if (typeof o.g !== 'string' || !/^[a-z0-9]{1,12}$/.test(o.g)) return null;
     return o.o === 'entra' ? { o: 'entra', d, g: o.g } : o.o === 'lleva' ? { o: 'lleva', d, g: o.g, a: cuantos(o.a) } : null;
   }).filter(Boolean);

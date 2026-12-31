@@ -1308,6 +1308,7 @@ export async function play(stage, info) {
   world.visible = false; glow.visible = false;
   for (const r of rig) { r.sh.visible = false; r.a.visible = true; r.tag.visible = false; }
   world.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
+  info.marcas(rig, score);
   await podium(stage, info, rank, animals);
   return rank;
 }

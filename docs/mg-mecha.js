@@ -59,7 +59,7 @@ export async function play(stage, info) {
       const nm = Math.round(q.length * 0.52), ba = Array.from({ length: nm }, (_, k) => [1, 2, 3, 2, 1, 4, 3, 2, 1, 1][k % 10]); ba.forEach((k, j) => { P[q[j]] = -k; });
       rig.forEach((r, k) => { const [c, f] = es[k]; Object.assign(r, { x: wx(c), z: wz(f), ca: [c, f], n: TODO ? 3 : 1, al: TODO ? 4 : 2, ve: TODO ? 1 : 0, pat: TODO ? 1 : 0, pu: 0, vid: VID, inv: 0, alive: true, ord: 0, v: 0, eje: 0, want: -1, pt: 0, rea: 0, cam: null, no: 0, mal: false, huye: false, fu: 0, dan: 0, ix: 0, iz: 0 }); r.a.scale.setScalar(0.62); r.a.rotation.set(0, Math.atan2(-r.x, -r.z), 0); r.a.visible = true; parpadea(r, false); });
     },
-    marca: () => (EQ ? info.teams.map((t) => rig.filter((r) => t.ids.includes(r.p.id)).map((r) => pips(r.vid, VID)).join(' ')) : rig.map((r) => pips(r.vid, VID))), lider: () => [], acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 100 : r.ord; },
+    marca: () => (EQ ? info.teams.map((t) => rig.filter((r) => t.ids.includes(r.p.id)).map((r) => pips(r.vid, VID)).join(' ')) : rig.map((r) => pips(r.vid, VID))), lider: () => [], acaba: () => finT > 0 && J.E.t() > finT, rec: (r, f) => (r.alive ? f : r.ot), valor: (id) => { const r = byPid.get(id); return r.alive ? 100 : r.ord; },
     vivo: () => ({ me: rig.map((r) => [r.p.id, r.vid, Math.max(0, r.n - r.pu), r.n, r.al, r.ve, r.pat, r.dan ? 1 : 0]) }),
     final: (rank) => { const v = info.teams[rank[0]], em = rank.pos && rank.pos.filter((x) => x === 1).length > 1; return em ? { big: '¡Empate!', sub: 'Nadie se rinde' } : { big: v.ids.length > 1 ? `¡Gana ${v.nm}!` : `¡Gana ${byPid.get(v.ids[0]).p.nm}!`, sub: rig.some((r) => r.alive) ? 'El último en pie' : 'Por una mecha' }; }, sim, pinta,
   };

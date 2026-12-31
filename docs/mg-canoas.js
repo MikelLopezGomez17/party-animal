@@ -1244,6 +1244,7 @@ export async function play(stage, info) {
   world.visible = false;
   for (const [c, was] of lights) c.copy(was);
   for (const c of canoes) { c.lab.remove(); c.a.visible = false; c.g.visible = false; c.wk.o.visible = false; }
+  if (!RAP) for (const p of pl) info.rec[p.id] = race.lives[p.id] > 0 ? race.rd : (race.out[p.id] || 1) - 1;
   await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)])));
   return rank;
 }

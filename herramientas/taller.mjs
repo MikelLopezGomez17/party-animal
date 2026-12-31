@@ -27,7 +27,10 @@ function trozo(n) {
 const sitio = (n) => src.findIndex((l) => l.startsWith(`const ${n} =`) || l.startsWith(`function ${n}(`)), DADOS = ['esc', 'hayCuentas', 'COCO'];
 const arriba = src.flatMap((l) => /^(?:const|function) (\w+)/.exec(l)?.[1] || []).filter((n) => !DADOS.includes(n));
 const quiero = new Map(['LISTS', 'DE_TIENDA', 'COLOR_NM', 'COIN', 'POSE_TXT', 'MD_TX', 'CARD_ICON', 'cardIcon', 'EMO_IC', 'ICONS', 'EMOTES', 'helpPart'].map((n) => [n, trozo(n)]));
-for (let mas = true; mas;) { mas = false; for (const n of arriba) if (!quiero.has(n) && [...quiero.values()].some((t) => new RegExp(`(?<![\\w.'"-])${n}(?![\\w'":-])`).test(t))) { quiero.set(n, trozo(n)); mas = true; } }
+// una función solo cuenta si se la llama o se pasa entera: la ayuda dice «juegan» o «vueltas» como palabras
+const esFun = new Set(src.flatMap((l) => /^function (\w+)\(|^const (\w+) = (?:async )?(?:\([^)]*\)|\w+) =>/.exec(l)?.slice(1).filter(Boolean) || []));
+const usa = (n) => new RegExp(esFun.has(n) ? `(?<![\\w\u00c0-\u024f.'"-])${n}(?=\\()|[(,]\\s*${n}\\s*[),]` : `(?<![\\w\u00c0-\u024f.'"-])${n}(?![\\w\u00c0-\u024f'":-])`);
+for (let mas = true; mas;) { mas = false; for (const n of arriba) if (!quiero.has(n) && [...quiero.values()].some((t) => usa(n).test(t))) { quiero.set(n, trozo(n)); mas = true; } }
 const partes = [...quiero].sort((a, b) => sitio(a[0]) - sitio(b[0])).map((x) => x[1]).join('');
 const reglas = Object.keys(await import(join(JUEGO, 'rules.js'))).filter((n) => new RegExp(`\\b${n}\\b`).test(partes));
 const zonas = lee(join(JUEGO, 'sfx.js')).split('const SONGS = {')[1].split('\n};')[0].match(/^ {2}(\w+): \{ bpm/gm).map((x) => x.trim().split(':')[0]);
@@ -35,9 +38,10 @@ const textos = `// Hecho por herramientas/taller.mjs con el código de main.js. 
 import { ${reglas.join(', ')} } from './rules.js';
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
+import { VALE } from './misiones.js';
 export const VER = ${JSON.stringify(ver)};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>';
+const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>', MARCAS = { PREMIO: VALE.reto };
 ${partes}
 const MD_NM = Object.fromEntries(['todos', '1v1', '2v2', '1vN', 'jefe'].map((m) => [m, MD_TX([m])]));
 export const ZONAS = ${JSON.stringify(zonas)};

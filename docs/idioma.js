@@ -46,12 +46,13 @@
       const c = x.ord.map((i, j) => (v[i] = m[j + 1]));
       if (c.some((q) => FRASES.test(q))) continue;   // un hueco no se come dos frases
       if (x.dos >= 0) { const j = x.dos, q = c[j] + ' ' + c[j + 1], w = nombres.find((n) => q.endsWith(' ' + n)); if (w) { v[x.ord[j]] = c[j] = q.slice(0, -w.length - 1); v[x.ord[j + 1]] = c[j + 1] = w; } }   // «{0} {1}» seguidos: el segundo es el nombre
-      if (x.n < 10 && !c.every((q) => esNum(q) || nombres.includes(q) || lista(q) != null || exacto(q) != null || (h < 3 && x.n > 1 && plantilla(q, h + 1) != null))) continue;   // «{0} de {1}» solo si se entiende lo de dentro
+      if (x.n < 10 && !c.every((q) => esNum(q) || nombres.includes(q) || lista(q) != null || suma(q) || exacto(q) != null || (h < 3 && x.n > 1 && plantilla(q, h + 1) != null))) continue;   // «{0} de {1}» solo si se entiende lo de dentro
       for (const i in v) v[i] = LETRA.test(v[i]) && !nombres.includes(v[i]) ? (h < 4 ? busca(v[i], h + 1) : v[i]) : num(v[i]);
       return x.t.replace(/\{(\d)(?:#([^|{}]*)\|([^{}]*))?\}/g, (q, i, uno, mas) => { if (uno == null) return v[i]; const n = parseFloat(String(c[x.ord.indexOf(i)]).replace(/\./g, '').replace(',', '.')); return n === 1 || (lang === 'fr' && n === 0) ? uno : mas; });
     }
     return null;
   }
+  const suma = (k) => k.split(' · ').every((q) => { const m = /^(.+) [+\-−]\d+$/.exec(q); return !!m && nombres.includes(m[1]); });   // «Ana +10 · Leo +6»
   const lista = (k) => (k.includes(' y ') || k.includes(', ')) && k.split(/, | y /).every((q) => nombres.includes(q)) ? k.replace(/ y /g, ` ${Y[lang]} `) : null;
   const SEP = [' · ', ' | ', ' — ', ': ', ', ', ' y ', ' + ', ' / '];
   const cuantos = (k) => { const q = /^([+\-−]?\d[\d.,]*) (.+)$/.exec(k), r = q && exacto(q[2]); return r != null ? num(q[1]) + ' ' + r : null; };

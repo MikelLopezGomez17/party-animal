@@ -176,6 +176,7 @@ h1{--f:min(14.600vw,24vh);font-size:var(--f);line-height:.84;letter-spacing:-.00
 .js .nota{transform:scale(.93) rotate(-1.500deg)}.js .paso.on .nota{transform:none}
 .nota .pip{margin-bottom:14px;transition:transform .6s var(--bote)}.paso.on .pip{transform:rotate(360deg)}
 .nota p{margin-top:9px;font-size:18px}
+.modos-de{padding-top:10px;padding-bottom:70px}.modos-de .titulillo{margin-bottom:16px}.maneras{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:18px}.maneras li{padding:20px 20px 22px}.maneras svg{display:block;width:44px;height:44px;margin-bottom:12px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.maneras h4{margin:0 0 7px;font:400 22px/1.1 "Lilita One",sans-serif}.maneras p{margin:0;font-size:17px}
 @media (max-width:860px){
   .cine{display:block;margin-top:0}
   .fija{height:auto;top:calc(var(--arr) + env(safe-area-inset-top));z-index:4;padding:14px 0 26px}

@@ -6,7 +6,8 @@ import * as THREE from './vendor/three.module.min.js';
 import { bag, palmTree, tube, turned, D } from './mg-mates.js';
 import { animateAnimal, mesh } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
-import { rand, clamp, lerp, ease, vibrate, holdBtn } from './mgkit.js';
+import { rand, clamp, lerp, ease, vibrate, holdBtn, simbolo } from './mgkit.js';
+import { SIM, forma } from './simbolos.js';
 import { css, splats, estado, pips } from './mgequipo.js';
 import { SOL, lisa, mar, cielo, cosas, figuras, nivel, partido, camara, flotadores, alAgua, nadando, letreros } from './mgisla.js';
 import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
@@ -40,7 +41,7 @@ export async function play(stage, info) {
   const pup = [-1, 1].map((s) => { const m = mesh(D.ball, lisa('#1d1b3a'), [s * 0.74, 3.42, 0.97], [0.2, 0.26, 0.1]); cuerpo.add(m); return m; }), cejas = [-1, 1].map((s) => { const m = mesh(D.box, lisa('#7a2412'), [s * 0.74, 3.98, 0.72], [0.62, 0.12, 0.14]); cuerpo.add(m); return m; });
   // Pinzas: a la izquierda la roja y a la derecha la azul, como en el mando
   const pinza = [-1, 1].map((s, i) => { const g = new THREE.Group(), gar = new THREE.Group(), B = bag(SO), C = COL[i], low = ['#a8122c', '#1c4fae'][i]; B.add(tube([[0, 0, 0], [s * 0.75, 0.15, 0.1], [s * 1.15, 0.75, 0.15]], 0.2, 10, 7), '#ff7a3c'); g.add(B.mesh({ ink: 0.0032 }));
-    const P = bag(SO); P.add(D.ball, C, [0, 0.55, 0], [0.82, 0.92, 0.48], null, { low }).add(D.cone, C, [-0.42, 1.55, 0], [0.4, 1.35, 0.34], [0, 0, 0.22], { low }).add(D.cone, C, [0.46, 1.42, 0], [0.32, 1.1, 0.3], [0, 0, -0.34], { low }).add(D.ball, '#ffffff', [-0.3, 0.75, 0.42], [0.16, 0.26, 0.06], [0, 0, 0.3]).add(D.cyl, '#ffd23f', [0, -0.22, 0], [0.46, 0.2, 0.36]); gar.add(P.mesh({ ink: 0.0034 })); gar.position.set(s * 1.15, 0.85, 0.15); g.add(gar); g.position.set(s * 1.7, 1.35, 0.35); g.userData.gar = gar; cuerpo.add(g); g.a = 0; g.v = 0; g.obj = 0; g.s = s; return g; });
+    const P = bag(SO); P.add(D.ball, C, [0, 0.55, 0], [0.82, 0.92, 0.48], null, { low }).add(D.cone, C, [-0.42, 1.55, 0], [0.4, 1.35, 0.34], [0, 0, 0.22], { low }).add(D.cone, C, [0.46, 1.42, 0], [0.32, 1.1, 0.3], [0, 0, -0.34], { low }).add(D.ball, '#ffffff', [-0.3, 0.75, 0.42], [0.16, 0.26, 0.06], [0, 0, 0.3]).add(D.cyl, '#ffd23f', [0, -0.22, 0], [0.46, 0.2, 0.36]); gar.add(P.mesh({ ink: 0.0034 })); gar.position.set(s * 1.15, 0.85, 0.15); g.add(gar); if (SIM.on) { const f = simbolo(i, 1.02); f.position.set(0.02, 0.62, 0.62); gar.add(f); } g.position.set(s * 1.7, 1.35, 0.35); g.userData.gar = gar; cuerpo.add(g); g.a = 0; g.v = 0; g.obj = 0; g.s = s; return g; });
   can.add(cuerpo); can.position.set(0, 0.72, -6.4); world.add(can);
   // ---------- Tablas de cada jugador ----------
   const rig = figuras(stage, info, world), byPid = new Map(rig.map((r) => [r.p.id, r])), X = N < 3 ? [-2.4, 2.4] : N < 4 ? [-3.9, 0, 3.9] : [-5.1, -1.7, 1.7, 5.1]; flotadores(rig);
@@ -56,7 +57,7 @@ export async function play(stage, info) {
     id: 'cangrejo', world, rig, T: 170, clock, ms: 66, titulo: REV ? '¡Al revés!' : 'El cangrejo manda', sub: REV ? 'Pulsa el color CONTRARIO al que levante' : 'Pulsa el color de la pinza que levante', ayuda: 'Tenéis 2 segundos como mucho · Si la pinza tiembla, es un amago · Con las dos arriba, ¡quietos!', ya: '¡Atentos!',
     prepara() { n = 0; fase = 'nada'; ft = 0.7; orden = amago = -1; finT = 0; ult = 0; pinza.forEach((g) => { g.obj = 0; }); rig.forEach((r) => Object.assign(r, { x: r.X, z: r.Z, vid: VID, alive: true, outT: 0, agua: 0, el: -1, elT: 0, mal: 0, bien: 0, hun: 0, jn: null, bt: 0, be: -1 })); rig.forEach((r) => { r.flo.visible = false; r.sh.visible = true; r.ban.visible = false; r.tabla.visible = true; r.a.rotation.set(0, 0.0, 0); }); },
     marca: () => info.teams.map((t) => pips(byPid.get(t.ids[0]).vid, VID)), reloj: () => (n ? `Orden ${n}` : '¡Atentos!'), lider: () => [],
-    acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 + r.vid : r.outT; },
+    acaba: () => finT > 0 && J.E.t() > finT, rec: (r, f) => (r.alive ? f : r.outT), valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 + r.vid : r.outT; },
     vivo: () => ({ f: fase === 'abre' ? 1 : 0, ...(fase === 'amago' ? { am: 1 } : {}), w: fase === 'abre' ? Math.max(0, Math.round((1 - ft / W) * 100)) : 0, nn: n, ca: rig.map((r) => [r.p.id, r.vid, r.el, r.mal > 0 ? 1 : r.bien > 0 ? 2 : 0]) }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return { big: rank.pos?.[1] === 1 ? '¡Tablas!' : `¡${r.p.nm} gana!`, sub: rank.pos?.[1] === 1 ? 'Habéis fallado a la vez' : 'El cangrejo se quita la gorra' }; }, sim, pinta,
   };
@@ -110,7 +111,7 @@ const PINZA = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 60c-9-6-
 export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c; css();
   if (c.first) {
-    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div><div id="cgv"></div><div class="pqdos" style="--lt:${Math.max(4, ...['ROJO', 'AZUL'].map((t) => (window.CCi?.tr(t) || t).length))}">${[0, 1].map((i) => `<button class="pqbig" data-b="${i}" style="--a:${['#ff8fa0', '#8fc2ff'][i]};--b:${['#d31536', '#1f5fd0'][i]}">${PINZA}${['ROJO', 'AZUL'][i]}</button>`).join('')}</div>`; g.j = Date.now() % 1e9;
+    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div><div id="cgv"></div><div class="pqdos" style="--lt:${Math.max(4, ...['ROJO', 'AZUL'].map((t) => (window.CCi?.tr(t) || t).length))}">${[0, 1].map((i) => `<button class="pqbig" data-b="${i}" style="--a:${['#ff8fa0', '#8fc2ff'][i]};--b:${['#d31536', '#1f5fd0'][i]}">${forma(i) || PINZA}${['ROJO', 'AZUL'][i]}</button>`).join('')}</div>`; g.j = Date.now() % 1e9;
     el.querySelectorAll('.pqbig').forEach((b) => holdBtn(b, () => { if (g.ya) return; g.ya = true; g.yt = performance.now(); g.mia = +b.dataset.b; send({ g: mg.n, k: 'cg', b: g.mia, n: g.nn || 0, j: ++g.j }, true); vibrate(18); pin(); }, () => {}));
   }
   function pin() { el.querySelectorAll('.pqbig').forEach((b) => b.classList.toggle('wt', g.ya && +b.dataset.b !== g.mia)); }

@@ -1,6 +1,7 @@
 // Lo que dura una partida de verdad, para la sala y la web (tabla DURA de docs/rules.js).
 //   node herramientas/duracion.mjs              calcula la tabla y la enseña
 //   node herramientas/duracion.mjs --comprueba  dice si la de rules.js sigue valiendo (se avisa a partir de un 12 % de diferencia)
+//   node herramientas/duracion.mjs --equipos    además, lo que dura por equipos: tiene que parecerse a lo de cuatro por libre (tabla META_EQ de rules.js)
 // Juega partidas enteras a cámara rápida con las reglas de verdad: suma las esperas del tablero, lo que se tarda en decidir y lo que dura cada minijuego.
 const R = await import('../docs/rules.js');
 
@@ -21,8 +22,8 @@ Date.now = () => T;
 Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 const N = 24, FALTA = new Set(), TODO = R.MINIGAMES.flatMap((m) => [m.id, m.id + '*']);
-function partida(goal, n, sabe, bots = 0) {
-  const st = R.newGame(Array.from({ length: n }, (_, i) => ({ id: 'b' + i, nm: 'N' + i, an: 'cabra', co: '#fff', h: 'no', e: 'no', n: 'no', ty: i >= n - bots ? 'bot' : 'mov' })), { ...goal });
+function partida(goal, n, sabe, bots = 0, op = {}) {
+  const st = R.newGame(Array.from({ length: n }, (_, i) => ({ id: 'b' + i, nm: 'N' + i, an: 'cabra', co: '#fff', h: 'no', e: 'no', n: 'no', ty: i >= n - bots ? 'bot' : 'mov' })), { ...goal }, op);
   if (sabe) st.sb = Object.fromEntries(st.pl.map((p) => [p.id, TODO]));
   let seg = 0;
   for (let c = 0; st.ph !== 'over'; c++) {
@@ -40,6 +41,7 @@ function partida(goal, n, sabe, bots = 0) {
 const redondo = (m) => Math.round(m / 5) * 5, OUT = {};
 for (const g of R.GOALS) OUT[g.k + g.v] = [2, 3, 4].map((n) => { let t = 0; for (let k = 0; k < N; k++) t += partida(g, n, k % 2); return t / N; });   // la mitad de las veces, con los minijuegos ya sabidos
 if (process.argv.includes('--bots')) for (const n of [2, 3, 4]) for (let b = 1; b < n; b++) { let t = 0; for (let k = 0; k < N; k++) t += partida(R.GOALS[4], n, k % 2, b); console.log(`${n} jugadores, ${b} bots: ${(t / N / OUT.rd30[n - 2] * 100).toFixed(0)} % de lo que dura sin bots`); }
+if (process.argv.includes('--equipos')) for (const g of R.GOALS) { let t = 0; for (let k = 0; k < N; k++) t += partida(g, 4, k % 2, 0, { eq: 1 }); console.log(`${g.k + g.v} por equipos: ${(t / N).toFixed(0)} min (por libre, ${OUT[g.k + g.v][2].toFixed(0)})`); }
 if (FALTA.size) { console.error('Sin medir: ' + [...FALTA].join(', ')); process.exitCode = 1; }
 if (process.argv.includes('--comprueba')) {
   const D = R.DURA, mal = [];
