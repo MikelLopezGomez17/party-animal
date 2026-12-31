@@ -403,7 +403,7 @@ $('bRejoin').onclick = () => { C.tr = false; quickJoin($('bRejoin').dataset.c); 
 $('bHomeSet').onclick = () => { unlockAudio(); openOpts(); };
 $('bLobSet').onclick = () => openOpts();
 // Tocar el QR lo pone en grande, para apuntar desde lejos
-const qrGrande = (id) => { sfx.open(); $('qrzq').innerHTML = $(id).innerHTML; $('qrzc').textContent = S.code; $('qrzt').textContent = VIA.solo ? 'Con el móvil en la misma wifi que esta pantalla, apunta con la cámara' : 'Apunta con la cámara del móvil'; $('qrz').classList.add('on'); };
+const qrGrande = (id) => { sfx.open(); $('qrzq').innerHTML = $(id).innerHTML; $('qrzc').textContent = S.code; $('qrzt').textContent = VIA.solo ? 'Con el móvil en la misma wifi que esta pantalla, apunta con la cámara' : 'Apunta con la cámara del móvil'; $('qrzd').hidden = !VIA.solo; $('qrz').classList.add('on'); };
 $('lobqr').onclick = () => qrGrande('lobqr');
 $('qrz').onclick = (e) => { if (e.target === $('qrz') || e.target.closest('#qrzX, .qrbox')) { sfx.close(); $('qrz').classList.remove('on'); } };
 
@@ -1815,7 +1815,7 @@ const has1 = () => MINIGAMES.some((g) => !g.wip && g.md.includes('1vN'));
 function helpPart(t) {
   if (HT.cache[t]) return HT.cache[t];
   let h = '';
-  if (t === 'go') h = `<div class="hq">${HQ.map(([ic, a, b], i) => `<div class="hqc"><em>${i + 1}</em><span class="ic">${ICONS[ic]}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('')}</div>${ownNet() ? `<div class="hqs"><span class="ic">${ICONS.wifi}</span><b>Sin internet también se juega</b><p>Hace falta la app en la pantalla grande. Conecta todos los aparatos a la misma wifi, aunque no tenga internet, o a la red que comparta un móvil, y escanea el código QR.</p><p>Si tu móvil también tiene la app, lo que ganes se guarda y se suma a tu cuenta cuando vuelva internet.</p></div>` : ''}`;
+  if (t === 'go') h = `<div class="hq">${HQ.map(([ic, a, b], i) => `<div class="hqc"><em>${i + 1}</em><span class="ic">${ICONS[ic]}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('')}</div>${ownNet() ? `<div class="hqs"><span class="ic">${ICONS.wifi}</span><b>Sin internet también se juega</b><p>Hace falta la app en la pantalla grande. Conecta todos los aparatos a la misma wifi, aunque no tenga internet, o a la red que comparta un móvil, y escanea el código QR.</p><p>Si tu móvil también tiene la app, lo que ganes se guarda y se suma a tu cuenta cuando vuelva internet.</p><p>Si un Android no encuentra la pantalla, apaga sus datos móviles mientras jugáis.</p></div>` : ''}`;
   else if (t === 'reg') h = `
       <h3>La partida</h3>
       <ul class="rules">

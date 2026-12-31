@@ -20,6 +20,9 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
+      - name: Construir y pasar sus pruebas
+        working-directory: android
+        run: gradle -q -Ppruebas :app:testCaseraDebugUnitTest :app:assembleCaseraRelease
       - name: Bajar el Android simulado
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
@@ -28,9 +31,6 @@ jobs:
           $S/sdkmanager --install emulator 'system-images;android-35;google_apis;x86_64' >/dev/null
           echo no | $S/avdmanager create avd -n coco -k 'system-images;android-35;google_apis;x86_64' -d pixel_c >/dev/null
           (cd /tmp && npm init -y >/dev/null && npm i --silent playwright-core)
-      - name: Construir y pasar sus pruebas
-        working-directory: android
-        run: gradle -q -Ppruebas :app:testCaseraDebugUnitTest :app:assembleCaseraRelease
       - name: Encenderlo, sin internet
         run: |   # (con un servidor de nombres que no existe no se llega a ninguna web, pero la red de casa funciona)
           $ANDROID_HOME/emulator/emulator -avd coco -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 3 -dns-server 10.255.255.1 >/tmp/emulador.log 2>&1 &

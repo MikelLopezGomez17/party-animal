@@ -3990,5 +3990,6 @@ CCi.pon('fr', {
 "¿Tienes la app nueva? Entra desde ella y lo que ganes se guarda en tu cuenta. Si no, sigue en el navegador.": "Tu as la nouvelle appli ? Entre par là et ce que tu gagnes est gardé sur ton compte. Sinon, continue dans le navigateur.",
 "¿Quién eres?": "Qui es-tu ?",
 "Toca tu personaje: son los que ya han jugado en esa pantalla.": "Touche ton personnage : ce sont ceux qui ont déjà joué sur cet écran.",
-"Soy otra persona": "Je suis quelqu’un d’autre"
+"Soy otra persona": "Je suis quelqu’un d’autre",
+"Si un Android no encuentra la pantalla, apaga sus datos móviles mientras jugáis.": "Si un Android ne trouve pas l’écran, coupe ses données mobiles pendant que vous jouez."
 });

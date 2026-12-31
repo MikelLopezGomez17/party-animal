@@ -52,6 +52,16 @@ Los aparatos se encuentran en una base de datos de Firebase (Realtime Database, 
 
 La dirección de la base de datos está en `docs/net.js` (`NET.db`). No es un secreto: lo que protege los datos son las reglas de `herramientas/reglas-firebase.json`, que se pegan en la consola de Firebase, en Realtime Database, pestaña «Reglas».
 
+### Jugar sin internet
+
+Con la app, la pantalla que aloja la partida hace de servidor en su propia wifi: da el juego a los móviles que entran con el QR y pasa los mensajes, sin salir de casa. Vale cualquier wifi, tenga internet o no, y la red que comparta un móvil.
+
+- **Quién hace qué:** el servidor está en `android/app/src/main/java/com/partyanimal/juego/Red.java` y, para el iPhone, en `apps/ios/Fuentes/Red.swift` (hacen lo mismo). El juego habla con él por `PAApp.red()` desde `docs/red.js`, y `docs/net.js` elige el camino: primero la red de casa y, si no, Firebase.
+- **Direcciones:** escucha en el puerto 8765 (o uno de los nueve siguientes). Sin internet el QR es `http://192.168.1.34:8765/CÓDIGO`; con internet es la dirección de siempre con `&r=` y el sitio de la pantalla en la wifi.
+- **Quién entra:** solo da archivos del juego, y solo habla con quien trae el código de la sala. Quien prueba muchos códigos tiene que esperar, y caben 12 móviles.
+- **Cuentas:** quien entra con la app juega con su personaje y lo que gana se guarda en el móvil y se sube cuando vuelve internet. Quien entra con el navegador elige quién es entre los personajes que la pantalla recuerda.
+- **Android y los datos móviles:** si un Android tiene los datos encendidos, su navegador puede salir por ellos y no encontrar una wifi sin internet. Se arregla apagándolos (con la app no pasa).
+
 ### Cómo van las cuentas
 
 Se crean con correo, usuario, contraseña y fecha de nacimiento. La contraseña solo la guarda Firebase Authentication, cifrada: no pasa por la base de datos ni la puede ver nadie. En la base de datos cada cuenta tiene su ficha en `usuarios/` (correo, usuario, fecha `AAAA-MM-DD`, alta y perfil del animal) y su nombre reservado en `nombres/`, para que no se repita. Las reglas solo dejan que cada uno lea y cambie su ficha.
