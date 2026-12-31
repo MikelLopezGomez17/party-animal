@@ -5,7 +5,8 @@ import { PC } from './calidad.js';
 import { haptic, sfx, setMusic, masMusica, velMusica, tapaMusica } from './sfx.js';
 import { MINIGAMES, T, guiaMs } from './rules.js';
 import { palco, mandoPalco } from './mgpalco.js';
-import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG, holdBtn } from './mgkit.js';
+import { EQUIPO, forma } from './simbolos.js';
+import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG, holdBtn, TEAM_COL } from './mgkit.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 import { guiaCartas, guiaBarra } from './guiamg.js';
 export { fmtS, MGDBG, teamName, modeLine } from './mgkit.js';
@@ -25,6 +26,9 @@ export function carga(id) {
   if (MODS[q]) return Promise.resolve(MODS[q]);
   return VIENEN[q] || (VIENEN[q] = trae(q).finally(() => { delete VIENEN[q]; }));
 }
+// Los récords (marcas.js) los pone main.js: qué enseñar a quien acaba de hacer una marca, y su mejor marca para la guía
+let MAR = null;
+export const conMarcas = (o) => { MAR = o; };
 let previo = false;
 /** Va trayendo los demás poco a poco mientras libre() diga que sí: ninguno hará esperar ni dependerá de la conexión a media partida. */
 export function precarga(libre) {
@@ -66,15 +70,19 @@ export function playMinigame(opts) {
   // El palco: los eliminados van en cada aviso a los móviles (fu), para que su mando pase a ser el de los gestos
   let ult = null;
   const pc = stage.palco = palco(stage, info, () => { if (ult && !stopped) opts.onLive({ ...ult, fu: pc.ids }); });
-  info.onLive = (o) => { ult = o; opts.onLive(pc.ids.length ? { ...o, fu: pc.ids } : o); };
+  info.onLive = (o) => { ult = recs ? { ...o, rec: recs } : o; opts.onLive(pc.ids.length ? { ...ult, fu: pc.ids } : ult); };
   const suena = banda(opts, info), manda = info.onLive; info.onLive = (o) => { suena(o); manda(o); };
-  let stopped = false, finish, oye = null;
+  let stopped = false, finish, oye = null, recs = null;
+  // Al acabar, las marcas de cada persona van en todos los avisos que queden (rec); quien haya batido la suya contesta (rc) y sale una cinta en el podio
+  info.nuevos = new Map();
+  info.alFin = (rank) => { if (recs || stopped) return; recs = opts.marcas?.(info.rec, rank) || null; if (recs && ult) info.onLive(ult); };
   const done = new Promise((res) => { finish = res; });
   // Lo que manda cada móvil mientras el minijuego aún se está montando espera aquí y se le da en cuanto empieza a escuchar
   const espera = new Map(), montado = new Map();
   Object.defineProperty(info, 'input', { configurable: true, enumerable: true, get: () => oye, set: (f) => { oye = f; const l = [...espera]; espera.clear(); for (const [pid, mi] of l) api.input(pid, mi); } });
   const api = {
     input: (pid, mi) => {
+      if (mi && mi.rc) { if (recs && pid in recs && !info.nuevos.has(pid)) { info.nuevos.set(pid, mi.rc === 2 ? 2 : 1); info.pintaRec?.(pid); } return; }
       if (!oye) { espera.set(pid, mi); return; }
       try {
         // Otro montaje del mando en el mismo móvil (ha recargado la página): sus cuentas empiezan de cero, así que se olvidan las de antes
@@ -88,7 +96,7 @@ export function playMinigame(opts) {
     seat: (pid, bot) => { try { info.onSeat?.(pid, bot); } catch (e) { console.warn(e); } },
     // Un baile, un emoji o una frase de alguien que está en el palco. Devuelve true si se ha visto
     gesto: (pid, re) => { try { return pc.gesto(pid, re); } catch (e) { console.warn(e); return false; } },
-    stats: info.stats,
+    stats: info.stats, rec: info.rec,
     figura: (pid) => info.quien?.(pid) || info.figura?.(pid),   // (para la explicación: hacia dónde mueve la palanca)
     stop: () => { if (stopped) return; stopped = true; suena(null); stage.dispose(); finish(null); },
     done,
@@ -211,7 +219,7 @@ function pintaMarca(el, mk, mg, mine, s, nmOf) {
   el.innerHTML = (mk[0] ? `<span class="rj${mk[1] ? ' pr' : ''}">${rj ? `<span class="rd">Ronda</span>${esc(rj[1])}` : esc(String(mk[0]))}</span>` : '') + teams.map((t, i) => {
     const v = mk[2][i]; if (v === undefined || v === '') return '';
     const yo = !mg.sec && t.ids.includes(mine.id), nm = yo && t.ids.length === 1 ? 'Tú' : t.hud || t.nm;
-    return `<span class="${yo ? 'yo ' : ''}${lead.includes(i) ? 'va' : ''}"><i class="d" data-i="${esc([...String(t.nm)][0] || '?')}" style="background:${/^#[0-9a-f]{3,8}$/i.test(t.col) ? t.col : '#fff'}"></i><em>${esc(nm)}</em>${val(v)}</span>`;
+    return `<span class="${yo ? 'yo ' : ''}${lead.includes(i) ? 'va' : ''}">${mg.mode === '2v2' && !mg.sec ? forma(EQUIPO[i], TEAM_COL[i]) : ''}<i class="d" data-i="${esc([...String(t.nm)][0] || '?')}" style="background:${/^#[0-9a-f]{3,8}$/i.test(t.col) ? t.col : '#fff'}"></i><em>${esc(nm)}</em>${val(v)}</span>`;
   }).join('');
   // Si no caben los nombres, se queda la inicial dentro del punto de color. Se vuelve a mirar al girar el móvil, al cambiar de juego o si cambian las palabras (los números no cuentan: así no baila)
   const forma = `${mg.n}|${CM.el.firstElementChild.clientWidth}|${el.textContent.replace(/\d+/g, '#')}`; if (el.dataset.w !== forma) { el.dataset.w = forma; el.classList.remove('ini'); }
@@ -229,6 +237,7 @@ function papelSecreto(antes, sobre, g, malo, chico) {
 // s: estado público; mine: mi jugador; live: estado en directo del minijuego (viene de la tablet);
 // send(mi) manda la jugada, sendSkip(n) avisa de que quiero saltar la guía y sendRe(re) manda un gesto desde el palco.
 // Devuelve true si el minijuego ocupa la pantalla del móvil.
+const tuRecord = (id) => { const h = MAR.miRecord(id); return h ? `<div class="gmtu"><small>Tu récord</small>${h}</div>` : ''; };
 export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const mg = s && s.mg;
   const playing = !!(mine && mg && Array.isArray(mg.tm) && (s.ph === 'mgintro' || s.ph === 'mg') && mg.tm.some((t) => Array.isArray(t) && t.includes(mine.id)));
@@ -281,7 +290,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
       root.querySelector('#cmtt').innerHTML = `${esc(g.nm)}<small>${esc(mg.mode === 'reto' ? 'Reto' : mg.mode === 'jefe' ? 'Cangrejo gigante' : 'Fiesta')}</small>`;
       el.className = 'cmgc intro' + (mg.gu ? ' gui' : '');
       if (mg.gu) {   // La guía: solo lo que me toca a mí, y «Saltar» si ya me lo sé
-        el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' && !mg.sec ? (ti ? 1 : 0) : undefined, mg.vr)}
+        el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' && !mg.sec ? (ti ? 1 : 0) : undefined, mg.vr)}${!CM.en && !mg.vr && MAR ? tuRecord(mg.id) : ''}
           ${g.pose && g.pose !== 'any' ? `<div class="pose">${poseSvg(g.pose)}<div><b>${esc(POSE_TXT[g.pose])}</b><span id="cmposet"></span><button id="cmposeb" hidden>Girar mando</button></div></div>` : ''}${guiaBarra(guiaMs(mg))}`;
         el.querySelector('#cmposeb')?.addEventListener('click', toggleRot);
         if (mg.sec && g.sec) papelSecreto((b) => el.querySelector('.tmn').after(b), root.firstElementChild, g, !ti);
@@ -305,6 +314,11 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
     } else CM.paint();
     return true;
   }
+  // Se ha acabado y llega mi marca: si es la mejor, se celebra aquí y se avisa a la pantalla grande
+  if (lv?.rec && MAR && !CM.en && CM.recN !== (s.gid || '') + mg.n) {
+    CM.recN = (s.gid || '') + mg.n; const q = MAR.mira(s, lv.rec[mine.id], lv.rec.g?.includes(mine.id));
+    if (q) { const o = document.createElement('div'); o.className = 'cmrec' + (q.si ? ' si' : ''); o.innerHTML = q.h; root.firstElementChild.append(o); if (q.si) { sfx.sparkle(); haptic([40, 40, 40, 40, 120]); send({ rc: q.k || 1, g: mg.n }, true); } }
+  }
   // Acabo de volver tras una desconexión: un bot juega por mí y en 3 segundos me devuelve el mando
   const bk = lv && Array.isArray(lv.bk) ? lv.bk.find((x) => Array.isArray(x) && x[0] === mine.id) : null;
   if (bk && !CM.back && bk[1] > 300) backStart(Number(bk[1]) || 3000);
@@ -320,7 +334,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
     cmReset();
     CM.key = mg.id + mg.n; CM.g = {};
     el.className = 'cmgc'; el.innerHTML = '';
-    root.querySelector('#cmtt').innerHTML = `${esc(mg.vr && g.vr ? g.vr.nm : g.nm)}<small>${esc(teamTxt)}</small>`;
+    root.querySelector('#cmtt').innerHTML = `${esc(mg.vr && g.vr ? g.vr.nm : g.nm)}<small>${mg.mode === '2v2' ? forma(EQUIPO[ti], TEAM_COL[ti]) : ''}${esc(teamTxt)}</small>`;
   }
   // Cada montaje del mando firma lo que manda (mt); lo que quedara pendiente de uno anterior ya no sale
   if (first) CM.mt = Math.max((CM.mt || 0) + 1, Date.now() % 1e10);

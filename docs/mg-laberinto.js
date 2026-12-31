@@ -8,7 +8,8 @@ import * as THREE from './vendor/three.module.min.js';
 import { bag, cbox, turned, tube, motes, paint, skin, D, LD } from './mg-mates.js';
 import { animateAnimal } from './scene.js';
 import { sfx, tone } from './sfx.js';
-import { rand, clamp, lerp, vibrate, esc, confetti } from './mgkit.js';
+import { rand, clamp, lerp, vibrate, esc, confetti, simbolo } from './mgkit.js';
+import { SIM } from './simbolos.js';
 import { css, splats, trot, giro, mandoCorre, estado, aviso, partida } from './mgequipo.js';
 import { SOL, lisa, isla, pintaArena, figuras, nivel, partido } from './mgisla.js';
 import { decorado, cieloCoco, LUZ } from './decor.js';
@@ -67,7 +68,7 @@ export async function play(stage, info) {
     const d = decorado(LUZ.dia, 5), m = new THREE.Mesh(new THREE.CircleGeometry(1.7, 26).rotateX(-Math.PI / 2), lisa('#ffd95e')); m.position.set(SX + SDX * 2.2, 0.03, SZ + SDZ * 2.2); world.add(m); for (const s of [-1, 1]) d.antorcha(SX + SDX * 1.5 + px * s * 1.75, SZ + SDZ * 1.5 + pz * s * 1.75, 1.5); d.mete(world, clock);
     world.add(motes(clock, { n: 16, box: [SX - 1.4, SX + 1.4, 0.2, 3, SZ - 1.4, SZ + 1.4], vel: [0, 0.5, 0], cols: ['#ffe9a0', '#ffd23f', '#ffffff'], alpha: 0.9 })); }
   // ---------- Madrigueras ----------
-  const bocas = []; { let q = 0; const ya = new Set(); for (const [a, b] of L.tun) { if (ya.has(a)) continue; ya.add(b); for (const c of [a, b]) { const B = bag(SOL), x = CX(c), z = CZ(c); B.add(turned([[0.72, 0.02], [0.66, 0.2], [0.5, 0.24], [0.44, 0.1]], 20), COLM[q], [x, 0, z], 1, null, { low: COLM[q] }).add(D.cyl, '#2a1a3a', [x, 0.05, z], [0.47, 0.06, 0.47]); for (let i = 0; i < 7; i++) { const g = i * 0.9; B.add(LD.dot, i % 2 ? '#b7a890' : '#9c8c78', [x + Math.cos(g) * 0.74, 0.07, z + Math.sin(g) * 0.74], [0.17, 0.12, 0.17], [0, g, 0]); } world.add(B.mesh({ ink: 0.003 })); bocas.push({ c, x, z, q }); } q++; } }
+  const bocas = []; { let q = 0; const ya = new Set(); for (const [a, b] of L.tun) { if (ya.has(a)) continue; ya.add(b); for (const c of [a, b]) { const B = bag(SOL), x = CX(c), z = CZ(c); B.add(turned([[0.72, 0.02], [0.66, 0.2], [0.5, 0.24], [0.44, 0.1]], 20), COLM[q], [x, 0, z], 1, null, { low: COLM[q] }).add(D.cyl, '#2a1a3a', [x, 0.05, z], [0.47, 0.06, 0.47]); for (let i = 0; i < 7; i++) { const g = i * 0.9; B.add(LD.dot, i % 2 ? '#b7a890' : '#9c8c78', [x + Math.cos(g) * 0.74, 0.07, z + Math.sin(g) * 0.74], [0.17, 0.12, 0.17], [0, g, 0]); } world.add(B.mesh({ ink: 0.003 })); if (SIM.on) { const f = simbolo(q % 4, 0.95); f.position.set(x, 1.15, z); world.add(f); } bocas.push({ c, x, z, q }); } q++; } }
   // El camino bueno, que se enseña al acabar
   const pista = new THREE.InstancedMesh(new THREE.CircleGeometry(0.3, 16).rotateX(-Math.PI / 2), lisa('#ffffff'), 90); { const M = new THREE.Matrix4(); let c = L.ini, n = 0; while (c !== L.sal && n < 88) { const l = [...L.ab[c]]; if (L.tun.has(c)) l.push(L.tun.get(c)); const v = l.sort((a, b) => L.d[a] - L.d[b])[0], sal = L.tun.get(c) === v; for (let u = 0; u < 2; u++) { if (sal && u) continue; M.makeTranslation(lerp(CX(c), CX(v), u / 2), 0.05, lerp(CZ(c), CZ(v), u / 2)); pista.setMatrixAt(n++, M); } c = v; } pista.count = n; pista.visible = false; pista.frustumCulled = false; world.add(pista); }
   // ---------- Cada jugador: su figura, su flecha y su trozo de pantalla ----------
@@ -84,7 +85,7 @@ export async function play(stage, info) {
   const J = {
     id: 'laberinto', trozos: () => rig.map((r) => ({ r: r.v.rect, pl: [r.p], c: info.teams[r.ti]?.col || r.p.co })), world, rig, L, T: TOPE, clock, titulo: MAD ? '¡Madrigueras!' : 'El laberinto', sub: MAD ? 'Entras por una y sales por la otra del mismo color' : 'Encuentra la salida antes que nadie', ayuda: 'Cada uno, en su trozo de pantalla · El laberinto es el mismo para todos · Cada vez es distinto: fíjate por dónde pasas', ya: '¡A buscar!',
     prepara() { E.n = 0; E.pis = false; warn(''); pista.visible = false; rig.forEach((r) => { Object.assign(r, { x: CX(L.ini), z: CZ(L.ini), vx: 0, vz: 0, y: 0, g: Math.PI, c: L.ini, sa: 0, te: 0, alive: true, tu: null, mad: -1, pis: false, ob: L.ini, pr: -1, mal: 0, pi: rand(0.1, 0.7), es: 1, vis: new Set([L.ini]) }); r.v.x = r.x; r.v.z = r.z; r.v.k = 1.12; r.v.el.className = 'lbv'; r.v.el.querySelector('span').textContent = ''; }); },
-    marca: () => rig.map((r) => (r.sa ? `${r.sa}.º` : '–')), lider: () => rig.map((r, i) => (r.sa === 1 ? i : -1)).filter((i) => i >= 0), acaba: () => dentro().length <= (rig.length > 1 ? 1 : 0), valor: (p) => { const r = byPid.get(p); return r.sa ? 100 - r.sa : 0; },
+    marca: () => rig.map((r) => (r.sa ? `${r.sa}.º` : '–')), lider: () => rig.map((r, i) => (r.sa === 1 ? i : -1)).filter((i) => i >= 0), acaba: () => dentro().length <= (rig.length > 1 ? 1 : 0), rec: (r) => (r.sa ? r.te : null), valor: (p) => { const r = byPid.get(p); return r.sa ? 100 - r.sa : 0; },
     vivo: () => ({ el: rig.map((r) => [r.p.id, r.sa, Math.round(r.te)]), pi: E.pis ? 1 : 0 }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return r.sa ? { big: `¡Gana ${r.p.nm}!`, sub: `Ha salido en ${Math.round(r.te)} segundos` } : { big: '¡Nadie ha salido!', sub: 'Esta vez gana el laberinto' }; },
     async cierre() { warn(''); const l = dentro(); if (!l.length) return; pista.visible = true; for (const r of l) { r.ix = r.iz = 0; r.v.el.classList.add('no'); r.v.el.querySelector('span').textContent = 'Sin salida'; } await new Promise((q) => setTimeout(q, 2300)); }, quita: () => undo(), sim, pinta,

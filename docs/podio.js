@@ -201,6 +201,7 @@ export function pedestal(po, h = 0.7, co = '#ff3d7f') {
 // ---------- Bailes ----------
 // a: el animal de buildAnimal ya con su postura de reposo; x: segundos desde que empezó; cara: hacia dónde mira.
 const paso = (x, d) => { const i = Math.floor(x / d), f = Math.min(1, (x / d - i) / 0.35); return [i, f * f * (3 - 2 * f)]; };
+const sua = (q) => { q = Math.min(1, Math.max(0, q)); return q * q * (3 - 2 * q); };
 const ROBOT = [[-1.57, 1.57, 0, 0, 0], [-2.9, 1.57, 0.45, 0.12, 0], [-1.57, 0.25, 0.45, -0.12, 0.16], [-0.25, 2.9, -0.45, 0.12, 0], [-1.57, 1.57, -0.45, 0, 0.16], [-2.4, 2.4, 0, 0.14, 0], [-0.7, 0.7, 0, -0.14, 0.2], [-2.4, 0.7, 0.3, 0, 0]];
 const BAILE = {
   ola(a, u, x, c) {
@@ -234,9 +235,35 @@ const BAILE = {
     if (w < 0.3) { s = 1 - 0.24 * sen(w / 0.3 * PI / 2); b = 0.5 + w; } else if (w < 1.05) { const v = (w - 0.3) / 0.75, e = v * v * (3 - 2 * v); y = 4 * v * (1 - v) * 1.35; q = -PI * 2 * e; s = 1.06; b = 2.5; } else if (w < 1.3) { const v = (w - 1.05) / 0.25; s = 1 - 0.22 * sen(v * PI); b = 2.4; } else { b = 2.3 + 0.35 * sen(x * 16); y = Math.abs(sen((w - 1.3) * PI / 0.35)) * 0.14; }
     r.rotation.x = q; r.position.y = y + 0.9 - 0.9 * cos(q); r.position.z = -0.9 * sen(q); r.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s)); u.arms[0].rotation.z = -b; u.arms[1].rotation.z = b;
   },
+  // Se desliza de lado a lado como sobre hielo y remata con un giro
+  patinaje(a, u, x, c) {
+    const w = x % 4.8, r = u.rig;
+    if (w < 3.2) { const p = w * PI / 1.6, s = sen(p), d = cos(p); a.rotation.y = c + d * 0.8; r.position.x = s * 0.4; r.position.y = 0.03 + 0.05 * Math.abs(d); r.scale.set(1, 1, 1); r.rotation.x = 0.17; r.rotation.z = -s * 0.2 + d * 0.05; for (const i of [0, 1]) { const o = i ? 1 : -1; u.arms[i].rotation.z = o * (1.15 + 0.3 * d * o); u.arms[i].rotation.x = 0.75 * sen(p * 2 + i * PI); } u.head.rotation.x = -0.12; u.head.rotation.z = -s * 0.12; }
+    else { const v = (w - 3.2) / 1.6, e = v < 0.85 ? 1 - (1 - v / 0.85) ** 2.2 : 1, g = Math.min(1, v / 0.2) * (1 - Math.max(0, (v - 0.72) / 0.28)); a.rotation.y = c + 0.8 + e * PI * 8; r.position.x = 0; r.position.y = 0.06 + g * 0.1; r.scale.set(1 - 0.05 * g, 1 + 0.08 * g, 1 - 0.05 * g); r.rotation.x = 0.17 * (1 - g); r.rotation.z = 0; for (const i of [0, 1]) { u.arms[i].rotation.z = (i ? 1 : -1) * (1.3 + 1.6 * g); u.arms[i].rotation.x = 0; } u.head.rotation.x = -0.12 * (1 - g); u.head.rotation.z = 0; }
+  },
+  // Paso, paso, paso… ¡y patada!, a un lado y al otro, con las manos en quien va delante
+  conga(a, u, x, c) {
+    const [i, f] = paso(x, 0.36), n = i % 8, s = n < 4 ? 1 : -1, k = n % 4, v = (x / 0.36) % 1, r = u.rig, y = sen(v * PI), X = (j) => -0.27 + 0.18 * j;
+    a.rotation.y = c + s * 0.32; r.position.x = s * (k < 3 ? X(k) + (X(k + 1) - X(k)) * f : 0.27);
+    r.position.y = y * (k < 3 ? 0.08 : 0.17); r.rotation.z = k < 3 ? (k % 2 ? 0.09 : -0.09) * y : -s * 0.36 * y; u.head.rotation.z = k < 3 ? (k % 2 ? -0.1 : 0.1) * y : s * 0.22 * y;
+    for (const q of [0, 1]) { const o = q ? 1 : -1; u.arms[q].rotation.x = -1.25 + 0.16 * sen(x * 17.45 + q * PI); u.arms[q].rotation.z = o * (k < 3 ? 0.28 : 0.28 + (o === s ? 1.5 : 0.2) * y); }
+  },
+  // Cuatro flexiones, arriba de un salto y a sacar músculo
+  flexiones(a, u, x, c) {
+    const w = x % 6.4, r = u.rig, baja = sua(w / 0.55) * (1 - sua((w - 4.25) / 0.4)), h = w > 0.6 && w < 4.2 ? 0.5 - 0.5 * cos((w - 0.6) / 0.9 * 2 * PI) : 0;
+    r.rotation.z = 0; r.position.x = 0;
+    if (baja > 0) { const th = (0.95 + 0.2 * h) * baja; a.rotation.y = c + 1.05 * baja; r.rotation.x = th; r.position.y = 0.13 * baja - 0.05 * h + (w > 4.2 ? sen(sua((w - 4.2) / 0.5) * PI) * 0.35 : 0); r.position.z = -0.72 * sen(th); r.scale.set(1, 1, 1); u.head.rotation.x = -0.85 * baja; u.head.rotation.z = 0; for (const i of [0, 1]) { u.arms[i].rotation.x = -th; u.arms[i].rotation.z = (i ? 1 : -1) * (0.5 - 0.25 * baja + 0.75 * h); } }
+    else { const v = Math.max(0, w - 4.65), k = sua(v / 0.25) * (1 - sua((w - 6.15) / 0.25)), q = Math.floor(v / 0.6) % 2 ? 1 : -1, b = w > 4.65 ? Math.abs(sen(v / 0.6 * PI)) * k : 0; a.rotation.y = c + q * 0.3 * b; r.rotation.x = 0; r.position.z = 0; r.position.y = 0.06 * b; r.scale.set(1 + 0.05 * b, 1 - 0.03 * b, 1 + 0.05 * b); for (const i of [0, 1]) { const o = i ? 1 : -1; u.arms[i].rotation.z = o * (0.5 + k * 1.75 + (o === q ? 0.45 : 0) * b); u.arms[i].rotation.x = -0.5 * k; } u.head.rotation.x = 0; u.head.rotation.z = -q * 0.14 * b; }
+  },
+  // Flota, se balancea y da una voltereta lenta, como si no pesara nada
+  ingravido(a, u, x, c) {
+    const w = x % 7.2, r = u.rig, k = sua(w / 1.1) * (1 - sua((w - 6.4) / 0.8)), q = -2 * PI * sua((w - 2.6) / 2.6);
+    a.rotation.y = c + 0.5 * k * sen(w * 0.87); r.rotation.x = q + k * 0.16 * sen(w * 1.7); r.rotation.z = k * 0.24 * sen(w * 1.3 + 0.4); r.position.x = k * 0.1 * sen(w * 0.9); r.position.y = k * (0.42 + 0.07 * sen(w * 2.1)) + 0.9 - 0.9 * cos(q); r.position.z = -0.9 * sen(q); r.scale.set(1, 1, 1);
+    for (const i of [0, 1]) { u.arms[i].rotation.z = (i ? 1 : -1) * (0.5 + k * (1.15 + 0.42 * sen(w * 2.3 + i * 1.3))); u.arms[i].rotation.x = k * 0.55 * sen(w * 1.9 + i * 2); } u.head.rotation.x = 0; u.head.rotation.z = k * 0.16 * sen(w * 1.6); u.head.rotation.y = k * 0.25 * sen(w * 1.1 + 1);
+  },
 };
 /** Segundos que dura cada baile antes de volver a empezar: se corta siempre en un buen sitio. */
-export const DURA = { ola: 4 * PI / 4.2, cangrejo: 8 / 3, palmera: 2 * PI / 2.5, robot: 3.36, peonza: 3.4, voltereta: 4 };
+export const DURA = { ola: 4 * PI / 4.2, cangrejo: 8 / 3, palmera: 2 * PI / 2.5, robot: 3.36, peonza: 3.4, voltereta: 4, patinaje: 4.8, conga: 2.88, flexiones: 6.4, ingravido: 7.2 };
 export const esBaile = (k) => Object.hasOwn(BAILE, k || '');
 export function baila(a, k, x, cara = 0) { if (esBaile(k)) BAILE[k](a, a.userData, Math.max(0, x), cara); }
 /** Deja al animal como estaba: hay que llamarla al acabar un baile. */

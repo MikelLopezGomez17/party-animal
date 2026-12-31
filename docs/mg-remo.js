@@ -406,6 +406,7 @@ export async function play(stage, info) {
   stage.big(''); stage.sub(''); boats.forEach((b) => b.el.remove()); stage.draw = null; stage.onResize = null; S.fog = null;
   try { const r = stage.renderer; r.setScissorTest(false); r.setViewport(0, 0, stage.w || 1, stage.h || 1); } catch { /* */ }
   world.visible = false; stage.frame = (dt) => stepFx(stage, dt);
+  boats.forEach((b, ti) => { if (b.fin) for (const id of teams[ti].ids) info.rec[id] = b.fin; });
   await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)])));
   return rank;
 }

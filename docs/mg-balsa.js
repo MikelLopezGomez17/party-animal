@@ -50,7 +50,7 @@ export async function play(stage, info) {
       rig.forEach((r, i) => { const a = Math.PI / 2 + (i / N) * Math.PI * 2 + (N === 3 ? 0 : Math.PI / 4); bal.add(r.a, r.sh); r.a.scale.setScalar(0.78); Object.assign(r, { x: Math.cos(a) * 3.5, z: Math.sin(a) * 3.5, y: 0, vx: 0, vz: 0, stun: 0, emp: 0, cd: 0, want: -1, alive: true, outT: 0, agua: 0, wd: [0, 0], nt: 0, por: null, gol: null, tir: 0 }); r.a.rotation.set(0, Math.atan2(-r.x, -r.z), 0); r.flo.visible = false; r.sh.visible = true; });
     },
     marca: () => info.teams.map((t) => { const r = byPid.get(t.ids[0]); return pips(r.alive ? 1 : 0, 1); }), reloj: () => { const n = vivos().length; return n > 1 ? `Quedan ${n}` : '¡Fin!'; }, lider: () => [],
-    acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 : r.outT; },
+    acaba: () => finT > 0 && J.E.t() > finT, rec: (r, f) => (r.alive ? f : r.outT), valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 : r.outT; },
     vivo: () => ({ ba: rig.map((r) => [r.p.id, r.alive ? 1 : 0, r.stun > 0 ? 1 : 0, r.cd > 0 ? 1 : 0, r.tir]), ol: ola > 0 ? 1 : Math.hypot(inc[0], inc[1]) > 0.27 ? 2 : 0 }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return { big: rank.pos?.[1] === 1 ? '¡Tablas!' : `¡${r.p.nm} gana!`, sub: rank.pos?.[1] === 1 ? 'Habéis aguantado los mismos' : 'La balsa es toda suya' }; }, sim, pinta,
   };

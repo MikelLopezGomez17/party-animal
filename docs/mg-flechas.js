@@ -782,6 +782,7 @@ export async function play(stage, info) {
   stage.sub('');
   ov.remove();
   for (const r of rig) stage.free(r.a);
+  info.marcas(rig, (r) => r.pts);
   await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)])));
   return rank;
 }

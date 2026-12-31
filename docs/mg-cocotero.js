@@ -43,7 +43,7 @@ export async function play(stage, info) {
     prepara() { J.tp = 0; ronda = 0; fase = ''; tf = 0.1; acabo = false; rig.forEach((r) => { Object.assign(r, { h: 0, h0: 0, h1: 0, hv: 0, el: 0, bt: 0, res: '', golpe: 0 }); for (const k of OP) r.num[k].visible = false; r.listo.visible = r.coco.visible = false; }); },
     marca: () => info.teams.map((t) => `${byPid.get(t.ids[0]).h}/${META}`), lider: () => { const m = Math.max(...rig.map((r) => r.h)); return m ? rig.filter((r) => r.h === m).map((r) => r.ti) : []; },
     reloj: () => (J.E.ph === 'go' || J.E.prac ? `Ronda ${Math.max(1, Math.min(RON, ronda))}/${RON}${fase === 'elige' ? ` · ${Math.max(0, Math.ceil(tf))} s` : ''}` : `${RON} rondas`),
-    acaba: () => acabo, valor: (id) => byPid.get(id).h,
+    acaba: () => acabo, rec: (r) => r.h, valor: (id) => byPid.get(id).h,
     vivo: () => ({ f: fase, r: ronda, tq: Math.max(0, Math.ceil(tf)), do: ronda === RON ? 1 : 0, me: rig.map((r) => [r.p.id, r.h, r.el ? 1 : 0]), re: fase === 'mira' || fase === 'sube' ? rig.map((r) => [r.p.id, r.el, r.res === 'ok' ? 1 : r.res === 'mal' ? 2 : 0]) : [] }),
     final: (rank) => { const em = rank.pos?.[1] === 1, r = byPid.get(info.teams[rank[0]].ids[0]); return { big: em ? '¡Empate arriba!' : `¡${r.p.nm} gana!`, sub: r.h >= META ? 'Ha llegado hasta el coco dorado' : `Ha subido ${r.h} pasos` }; },
     sim, pinta,

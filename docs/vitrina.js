@@ -2,7 +2,7 @@
 // para ponérselo con un toque, y lo que falta, en gris, con su candado y cómo se consigue. En «Color» sale la paleta entera.
 import { RAREZA } from './catalogo.js';
 import { loDa } from './logros.js';
-import { tienda, logros } from './cartera.js';
+import { tienda, logros, delMes } from './cartera.js';
 import { COCO } from './perfil.js';
 import { paleta } from './paleta.js';
 import { icon } from './iconos.js';
@@ -46,21 +46,21 @@ export function monta(g) {
   const cierra = () => { O = null; turno++; clearTimeout(tc); ov.classList.remove('on'); li.innerHTML = ''; };
 
   /** Cómo se consigue algo que falta: [icono, dónde, qué hay que hacer, lo que cuesta o lo que se lleva hecho]. */
-  function como(x, sem) {
+  function como(x, sem, mes) {
     const n = (c) => c.toLocaleString('es-ES'), l = x.x ? x : loDa(x.id);
     if (l) { const y = logros().find((q) => q.id === l.id); return ['estrella', 'Logro', l.x, y ? `${n(y.c)} de ${n(y.n)}` : '']; }
     if (!x.v) return ['regalo', 'Evento especial', x.ev || '', ''];   // lo que solo se dé en una fecha señalada: ni se vende ni sale de un logro
-    return ['tienda', 'Tienda', sem.has(x.id) ? 'A la venta esta semana' : 'Vuelve otra semana', `${n(x.v)} ${COCO}`];
+    return ['tienda', 'Tienda', sem.has(x.id) ? 'A la venta esta semana' : mes.has(x.id) ? 'A la venta todo el mes' : 'Vuelve otra semana', `${n(x.v)} ${COCO}`];
   }
   const mia = (o) => { const on = o.id === O.v; return `<button class="edvc${on ? ' on' : ''}" type="button" data-v="${o.id}" aria-pressed="${on}"${o.r ? ` style="--r:${RAREZA[o.r].co}"` : ''}>${O.k === 'ti' ? '' : `<span class="im" data-i="${o.id}"></span>`}<b>${g.esc(o.nm)}</b><span class="tk">${icon('tick')}</span></button>`; };
-  const falta = (x, sem) => { const [i, d, q, pr] = como(x, sem); return `<button class="edvc no" type="button" aria-disabled="true">${O.k === 'ti' ? '' : `<span class="im" data-i="${x.id}"><span class="cd">${icon('candado')}</span></span>`}${O.k === 'ti' ? `<span class="cd">${icon('candado')}</span>` : ''}<b>${g.esc(x.nm)}</b>${O.k === 'ti' ? '' : `<span class="qu">${icon(i)}${d}</span>`}<span class="co">${g.esc(q)}</span>${pr ? `<span class="pr">${pr}</span>` : ''}</button>`; };
+  const falta = (x, sem, mes) => { const [i, d, q, pr] = como(x, sem, mes); return `<button class="edvc no" type="button" aria-disabled="true">${O.k === 'ti' ? '' : `<span class="im" data-i="${x.id}"><span class="cd">${icon('candado')}</span></span>`}${O.k === 'ti' ? `<span class="cd">${icon('candado')}</span>` : ''}<b>${g.esc(x.nm)}</b>${O.k === 'ti' ? '' : `<span class="qu">${icon(i)}${d}</span>`}<span class="co">${g.esc(q)}</span>${pr ? `<span class="pr">${pr}</span>` : ''}</button>`; };
 
   function pinta() {
-    const sem = new Set(tienda().map((x) => x.id)), no = g.faltan(O.k), or = (x) => (x.x || loDa(x.id) ? 2e6 : sem.has(x.id) ? 0 : 1e6) + (x.v || 0);   // primero lo que se puede comprar hoy, después lo de otras semanas y los logros
+    const sem = new Set(tienda().map((x) => x.id)), mes = new Set((delMes()?.l || []).map((x) => x.id)), no = g.faltan(O.k), or = (x) => (x.x || loDa(x.id) ? 2e6 : sem.has(x.id) || mes.has(x.id) ? 0 : 1e6) + (x.v || 0);   // primero lo que se puede comprar hoy, después lo de otras semanas y los logros
     no.sort((a, b) => or(a) - or(b));
     const ti = O.k === 'ti' ? ' ti' : '', hay = O.l.length, tot = hay + no.length;
     li.innerHTML = `<div class="edvh"><h3>Lo que tienes</h3><small>${hay} de ${tot}</small></div><div class="edvg${ti}">${O.l.map(mia).join('')}</div>`
-      + (no.length ? `<div class="edvh"><h3>Lo que te falta</h3><small>${no.length}</small></div>${g.cuenta() ? '' : '<p class="av">Necesitas una cuenta para conseguir estas cosas.</p>'}<div class="edvg${ti}">${no.map((x) => falta(x, sem)).join('')}</div>${ti ? '' : '<p>Los Cocotazos se ganan jugando y con las misiones.</p>'}` : '<p>¡Lo tienes todo!</p>');
+      + (no.length ? `<div class="edvh"><h3>Lo que te falta</h3><small>${no.length}</small></div>${g.cuenta() ? '' : '<p class="av">Necesitas una cuenta para conseguir estas cosas.</p>'}<div class="edvg${ti}">${no.map((x) => falta(x, sem, mes)).join('')}</div>${ti ? '' : '<p>Los Cocotazos se ganan jugando y con las misiones.</p>'}` : '<p>¡Lo tienes todo!</p>');
     // Los dibujos, de uno en uno para no parar el móvil
     const yo = ++turno, l = [...li.querySelectorAll('.im')];
     const paso = () => { if (yo !== turno || !l.length) return; const e = l.shift(), { u, m } = g.mini(O.p, O.k, e.dataset.i); if (u) e.insertAdjacentHTML('afterbegin', `<img alt="" src="${u}"${m ? ` class="${m.c}" style="${g.esc(m.s)}"` : ''}>`); requestAnimationFrame(paso); };

@@ -925,6 +925,7 @@ export async function play(stage, info) {
     const winners = isFinite(top) ? best.map((b, i) => (b === top ? i : -1)).filter((i) => i >= 0) : [];
     winners.forEach((i) => { pts[i]++; });
     best.forEach((b, i) => { errSum[i] += isFinite(b) ? b : 10000; });
+    for (const p of pl) if (isFinite(err(p.id))) info.rec[p.id] = Math.min(info.rec[p.id] ?? 99, err(p.id) / 1000);
     const bestPid = new Set(winners.map((i) => teams[i].ids.reduce((x, y) => (err(y) < err(x) ? y : x))));
     const rows = tvRows(bestPid);
     crowdSay(0.3);

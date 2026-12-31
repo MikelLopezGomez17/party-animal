@@ -1,7 +1,7 @@
 // CoCo Party: el editor del animal en el móvil. Arriba, el animal en 3D (se gira y se acerca con los dedos); debajo, una lista con cada parte:
 // se cambia con las flechas o deslizando el dedo por encima, y la cámara va sola a lo que se está cambiando. Al tocar el nombre de una categoría
 // se abre su vitrina, con todo lo que hay de ella (vitrina.js).
-import { cosa, partesPo, juntaPo, RAREZA } from './catalogo.js';
+import { cosa, partesPo, juntaPo, soloPodio, JUNTAS as PO, RAREZA } from './catalogo.js';
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { monta as montaVitrina } from './vitrina.js';
@@ -28,12 +28,11 @@ const CSS = `
 .edpie{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}.edpie .btn{min-height:50px}.edpie .icn{width:24px;height:24px}
 .edli>p{margin:2px;font:800 12.5px/1.35 Nunito,sans-serif;color:#56577a}
 @media (max-height:480px) and (min-width:540px){#edm .edmb{width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px;padding:10px 12px}#edm .mvpv{grid-row:1/4}#edm .hhead,#edm .edli,#edm .edpie{grid-column:2}#edm .hhead h2{font-size:21px}.edli{gap:7px;margin:0 -6px;padding:2px 6px 8px}.edf .fl{min-height:50px}}`;
-const NOM = { nm: 'Nombre', an: 'Animal', co: 'Color', ro: 'Ropa', h: 'Cabeza', e: 'Gafas', n: 'Cuello', au: 'Aura', ma: 'Marco', ba: 'Baile', pb: 'Podio', pa: 'Adorno del podio', ti: 'Título' };
-const GRUPOS = [['Tu animal', ['nm', 'an', 'co']], ['Ropa y complementos', ['ro', 'h', 'e', 'n']], ['Efectos', ['au', 'ma']], ['Baile y podio', ['ba', 'pb', 'pa']], ['Título', ['ti']]];
+const NOM = { nm: 'Nombre', an: 'Animal', co: 'Color', ro: 'Ropa', h: 'Cabeza', e: 'Gafas', n: 'Cuello', au: 'Aura', ma: 'Marco', ba: 'Baile', pb: 'Podio', pa: 'Adorno del podio', da: 'Dado', ti: 'Título' };
+const GRUPOS = [['Tu animal', ['nm', 'an', 'co']], ['Ropa y complementos', ['ro', 'h', 'e', 'n']], ['Efectos', ['au', 'ma']], ['Baile, podio y dado', ['ba', 'pb', 'pa', 'da']], ['Título', ['ti']]];
 const SIN = ['nm', 'an', 'co', 'h', 'e', 'n'];   // lo que se puede cambiar sin cuenta
-const PO = ['pb', 'pa'];   // las piezas del podio, que van juntas en el perfil (po)
 // Hacia dónde mira la cámara: [cuánto se acerca, cuánto sube]
-const VE = { h: [0.68, 0.45], e: [0.56, 0.32], n: [0.62, 0.08], ro: [0.8, -0.14], au: [1.12, 0], ba: [1.08, 0] };
+const VE = { h: [0.68, 0.45], e: [0.56, 0.32], n: [0.62, 0.08], ro: [0.8, -0.14], au: [1.12, 0], ba: [1.08, 0] };   // (el podio y el dado se alejan solos)
 
 /** g: { esc, sfx, toca(), Preview, retrato(p, w), mini(p, k, id), limpia(p), lista(k), faltan(k), cuenta(), colores, nombres, azar(lista), colorAzar() } → { abre(p, título, ok, no) } */
 export function monta(g) {
@@ -80,12 +79,12 @@ export function monta(g) {
   function retrata() { clearTimeout(tr); tr = setTimeout(() => { if (!P) return; const im = hu.firstElementChild, m = marco(P), u = g.retrato(P); if (u) { im.src = u; V.foto(u); } im.className = m.c; im.style.cssText = m.s; }, 60); }
   /** Pone en el dibujo lo que lleva ahora. mueve: además, lleva la cámara a la parte elegida. */
   function mira(mueve) {
-    const pod = PO.includes(k1), ba = k1 === 'ba';
+    const da = k1 === 'da', pod = PO.includes(k1) && !da, ba = k1 === 'ba';
     pv.classList.toggle('fr', k1 === 'ma');
     hu.querySelector('b').textContent = P.nm || ''; hu.querySelector('small').textContent = titulo(P.ti) || '';
     retrata();
     if (!previa) return;
-    previa.setProfile(pod ? { ...P, po: P.po || 'clasico_x_no' } : P); previa.modo(ba ? P.ba : '', pod);
+    previa.setProfile(pod ? { ...P, po: soloPodio(P.po) } : da ? { ...P, po: '' } : P); previa.modo(ba ? P.ba : '', pod, da ? partesPo(P.po).da : '');
     previa.cheer = ba && !cosa(P.ba) ? 1.5 : 0;
     if (mueve) previa.encuadra(VE[k1] || [1, 0]);
   }

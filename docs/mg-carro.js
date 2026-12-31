@@ -53,7 +53,7 @@ export async function play(stage, info) {
   const J = {
     id: 'carro', world, rig, cars, suelo, balas, dat: () => `${pt.join('-')} (${J.cu.join('/')})`, cu: [0, 0, 0], T: TOPE, clock, ms: 80, titulo: SALTA ? '¡Cocos saltarines!' : 'El carro de cocos', sub: SALTA ? 'Los disparos rebotan en el suelo, en las rocas y en la valla' : 'Una persona conduce y la otra dispara', ayuda: 'Pasa por encima de los cocos para cargarlos · Darle al otro carro vale 2; una piñata, 1 · A mitad os cambiáis', ya: '¡Al carro!',
     prepara() { pt[0] = pt[1] = 0; mitad = 0; pa = 0; tsw = 0; J.cu = [0, 0, 0]; warn(''); reparte(); suelo.length = balas.length = 0; cars.forEach((c, i) => Object.assign(c, { x: i ? 6 : -6, z: 0, an: i ? -Math.PI / 2 : Math.PI / 2, v: 0, ex: 0, ez: 0, am: 3, gi: 0, inv: 0, tu: 0, tc: 1, a: i ? -Math.PI / 2 : Math.PI / 2, at: i ? -Math.PI / 2 : Math.PI / 2, fc: 0, re: 0 })); for (let i = 0; i < 6; i++) cae(true); pin.forEach((p) => { p.on = false; p.t = p.i * 0.5; }); rig.forEach((r) => { r.want = -1; r.ix = r.iz = 0; r.k = 1; r.bt = 0; r.er = 0; r.me = null; }); },
-    marca: () => pt.map(String), lider: () => (pt[0] === pt[1] ? [] : [pt[0] > pt[1] ? 0 : 1]), valor: (id) => pt[info.team.get(id)],
+    marca: () => pt.map(String), lider: () => (pt[0] === pt[1] ? [] : [pt[0] > pt[1] ? 0 : 1]), rec: (r) => pt[r.ti], valor: (id) => pt[info.team.get(id)],
     vivo: () => ({ ju: rig.map((r) => [r.p.id, r.ti, r.rol]), ca: cars.map((c) => [c.am, c.gi > 0 ? 1 : 0, c.tc <= 0 ? 1 : 0]), pt, pa: pa > 0 ? 1 : 0 }),
     final: (rank) => (rank.pos?.[1] === 1 ? { big: '¡Empate!', sub: `${pt[0]} a ${pt[1]}` } : { big: `¡Gana el ${EQ[rank[0]].nm.toLowerCase()}!`, sub: `${Math.max(...pt)} a ${Math.min(...pt)}` }), sim, pinta,
   };

@@ -1092,6 +1092,7 @@ export async function play(stage, info) {
   for (const f of floats.values()) f.s.visible = false;
   for (const o of balls) o.bar.visible = false;
   stage.frame = (dtS) => stepFx(stage, dtS);
+  for (const p of g.pl) info.rec[p.id] = p.pts;
   await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)])));
   return rank;
 }

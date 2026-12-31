@@ -6,6 +6,7 @@ import { ahora, ahoraDia, dentroQ, ponHora, ponLamparas, neutro, tono, factor, t
 import { Contorno } from './contorno.js';
 import { animateAnimal, textSprite, toon, mesh, G, flat, portrait } from './scene.js';
 import { sfx, haptic, callado } from './sfx.js';
+import { SIM, EQUIPO, forma, traza } from './simbolos.js';
 import { performance, setTimeout, clearTimeout, requestAnimationFrame, enPausa, corrido } from './reloj.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -488,8 +489,14 @@ function freeTree(root) {
 }
 
 // Sprite con el nombre del jugador.
+// Un símbolo que flota mirando a la cámara (simbolos.js)
+export function simbolo(i, s = 1) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; traza(cv.getContext('2d'), i, 64, 64, 46);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); q.scale.setScalar(s); q.renderOrder = 9;
+  q.material.userData.outlineParameters = { visible: false }; return q;
+}
 export function nameTag(nm, color, size = 0.55) {
-  const s = textSprite(nm, color, size);
+  const e = SIM.on ? SIM.eq.get(nm) : undefined, s = textSprite(nm, color, size, e === undefined ? false : 'f' + EQUIPO[e]);   // por parejas y con los símbolos puestos, la forma de su equipo
   s.material.depthTest = true;
   return s;
 }
@@ -533,7 +540,7 @@ export function marcaMovil(info, vals, reloj = '', prisa = false, lead = []) {
 }
 // Marcador de arriba. vals: un texto (HTML) por equipo; lead: índices que van ganando; corto: lo mismo para los móviles, si hace falta más breve («~2/3» son puntos de vida).
 export function scoreHud(stage, info, vals, extra = '', lead = [], corto = vals) {
-  const t0 = info.teams.map((t, i) => `<div class="sc${lead.includes(i) ? ' lead' : ''}"><span class="d" style="background:${esc(t.col)}"></span><span class="nm">${esc(t.hud || t.nm)}</span> <b>${vals[i]}</b></div>`), m = Math.ceil(t0.length / 2);
+  const t0 = info.teams.map((t, i) => `<div class="sc${lead.includes(i) ? ' lead' : ''}">${info.mg?.mode === '2v2' && forma(EQUIPO[i], esc(t.col)) || `<span class="d" style="background:${esc(t.col)}"></span>`}<span class="nm">${esc(t.hud || t.nm)}</span> <b>${vals[i]}</b></div>`), m = Math.ceil(t0.length / 2);
   // La cuenta atrás (o la ronda) va siempre en el centro, con los marcadores a los lados
   stage.hud.innerHTML = `<div class="hl">${t0.slice(0, m).join('')}</div>${extra}<div class="hr">${t0.slice(m).join('')}</div>`;
   marcaMovil(info, corto, extra, /\bhurry\b/.test(extra), lead);
@@ -559,6 +566,7 @@ export function setup(opts) {
   const { mg, pl } = opts;
   const team = new Map();
   mg.tm.forEach((ids, ti) => ids.forEach((id) => team.set(id, ti)));
+  SIM.eq.clear(); if (mg.mode === '2v2') for (const p of pl) if (team.has(p.id)) SIM.eq.set(p.nm, team.get(p.id));
   const nmOf = (id) => pl.find((p) => p.id === id)?.nm || '?';
   const ownCol = (ids) => pl.find((p) => p.id === ids[0])?.co || '#fff';
   const teams = mg.tm.map((ids, ti) => {
@@ -572,8 +580,10 @@ export function setup(opts) {
   });
   const pads = pl.filter((p) => p.pad && !p.bot);
   pads.forEach((p, i) => { p.key = KEYS[i] ? KEYS[i][0] : null; p.keyNm = KEYS[i] ? KEYS[i][1] : ''; });
-  // stats: datos para los premios finales (cada juego apunta lo suyo por jugador)
-  return { ...opts, team, teams, nmOf, pads, input: null, skip: null, prac: null, stats: {} };
+  // stats: datos para los premios finales (cada juego apunta lo suyo por jugador) · rec: la marca de cada persona, para los récords (marcas.js)
+  const rec = {};
+  return { ...opts, team, teams, nmOf, pads, input: null, skip: null, prac: null, stats: {}, rec,
+    marcas: (rig, f) => { for (const r of rig) { const v = f(r); if (typeof v === 'number' && isFinite(v)) rec[r.p.id] = v; } } };
 }
 export const keyOwner = (pads, e) => pads.find((q) => q.key === e.code) || (pads.length === 1 && e.code === 'Space' ? pads[0] : null);
 

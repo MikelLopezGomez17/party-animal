@@ -13,6 +13,8 @@ import { aguaGL } from './agua.js';
 import { bolaHojas, flecoPino, palma, hojasTex, arbolFractal } from './plantas.js';
 import { ponFaroles, buildAmbiente } from './ambiente.js';
 import { buildRincones } from './rincones.js';
+import { fiesta } from './fechas.js';
+import { buildFiesta } from './fiestas.js';
 
 const C = VOL, VR = VOL.R, CR = VOL.CR;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -716,7 +718,7 @@ export function* islaPasos(scene) {
       const ang = k / 72 * Math.PI * 2, d = Math.min(...dirs.map((q) => Math.abs(Math.atan2(Math.sin(ang - q), Math.cos(ang - q)))));
       if (d > bestD) { bestD = d; best = ang; }
     }
-    const g = grp(t.x + Math.sin(best) * 2.4, t.z + Math.cos(best) * 2.4, 0);
+    const g = grp(t.x + Math.sin(best) * 2.4, t.z + Math.cos(best) * 2.4, 0); (out.postes ||= []).push(g.position);
     g.add(mesh(G.cyl6, toon('#8a5a32'), [0, 1.0, 0], [0.09, 2, 0.09]));
     for (const [tt, y] of [[a, 1.65], [b, 1.15]]) {
       const ang = Math.atan2(tt.x - t.x, tt.z - t.z), h = new THREE.Group(); h.position.y = y; h.rotation.y = ang - Math.PI / 2;
@@ -799,7 +801,7 @@ export function* islaPasos(scene) {
       if (!hitsPlay(g) && !playHit(new THREE.Box3(V3(x - 1.6, gy - 0.5, z - 1.6), V3(x + 1.6, gy + 0.5, z + 1.6)))) break find;
     }
     sign(SHOP[Math.min(t.b, 3)], '#ffd84a', 3.8, x, ground(x, z) + hy, z);
-    out.shops.push(V3(x, ground(x, z) + hy, z));
+    out.shops.push(Object.assign(V3(x, ground(x, z) + hy, z), { g, b: Math.min(t.b, 3) }));
   }
   // Salida: posición, dirección del camino y normal hacia el interior (lejos de la cámara).
   function startFrame() {
@@ -813,7 +815,7 @@ export function* islaPasos(scene) {
   {
     const { x, z, dx, dz, nx, nz } = startFrame();
     const ax = x + nx * 3.1, az = z + nz * 3.1;
-    const g = grp(ax, az, Math.atan2(dx, dz) + Math.PI / 2);
+    const g = out.arco = grp(ax, az, Math.atan2(dx, dz) + Math.PI / 2);
     for (const sx of [-2.3, 2.3]) g.add(mesh(G.cyl, toon('#ffffff'), [sx, 1.85, 0], [0.2, 3.7, 0.2]));
     g.add(mesh(G.box, toon('#ff3d7f'), [0, 3.8, 0], [5.2, 0.7, 0.35]));
     for (const sx of [-2.3, 2.3]) g.add(mesh(G.sph, toon('#ffd23f'), [sx, 3.8, 0], 0.34));
@@ -974,7 +976,12 @@ export function* islaPasos(scene) {
   const faroles = ponFaroles({ grp, mesh, toon, G, limb, playHit }); out.farolas = faroles;
   yield;
   const antes = root.children.length; buildRincones({ scene, grp, add, mesh, toon, glow, G, limb, rr, pickR, palm, granArbol, bush, crystals, mushroom, fern, reeds, fence, cajaDe, playHit, root, out, V3 });
-  const ocup = root.children.slice(antes).map((o) => { const b = cajaDe(o, new THREE.Box3()); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, Math.min(2.6, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2)]; }), ocupado = (x, z, m) => ocup.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + m) || faroles.some((f) => Math.hypot(f.x - x, f.z - z) < 1.1);
+  const sitioDe = (l) => l.map((o) => { const b = cajaDe(o, new THREE.Box3()); return [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, Math.min(2.6, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2)]; }), ocup = sitioDe(root.children.slice(antes)), ocupado = (x, z, m) => ocup.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + m) || faroles.some((f) => Math.hypot(f.x - x, f.z - z) < 1.1);
+  // En Navidad, Carnaval, verano y Halloween, los adornos de la fecha (fechas.js y fiestas.js). Van en los huecos que dejan los rincones
+  const fies = fiesta(); if (fies) {
+    yield; const n = root.children.length, cuerdas = [], libre = (x, z, m) => !ocup.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + m) && Math.hypot(x - C.x, z - C.z) > CR + 2.2 + m && Math.hypot(x - out.podium.x, z - out.podium.z) > 5 + m && !out.postes.some((p) => Math.hypot(p.x - x, p.z - z) < m + 0.9);
+    buildFiesta({ scene, grp, add, mesh, toon, glow, G, limb, cajaDe, playHit, root, out, V3, libre, cuerdas }, fies); ocup.push(...cuerdas, ...sitioDe(root.children.slice(n).filter((o) => !o.userData.suelo)));
+  }
   // Reparto de vegetación por zona. Va por manchas (n): donde hay mucho se juntan los árboles y donde hay poco quedan claros con flores
   guard = [];
   yield;

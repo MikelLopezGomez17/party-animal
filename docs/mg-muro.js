@@ -88,7 +88,7 @@ export async function play(stage, info) {
       muros.forEach(quita); muros = []; num = 0; finT = 0; sitio = 0; nace(-14.5, 0); nace(-14.5 - hueco(0), 0);
       rig.forEach((r, i) => { Object.assign(r, { x: (i - (N - 1) / 2) * 1.9, z: 0.4, y: 0, vx: 0, vz: 0, vy: 0, ix: 0, iz: 0, want: -1, alive: true, vid: VIDAS, agua: 0, inv: 0, emp: 0, vue: 0, fin: 0, mira: Math.PI, piso: 0, bw: -1, bh: null, bt: 0, zb: rand(-1.4, 0.7), pas: -1, sus: 0 }); r.flo.visible = false; r.a.visible = true; r.a.rotation.set(0, Math.PI, 0); parpadea(r, false); });
     },
-    marca: () => info.teams.map((q) => pips(byPid.get(q.ids[0]).vid, VIDAS)), lider: () => [], reloj: () => `Muro ${Math.max(1, ultimo + 1)}`, acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 + r.vid * 100 : r.fin; },
+    marca: () => info.teams.map((q) => pips(byPid.get(q.ids[0]).vid, VIDAS)), lider: () => [], reloj: () => `Muro ${Math.max(1, ultimo + 1)}`, acaba: () => finT > 0 && J.E.t() > finT, rec: (r) => (r.alive ? ultimo : r.mu), valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 + r.vid * 100 : r.fin; },
     vivo: () => ({ ju: rig.map((r) => [r.p.id, r.vid, !r.alive ? 3 : r.agua > 0 ? 2 : r.emp > 0 ? 1 : 0]) }),
     final: (rank) => (rank.pos && rank.pos[1] === 1 ? { big: '¡Empate!', sub: 'Al agua a la vez' } : { big: `¡${info.teams[rank[0]].nm} gana!`, sub: `Ha aguantado ${Math.max(1, ultimo)} muros` }), sim, pinta, quita: () => muros.forEach(quita),
   };
@@ -107,7 +107,7 @@ export async function play(stage, info) {
   // ---------- Lo que pasa ----------
   function cae(r, t) {
     if (!info.dedo) r.vid--; r.emp = 0; alAgua(r, clamp(r.x * 1.12, -HX, HX), Z1 + rand(1.15, 1.6), r.y); sfx.kbonk(); tone(620, 0.34, 'triangle', 0.13, 0, 170); let3.pon(r.vid > 0 ? '¡Al agua!' : '¡Fuera!', r.x, 2.1, Z1 - 0.4, r.vid > 0 ? '#ffffff' : '#ff8fa8');
-    if (r.vid > 0) r.vue = 2.3; else { r.alive = false; r.fin = Math.round(t * 5) / 5; if (vivos().length < 2 && !finT) finT = t + 1.5; } J.envia?.(true);
+    if (r.vid > 0) r.vue = 2.3; else { r.alive = false; r.mu = ultimo; r.fin = Math.round(t * 5) / 5; if (vivos().length < 2 && !finT) finT = t + 1.5; } J.envia?.(true);
   }
   function vuelve(r) { let m = 0, c = -1; for (let k = -3; k <= 3; k++) { const x = k * 1.4, e = Math.min(...rig.filter((q) => q !== r && jugando(q)).map((q) => Math.abs(q.x - x)), 9); if (e > c) { c = e; m = x; } } Object.assign(r, { agua: 0, x: m, z: -0.6, y: 5.4, vy: 0, vx: 0, vz: 0, inv: 2.2, bw: -1, bh: null, mira: Math.PI }); r.flo.visible = false; r.a.rotation.set(0, Math.PI, 0); r.sh.visible = true; sfx.whoosh?.(); J.envia?.(true); }
   function sim(dt, t) {

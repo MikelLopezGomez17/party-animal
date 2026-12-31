@@ -3,7 +3,7 @@
 // usa este mismo misiones.js). Si no hay conexión, no se pierde y se manda después.
 import { sesion, alCambiar, carteraLee, servidor, hayCuentas, confirmado } from './cuenta.js';
 import * as M from './misiones.js';
-import { cosa, deTienda } from './catalogo.js';
+import { cosa, deTienda, novedades, temaDe, yaSalio, COSAS } from './catalogo.js';
 import { deLogros, loDa } from './logros.js';
 
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -84,6 +84,12 @@ export function sincroniza() {
 
 // ---------- La tienda ----------
 export const tienda = () => deTienda(M.semDe(hoy()));
+/** Lo nuevo de este mes, o null si no hay, y el tema de esta semana (mas = 1: el de la que viene), o null. */
+export const delMes = () => novedades(hoy());
+export const tema = (mas = 0) => temaDe(M.semDe(hoy()) + mas);
+/** Lo que ya se ha podido conseguir alguna vez: lo de los meses que vienen ni se enseña ni se cuenta. */
+export const haSalido = (x) => yaSalio(x, hoy()) || tiene(x.id);
+export const salidas = () => COSAS.filter(haSalido);
 /** ¿Es suyo? (lo comprado o regalado) */
 export const tiene = (id) => { const x = cosa(id); return !!(x && b && (b.inv[x.c] || b.inv['g_' + id] || (x.r === 'g' && hecho(loDa(id)?.id)))); };
 /** Los logros con lo que se lleva de cada uno. */
@@ -127,6 +133,11 @@ function mete(op, prisa) {
   return g;
 }
 export const cambia = (i) => { mete({ o: 'cambia', i }, true); };
+
+// ---------- Récords y reto del día (marcas.js) ----------
+export const marca = (op) => { mete({ o: 'marca', ...op }); };
+/** El reto de hoy, conseguido: lo que se gana con ello. */
+export const logra = () => mete({ o: 'reto' }, true);
 
 // ---------- La partida ----------
 /** Lo que ha dado esta partida: { g, gana: [...], antes: lo que llevaba al empezar }. */

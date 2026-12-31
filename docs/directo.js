@@ -2,7 +2,7 @@
 // Escribe en la base de datos con el pase de cada cuenta y lo vigilan las reglas de siempre (herramientas/reglas-firebase.json).
 //   k: lo que presta cuenta.js { uid, correo, base, borraPase, ficha, libre, Fallo }
 import { apunta, limpiaCartera, diaDe, semDe } from './misiones.js';
-import { cosa, deTienda } from './catalogo.js';
+import { cosa, enVenta } from './catalogo.js';
 import { vUsuario, vFecha } from './validar.js';
 
 const AHORA = { '.sv': 'timestamp' };   // la hora la pone la base de datos
@@ -36,7 +36,7 @@ const cartera = (k, { ops }) => cambia(k, (r, s) => {
 async function compra(k, { id }) {
   const x = cosa(String(id)), hoy = diaDe(ahora());
   if (!x || !x.v) throw new k.Fallo('datos');
-  if (![hoy, diaDe(ahora() - 9e5)].some((d) => deTienda(semDe(d)).some((y) => y.id === x.id))) throw new k.Fallo('retirado');
+  if (![hoy, diaDe(ahora() - 9e5)].some((d) => enVenta(d).some((y) => y.id === x.id))) throw new k.Fallo('retirado');
   await cartera(k, { ops: [] });   // lo que quedara por ingresar, antes de mirar si llega
   return cambia(k, (r, s) => {
     if (r?.inv?.[x.c]) return null;   // ya es suyo: no se cobra otra vez

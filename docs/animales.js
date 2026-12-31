@@ -10,7 +10,7 @@ export const PELO = {
   perro: { fur: '#eba04c', lite: '#fff0d9', dark: '#2a1d14' },
   gato: { fur: '#9ba3ae', lite: '#f4f5f7', dark: '#2b2e35' },
   rana: { fur: '#6cc24a', lite: '#d8f5a4', dark: '#24501d' },
-  pato: { fur: '#fbfbf4', lite: '#ffffff', dark: '#2b2b2b', beak: '#ff9f1c' },
+  pato: { fur: '#fbfbf4', lite: '#ffffff', dark: '#2b2b2b', beak: '#ff9f1c', pata: '#ff9f1c' },
   mapache: { fur: '#8d949c', lite: '#eef0f3', dark: '#2b2f37' },
   capibara: { fur: '#b07f52', lite: '#d2a878', dark: '#6b4629', mano: '#6b4629', brazo: 1 },
   cabra: { fur: '#f4ecdc', lite: '#e6d3bd', dark: '#2a2430', horn: '#cdb48d', horn2: '#9c7f55', beard: '#d9c4a4' },
@@ -20,6 +20,10 @@ export const PELO = {
   tiburon: { fur: '#5d8db3', lite: '#f1f7fb', dark: '#22384a' },
   dragon: { fur: '#22a384', lite: '#ffdf94', dark: '#0f4a3f', horn: '#fff1c9' },
   cabraoro: { fur: '#ffcb3d', lite: '#ffe7a3', dark: '#6b420a', horn: '#fff6d6', horn2: '#e0a31c', beard: '#ffb51f' },
+  pinguino: { fur: '#33416b', lite: '#ffffff', dark: '#1b2340', beak: '#ff9f2e', pata: '#ff9f2e', oro: '#ffc93a' },
+  flamenco: { fur: '#ff86ad', lite: '#ffd3e0', dark: '#2d2333', beak: '#ffe3b8', pata: '#f0608f', pluma: '#ff5f92' },
+  canguro: { fur: '#cb8a58', lite: '#f8e1c4', dark: '#3b2519', mano: '#5d3a25', brazo: 1 },
+  marciano: { fur: '#86dc5c', lite: '#cdf79f', dark: '#101526', luz: '#ffe14d', mancha: '#4fb04a' },
 };
 
 // ---------- Formas compartidas ----------
@@ -259,6 +263,48 @@ const CABEZA = {
     for (let i = 0; i < 4; i++) { const a = 0.25 + i * 0.5, m = mesh(G.cone, lite, [0, Math.cos(a) * 0.56, -Math.sin(a) * 0.55], [0.055, 0.2 - i * 0.02, 0.1], [-a, 0, 0]); h.add(m); if (i < 2) pelo.push(m); }
     return { top: 0.52, eyeY: 0.12, eyeZ: 0.5, eyeX: 0.21, r: 0.6, cr: [0, 0, 0, 0.6, 0.54, 0.54], ab: [0.66, 0.07], banda: 0.3 };
   },
+  pinguino(h, c, fur, lite, dark, sale, pelo) {
+    // Careta blanca en forma de corazón, manchas doradas a los lados y un flequillo de tres plumas
+    const pi = toon(c.beak), oro = toon(c.oro); bola(h, fur, [0, 0, 0, 0.6, 0.56, 0.55]);
+    par((s) => { bola(h, oro, [s * 0.36, -0.13, 0.15, 0.2, 0.2, 0.26], [0, 0, s * 0.5]); bola(h, lite, [s * 0.165, 0.03, 0.27, 0.235, 0.27, 0.3], [0, 0, -s * 0.12]); });
+    bola(h, lite, [0, -0.17, 0.2, 0.39, 0.29, 0.365]);
+    bola(h, pi, [0, -0.045, 0.545, 0.105, 0.052, 0.16]); bola(h, toon('#e07a14'), [0, -0.088, 0.525, 0.082, 0.036, 0.12]);
+    for (const [x, l, g] of [[0, 0.21, 0], [-0.055, 0.15, 0.55], [0.055, 0.15, -0.55]]) { const m = mesh(OREJA(), fur, [x, 0.515, -0.02], [0.055, l, 0.045], [-0.25, 0, g]); h.add(m); pelo.push(m); }
+    par((s) => ojo(h, s * 0.18, 0.1, 0.525)); mofletes(h, -0.075, 0.5, 0.265);
+    return { top: 0.54, eyeY: 0.1, eyeZ: 0.55, eyeX: 0.18, r: 0.6, cr: [0, 0, 0, 0.6, 0.56, 0.55], ab: [0.85, 0] };
+  },
+  flamenco(h, c, fur, lite, dark, sale, pelo) {
+    // El pico cae en gancho con la punta negra; detrás, un copete de plumas
+    const pi = toon(c.beak), pl = toon(c.pluma); bola(h, fur, [0, 0, 0, 0.54, 0.56, 0.53]); bola(h, lite, [0, -0.02, 0.3, 0.32, 0.27, 0.27]);
+    cuerda(h, pi, [[0, -0.05, 0.42], [0, -0.035, 0.6], [0, -0.085, 0.75], [0, -0.17, 0.815]], [0.15, 0.142, 0.12, 0.1], 14, 12);
+    cuerda(h, dark, [[0, -0.135, 0.79], [0, -0.225, 0.828], [0, -0.33, 0.78]], [0.117, 0.092, 0.03], 12, 12);
+    for (const [y, z, l, a, g] of [[0.52, -0.06, 0.24, -0.55, 0], [0.49, -0.16, 0.27, -0.95, 0.3], [0.49, -0.16, 0.27, -0.95, -0.3], [0.4, -0.3, 0.25, -1.35, 0]]) { const m = mesh(OREJA(), pl, [0, y, z], [0.085, l, 0.06], [a, 0, g]); h.add(m); pelo.push(m); }
+    par((s) => { bola(h, toon('#ffffff'), [s * 0.2, 0.125, 0.41, 0.125, 0.135, 0.1], [0, s * 0.3, 0]); ojo(h, s * 0.195, 0.125, 0.5, 0.95, 0.07); }); mofletes(h, -0.075, 0.43, 0.32);
+    return { top: 0.54, eyeY: 0.125, eyeZ: 0.53, eyeX: 0.195, r: 0.54, cr: [0, 0, 0, 0.54, 0.56, 0.53] };
+  },
+  canguro(h, c, fur, lite, dark, sale) {
+    // Orejas largas y tiesas, hocico alargado y mirada despierta
+    const M = [0, -0.12, 0.44, 0.2, 0.16, 0.33]; bola(h, fur, [0, 0.01, 0, 0.53, 0.52, 0.52]); bola(h, fur, [0, -0.035, 0.4, 0.225, 0.185, 0.34]); bola(h, lite, M);
+    par((s) => {
+      bola(h, lite, [s * 0.24, -0.17, 0.19, 0.24, 0.2, 0.28], [0, 0, s * 0.3]); pico(h, sale, s, [0.235, 0.38, -0.05], [0.16, 0.66, 0.1], 0.33, [fur, toon('#f6b7a4')]);
+      ojo(h, s * 0.205, 0.095, 0.47, 1.05); });
+    bola(h, dark, [0, -0.005, 0.735, 0.092, 0.064, 0.05]); par((s) => bola(h, lisa('#1c110b'), [s * 0.038, -0.012, 0.782, 0.015, 0.013, 0.008])); linea(h, lisa(c.dark), M, [[0, -0.1], [0, -0.17]], 0.01); linea(h, lisa(c.dark), M, [[-0.105, -0.155], [-0.05, -0.19], [0, -0.17], [0.05, -0.19], [0.105, -0.155]], 0.011); mofletes(h, -0.06, 0.42, 0.33);
+    return { top: 0.51, eyeY: 0.095, eyeZ: 0.51, eyeX: 0.2, r: 0.53, cr: [0, 0.01, 0, 0.53, 0.52, 0.52], ab: [0.7, 0.06], banda: -0.42 };
+  },
+  marciano(h, c, fur, lite, dark, sale) {
+    // Frente enorme, barbilla pequeña, ojos negros rasgados y dos antenas con bombilla
+    const ma = toon(c.mancha), ne = lisa('#11131f'), lu = flat(c.luz), C = [0, 0.05, 0, 0.665, 0.545, 0.56]; bola(h, fur, C); bola(h, fur, [0, -0.2, 0.1, 0.42, 0.33, 0.42]);
+    par((s) => {
+      bola(h, ne, [s * 0.245, 0.02, 0.45, 0.165, 0.225, 0.095], [0.05, s * 0.36, s * 0.62]); bola(h, lisa('#46339a'), [s * 0.215, -0.045, 0.492, 0.105, 0.115, 0.065], [0.05, s * 0.36, s * 0.62]);
+      h.add(mesh(G.sphere, flat('#ffffff'), [s * 0.245 + 0.035, 0.115, 0.537], [0.046, 0.056, 0.022]), mesh(G.sphere, flat('#ffffff'), [s * 0.215 + 0.045, 0.025, 0.557], 0.017));
+      const pts = [], r = [], m = new THREE.Group(); h.add(m); for (let i = 0; i < 9; i++) { const t = i / 8; pts.push(V(s * (0.2 + 0.17 * t + 0.04 * Math.sin(t * PI)), 0.5 + 0.38 * t, -0.02 - 0.05 * Math.sin(t * PI))); r.push(0.034 - 0.008 * t); }
+      cuerda(m, fur, pts, [0.036, 0.03, 0.026], 14, 8); const f = pts[8]; m.add(mesh(G.sphere, lu, [f.x, f.y + 0.05, f.z], 0.088)); h.add(mesh(ANILLO(), ma, [s * 0.2, 0.545, -0.02], [0.075, 0.035, 0.07], [0, 0, -s * 0.35])); sale.push({ pts, r, m });
+      bola(h, ma, [s * 0.61, 0.08, -0.02, 0.085, 0.15, 0.1], [0, 0, s * 0.1]); bola(h, ma, [s * 0.035, -0.12, cara([0, -0.2, 0.1, 0.42, 0.33, 0.42], 0.035, -0.12), 0.014, 0.018, 0.01]);
+    });
+    for (const [x, y, z, r] of [[-0.16, 0.42, 0.28, 0.08], [0.05, 0.36, 0.39, 0.055], [0.24, 0.43, 0.22, 0.06], [-0.4, 0.32, 0.22, 0.05]]) bola(h, ma, [x, y, z, r, r * 0.8, r * 0.5], [-0.8, x, 0]);
+    linea(h, ne, [0, -0.2, 0.1, 0.42, 0.33, 0.42], [[-0.12, -0.235], [-0.05, -0.27], [0.03, -0.272], [0.12, -0.225]], 0.013); h.add(mesh(G.box, lisa('#ffffff'), [0.035, -0.292, cara([0, -0.2, 0.1, 0.42, 0.33, 0.42], 0.035, -0.292, -0.004)], [0.05, 0.045, 0.02])); mofletes(h, -0.17, 0.445, 0.3);
+    return { top: 0.555, eyeY: 0.04, eyeZ: 0.53, eyeX: 0.235, r: 0.665, cr: C, ab: [0.55, 0.05], banda: 0.3 };
+  },
 };
 CABEZA.cabraoro = CABEZA.cabra;
 // Trozo de cara entre dos curvas (arriba y abajo) sobre una bola achatada
@@ -277,24 +323,24 @@ const ALA = () => forma('ala', () => { const s = new THREE.Shape(); s.moveTo(0, 
 export function cabeza(an, gorro = '') {
   const c = PELO[an], h = new THREE.Group(), sale = [], pelo = [], lado = [], a = CABEZA[an](h, c, toon(c.fur), toon(c.lite), toon(c.dark), sale, pelo, lado);
   Object.assign(a, { sale, lado, an });
-  if (gorro && gorro !== 'cascos' && gorro !== 'corona') for (const m of pelo) m.removeFromParent();
+  if (gorro && !['corona', 'cintapelo', ...DIADEMA].includes(gorro)) for (const m of pelo) m.removeFromParent();
   // Bajo un gorro cerrado, las orejas se guardan; los cuernos y la aleta siguen saliendo por su agujero
   if (gorro && !ABIERTO.includes(gorro)) { for (const q of sale) if (q.oreja) q.o.removeFromParent(); a.sale = sale.filter((q) => !q.oreja); }
-  if (gorro === 'cascos') for (const o of lado) { if (a.caen) { o.position.x *= 0.96; o.position.y -= 0.14; o.rotation.z *= 2.5; } else o.removeFromParent(); }
-  if (a.conGorro && gorro && (gorro === 'corflor' || !ABIERTO.includes(gorro))) { a.top = a.conGorro.top; bola(h, toon(c.fur), a.conGorro.lleno); }
+  if (gorro === 'cascos' || gorro === 'orejeras') for (const o of lado) { if (a.caen) { o.position.x *= 0.96; o.position.y -= 0.14; o.rotation.z *= 2.5; } else o.removeFromParent(); }
+  if (a.conGorro && gorro && (CERCO.includes(gorro) || !ABIERTO.includes(gorro))) { a.top = a.conGorro.top; bola(h, toon(c.fur), a.conGorro.lleno); }
   return { h, a };
 }
-const ABIERTO = ['corona', 'fiesta', 'cascos', 'corflor'];
-const RIBETE = { gorra: '#4a5cae', gorro: '#ff8d94', atras: '#ffd23f', pescador: '#8f6a2c', vaquero: '#e0a765', mediococo: '#fff3dc', pirata: '#ffd23f', vikingo: '#e8b13a', mago: '#ffd23f' };
+const CERCO = ['corflor', 'plumaje', 'cintapelo'], DIADEMA = ['cascos', 'antenas'], ABIERTO = ['corona', 'fiesta', ...DIADEMA, ...CERCO];   // los que rodean la frente, las diademas y todos los que dejan las orejas fuera
+const RIBETE = { gorra: '#4a5cae', gorro: '#ff8d94', atras: '#ffd23f', pescador: '#8f6a2c', vaquero: '#e0a765', mediococo: '#fff3dc', pirata: '#ffd23f', vikingo: '#e8b13a', mago: '#ffd23f', orejeras: '#fff6e6' };
 /** Ajusta un gorro a la cabeza (a lo ancho y a lo hondo) y le abre los agujeros. g: donde cuelgan cabeza y gorro. */
 export function encaja(g, gorro, id, a) {
   const o = new THREE.Group(); o.add(gorro); g.add(o);
-  if (id === 'cascos') { gorro.rotation.x = a.banda || 0; return; }
-  if (ABIERTO.includes(id) && id !== 'corflor') { const [k, z] = a.ab || [1, 0]; o.scale.setScalar(k); o.position.set(0, a.top * (1 - k), z); return; }
+  if (DIADEMA.includes(id)) { gorro.rotation.x = a.banda || 0; return; }
+  if (ABIERTO.includes(id) && !CERCO.includes(id)) { const [k, z] = a.ab || [1, 0]; o.scale.setScalar(k); o.position.set(0, a.top * (1 - k), z); return; }
   const y0 = a.top - 0.14, [, cy, cz, rx, ry, rz] = a.cr, f = Math.sqrt(Math.max(0.1, 1 - ((y0 - cy) / ry) ** 2)), kx = Math.min(1.2, (rx * f + 0.035) / 0.47), kz = Math.min(1.2, (rz * f + 0.04) / 0.47), ky = (kx + kz) / 2;
   o.scale.set(kx, ky, kz); o.position.set(0, y0 * (1 - ky), cz);
   if (id === 'pescador' && a.an === 'capibara') o.position.y += 0.05;   // que el ala no roce los párpados
-  if (id === 'corflor') return;
+  if (CERCO.includes(id)) return;
   if (a.sale.length) { g.remove(o); agujeros(g, a.sale, o, RIBETE[id] || '#ffd23f', a.an + '|' + id); g.add(o); }
 }
 /** ¿Choca un punto de la cabeza con algo que sobresale? (para no poner ahí una flor o un cuerno del casco) */
@@ -339,6 +385,17 @@ const COLA = {
     return sale;
   },
   rana() { return []; },
+  pinguino(g, c, fur) { g.add(mesh(OREJA(), fur, [0, 0.4, -0.33], [0.15, 0.34, 0.06], [-2.02, 0, 0])); return [{ pts: [V(0, 0.4, -0.24), V(0, 0.28, -0.62)], r: [0.12, 0.09] }]; },
+  flamenco(g, c, fur, lite) {   // un plumero: la rabadilla atraviesa la ropa y las plumas nacen por fuera
+    const p = [[0, 0.38, -0.22], [0, 0.43, -0.42], [0, 0.47, -0.54]], pl = toon(c.pluma); cuerda(g, fur, p, [0.11, 0.115, 0.1], 10, 12);
+    for (const [x, l, a, i, m] of [[0, 0.44, 0, -0.55, pl], [-0.05, 0.38, 0.55, -0.7, fur], [0.05, 0.38, -0.55, -0.7, fur], [-0.03, 0.34, 0.28, -1.15, lite], [0.03, 0.34, -0.28, -1.15, lite], [-0.07, 0.3, 1.05, -0.9, pl], [0.07, 0.3, -1.05, -0.9, pl]]) { const o = new THREE.Group(); o.position.set(x, 0.48, -0.55); o.rotation.set(i, 0, 0); o.add(mesh(OREJA(), m, [0, 0, 0], [0.1, l, 0.06], [0, 0, a])); g.add(o); }
+    return [{ pts: p.map((q) => V(...q)), r: [0.11, 0.115, 0.1] }];
+  },
+  canguro(g, c, fur, lite, dark) {   // gorda y apoyada en el suelo
+    const p = [[0, 0.36, -0.2], [0, 0.29, -0.52], [0, 0.15, -0.82], [0, 0.105, -1.1], [0, 0.16, -1.34]]; cuerda(g, fur, p, [0.18, 0.165, 0.125, 0.09, 0.06], 22, 12); g.add(mesh(OREJA(), dark, [0, 0.14, -1.27], [0.066, 0.24, 0.066], [-1.18, 0, 0]));
+    return [{ pts: p.slice(0, 3).map((q) => V(...q)), r: [0.18, 0.165, 0.13] }];
+  },
+  marciano() { return []; },
 };
 COLA.cabraoro = COLA.cabra;
 /** Cuelga cola y alas de g. Devuelve { sale, alas }: lo que atraviesa la ropa y las alas, que se mueven aparte. */

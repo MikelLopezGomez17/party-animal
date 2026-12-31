@@ -576,6 +576,7 @@ export async function play(stage, info) {
     r.a.visible = true; r.a.rotation.set(0, 0, 0); r.a.position.y = 0;
     r.a.userData.rig.rotation.y = 0;
   }
+  info.marcas(rig, (r) => (r.out ? r.time : endT));
   await podium(stage, info, rank, animals);
   return rank;
 }

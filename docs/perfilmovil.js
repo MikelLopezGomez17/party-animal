@@ -1,7 +1,7 @@
 // CoCo Party: cómo se ven en el móvil el Perfil, los Logros, la Tienda y las Misiones. Las compras y las cuentas siguen en perfil.js.
 import { cocos, misDia, misSem, saldo, diasSeguidos, VALE } from './misiones.js';
-import { queda, enCuenta, tienda, tiene, logros } from './cartera.js';
-import { COSAS, RAREZA, HUECO } from './catalogo.js';
+import { queda, enCuenta, tienda, tiene, logros, delMes, salidas } from './cartera.js';
+import { RAREZA, HUECO } from './catalogo.js';
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
 import { icon, deQue } from './iconos.js';
@@ -40,6 +40,8 @@ export const CSSM = `
 .pmfr{display:flex;gap:5px;margin:0 -14px;padding:1px 14px 5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.pmfr::-webkit-scrollbar{display:none}
 .pmch{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:0 6px;border:3px solid var(--ink);border-radius:13px;background:#fff;box-shadow:0 3px 0 var(--ink);font:400 13.5px/1 "Lilita One",sans-serif;color:var(--ink)}.pmch i{flex:none;width:11px;height:11px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink);background:var(--r)}
 .pmch.on{background:var(--yellow);box-shadow:0 1px 0 var(--ink);transform:translateY(2px)}.pmfr.k .pmch{flex:1 0 62px;flex-direction:column;gap:3px;min-height:60px;padding:5px 5px;font-size:12.5px}.pmfr.k .icn{width:26px;height:26px}
+/* La franja del tema y las cosas van juntas: con la pantalla tumbada, a un lado los filtros y al otro esto (tablet.js) */
+.pmdc{display:contents}#pflc>.pct{order:-2}.pmdc>.pcte{order:-1}
 .pmgr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px}
 .pmit{--f:color-mix(in srgb,var(--r) 55%,#fff);grid-column:span 3;position:relative;display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;padding:0 0 10px;border:3px solid var(--ink);border-radius:19px;overflow:hidden;background:#fff;box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:center}.pmit:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .pmit .im{display:block;width:100%;aspect-ratio:1.18;border-bottom:3px solid var(--ink);background:#eef0fb;background:radial-gradient(circle at 50% 46%,#fff 6%,var(--f) 78%)}.pmit .im img{width:100%;height:100%;object-fit:contain;display:block;animation:fadein .2s}
@@ -50,6 +52,7 @@ export const CSSM = `
 .pmit.l{grid-column:1/-1;grid-template-columns:47% minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;justify-items:start;padding:0;text-align:left;background:linear-gradient(110deg,#fff8dc,#ffe28a);column-gap:14px}.pmit.l .im{grid-row:1/6;aspect-ratio:1.22;border-bottom:0;border-right:3px solid var(--ink)}
 .pmit.l>b{grid-area:2/2;padding:0 8px 0 0;font-size:23px}.pmit.l>small{grid-area:3/2;padding:0}.pmit.l .pmpr{grid-area:4/2;margin-top:5px;font-size:18px}
 .pmit.l::after{content:"";position:absolute;inset:0 auto 0 -40%;width:30%;background:linear-gradient(100deg,transparent,#fffa,transparent);animation:pmbri 4.5s ease-in-out infinite;pointer-events:none}@keyframes pmbri{0%,55%{left:-40%}100%{left:125%}}html[data-cal=bajo] .pmit.l::after{display:none}
+.pmit.l .te{right:auto;left:calc(47% - 46px)}
 .pmgr.fi .pmit:not(.l){grid-column:span 3}.pmgr.fi .pmit.c>b{font-size:16px}.pmgr.fi .pmit.c .im{aspect-ratio:1.18;padding-top:0}
 .pmva{display:grid;gap:10px;justify-items:center;padding:26px 14px;border:3px dashed #a9abc9;border-radius:18px;text-align:center;font:800 14px/1.3 Nunito,sans-serif}
 /* El probador */
@@ -57,6 +60,7 @@ export const CSSM = `
 .mvpv canvas.mk{position:absolute;inset:0;margin:auto;width:82%;height:auto;aspect-ratio:1;box-sizing:border-box;border-radius:44px;--mg:clamp(16px,3dvh,24px)}
 .pmpi{display:grid;gap:9px}.pmpi .pfpi h3{font-size:27px}.pmpi .pfpi{gap:9px}
 /* Las misiones */
+.pfre{border-radius:18px;box-shadow:0 3px 0 var(--ink)}.pfre>div>b{font-size:18px}.pfre button{min-height:40px}.pmmis>.pfre{grid-column:1/-1}
 .pmcf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;padding:13px;border:3px solid var(--ink);border-radius:20px;background:linear-gradient(120deg,#fff0ae,#ffd23f 70%);box-shadow:0 4px 0 var(--ink)}.pmcf.si{background:linear-gradient(120deg,#d9f8e4,#7ce3a6)}
 .pmcf .pmti{width:66px;height:66px;border-radius:19px}.pmcf .pmti>.icn{width:42px;height:42px}.pmcf b{display:block;font:400 20px/1.1 "Lilita One",sans-serif}.pmcf small{font:800 13px/1.25 Nunito,sans-serif}
 .pmse{display:flex;gap:6px;margin-top:6px}.pmse i{display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border:3px solid var(--ink);border-radius:50%;background:#fff9}.pmse i.on{background:var(--green)}.pmse .icn{width:16px;height:16px}
@@ -71,7 +75,7 @@ export const CSSM = `
 @media (max-width:349px){.pmyo>img,.pmyo>.dot{width:78px;height:78px}.pmyo b{font-size:22px}.pmst b{font-size:25px}.pmst em{padding:3px 6px;font-size:13.5px}.pmlg .im{width:60px}.pmcf .pmti{width:54px;height:54px}.pmdi i{width:33px;height:33px}.pmdi::before,.pmdi::after{top:14px}.pmit.l>b{font-size:20px}}
 @media (max-height:480px) and (min-width:540px){
 #pfl .pflb{width:100%}#pfl[data-q=log]:not([data-s=lo]) #pflc{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}#pfl[data-q=log]:not([data-s=lo]) .pmyo{grid-row:1/4}#pfl[data-q=log]:not([data-s=lo]) #pflc>.pfn{grid-column:1/-1}
-.pmgr{grid-template-columns:repeat(4,minmax(0,1fr))}.pmit,.pmit.c,.pmit.l,.pmgr.fi .pmit:not(.l){grid-column:span 1}.pmit .im,.pmit.c .im,.pmgr.fi .pmit.c .im{aspect-ratio:1.5;padding-top:0}
+.pmgr{grid-template-columns:repeat(4,minmax(0,1fr))}.pmgr.nov{grid-template-columns:repeat(3,minmax(0,1fr))}.pmgr.nov .pmit .im,.pmgr.nov .pmit.c .im{aspect-ratio:1.9}.pmit.l .te{left:auto;right:7px}.pmit,.pmit.c,.pmit.l,.pmgr.fi .pmit:not(.l){grid-column:span 1}.pmit .im,.pmit.c .im,.pmgr.fi .pmit.c .im{aspect-ratio:1.5;padding-top:0}
 .pmit.l{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;justify-items:center;padding:0 0 10px;text-align:center}.pmit.l .im{grid-row:auto;aspect-ratio:1.5;border-right:0;border-bottom:3px solid var(--ink)}.pmit.l>b,.pmit.l>small,.pmit.l .pmpr{grid-area:auto}.pmit.l>b{padding:3px 5px 0;font-size:16px}.pmit.l .pmpr{font-size:16px;margin-top:auto}
 #pflc[data-lo]{grid-template-columns:repeat(2,minmax(0,1fr))}#pflc[data-lo] .pmre,#pflc[data-lo]>.pfn{grid-column:1/-1}
 #pflc[data-v]{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch}.pmfr .pmch{min-height:36px}.pmfr.k .pmch{flex-direction:row;gap:5px;min-height:40px}.pmfr.k .icn{width:20px;height:20px}#pflc[data-v] .pmpi{align-content:center;overflow:auto}.mvpv canvas.mk{width:auto;height:86%}.pmmis{grid-template-columns:repeat(2,minmax(0,1fr))}.pmmis>.pmh,.pmmis>.pmls,.pmmis>.pfn{grid-column:1/-1}.pmmis .pmls{grid-template-columns:repeat(3,minmax(0,1fr))}.pmmis .pmmi{align-content:start}}
@@ -79,7 +83,7 @@ export const CSSM = `
 const num = (n) => Number(n).toLocaleString('es-ES'), pc = (c, n) => Math.min(100, Math.round((100 * c) / n));
 const CORTO = { ...HUECO, pa: 'Adorno' };
 
-/** g: lo de perfil.js · u: { COCO, puesto(x), falta(q) } */
+/** g: lo de perfil.js · u: { COCO, puesto(x), falta(q), reto(), CC (monedero.js) } */
 export function vistas(g, u) {
   const F = { r: '', k: '' };   // los filtros de la tienda
   const precio = (x) => (tiene(x.id) ? `<span class="pmpr tuyo">${icon('tick')}${u.puesto(x) ? 'Puesto' : 'Tuyo'}</span>` : `<span class="pmpr">${u.COCO}${num(x.v)}</span>`);
@@ -101,16 +105,23 @@ export function vistas(g, u) {
     : `<small>Título: «${g.esc(x.ti)}»</small><span class="av" role="img" aria-label="Llevas ${num(x.c)} de ${num(x.n)}"><span class="pmba" style="--p:${pc(x.c, x.n)}%"></span>${num(x.c)} de ${num(x.n)}</span>`}</span>${x.da ? `<button class="im" type="button" data-ver="${x.da.id}" aria-label="${g.esc(x.da.nm)}"><span></span><i>${x.ok ? 'Tuyo' : 'Premio'}</i></button>` : ''}</div>`).join('')}`;
   }
 
-  function laTienda() {
+  const carta = (x, de, s = '') => `<button class="pmit ${de}" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span><span class="ra">${RAREZA[x.r].nm}</span>${s}<b>${g.esc(x.nm)}</b><small>${CORTO[x.k]}</small>${precio(x)}</button>`;
+  /** Lo nuevo del mes: el animal, a lo grande, y las otras cinco debajo, de lo más raro a lo más común. */
+  function delNuevo() {
+    const [an, ...l] = [...delMes().l].sort((a, b) => (b.k === 'an') - (a.k === 'an') || 'lerc'.indexOf(a.r) - 'lerc'.indexOf(b.r));
+    return `<div class="pmdc">${u.CC.banda('nov')}<div class="pmgr nov">${carta(an, 'l')}${l.map((x, i) => carta(x, i < 2 ? 'r' : 'c')).join('')}</div></div><p class="pfn">${u.CC.pronto('nov')}</p>`;
+  }
+  function laTienda(cual) {
+    if (cual === 'nov') return delNuevo();
     const todo = tienda(), ks = [...new Set(todo.map((x) => x.k))].sort((a, b) => Object.keys(HUECO).indexOf(a) - Object.keys(HUECO).indexOf(b));
     if (F.k && !ks.includes(F.k)) F.k = '';
     const l = todo.filter((x) => (!F.r || x.r === F.r) && (!F.k || x.k === F.k)), fi = F.r || F.k;
     const ch = (d, v, on, c) => `<button class="pmch${on ? ' on' : ''}" type="button" data-${d}="${v}" aria-pressed="${on}"${v && RAREZA[v] ? ` style="--r:${RAREZA[v].co}"` : ''}>${c}</button>`;
     return `<div class="pmfr" role="group" aria-label="Rareza">${ch('fr', '', !F.r, 'Todo')}${['c', 'r', 'e', 'l'].map((r) => ch('fr', r, F.r === r, `<i></i>${RAREZA[r].nm}`)).join('')}</div>
       <div class="pmfr k" role="group" aria-label="Categoría">${ch('fk', '', !F.k, `${icon('todo')}Todo`)}${ks.map((k) => ch('fk', k, F.k === k, `${icon(k)}${CORTO[k]}`)).join('')}</div>
-      ${l.length ? `<div class="pmgr${fi ? ' fi' : ''}">${l.map((x) => `<button class="pmit ${x.r}" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span><span class="ra">${RAREZA[x.r].nm}</span><b>${g.esc(x.nm)}</b><small>${CORTO[x.k]}</small>${precio(x)}</button>`).join('')}</div>`
-    : '<div class="pmva"><span>Esta semana no hay nada así.</span><button class="btn small" type="button" data-sinf>Quitar los filtros</button></div>'}
-      <p class="pfn">Cada lunes cambian las ocho cosas. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes ${COSAS.filter((x) => tiene(x.id)).length} de ${COSAS.length}.</p>`;
+      <div class="pmdc">${u.CC.banda('sem')}${l.length ? `<div class="pmgr${fi ? ' fi' : ''}">${l.map((x) => carta(x, x.r, u.CC.sello(x))).join('')}</div>`
+    : '<div class="pmva"><span>Esta semana no hay nada así.</span><button class="btn small" type="button" data-sinf>Quitar los filtros</button></div>'}</div>
+      <p class="pfn">Cada lunes cambian las ocho cosas. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes ${salidas().filter((x) => tiene(x.id)).length} de ${salidas().length}.${u.CC.pronto('sem') && ` <span>${u.CC.pronto('sem')}</span>`}</p>`;
   }
 
   const mision = (m, d, o = '') => `<li class="pmmi${m.ok ? ' si' : ''}" style="--d:${d}"><span class="pmti">${icon(deQue(m.k))}${m.ok ? `<span class="pmtk">${icon('tick')}</span>` : ''}</span><b>${g.esc(m.x)}</b><span class="pmpr">${u.COCO}+${m.v}</span><span class="av" role="img" aria-label="${m.ok ? 'Hecha' : `Llevas ${m.c} de ${m.n}`}"><span class="pmba" style="--p:${pc(m.c, m.n)}%;--b:${m.ok ? 'var(--green)' : 'var(--pink)'}"></span>${m.ok ? '¡Hecha!' : `${m.c} de ${m.n}`}</span>${o}</li>`;
@@ -120,6 +131,7 @@ export function vistas(g, u) {
       <div class="pmra"><b>${icon('llama')}<span>${r ? `Llevas ${r} ${r === 1 ? 'día seguido' : 'días seguidos'}` : 'Haz una misión cada día y suma días seguidos'}</span></b><div class="pmdi" role="img" aria-label="Premio el día 3 y el día 7" style="--e:${en > 1 ? (en - 1) / 6 : 0}">${[1, 2, 3, 4, 5, 6, 7].map((i) => { const v = i === 3 ? VALE.racha3 : i === 7 ? VALE.racha7 : 0; return `<span class="${i <= en ? 'on' : ''}${v ? ' p' : ''}"><i>${i <= en ? icon('tick') : v ? icon('regalo') : i}</i><small>${v ? `+${v}${u.COCO}` : ''}</small></span>`; }).join('')}</div></div>
       <div class="pmh"><h3>Misiones de hoy</h3><span class="pmrl">${icon('reloj')}Nuevas en ${u.falta(q)}</span></div>
       <ul class="pmls">${hoy.map((m, i) => mision(m, D[i], !m.ok && c.p.s < 0 ? `<button type="button" data-cambia="${i}"${seguro === i ? ' class="ya"' : ''}>${icon('cambia')}<span>${seguro === i ? '¿Seguro? Solo una al día. Toca otra vez' : 'Cambiar'}</span></button>` : '')).join('')}</ul>
+      ${u.reto()}
       <div class="pmh"><h3>Misiones de la semana</h3><span class="pmrl">${icon('dias')}${q.dias === 1 ? 'Último día' : `Quedan ${q.dias} días`}</span></div>
       <ul class="pmls">${sem.map((m) => mision(m, '#cfe3ff')).join('')}</ul>
       <p class="pfn">Se cobran solas. Cuentan al acabar cada ronda, también si juegas con bots. En el entrenamiento, no.</p>${aviso()}`;

@@ -63,7 +63,7 @@ export async function play(stage, info) {
       rig.forEach((r, i) => { const a = Math.PI / 2 + (i / N) * Math.PI * 2 + (N === 3 ? 0 : Math.PI / 4); Object.assign(r, { x: Math.cos(a) * 4.6, z: Math.sin(a) * 4.6, y: 0, vx: 0, vz: 0, vy: 0, kx: 0, kz: 0, stun: 0, inv: 0, lib: 0, dash: 0, cd: 0, want: -1, vid: VID, alive: true, outT: 0, agua: 0, sitio: null, wd: [0, 0], nt: 0 }); r.a.rotation.set(0, Math.atan2(-r.x, -r.z), 0); r.flo.visible = false; r.sh.visible = true; parpadea(r, false); });
     },
     marca: () => info.teams.map((t) => { const r = byPid.get(t.ids[0]); return `<span class="pips">${Array.from({ length: VID }, (_, i) => `<i class="${i < r.vid ? 'on' : ''}"></i>`).join('')}</span>`; }), reloj: () => { const n = vivos().length; return n > 1 ? `Quedan ${n}` : '¡Fin!'; }, lider: () => [],
-    acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 + r.vid : r.outT; },
+    acaba: () => finT > 0 && J.E.t() > finT, rec: (r, f) => (r.alive ? f : r.outT), valor: (id) => { const r = byPid.get(id); return r.alive ? 1000 + r.vid : r.outT; },
     vivo: () => ({ co: cocos.filter((c) => c.on && c.h).map((c) => [c.h.p.id, c.t / c.T > 0.55 ? 0 : c.t / c.T > 0.25 ? 1 : 2, Math.ceil(c.t), c.cool > 0.06 ? Math.ceil(c.cool) : 0]), vi: rig.map((r) => [r.p.id, r.vid]), re: rig.filter((r) => r.cd > 0).map((r) => r.p.id), st: rig.filter((r) => r.stun > 0).map((r) => r.p.id) }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return { big: rank.pos?.[1] === 1 ? '¡Tablas!' : `¡${r.p.nm} gana!`, sub: rank.pos?.[1] === 1 ? 'Habéis aguantado los mismos' : 'El único que no ha acabado en el agua' }; },
     sim, pinta,

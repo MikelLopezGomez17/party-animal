@@ -104,7 +104,7 @@ export function parpadea(r, on, t) { setGhost(r.a, on); if (on) ghostOpacity(r.a
 
 // ---------- El orden de una partida ----------
 // J: { id, world, rig, T (segundos), titulo, sub, ayuda, ya (grito de salida), prepara(), sim(dt, t), pinta(dt, t), marca(): [html por equipo], lider(): [índices],
-//      acaba(): true si termina antes, vivo(): lo que se manda a los móviles, valor(id): puntos, desempate(id), final(rank): { big, sub }, reloj(): texto, cierre(): promesa antes del podio }
+//      rec(r, s): la marca de cada persona para los récords (s: lo que ha durado), acaba(): true si termina antes, vivo(): lo que se manda a los móviles, valor(id): puntos, desempate(id), final(rank): { big, sub }, reloj(): texto, cierre(): promesa antes del podio }
 export async function partido(stage, info, J) {
   const { mg, pl } = info, clock = J.clock || { value: 0 }, E = J.E = { ph: 'intro', go: false, prac: false, T0: 0, t: () => (E.go ? (performance.now() - E.T0) / 1000 : 0) };
   const live = liveSender(info, J.id, J.ms || 100), envia = (f) => live({ ph: E.ph, left: Math.max(0, Math.ceil(J.T - E.t())), ...J.vivo() }, f); J.envia = envia;
@@ -127,9 +127,10 @@ export async function partido(stage, info, J) {
   J.prepara(); E.ph = 'count'; hudK = ''; stage.sub(''); envia(true); await cuenta(stage, J.ya || '¡YA!'); if (!stage.alive) return null;
   E.go = true; E.T0 = performance.now(); E.ph = 'go'; envia(true); J.sale?.(); const tq = setInterval(() => { clearInterval(tq); if (stage.alive && E.ph === 'go' && !J.cartel) stage.big(''); }, 800);
   const tl = setInterval(() => envia(), J.ms || 100); while (stage.alive && (J.sinT || E.t() < J.T) && !J.acaba?.()) await wait(50); clearInterval(tl); if (!stage.alive) return null;
-  fin = Math.max(0, Math.ceil(J.T - E.t())); E.ph = 'end'; E.go = false; envia(true); if (J.cierre) await J.cierre(); if (!stage.alive) return null;
+  const dura = J.sinT ? E.t() : Math.min(J.T, E.t()); fin = Math.max(0, Math.ceil(J.T - E.t())); E.ph = 'end'; E.go = false; envia(true); if (J.cierre) await J.cierre(); if (!stage.alive) return null;
   const vals = teamAvg(info.teams, J.valor), rank = rankBy(vals, J.desempate ? teamAvg(info.teams, J.desempate) : null); if (J.vence) rank.ok = !!J.vence();   // contra el cangrejo gigante: ¿lo han vencido?
   if (MGDBG.dbg) MGDBG.dbg.fin = { id: J.id, vals, rank: rank.slice(), pos: rank.pos, ok: rank.ok };
+  if (J.rec) info.marcas(J.rig, (r) => J.rec(r, dura)); info.alFin?.(rank);   // para los récords (marcas.js)
   const f = J.final(rank, vals); stage.big(f.big, f.big.length > 9 ? 'pop' : 'pop go'); stage.sub(f.sub || ''); hud(); if (rank.ok === false) sfx.lose(); else sfx.good();
   for (const r of J.rig) if (rank.ok ?? (r.ti === rank[0] || (rank.pos && rank.pos[rank.indexOf(r.ti)] === 1))) { const q = new THREE.Vector3(); r.a.getWorldPosition(q); q.y += 1.6; confetti(stage, q, 30, 0.8); r.gana = true; }
   await wait(2700); if (!stage.alive) return null;

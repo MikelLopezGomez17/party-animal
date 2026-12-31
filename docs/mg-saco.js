@@ -608,6 +608,7 @@ export async function play(stage, info) {
   // El podio coloca a los animales: se deja de animar aquí
   stage.frame = null;
   for (const r of rig) { r.a.userData.rig.rotation.x = 0; r.arms.forEach((o) => { o.arm.rotation.x = 0; o.arm.scale.y = 1; for (const m of o.parts) m.scale.y = m.userData.sy; }); }
+  info.marcas(rig, hits);
   await podium(stage, info, rank, animals);
   return rank;
 }

@@ -192,11 +192,18 @@ ${TONOS}`).replace('#include <project_vertex>', V_SITIO(`${q ? 'nubeSol(vPW.xz)'
   l_ += vPu;
 #endif
   vec3 k_ = mix(uBot, uTop, ln_.y); ${su ? `vec4 mp = texture2D(uM, ${EN_MAPA}); k_ *= mix(vec3(1.0), vec3(0.46, 0.52, 0.72), mp.r * uMk);` : ''} ${q ? 'k_ *= vAm.x * mix(uSmC, vec3(1.0), sombraSol());' : ''}
+#ifdef USE_EMISSIVEMAP
+  vec3 e_ = totalEmissiveRadiance * texture2D(emissiveMap, vEmissiveMapUv).rgb; totalEmissiveRadiance = vec3(0.0);
+#endif
   outgoingLight = (diffuseColor.rgb * l_ + totalEmissiveRadiance) * k_;
 ${q && !su ? `#if NUM_DIR_LIGHTS > 0
   float bo = 1.0 - clamp(ln_.z, 0.0, 1.0); outgoingLight += uRim * (bo * bo * bo * smoothstep(0.35, 0.85, ln_.x) * 0.9) * (diffuseColor.rgb * 0.8 + 0.1);
 #endif
-` : ''}  outgoingLight = uCol * outgoingLight; outgoingLight += uFar * diffuseColor.rgb * ${su ? '(mp.g * uMk)' : 'vAm.y'}; ${extra.nW ? 'vec3 nW = normalize(vNW); ' : ''}${extra.luz || ''} }
+` : ''}  outgoingLight = uCol * outgoingLight;
+#ifdef USE_EMISSIVEMAP
+  outgoingLight += e_;
+#endif
+  outgoingLight += uFar * diffuseColor.rgb * ${su ? '(mp.g * uMk)' : 'vAm.y'}; ${extra.nW ? 'vec3 nW = normalize(vNW); ' : ''}${extra.luz || ''} }
 ` + f.slice(b); if (extra.f) h.fragmentShader = extra.f(h.fragmentShader);
   if (extra.luce) h.fragmentShader = h.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\n gl_FragColor.a = mix(gl_FragColor.a, ${extra.luce}, uMasc);`);
 }

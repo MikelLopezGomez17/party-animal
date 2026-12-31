@@ -62,7 +62,7 @@ export async function play(stage, info) {
     id: 'coquito', world, rig, T: TOPE, clock, ms: 80, titulo: DOS ? '¡Dos tortugas!' : 'Coquito inglés', sub: 'Llega al coco dorado sin que te vean moverte', ayuda: 'Mantén pulsado para avanzar 1 metro por segundo · Si empieza a girarse, puede ser un amago · Si te ve moverte, 3 metros atrás', ya: '¡Un, dos, tres…!',
     prepara() { llegan = 0; finT = 0; alerta = 0; warn(''); tor.forEach((o, i) => Object.assign(o, { f: 'espalda', t: 0, d: 2.2 + i * 1.5, n: 0, corta: 0, seg: 0, obj: 1, giro: 1, pic: 0 })); rig.forEach((r, i) => { Object.assign(r, { x: X[i], z: Z0, v: 0, h: 0, stun: 0, fin: 0, ret: null, pil: 0, bot: 0, bpa: 0, esp: 0 }); r.a.rotation.set(0, Math.PI, 0); }); cocos.forEach((c) => { c.visible = true; }); camZ = Z0; pon(); },
     marca: () => info.teams.map((t) => { const r = byPid.get(t.ids[0]); return r.fin ? `${r.fin}.º` : `${Math.floor(clamp(Z0 - r.z, 0, LARGO) + 0.01)} m`; }), lider: () => { const m = Math.min(...rig.map((r) => r.z)); return m < Z0 - 0.5 && !llegan ? info.teams.map((_, i) => i).filter((i) => byPid.get(info.teams[i].ids[0]).z <= m + 0.01) : []; },
-    acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const r = byPid.get(id); return r.fin ? 1000 - r.fin : (Z0 - r.z) / LARGO; },
+    acaba: () => finT > 0 && J.E.t() > finT, rec: (r) => (r.fin ? r.ft : null), valor: (id) => { const r = byPid.get(id); return r.fin ? 1000 - r.fin : (Z0 - r.z) / LARGO; },
     vivo: () => ({ mi: mirando() ? 2 : tor.some((o) => o.f !== 'espalda') ? 1 : 0, cq: rig.map((r) => [r.p.id, Math.round(clamp(Z0 - r.z, 0, LARGO) * 10) / 10, r.stun > 0 || r.ret ? 1 : 0, r.fin]) }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return { big: rank.pos?.[1] === 1 ? '¡Tablas!' : `¡${r.p.nm} gana!`, sub: r.fin ? 'Ha tocado el coco dorado' : 'Se ha quedado más cerca que nadie' }; }, sim, pinta,
   };
@@ -83,7 +83,7 @@ export async function play(stage, info) {
       if (r.p.bot) bot(r, dt, t); const cor = r.h && r.stun <= 0; r.v = cor ? Math.min(VEL, r.v + 12 * dt) : Math.max(0, r.v - 9 * dt); r.z -= r.v * dt;
       if (mira && r.v > 0.3 && !J.E.prac) { r.pil++; r.v = 0; r.h = r.p.bot ? 0 : r.h; r.ret = { a: r.z, b: Math.min(Z0, r.z + ATRAS), t: 0 }; let3.pon('¡3 metros atrás!', r.x, 2.9, r.z, '#ff8fa8'); splat(r.x, 1, r.z, '#ffd23f', 9); sfx.error(); tone(200, 0.3, 'square', 0.12, 0, 90); J.envia?.(true); continue; }
       if (mira && r.v > 0.3 && J.E.prac && r.stun <= 0) { let3.pon('¡Te habría visto!', r.x, 2.9, r.z, '#ff8fa8'); r.stun = 0.9; r.v = 0; }
-      if (r.z <= ZF + 0.35) { r.z = ZF + 0.35; if (J.E.prac) { r.z = Z0; r.v = 0; continue; } r.fin = ++llegan; r.v = 0; cocos[r.i].visible = false; let3.pon(`¡${r.fin}.º!`, r.x, 3, r.z, '#ffd23f', 1.2); splat(r.x, 1.2, r.z, '#ffd23f', 18, 1.2); sfx.win(); J.envia?.(true); if (llegan >= N - 1) finT = t + 1.2; else if (llegan === 1) { finT = t + 9; } }
+      if (r.z <= ZF + 0.35) { r.z = ZF + 0.35; if (J.E.prac) { r.z = Z0; r.v = 0; continue; } r.fin = ++llegan; r.ft = t; r.v = 0; cocos[r.i].visible = false; let3.pon(`¡${r.fin}.º!`, r.x, 3, r.z, '#ffd23f', 1.2); splat(r.x, 1.2, r.z, '#ffd23f', 18, 1.2); sfx.win(); J.envia?.(true); if (llegan >= N - 1) finT = t + 1.2; else if (llegan === 1) { finT = t + 9; } }
     }
   }
   function bot(r, dt, t) {

@@ -3,7 +3,7 @@
 let ctx = null;
 let sfxOut = null, musOut = null, forced = false;
 const rd = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const cfg = { sfxOn: true, sfxVol: 0.8, musOn: true, musVol: 0.7, vibOn: true, vibLvl: 1, loroOn: true };
+const cfg = { sfxOn: true, sfxVol: 0.8, musOn: true, musVol: 0.7, vibOn: true, vibLvl: 1, loroOn: true, simOn: false };
 {
   const sv = rd('pa.audio');
   if (sv && typeof sv === 'object') { for (const k of Object.keys(cfg)) if (typeof sv[k] === typeof cfg[k]) cfg[k] = sv[k]; }

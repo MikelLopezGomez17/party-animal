@@ -4,12 +4,13 @@
 // Los textos (puesto, nombre y monedas) son tarjetas pegadas al frente de cada cajón y medidas con él: no pueden
 // taparse entre sí ni salirse de la pantalla.
 import * as THREE from './vendor/three.module.min.js';
-import { animateAnimal, toon, flat, mesh, G, coinMesh, fuse } from './scene.js';
+import { animateAnimal, toon, flat, mesh, G, coinMesh, starMesh, fuse } from './scene.js';
 import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, ease, confetti, stepFx, teamName } from './mgkit.js';
 import { cangrejon } from './cangrejon.js';
 
 const COIN = '<svg class="pdcoin" viewBox="0 0 32 32" aria-label="monedas"><circle cx="16" cy="16" r="13.5" fill="#ffc21f" stroke="#1d1b3a" stroke-width="3"/><circle cx="16" cy="16" r="8.6" fill="none" stroke="#e39a12" stroke-width="2.2"/><circle cx="12" cy="11.5" r="2.2" fill="#fff3b0"/></svg>';
+const PUNTO = '<svg class="pdcoin" viewBox="0 0 32 32" aria-label="puntos"><path d="M16 2.2l4.2 8.700 9.500 1.300-6.900 6.600 1.700 9.500L16 23.800l-8.500 4.500 1.700-9.500-6.900-6.600 9.500-1.300z" fill="#ffd23f" stroke="#1d1b3a" stroke-width="3" stroke-linejoin="round"/></svg>';   // en un torneo se ganan puntos
 const ESTRELLA = '<svg class="pdest" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.4L16 23.6l-8.4 4.6 1.8-9.4-6.9-6.5 9.4-1.2z" fill="#fff" stroke="#1d1b3a" stroke-width="2.8" stroke-linejoin="round"/></svg>';
 const STEP = [['#ffd23f', '#ffb000'], ['#e8ecf6', '#b9c0d6'], ['#f0a868', '#c97a3c'], ['#a9b4ff', '#7a86e0']];   // frente y canto de cada cajón
 const NO = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
@@ -37,6 +38,7 @@ function css() {
 .mgx .pdc .nm{max-width:100%;box-sizing:border-box;font:400 1.25em/1.3 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:.2em #1d1b3a;paint-order:stroke fill;background:var(--c);border:.16em solid #1d1b3a;border-radius:.6em;padding:0 .5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mgx .pdc .mo{display:flex;align-items:center;justify-content:center;gap:.2em;font:400 1.75em/1.1 "Lilita One",sans-serif;color:#1d1b3a;white-space:nowrap}
 .mgx .pdc .mo.no{opacity:.6}
+.mgx .pdc .pdrec{position:absolute;left:50%;top:-1.95em;margin:0;transform:translateX(-50%) rotate(-3deg);max-width:108%;box-sizing:border-box;padding:.12em .6em;border:.18em solid #1d1b3a;border-radius:.6em;background:#ffd23f;color:#1d1b3a;font:400 1.05em/1.2 "Lilita One",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mgx .pdc.on .pdrec{animation:pdrec .45s cubic-bezier(.3,1.6,.5,1) both .25s}@keyframes pdrec{from{transform:translateX(-50%) rotate(-3deg) scale(0)}}
 .mgx .pdc .mo.neg{color:#c01838}
 .mgx .pdc .mo small{font:800 .5em Nunito,sans-serif}
 .mgx .pdc .mo.pop{animation:pdpop .3s ease-out}
@@ -72,7 +74,7 @@ function cloudMesh() {
 }
 
 export async function podium(stage, info, rank, animals) {
-  css(); stage.palco?.cierra();
+  css(); stage.palco?.cierra(); info.alFin?.(rank);
   const { mg, pl } = info;
   const pz = info.prizes(rank) || {};
   const S = stage.scene;
@@ -178,7 +180,7 @@ export async function podium(stage, info, rank, animals) {
     const c = document.createElement('div');
     c.className = 'pdc';
     c.style.setProperty('--c', s.col);
-    c.innerHTML = `<div>${jf ? (s.mas ? ESTRELLA : '') : `<span class="pl">${s.place + 1}<small translate="no">${window.CCi?.suf(s.place + 1) || 'º'}</small></span>`}<span class="nm">${esc(s.nm)}</span><span class="mo${v ? (v < 0 ? ' neg' : '') : ' no'}"><b style="font-weight:400">${v > 0 ? '+0' : v < 0 ? `−${-v}` : '0'}</b>${COIN}${s.ids.length > 1 && same ? '<small>cada uno</small>' : ''}</span></div>`;
+    c.innerHTML = `<div>${jf ? (s.mas ? ESTRELLA : '') : `<span class="pl">${s.place + 1}<small translate="no">${window.CCi?.suf(s.place + 1) || 'º'}</small></span>`}<span class="nm">${esc(s.nm)}</span><span class="mo${v ? (v < 0 ? ' neg' : '') : ' no'}"><b style="font-weight:400">${v > 0 ? '+0' : v < 0 ? `−${-v}` : '0'}</b>${info.pts ? PUNTO : COIN}${s.ids.length > 1 && same ? '<small>cada uno</small>' : ''}</span></div>`;
     lay.appendChild(c);
     s.card = c; s.num = c.querySelector('.mo b'); s.v = v;
     s.ids.forEach((id, k) => {
@@ -198,6 +200,9 @@ export async function podium(stage, info, rank, animals) {
     });
   }
   const headY = (act) => act.top;
+  // Quien ha batido su récord (lo dice su móvil): una cinta en su tarjeta
+  info.pintaRec = (pid) => { const s = spots.find((q) => q.ids.includes(pid)); if (!s || s.card.querySelector('.pdrec')) return; const e = document.createElement('p'); e.className = 'pdrec'; e.textContent = info.nuevos.get(pid) === 2 ? '¡Reto conseguido!' : s.ids.length > 1 ? `¡Récord de ${nmOf(pid)}!` : '¡Nuevo récord!'; s.card.append(e); };
+  for (const id of info.nuevos?.keys() || []) info.pintaRec(id);
 
   // Título: en su franja de arriba; el dibujo empieza debajo
   const firsts = rank.filter((_, i) => place[i] === 0).flatMap((ti) => mg.tm[ti]).map(nmOf);
@@ -236,7 +241,7 @@ export async function podium(stage, info, rank, animals) {
   const coins = [];
   const rain = (act, n) => {
     for (let i = 0; i < n; i++) {
-      const m = coinMesh(0.2);
+      const m = info.pts ? starMesh(0.2) : coinMesh(0.2);
       m.visible = false; grp.add(m);
       coins.push({ m, act, t: -i * 0.055, x: act.x + rand(-0.95, 0.95), z: rand(0.05, 0.95), y: 0, vy: 0, vx: rand(-0.5, 0.5), b: 0, on: false, r: rand(4, 10) });
     }

@@ -59,7 +59,7 @@ export async function play(stage, info) {
   const J = {
     id: 'futbolin', world, rig, bar, bolas, T: TOPE, clock, ms: 90, titulo: DOS ? '¡Dos cocos!' : 'El futbolín', sub: DOS ? 'Dos cocos a la vez: gana quien llegue antes a 7 goles' : 'Gana quien llegue antes a 5 goles', ayuda: 'Desliza el dedo para mover tus barras · CHUTA para darle al coco · Dale con el borde del pie y sale en diagonal', ya: '¡A jugar!',
     prepara() { pt[0] = pt[1] = 0; finT = 0; oro = false; meneo = 0; J.T = TOPE; warn(''); rig.forEach((r) => Object.assign(r, { po: 0, pq: 0, v: 0, want: 0, cd: 0, rt: 0, go: 0, ch: 0 })); for (const q of bar) Object.assign(q, { z: 0, vz: 0, kt: 0, gi: 1 }); bolas.forEach((b, i) => Object.assign(b, { esp: 0.7 + i * 1.4, a: i ? 1 : -1, est: [], x: 0, z: 0, vx: 0, vz: 0 })); },
-    marca: () => pt.map(String), lider: () => (pt[0] === pt[1] ? [] : [pt[0] > pt[1] ? 0 : 1]), acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => pt[info.team.get(id)],
+    marca: () => pt.map(String), lider: () => (pt[0] === pt[1] ? [] : [pt[0] > pt[1] ? 0 : 1]), acaba: () => finT > 0 && J.E.t() > finT, rec: (r, f) => (pt[r.ti] >= GOLES ? f - 1.7 : null), valor: (id) => pt[info.team.get(id)],
     vivo: () => ({ ju: rig.map((r) => [r.p.id, r.ti, r.rol, r.cd > 0 ? 1 : 0]), go: pt, or: oro ? 1 : 0 }),
     final: (rank) => (rank.pos?.[1] === 1 ? { big: '¡Empate!', sub: `${pt[0]} a ${pt[1]}` } : { big: `¡Gana el ${EQ[rank[0]].nm.toLowerCase()}!`, sub: oro ? 'Con un gol de oro' : `${Math.max(...pt)} a ${Math.min(...pt)}` }), sim, pinta,
   };

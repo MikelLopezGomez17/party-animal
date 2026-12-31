@@ -224,7 +224,7 @@ export async function play(stage, info) {
   // Primero quien llega, luego los pisos y, si empatan, quien llegó antes (o quien iba por delante)
   const any = cars.some((T) => T.fin), rank = rankBy(cars.map((T) => (any && !T.fin ? -1 : T.n)), cars.map((T) => (T.fin ? T.fin : 1000 - prog(T) * 100))), w = cars[rank[0]], l = cars[rank[1]]; endL = leftS(); phase = 'end'; w.win = true; cars.forEach((T) => { if (!T.fin) T.v = [0, 0]; }); go = false; hudK = ''; drawHud(); sendLive(true);
   stage.big(`¡Gana el ${teams[rank[0]].nm.toLowerCase()}!`, 'pop go'); stage.sub(any && !l.fin ? '¡Son los únicos que han llegado al banquete!' : w.n === l.n ? (w.fin ? `¡${w.n} ${w.n === 1 ? 'piso' : 'pisos'} cada uno, pero han llegado antes!` : '¡Iban por delante!') : `Llegan con ${w.n} ${w.n === 1 ? 'piso' : 'pisos'} de tarta`); confetti(stage, new THREE.Vector3(w.ox + w.x, 2.8, w.tray.position.z), 46, 0.9); sfx.good(); await wait(2900);
-  stage.big(''); stage.sub(''); undo(); world.visible = false; cars.forEach((T) => { T.g.visible = false; }); stage.frame = (dt) => stepFx(stage, dt); await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)]))); return rank;
+  stage.big(''); stage.sub(''); undo(); world.visible = false; cars.forEach((T) => { T.g.visible = false; }); stage.frame = (dt) => stepFx(stage, dt); cars.forEach((T, ti) => { if (T.fin) for (const id of teams[ti].ids) info.rec[id] = T.fin + (5 - T.n) * 5; }); await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)]))); return rank;
 }
 
 // ---------- Mando: joystick y nivel de la tarta ----------

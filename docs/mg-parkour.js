@@ -435,6 +435,7 @@ export async function play(stage, info) {
   S.fog = null; stage.camera.fov = FOV0; stage.camera.updateProjectionMatrix();
   for (const r of rig) { r.sh.visible = r.ring.visible = false; r.tag.visible = false; r.a.visible = false; r.fly = null; }
   stage.frame = (dtS) => stepFx(stage, dtS);
+  info.marcas(rig, (r) => (r.q.top ? r.q.topT : null));
   await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)])));
   return rank;
 }
