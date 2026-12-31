@@ -97,7 +97,7 @@ const todo = () => { mide(); repinta(); };
 addEventListener('resize', todo); new ResizeObserver(todo).observe($('main'));
 
 /* ---------- Cómo se juega: la tele y el móvil van enseñando la partida ---------- */
-const tele = $('#tele'), mando = $('#mando'), pasos = $$('.paso'), movil = $('.movil'); let paso = -1; tele.classList.add('lista'); mando.classList.add('lista');
+const tele = $('#tele'), mando = $('#mando'), pasos = $$('.paso'), movil = $('.movil'); let paso = -1; tele.classList.add('puesta'); mando.classList.add('puesta');
 function cine() {
   const r0 = pasos[0].getBoundingClientRect(); if (paso >= 0 && (r0.top > innerHeight * 2 || pasos[4].getBoundingClientRect().bottom < -innerHeight)) return;
   const m = innerHeight * (innerWidth <= 860 ? 0.72 : 0.5); let k = 0; pasos.forEach((p, i) => { if (p.getBoundingClientRect().top < m) k = i; });
