@@ -802,7 +802,7 @@ export function ctrl(c) {
   if (c.first) {
     // Dibujo: un dedo en el centro y las cuatro direcciones
     const arrow = 'M50 6 66 26H57V40H43V26H34Z';
-    el.innerHTML = `<div class="blw"><div class="blpad" id="blpad">
+    el.innerHTML = `<div class="blw"><div class="blpad" id="blpad" data-desliza>
       <svg class="blx" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="8"/>
         ${[0, 90, 180, 270].map((a, d) => `<path data-d="${d}" d="${arrow}" transform="rotate(${a} 50 50)"/>`).join('')}</svg>
       <div class="blv" id="blv"></div>

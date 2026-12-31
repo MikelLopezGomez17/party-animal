@@ -1,12 +1,11 @@
 {
- "v": 42,
- "dir": "v42",
- "juego": "4.4",
+ "v": 43,
+ "dir": "v43",
+ "juego": "4.5",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Los cinco minijuegos nuevos de 1 contra 3",
-  "Fotos nuevas de los 38 minijuegos"
+  "Las demostraciones ya se ven en los ordenadores con Windows."
  ],
  "cambian": []
 }

@@ -3951,5 +3951,20 @@ CCi.pon('fr', {
 "pirata": "pirate",
 "perro": "chien",
 "gancho": "pince",
-"topo": "taupe"
+"topo": "taupe",
+"Este ordenador no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.": "Cet ordinateur ne peut pas se connecter au salon. Vérifie la connexion internet et reviens.",
+"Este ordenador es el mando": "Cet ordinateur est la manette",
+"De momento esto se guarda solo en este ordenador. Pasará a tu cuenta en cuanto se pueda.": "Pour l’instant, c’est enregistré seulement sur cet ordinateur. Ça passera sur ton compte dès que possible.",
+"De este ordenador cuando hace de mando": "De cet ordinateur quand il sert de manette",
+"Solo de este ordenador: la pantalla grande tiene los suyos": "Seulement sur cet ordinateur : le grand écran a les siens",
+"Falta encender los gráficos": "Il faut activer les graphismes",
+"Aquí no se puede ver la isla": "Impossible d’afficher l’île ici",
+"Este navegador tiene apagada la aceleración de gráficos y por eso no se ven la isla ni los minijuegos. Se arregla así:": "L’accélération graphique est désactivée dans ce navigateur, c’est pourquoi on ne voit ni l’île ni les mini-jeux. Voici comment régler ça :",
+"Este dispositivo no puede dibujar la isla ni los minijuegos, pero sí sirve como mando para unirte a una partida.": "Cet appareil ne peut pas afficher l’île ni les mini-jeux, mais il peut servir de manette pour rejoindre une partie.",
+"Abre los ajustes del navegador y busca «aceleración».": "Ouvre les paramètres du navigateur et cherche « accélération ».",
+"Activa la aceleración por hardware (o de gráficos).": "Active l’accélération matérielle (ou graphique).",
+"Cierra el navegador del todo y vuelve a entrar en el juego.": "Ferme complètement le navigateur et relance le jeu.",
+"Volver a probar": "Réessayer",
+"Con el teclado: flechas para moverte y espacio para el botón": "Au clavier : les flèches pour bouger et espace pour le bouton",
+"Muévete con las flechas o arrastra con el ratón": "Bouge avec les flèches ou fais glisser la souris"
 });

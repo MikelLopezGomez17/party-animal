@@ -1,7 +1,8 @@
-// Los gráficos de los móviles y las tablets: bajo, medio o alto (Opciones → Gráficos). Cada nivel lo cambia todo a la vez: resolución, contornos, sombras,
-// texturas, cantidad de modelos, agua, partículas y animaciones. En los demás aparatos CAL no cambia nada: tienen sus propios gráficos.
+// Los gráficos de los móviles, las tablets y los ordenadores: bajo, medio o alto (Opciones → Gráficos). Cada nivel lo cambia todo a la vez: resolución, contornos, sombras,
+// texturas, cantidad de modelos, agua, partículas y animaciones. En las teles CAL no cambia nada: tienen sus propios gráficos.
 export const TABLET = self.PA_AP === 'tablet';
-export const MANO = TABLET || self.PA_AP === 'movil';   // lo que se maneja con el dedo: los móviles y las tablets llevan las mismas pantallas
+export const PC = self.PA_AP === 'portatil' || self.PA_AP === 'monitor';
+export const MANO = TABLET || PC || self.PA_AP === 'movil';   // todos menos las teles: los móviles, las tablets y los ordenadores llevan las mismas pantallas
 //  dpr: puntos por punto de pantalla · tinta: contornos · sombra: sombras del sol · tex: tamaño de las texturas · ani: nitidez de las texturas
 //  de lado · mod: qué parte del decorado se pone · agua: 0 lisa, 1 con espuma, 2 completa · fx: partículas · viento: se mueven las plantas y el público
 //  kt: nivel del Gran Premio (de 0, completo, a 4, mínimo)
@@ -10,22 +11,24 @@ const NIV = {
   medio: { dpr: 1.25, tinta: true, sombra: false, tex: 1, ani: 2, mod: 0.7, agua: 1, fx: 0.7, viento: true, kt: 2 },
   alto: { dpr: 2, tinta: true, sombra: true, tex: 1, ani: 8, mod: 1, agua: 2, fx: 1, viento: true, kt: 0 },
 };
-// Una tablet tiene muchos más puntos que un móvil: la nitidez de cada nivel se ajusta a su pantalla para que no le cueste el doble dibujar
-if (TABLET) for (const [k, m] of [['bajo', 0.75], ['medio', 1.6], ['alto', 3.2]]) NIV[k].dpr = Math.min(NIV[k].dpr, Math.sqrt(m * 1e6 / ((self.screen?.width || innerWidth) * (self.screen?.height || innerHeight))));
+// Una tablet o un ordenador tienen muchos más puntos que un móvil: la nitidez de cada nivel se ajusta a su pantalla para que no les cueste el doble dibujar
+if (TABLET || PC) for (const [k, m] of PC ? [['bajo', 1], ['medio', 2.1], ['alto', 4.2]] : [['bajo', 0.75], ['medio', 1.6], ['alto', 3.2]]) NIV[k].dpr = Math.min(NIV[k].dpr, Math.sqrt(m * 1e6 / ((self.screen?.width || innerWidth) * (self.screen?.height || innerHeight))));
 export const CAL = { ...NIV.alto, ani: 4, dpr: 1.5 };
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, pon = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
 let n = 'alto', mano = false;   // mano: lo ha elegido quien juega
 // ¿Tiene una tarjeta gráfica de las buenas? Por los núcleos y la memoria no se sabe: hay móviles de 8 núcleos con la gráfica más floja. Se mira una vez y se apunta
 function potente() {
-  const g = lee('pa.gpu'); if (g && g.v === 1) return g.p; let r = '';
+  const g = lee('pa.gpu'); if (g && g.v === 1) return g.q ?? (g.p ? 2 : 1); let r = '';
   try { const l = document.createElement('canvas').getContext('webgl2'), x = l.getExtension('WEBGL_debug_renderer_info'); r = String(l.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : l.RENDERER)); l.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* sin datos */ }
   const a = /adreno\D*(\d{3})/i.exec(r), m = /mali-g(\d{2,3})/i.exec(r), p = /apple|xclipse|immortalis/i.test(r) || (a ? a[1] >= 720 || (a[1] >= 640 && a[1] < 700) : m ? [76, 77, 78, 610, 615].includes(+m[1]) || m[1] >= 710 : false);
-  pon('pa.gpu', { v: 1, p }); return p;
+  // En un ordenador: 2, una gráfica de las buenas; 1, la que trae el procesador; 0, ninguna (lo dibuja el procesador, que va muy justo)
+  const q = PC ? (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(r) ? 0 : /nvidia|geforce|quadro|radeon\S* (rx|pro)|\barc\b|iris.{0,8}xe|apple/i.test(r) ? 2 : 1) : p ? 2 : 1;
+  pon('pa.gpu', { v: 1, p: q > 1, q }); return q;
 }
 if (MANO) {
   const g = lee('pa.cal'), viejo = lee('pa.gfx');
   mano = !!(g && NIV[g.n] && g.m && g.v);   // (v: elegido con los gráficos de la 4.0, que pesan más. Lo de antes vale para empezar, pero si el aparato va justo se baja solo)
-  n = g && NIV[g.n] && (mano || g.v > 4) ? g.n : viejo === 'baja' ? 'bajo' : potente() ? 'alto' : 'medio';   // (lo que bajó solo con la 4.0, que pesaba el doble, no cuenta: se vuelve a mirar)
+  n = g && NIV[g.n] && (mano || g.v > 4) ? g.n : viejo === 'baja' ? 'bajo' : ['bajo', 'medio', 'alto'][potente()];   // (lo que bajó solo con la 4.0, que pesaba el doble, no cuenta: se vuelve a mirar)
   Object.assign(CAL, NIV[n]); document.documentElement.dataset.cal = n;
 }
 export const calN = () => n;

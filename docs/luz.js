@@ -222,7 +222,7 @@ export function planta(m, o = {}) {
 #endif
   vec3 p_ = (modelMatrix * q_).xyz; float w_ = n_.y * 0.5 + 0.5, d_ = dot(n_, uSolD) * 0.5 + 0.5, r_ = d_ < 0.33 ? 0.33 : d_ < 0.635 ? 0.65 : 0.95;
   vec4 m_ = textureLod(uM, (p_.xz + vec2(80.0, 60.0)) * vec2(0.00625, 0.00833333), 0.0); vec3 l_ = (uLs * r_ + mix(uLt, uLc, w_)) * mix(uBot, uTop, w_) ${o.mapa ? '* mix(vec3(1.0), vec3(0.46, 0.52, 0.72), m_.r * uMk)' : ''};
-  ${q ? `l_ *= nubeSol(p_.xz); if (uSmK > 0.01) l_ *= mix(uSmC, vec3(1.0), mix(1.0, textureLod(uSm, (uSmM * vec4(p_ + uSolD * ${(o.sale ?? 0.15).toFixed(2)}, 1.0)).xyz, 0.0), uSmK));` : ''}
+  ${q ? `l_ *= nubeSol(p_.xz); if (uSmK > 0.01) l_ *= mix(uSmC, vec3(1.0), mix(1.0, texture(uSm, (uSmM * vec4(p_ + uSolD * ${(o.sale ?? 0.15).toFixed(2)}, 1.0)).xyz), uSmK));` : ''}
   vLu = l_; vFa = uFar * (m_.g * uMk${o.mapa ? '' : ' * exp(-max(p_.y - 1.2, 0.0) * 0.28)'}); }`); if (o.v) h.vertexShader = o.v(h.vertexShader);
     h.fragmentShader = `uniform mat3 uCol; varying vec3 vLu; varying vec3 vFa;\n${o.fd || ''}` + h.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = uCol * (outgoingLight * vLu) + outgoingLight * vFa;\n#include <opaque_fragment>'); if (o.f) h.fragmentShader = o.f(h.fragmentShader);
   };

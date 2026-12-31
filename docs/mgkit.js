@@ -1,5 +1,5 @@
 // Piezas comunes de los minijuegos: escenario 3D, textos, botones de la tablet, confeti y podio.
-import { MANO, CAL, calMano, calBaja, Nitidez } from './calidad.js';
+import { MANO, PC, CAL, calMano, calBaja, Nitidez } from './calidad.js';
 import { templa } from './ligero.js';
 import * as THREE from './vendor/three.module.min.js';
 import { ahora, ahoraDia, dentroQ, ponHora, ponLamparas, neutro, tono, factor, tinta2, sombraDe, cercanas, sinFaroles, Acabado, SombraSol, LZ } from './luz.js';
@@ -718,6 +718,7 @@ export function relXY(el, e) {
 const DP_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 21 18H3z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
 const JOY_DEAD = 0.13, JOY_FULL = 0.6, JOY_LEASH = 1.05;   // en radios de la base: zona muerta, a tope y a partir de dónde la base sigue al dedo
 export function dpad(zone, onMove, label = '') {
+  if (PC && label && !zone.closest('.dmf')) label = 'Muévete con las flechas o arrastra con el ratón';
   zone.classList.add('dpz');
   zone.innerHTML = `<div class="dp"><i class="u">${DP_ARROW}</i><i class="r">${DP_ARROW}</i><i class="d">${DP_ARROW}</i><i class="l">${DP_ARROW}</i><b class="nub"></b></div>${label ? `<span class="lab">${label}</span>` : ''}`;
   const row = zone.parentElement, area = row && row.matches('.lvrow,.swaprow') ? row : zone;

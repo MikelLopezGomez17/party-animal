@@ -90,7 +90,7 @@ export function partida(stage, S, vs, before) {
 // Joystick (o cruceta de cuatro flechas, con cruz) y, si hace falta, un botón. Manda {k, x, y, j: pulsaciones, h: pulsado, i: pulsaciones del segundo botón}
 export function mandoCorre(c, k, btn, lab, extra = '', cruz = false, btn2 = '') {
   const { el, g, mg, send } = c;
-  el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div>${extra}<div class="swaprow pqrow"><div id="pqjoy"></div>${btn2 ? `<div class="pq2"><button class="rnd pqj" id="pqbt">${btn}</button><button class="rnd pqj" id="pqb2">${btn2}</button></div>` : btn ? `<button class="rnd pqj" id="pqbt">${btn}</button>` : ''}</div>`;
+  el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div>${extra}<div class="swaprow pqrow"><div id="pqjoy"></div>${btn2 ? `<div class="pq2"><button class="rnd pqj" id="pqbt">${btn}</button><button class="rnd pqj" id="pqb2" data-tecla="Enter KeyE ShiftLeft ShiftRight">${btn2}</button></div>` : btn ? `<button class="rnd pqj" id="pqbt">${btn}</button>` : ''}</div>`;
   Object.assign(g, { x: 0, y: 0, j: 1, i: 1, h: 0, sent: 0, tm: 0, sx: 0, sy: 0 });
   const out = (fast) => { g.sent = performance.now(); g.sx = g.x; g.sy = g.y; send({ g: mg.n, k, x: Math.round(g.x * 100) / 100, y: Math.round(g.y * 100) / 100, j: g.j, h: g.h, ...(btn2 ? { i: g.i } : {}) }, fast); };
   const push = (now) => { clearTimeout(g.tm); const w = 33 - (performance.now() - g.sent); if (now) out(true); else if (w <= 0) out(false); else g.tm = setTimeout(() => out(false), w); };
