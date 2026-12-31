@@ -51,6 +51,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: Para escanear el código QR de la sala.
         NSMotionUsageDescription: Para los minijuegos que se controlan moviendo el móvil.
+        NSLocalNetworkUsageDescription: Para jugar sin internet con los aparatos que estén en tu misma wifi.
         UILaunchScreen: { UIColorName: Fondo }
         UIStatusBarHidden: true
         UIViewControllerBasedStatusBarAppearance: true

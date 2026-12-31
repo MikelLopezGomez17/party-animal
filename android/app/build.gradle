@@ -44,7 +44,7 @@ android {
         if (project.hasProperty('pruebas')) signingConfig signingConfigs.debug } }   // -Ppruebas: la misma app con una firma cualquiera, para probarla en un Android simulado
     bundle { language { enableSplit = false } }   // el idioma se elige dentro del juego
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-    testOptions { unitTests { includeAndroidResources = true } }
+    testOptions { unitTests { includeAndroidResources = true; all { testLogging { events 'failed'; exceptionFormat 'full' } } } }
 }
 
 // El juego viaja dentro de la app: se copia desde docs/

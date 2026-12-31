@@ -5,7 +5,8 @@ import WebKit
 /// La pantalla del juego. Habla con él con window.PAApp (lo mismo que en Android) y window.PATienda (compras, anuncios y entrar con Apple).
 final class Pantalla: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
     let almacen = Almacen()
-    var sala: String?
+    var sala: [URLQueryItem]?   // la sala de un enlace o de un QR, tal como la espera el juego
+    private(set) var red: Red!
     private(set) var web: WKWebView!
     private(set) var arrancado = false
     private var tienda: Tienda!, anuncios: Anuncios!, apple: Apple!
@@ -20,6 +21,7 @@ final class Pantalla: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         super.viewDidLoad()
         view.backgroundColor = UIColor(named: "Fondo")
         UIApplication.shared.isIdleTimerDisabled = true
+        red = Red({ [almacen] in almacen.abre($0) }, { [weak self] in DispatchQueue.main.async { self?.cuenta() } })
         let di: (String, [String: Any]) -> Void = { [weak self] q, d in self?.di(q, d) }
         tienda = Tienda(di)
         anuncios = Anuncios(self, di)
@@ -59,18 +61,23 @@ final class Pantalla: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
 
     private func carga() {
         var u = URLComponents(url: Archivos.inicio, resolvingAgainstBaseURL: false)!
-        if let s = sala { u.queryItems = [URLQueryItem(name: "sala", value: s)] }
+        u.queryItems = sala
         sala = nil
         web.load(URLRequest(url: u.url!))
     }
 
     // ---------- Salas ----------
-    /// El código de la sala: cocoparty://sala/C2D3F o la dirección del QR. Cualquier otra cosa no vale.
-    static func codigo(_ u: URL) -> String? {
-        let c = u.scheme == "cocoparty" ? (u.host == "sala" ? u.lastPathComponent : nil) : URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "sala" }?.value
-        return c.flatMap { $0.range(of: "^[A-Z0-9]{5}\\z", options: .regularExpression) != nil ? $0 : nil }
+    /// El código de la sala y, si se sabe, dónde está su pantalla en la red de casa: cocoparty://sala/C2D3F, cocoparty://casa/192.168.1.34:8765/C2D3F
+    /// o la dirección del QR (…?sala=C2D3F&r=c0a80122). Cualquier otra cosa no vale.
+    static func codigo(_ u: URL) -> [URLQueryItem]? {
+        let mio = u.scheme == "cocoparty", q = mio ? nil : URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems, casa = mio && u.host == "casa" && u.pathComponents.count == 3
+        let c = mio ? (u.host == "sala" || casa ? u.lastPathComponent : nil) : q?.first { $0.name == "sala" }?.value
+        guard let c, Red.vale(c, "[A-Z0-9]{5}") else { return nil }
+        var r = casa ? u.pathComponents[1] : q?.first { $0.name == "r" }?.value ?? ""
+        if casa ? Red.deCasa(r) == nil : !Red.vale(r, "[0-9a-f]{8,9}") { r = "" }
+        return [URLQueryItem(name: "sala", value: c)] + (r.isEmpty ? [] : [URLQueryItem(name: "r", value: r)])
     }
-    func abre(sala s: String) { sala = s; if web != nil { carga() } }
+    func abre(sala s: [URLQueryItem]) { sala = s; if web != nil { carga() } }
 
     // ---------- Lo que le dice al juego y lo que el juego le pide ----------
     func di(_ q: String, _ d: [String: Any]) {
@@ -79,11 +86,14 @@ final class Pantalla: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         web?.callAsyncJavaScript("dispatchEvent(new CustomEvent('paapp',{detail:d}))", arguments: ["d": d], in: nil, in: .page)
     }
 
+    /// Lo que llega de la red de casa (Red.swift)
+    private func cuenta() { let t = red.recoge(); if !t.isEmpty { web?.evaluateJavaScript("window.paRed&&paRed(\(t))") } }
+
     /// Lo que tiene respuesta va por prompt(), que es lo único que el juego puede esperar en el momento; lo demás, por mensajes.
     static let puente = """
     (function(){
     var pide=function(){return JSON.parse(prompt('cocoparty',JSON.stringify([].slice.call(arguments)))||'null')},manda=function(){webkit.messageHandlers.coco.postMessage([].slice.call(arguments))};
-    window.PAApp={version:function(){return 100},empieza:function(v){pide('empieza',v)},copia:function(v,p){return pide('copia',v,p)},pon:function(v,p,b){return pide('pon',v,p,b)},activa:function(v){return pide('activa',v)},listo:function(){manda('listo')},recarga:function(){manda('recarga')}};
+    window.PAApp={version:function(){return 100},empieza:function(v){pide('empieza',v)},copia:function(v,p){return pide('copia',v,p)},pon:function(v,p,b){return pide('pon',v,p,b)},activa:function(v){return pide('activa',v)},red:function(q,a){return pide('red',q,a)},listo:function(){manda('listo')},recarga:function(){manda('recarga')}};
     window.PATienda={tienda:function(q){manda('tienda',q)},prepara:function(){manda('prepara')},anuncio:function(){manda('anuncio')},hayAnuncio:function(){return pide('hayAnuncio')},cambiaPermiso:function(){return pide('cambiaPermiso')},permiso:function(){manda('permiso')},apple:function(){manda('apple')}};
     navigator.vibrate=function(p){manda('vibra',[].concat(p).map(Number));return true};
     })();
@@ -93,13 +103,14 @@ final class Pantalla: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
 
     func webView(_ w: WKWebView, runJavaScriptTextInputPanelWithPrompt p: String, defaultText: String?, initiatedByFrame f: WKFrameInfo, completionHandler ok: @escaping (String?) -> Void) {
         guard p == "cocoparty", nuestro(f), let t = defaultText?.data(using: .utf8), let a = try? JSONSerialization.jsonObject(with: t) as? [Any], let q = a.first as? String else { return ok(nil) }
+        if q == "red" { return ok((try? JSONSerialization.data(withJSONObject: [a.count > 2 ? red.pide(a[1] as? String ?? "", a[2] as? String ?? "") : ""])).map { String(String(decoding: $0, as: UTF8.self).dropFirst().dropLast()) }) }
         let v = a.count > 1 ? a[1] as? Int ?? 0 : 0, r = a.count > 2 ? a[2] as? String ?? "" : ""
         var si = false
         switch q {
         case "empieza": almacen.empieza(v)
         case "copia": si = almacen.copia(v, r)
         case "pon": si = a.count > 3 ? (a[3] as? String).flatMap { Data(base64Encoded: $0) }.map { almacen.pon(v, r, $0) } ?? false : false
-        case "activa": si = almacen.activa(v)
+        case "activa": si = almacen.activa(v); red.olvida()
         case "cambiaPermiso": si = anuncios.cambiaPermiso
         case "hayAnuncio": si = anuncios.hay
         default: break

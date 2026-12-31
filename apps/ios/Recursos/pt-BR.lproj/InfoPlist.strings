@@ -1,2 +1,3 @@
 "NSCameraUsageDescription" = "Para ler o QR code da sala.";
 "NSMotionUsageDescription" = "Para os minijogos que são controlados movendo o celular.";
+"NSLocalNetworkUsageDescription" = "Para jogar sem internet com os aparelhos que estiverem no mesmo wifi.";
