@@ -86,7 +86,7 @@ export async function play(stage, info) {
   }
   function toca(r, t) {   // ve la batuta con el retraso de cualquier persona y se imagina el resto: por eso pica en los amagos
     const L = lv(r.p), h = T.hi; let g = r.sig, i = h.length - 1;
-    if (!g || g.ya) { const n = Math.max(g ? g.n + 1 : 1, Math.ceil(T.fi + 0.1)); g = r.sig = { n, e: gauss() * [0.075, 0.06, 0.046][L], d: clamp([0.31, 0.29, 0.268][L] + gauss() * 0.05, 0.16, 0.45), ya: false, ve: Math.random() < [0.66, 0.82, 0.93][L] }; }
+    if (!g || g.ya) { const n = Math.max(g ? g.n + 1 : 1, Math.ceil(T.fi + 0.1)); g = r.sig = { n, e: gauss() * [0.075, 0.06, 0.046][L], d: clamp([0.305, 0.285, 0.274][L] + gauss() * 0.05, 0.16, 0.45), ya: false, ve: Math.random() < [0.66, 0.82, 0.93][L] }; }
     while (i > 0 && t - h[i][2] < g.d) i--; const q = h[i]; if (!q || q[0] + q[1] * (t - q[2]) < g.n + g.e * T.fr) return; g.ya = true; const mu = Math.floor(T.fi) + 1 === g.n ? T.mu : T.pm; if (mu && g.ve) return; info.dedo?.toca(r.p.id, '#orbt', 110); golpea(r, t);
   }
   // ---------- En el móvil de quien dirige ----------
