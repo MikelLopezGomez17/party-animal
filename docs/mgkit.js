@@ -278,7 +278,7 @@ export class Stage {
     this.esp = !!en;
     el.className = en ? 'mgx esp' : 'mgx';
     el.innerHTML = '<div class="hud"></div><div class="big"></div><div class="sub"></div><div class="bars"></div><div class="pads"></div><div class="help"></div><div class="pod"></div>';
-    const gl = en ? nuevoGL() : sharedGL();
+    const gl = en ? nuevoGL() : sharedGL(); if (!en) gl.uso = this;
     const mk = !en && MARCO.el ? MARCO.k : 1; if (en) en.prepend(el); else (MARCO.el || document.body).appendChild(el);
     const q = (s) => el.querySelector(s);
     this.hud = q('.hud'); this.bigEl = q('.big'); this.subEl = q('.sub'); this.bars = q('.bars'); this.pads = q('.pads'); this.pod = q('.pod'); this.helpEl = q('.help');
@@ -453,15 +453,17 @@ export class Stage {
     this.frame = this.draw = this.onResize = null;
     freeTree(this.scene);
     this.scene.clear();
-    const r = this.renderer;
-    try {
+    // Si el minijuego siguiente ya ha cogido el lienzo compartido, este no lo toca
+    const r = this.renderer, mio = this.esp || !GL || GL.uso === this;
+    if (mio) try {
       r.setScissorTest(false);
       r.setViewport(0, 0, this.w || 1, this.h || 1);
       r.renderLists.dispose();
     } catch { /* */ }
-    this.canvas.remove();
+    if (mio) this.canvas.remove();
     this.el.remove();
     if (this.esp) { try { r.dispose(); r.forceContextLoss(); } catch { /* */ } return; }
+    if (!mio) return;
     // Entre minijuegos el motor se queda vivo, pero con un lienzo mínimo: a tamaño completo le quitaba memoria gráfica al tablero.
     try { r.setSize(2, 2, false); } catch { /* */ }
     // Si aun así queda memoria gráfica sin soltar, se reinicia el motor entero (el siguiente minijuego crea otro).

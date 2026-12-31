@@ -75,14 +75,14 @@ export async function play(stage, info) {
   camara(stage, 1.62, 13, 12.4, [0, 0, -0.75], 1, 1.9);
   const arden = () => hogs.filter((q) => q.e).length, todas = () => arden() >= NF;
   const J = {
-    id: 'manguera', world, rig, T: TOPE, clock, ms: 80, titulo: VI ? '¡Noche de viento!' : 'La manguera', sub: NC > 1 ? `Que ardan las ${NF} hogueras a la vez` : `${cor[0].p.nm}, que ardan las ${NF} hogueras a la vez`, ayuda: 'Acercaos a una hoguera con la antorcha y soplad para que prenda', ya: '¡Fuego!',
+    id: 'manguera', world, rig, T: TOPE, clock, ms: 80, titulo: VI ? '¡Noche de viento!' : 'La manguera', sub: `Que ardan las ${NF} hogueras a la vez`, ayuda: 'Acercaos a una hoguera con la antorcha y soplad para que prenda', ya: '¡Fuego!',
     prepara() {
       Object.assign(T, { x: 0, z: 3, f: 0, a: 0, r: 3, lx: 0, lz: 3, agua: 1, vac: 0, ch: 0, co: 0, wx: 0, wz: 0, vx: 0, vz: 0, vt: 2.4, ob: null, esp: 0.8 }); finT = 0; hogs.forEach((q) => Object.assign(q, { e: 0, fu: 0, pr: 0, hu: 0 }));
       cor.forEach((r, i) => { const s = NC === 3 ? [-1, 1, 1][i] : i ? 1 : -1; Object.assign(r, { x: s * 6.6, z: NC === 3 && i ? (i === 1 ? -1 : 1) : 0, y: 0, vx: 0, vz: 0, ix: 0, iz: 0, an: 1, mo: 0, inv: 0, en: 0, sop: 0, sd: 0, want: -1, nt: 0, ob: null, wd: [0, 0], sb: 0, mira: s > 0 ? -Math.PI / 2 : Math.PI / 2, cae: 0 }); r.a.rotation.set(0, r.mira, 0); parpadea(r, false); });
     },
     marca: () => [`<span class="pqen"><i style="width:${Math.round(T.agua * 20) * 5}%;background:${T.vac ? '#ff5f6e' : 'linear-gradient(90deg,#2f9bff,#8fe0ff)'}"></i></span>`, `${arden()}/${NF}`], lider: () => [], acaba: () => todas(), valor: (id) => { const v = todas(); return id === SOLO ? (v ? 0 : 1) : v ? 1 : 0; },
     vivo: () => ({ mq: cor.map((r) => [r.p.id, r.an, r.mo > 0 ? 1 : 0, r.jto ?? -1]), nt: [arden(), NF], ag: [Math.round(T.agua * 100), T.vac], ...(jefe.p.bot && !info.dedo ? {} : { mc: cor.map((r) => [r2(r.x), r2(r.z), r.sop > 0 ? 1 : 0]), mh: hogs.map((q) => [q.e, Math.round(q.fu * 100), Math.round(q.pr * 100)]), mt: [Math.round(T.a * 100), r2(T.r), T.f && !T.vac ? 1 : 0, r2(T.wx), r2(T.wz)] }) }),
-    final: () => (todas() ? { big: NC > 1 ? '¡Arden todas!' : `¡${cor[0].p.nm} gana!`, sub: NC > 1 ? 'Hoy se cena caliente' : 'Arden todas las hogueras' } : { big: `¡${jefe.p.nm} gana!`, sub: arden() ? `Solo ardían ${arden()} de ${NF}`.replace(/^Solo ardían 1 de/, 'Solo ardía 1 de') : 'No arde ninguna hoguera' }), sim, pinta,
+    final: () => (todas() ? { big: '¡Arden todas!', sub: 'Hoy se cena caliente' } : { big: `¡${jefe.p.nm} gana!`, sub: arden() ? `Hogueras encendidas: ${arden()} de ${NF}` : 'No arde ninguna hoguera' }), sim, pinta,
     cierre: async () => { const t0 = performance.now(); while (stage.alive && performance.now() - t0 < (todas() ? 1500 : 500)) await new Promise((r) => requestAnimationFrame(r)); },
   };
   info.input = (pid, mi) => { const r = byPid.get(pid); if (!r || r.p.bot || mi?.k !== 'mq') return; if (r !== jefe) return leeMando(r, mi); T.x = clamp(Number(mi.x) || 0, -HX - 1, HX + 1); T.z = clamp(Number(mi.z) || 0, Z0 - 0.6, Z1 + 0.6); T.f = mi.f ? 1 : 0; };

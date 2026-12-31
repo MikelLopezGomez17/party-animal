@@ -69,7 +69,7 @@ export async function play(stage, info) {
   const rig = figuras(stage, info, world, 0.8), byPid = new Map(rig.map((r) => [r.p.id, r])), jefe = byPid.get(SOLO), cor = rig.filter((r) => r !== jefe), T = { x: 0, z: 1, f: 0, s: null, cd: 0, n: 0, retro: 0, pend: 0 }; let tiros = [], ruedan = [], puestas = 0, huye = 0, ultHud = '';
   camara(stage, 1.62, 14.2, 17, [0, 0.2, -0.15], 1, 1.9);
   const J = {
-    id: 'galeon', world, rig, T: TOPE, clock, ms: 80, titulo: RODAN ? '¡Cocos rodantes!' : 'El galeón y la balsa', sub: NC > 1 ? `Llevad ${N} tablas a la balsa` : `${cor[0].p.nm}, lleva ${N} tablas a la balsa`, ayuda: 'Coged las tablas y llevadlas a la balsa · RUEDA esquiva los cocos', ya: '¡Fuego!',
+    id: 'galeon', world, rig, T: TOPE, clock, ms: 80, titulo: RODAN ? '¡Cocos rodantes!' : 'El galeón y la balsa', sub: `Llevad ${N} tablas a la balsa`, ayuda: 'Coged las tablas y llevadlas a la balsa · RUEDA esquiva los cocos', ya: '¡Fuego!',
     prepara() {
       for (const s of [...tiros, ...ruedan]) quita(s); tiros = []; ruedan = []; puestas = 0; huye = 0; Object.assign(T, { x: 0, z: 1, f: 0, cd: 0.9, retro: 0 }); balsa.position.set(0, -0.28, BZ); balsa.rotation.set(0, 0, 0);
       tabs.forEach((t, i) => { const k = N === 8 ? [0, 0, 0, 1, 1, 2, 2, 2][i] : N === 7 ? [0, 0, 1, 1, 1, 2, 2][i] : [0, 1, 1, 2][i], n = tabs.slice(0, i).filter((o) => o.mo === k).length; Object.assign(t, { e: 0, mo: k, n, x: MONT[k][0], z: MONT[k][1], r: -1, s: 0, k: 1 }); }); 
@@ -77,7 +77,7 @@ export async function play(stage, info) {
     },
     marca: () => ['¡Fuego!', `${puestas}/${N}`], lider: () => [], acaba: () => puestas >= N, valor: (id) => { const v = puestas >= N; return id === SOLO ? (v ? 0 : 1) : v ? 1 : 0; },
     vivo: () => ({ ga: cor.map((r) => [r.p.id, r.tb ? 1 : 0, r.stun > 0 ? 1 : 0, Math.round(r.dc * 10)]), nt: [puestas, N], ...(jefe.p.bot && !info.dedo ? {} : { gc: cor.map((r) => [r2(r.x), r2(r.z), r.rod > 0 ? 1 : 0]), gt: tabs.map((t) => [t.e, r2(t.x0 || 0), r2(t.z0 || 0), t.r, t.s]), gs: tiros.map((s) => [s.n, r2(s.x), r2(s.z), Math.round((VUELO - s.t) * 100)]), gr: ruedan.map((s) => [s.n, r2(s.x), r2(s.z)]), cd: Math.round(T.cd * 100) }) }),
-    final: () => (puestas >= N ? { big: NC > 1 ? '¡Han escapado!' : `¡${cor[0].p.nm} escapa!`, sub: 'La balsa ya navega' } : { big: `¡${jefe.p.nm} gana!`, sub: N - puestas === 1 ? 'Faltaba una tabla' : `Faltaban ${N - puestas} tablas` }), sim, pinta,
+    final: () => (puestas >= N ? { big: '¡Han escapado!', sub: 'La balsa ya navega' } : { big: `¡${jefe.p.nm} gana!`, sub: N - puestas === 1 ? 'Faltaba una tabla' : `Faltaban ${N - puestas} tablas` }), sim, pinta,
     cierre: async () => { const t0 = performance.now(); while (stage.alive && performance.now() - t0 < (puestas >= N ? 2300 : 700)) await new Promise((r) => requestAnimationFrame(r)); },
   };
   info.input = (pid, mi) => { const r = byPid.get(pid); if (!r || r.p.bot || mi?.k !== 'ga') return; if (r !== jefe) return leeMando(r, mi); T.x = clamp(Number(mi.x) || 0, -HX, HX); T.z = clamp(Number(mi.z) || 0, Z0, BZ); T.f = mi.f ? 1 : 0; const s = Number(mi.s) || 0; if (T.s !== null && s !== T.s) T.pend = performance.now(); T.s = s; };

@@ -73,7 +73,7 @@ export async function play(stage, info) {
   camara(stage, 1.62, 7.9, 12.9, [0, 1.35, -0.5], 1, 1.9);
   const T = { ag: 0, ve: 0, nx: 1, fin: 0, hun: 0, tem: 0, arr: 0, hk: 0 }, V = { on: 0, v: new Map(), fase: 0, a: null, fi: [], t: 0, res: '', x: 0 }, avisa = aviso(stage); let bip = 6;
   const J = {
-    id: 'topo', world, rig, T: REP + VOTA, clock, ms: 90, titulo: PODR ? '¡Tablas podridas!' : 'El topo del barco', sub: 'Alguien estropea el barco. ¿Quién será?', ayuda: 'Tapad las grietas y fijaos en quién puso las tablas que se rompen', ya: '¡A reparar!',
+    id: 'topo', world, rig, T: REP + VOTA, clock, ms: 90, titulo: PODR ? '¡Tablas podridas!' : 'El topo del barco', sub: 'Alguien estropea el barco. ¿Quién será?', ayuda: 'Reparad las grietas y fijaos en quién puso las tablas que se rompen', ya: '¡A reparar!',
     prepara() {
       Object.assign(T, { ag: 0, ve: 0, nx: 0.9, fin: 0, hun: 0, tem: 0, arr: 0, hk: 0, mx: 0 }); Object.assign(V, { on: 0, v: new Map(), fase: 0, a: null, t: 0, res: '' }); for (const f of V.fi) world.remove(f.m); V.fi = []; bip = 6; foco.visible = foA.visible = traje.visible = false; garras.forEach((m) => { m.visible = false; });
       for (const q of P) Object.assign(q, { e: 0, t: 0, tab: 0, fal: 0, gr: 0, pr: 0, q: null, ap: 0, vu: 0, vt: 20, k: 0 });

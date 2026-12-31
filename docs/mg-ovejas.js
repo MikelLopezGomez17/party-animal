@@ -63,14 +63,14 @@ export async function play(stage, info) {
   { const a = new THREE.Vector3(); info.palco = () => { stage.camera.updateMatrixWorld(); a.set(-2.3, 0, Z0 - 0.75).project(stage.camera); const x = ((a.x + 1) / 2) * stage.w, y = ((1 - a.y) / 2) * stage.h; return [x, y - 60 + stage.h * 0.035, stage.w - x * 2, 60]; }; }
   const libres = () => cor.filter((r) => r.alive).length, pill = () => TOT - cor.reduce((a, r) => a + r.vid, 0);
   const J = {
-    id: 'ovejas', world, rig, T: TOPE, clock, ms: 80, titulo: BR ? '¡Barrizal!' : 'El perro y las ovejas', sub: NC > 1 ? 'Que no os lleve a todas al corral' : `${cor[0].p.nm}, que no te lleve al corral`, ayuda: 'Las ovejas corren, saltan las pacas y se esconden en las matas · El perro toca y LADRA', ya: '¡Guau!',
+    id: 'ovejas', world, rig, T: TOPE, clock, ms: 80, titulo: BR ? '¡Barrizal!' : 'El perro y las ovejas', sub: 'Que no os lleve a todas al corral', ayuda: 'Las ovejas corren, saltan las pacas y se esconden en las matas · El perro toca y LADRA', ya: '¡Guau!',
     prepara() {
       finT = 0; Object.assign(G, { cd: 1.2, on: -1, ab: 0 }); Object.assign(jefe, { x: 0, z: -2.1, y: 0, vx: 0, vz: 0, ix: 0, iz: 0, want: -1, mira: 0, nt: 0.4, ob: null, wd: [0, 0], gu: 0 }); for (const m of matas) { m.r = null; m.t = 9; }
       cor.forEach((r, i) => { Object.assign(r, { x: NC === 1 ? 0 : (i - (NC - 1) / 2) * 5.2, z: 3.2, y: 0, vx: 0, vz: 0, ix: 0, iz: 0, want: -1, alive: true, vid: VID, sal: 0, sc: 0, pie: 0, inv: 0, esc: -1, esT: 0, nm: 0, vu: 0, on: -1, wd: [0, 0], nt: rand(0, 0.2), mira: Math.PI, an: 0, sue: false, ves: null }); r.a.visible = true; parpadea(r, false); });
     },
     marca: () => [NC > 1 && VID < 2 ? `${NC - libres()}/${NC}` : `${pill()}/${TOT}`, cor.map((r) => pips(r.vid, VID)).join(' ')], lider: () => [], acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => ((id === SOLO) === !libres() ? 1 : 0),
     vivo: () => ({ ov: cor.map((r) => [r.p.id, r.vid, r.alive ? 1 : 0, r.esc >= 0 ? Math.max(1, Math.ceil(ESC - r.esT)) : 0, r.pie > 0 ? 1 : 0, Math.round(r.sc * 10)]), li: libres(), cd: Math.round((G.cd / LADRA) * 100), ...(jefe.p.bot && !info.dedo ? {} : { oc: cor.map((r) => [r2(r.x), r2(r.z), Math.round(r.y * 20), r.vu > 0 ? 1 : 0, r.inv > 0 ? 1 : 0]), pe: [r2(jefe.x), r2(jefe.z)], on: [G.n, r2(G.x), r2(G.z)] }) }),
-    final: () => (!libres() ? { big: `¡${jefe.p.nm} gana!`, sub: NC > 1 ? 'Todas las ovejas, al corral' : 'La oveja, al corral' } : { big: NC > 1 ? '¡No hay quien las pille!' : `¡${cor[0].p.nm} gana!`, sub: NC > 1 ? (libres() === 1 ? 'Queda una oveja suelta' : `Quedan ${libres()} ovejas sueltas`) : 'La oveja sigue suelta' }), sim, pinta,
+    final: () => (!libres() ? { big: `¡${jefe.p.nm} gana!`, sub: 'Todas las ovejas, al corral' } : { big: '¡No hay quien las pille!', sub: libres() === 1 ? 'Queda una oveja suelta' : `Quedan ${libres()} ovejas sueltas` }), sim, pinta,
   };
   info.input = (pid, mi) => { const r = byPid.get(pid); if (r && !r.p.bot && mi?.k === 'ov') leeMando(r, mi); }; info.onSeat = (pid) => { const r = byPid.get(pid); if (r) { r.ix = r.iz = 0; r.jn = null; } };
   function ladra() { G.cd = LADRA; G.n++; suena(); J.envia?.(true); }
