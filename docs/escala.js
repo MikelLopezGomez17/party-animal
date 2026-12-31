@@ -50,7 +50,7 @@
   var M = W.PA_Z || (AP === 'tablet' ? 1.06 : PC ? Math.max(1, Math.min(1.7, 1.06 * Math.min(W.innerWidth / 1280, W.innerHeight / 700))) : Z), K = Z;
   // M: los menús y el mando (en un ordenador, según lo grande que sea la ventana). K: el que toca en cada regla
   // En los estilos de index.html: lo que se ve en la pantalla que aloja mientras se juega (marcadores, ruletas, carteles, el final) va con Z
-  var JUEGO = /#(cine|cineord|turnfx|fly|mgi|mggu|mghow|msg|dicepop|roul|roulv|wheel|overs|rnd|awd|prompt|game|mpau|toast|rside|ginfo|gcorner)\b|\.(ocard|vs|vcard|vteam|rside|corner|info|pin|rank|rk|pchip|ptag|evt|w(row|pos|face|mid|bar|aws|med|mo|rank|btn|crown|head)|gm[a-z]+)\b/;
+  var JUEGO = /#(cine|cineord|turnfx|fly|mgi|mggu|mghow|msg|dicepop|roul|roulv|wheel|carr|overs|rnd|awd|prompt|game|mpau|toast|rside|ginfo|gcorner)\b|\.(ocard|vs|vcard|vteam|rside|corner|info|pin|rank|rk|pchip|ptag|evt|q(tit|ban|tir|car|fle|nom)|w(row|pos|face|mid|bar|aws|med|mo|rank|btn|crown|head)|gm[a-z]+)\b/;
   var NUM = /(^|[^\w.#-])(-?(?:\d+\.?\d*|\.\d+))(px|[dsl]?vh|[dsl]?vw|vmin|vmax|cqw|cqh|cqmin|cqmax)\b/g;
   var SUELTAS = /^(font|font-size|gap|row-gap|column-gap|border-radius)$|^(padding|margin)/, FUERA = /^(stroke|grid-area|content)/;
   function r(n) { return Math.round(n * 100) / 100; }

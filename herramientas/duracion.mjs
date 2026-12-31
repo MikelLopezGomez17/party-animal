@@ -11,7 +11,7 @@ const SEG = {
   '1v1': { ya: 77, mates: 92, lava: 151, comba: 72, saco: 48, equilibrio: 37, canoas: 28, karts: 131, parkour: 65, flechas: 92, baile: 60, pesca: 67, balsa: 57, cangrejo: 40, coquito: 76, voley: 106, globos: 58, mecha: 57, trileros: 93, laberinto: 70, tesoro: 77, vacas: 67, loros: 85, muro: 70, contar: 85, farol: 71 },
   '2v2': { mates: 93, saco: 48, karts: 135, remo: 84, sierra: 77, tarta: 56, voley: 110, mecha: 67, futbolin: 98, caja: 85, carro: 81, munecos: 50, zumos: 77, submarino: 77, vuelo: 77 },
   jefe: { boca: 71, cuerda: 72, caparazon: 75 },
-  '1vN': { chef: 62, museo: 64, pulpo: 50, camuflados: 71, apisona: 69, galeon: 72, ovejas: 68, manguera: 66, gancho: 70, topo: 71, toro: 75, via: 70, cambio: 86, orquesta: 71 },
+  '1vN': { chef: 62, museo: 64, pulpo: 50, camuflados: 71, apisona: 69, galeon: 72, ovejas: 62, gancho: 70, topo: 71, toro: 75, via: 70, cambio: 86, orquesta: 71 },
 };
 // Lo que tarda alguien en decidirse, en segundos: mirar la pantalla, coger el móvil y tocar
 const DECIDE = { turn: 3, shop: 7, loro: 4, branch: 3.5 }, OTRA = 3.5;

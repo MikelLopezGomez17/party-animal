@@ -6,17 +6,17 @@ import { bag, turned, tube, cbox, motes, paint, skin, D } from './mg-mates.js';
 import { animateAnimal } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate } from './mgkit.js';
-import { css, splats, trot, giro, fuera, separa, mandoCorre, estado } from './mgequipo.js';
-import { SOL, lisa, disco, isla, pintaArena, cosas, figuras, nivel, suelta, leeMando, partido, camara, letreros, parpadea } from './mgisla.js';
+import { css, splats, trot, giro, fuera, separa, mandoCorre, estado, conBarra, carga } from './mgequipo.js';
+import { SOL, lisa, disco, isla, pintaArena, cosas, figuras, nivel, suelta, leeMando, partido, camara, letreros, barritas, parpadea } from './mgisla.js';
 import { decorado, cieloCoco, gaviotas, LUZ, PAL } from './decor.js';
 import { hacia, sigue } from './mgmalo.js';
 import { mandoDedo, vistaFija, VACIO, cinta, aro, r2, lee } from './mguno.js';
 import { performance } from './reloj.js';
 
-const HX = 8, Z0 = -3.5, Z1 = 3.9, BX = 1.8, BZ = 6.7, GZ = -9.4;   // medio ancho del campo, fondo y orilla, medio ancho de la balsa, dónde está ella y dónde el galeón
-const TOT = { 1: 4, 2: 7, 3: 8 }, CARGA = { 1: 1.38, 2: 0.84, 3: 0.7 }, VUELO = 0.95, RAD = 1.25, TOPE = 60;   // tablas y segundos entre disparos según cuántos corren, lo que tarda en caer un coco y a cuánto alcanza
+const HX = 8, Z0 = -4.2, Z1 = 4.7, BX = 1.8, BZ = 7.5, GZ = -10.1;   // medio ancho del campo, fondo y orilla, medio ancho de la balsa, dónde está ella y dónde el galeón
+const TOT = { 1: 4, 2: 6, 3: 7 }, CARGA = { 1: 1.38, 2: 0.84, 3: 0.7 }, VUELO = 0.95, RAD = 1.25, TOPE = 60;   // tablas y segundos entre disparos según cuántos corren, lo que tarda en caer un coco y a cuánto alcanza
 const VEL = 4, CON = 2.65, ATUR = 1.5, INV = 1, RUEDA = 0.32, DESC = 2.6, BOCA = [0, 3.15, GZ + 1.5];   // velocidad sin tabla y con ella, aturdido, sin que te den después, lo que dura rodar, lo que se tarda en poder repetirlo y la boca del cañón
-const MONT = [[-6, -2.6], [0, -2.9], [6, -2.6]], ROCAS = [[-3.1, -0.5, 0.72], [3.1, -0.5, 0.72], [-5.2, 2.2, 0.6], [5.2, 2.2, 0.6], [0, 1, 0.66]];
+const MONT = [[-6, -3.3], [0, -3.6], [6, -3.3]], ROCAS = [[-3.1, -1, 0.72], [3.1, -1, 0.72], [-5.2, 2.4, 0.6], [5.2, 2.4, 0.6], [0, 1, 0.66]];
 
 // ---------- El galeón, de lado, con sus velas, su castillo y sus cañones ----------
 function galeon() {
@@ -48,14 +48,14 @@ const canon = () => { const g = new THREE.Group(), pie = bag(SOL), tub = bag(SOL
 
 export async function play(stage, info) {
   css();
-  const { mg } = info, S = stage.scene, RODAN = mg.vr === 1, ESP = info.espejo, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, splat = splats(stage), let3 = letreros(stage, world), SOLO = mg.tm[0][0], NC = mg.tm[1].length, N = TOT[NC] || 8, REC = (CARGA[NC] || 0.7) * (RODAN ? 1.34 : 1);
-  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 10.4, 4.4, 2.8); cieloCoco(world, 'dia', { y: 13 });
-  { const m = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 8.4).rotateX(-Math.PI / 2), skin(paint(1568, 672, (c, w, h) => { pintaArena(c, w, h, '#ffe2a0', 21); const px = (x) => ((x + 9.8) / 19.6) * w, pz = (z) => ((z + 4.2) / 8.4) * h; for (const [x, z] of MONT) { c.fillStyle = 'rgba(214,160,86,.45)'; c.beginPath(); c.ellipse(px(x), pz(z), 108, 62, 0, 0, 7); c.fill(); } c.fillStyle = '#f6c878'; c.beginPath(); c.moveTo(px(-1.1), pz(4.2)); c.quadraticCurveTo(px(-1.6), pz(1.6), px(-0.7), pz(-0.2)); c.lineTo(px(0.7), pz(-0.2)); c.quadraticCurveTo(px(1.6), pz(1.6), px(1.1), pz(4.2)); c.fill(); c.fillStyle = '#ff7f5a'; for (let i = 0; i < 3; i++) { const y = pz(2.2 + i * 0.62), q = 34 + i * 6; c.beginPath(); c.moveTo(px(0) - q, y); c.lineTo(px(0), y + 26); c.lineTo(px(0) + q, y); c.lineTo(px(0) + q, y + 15); c.lineTo(px(0), y + 41); c.lineTo(px(0) - q, y + 15); c.fill(); } }))); m.position.y = 0.004; world.add(m); }
+  const { mg } = info, S = stage.scene, RODAN = mg.vr === 1, ESP = info.espejo, lv = nivel(info), world = new THREE.Group(), clock = { value: 0 }, splat = splats(stage), let3 = letreros(stage, world), SOLO = mg.tm[0][0], NC = mg.tm[1].length, N = TOT[NC] || 7, REC = (CARGA[NC] || 0.7) * (RODAN ? 1.34 : 1);
+  S.background = new THREE.Color('#9fe3ff'); S.add(world); isla(world, clock, 10.4, 5.2, 2.8); cieloCoco(world, 'dia', { y: 13 });
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 10).rotateX(-Math.PI / 2), skin(paint(1568, 800, (c, w, h) => { pintaArena(c, w, h, '#ffe2a0', 21); const px = (x) => ((x + 9.8) / 19.6) * w, pz = (z) => ((z + 5) / 10) * h; for (const [x, z] of MONT) { c.fillStyle = 'rgba(214,160,86,.45)'; c.beginPath(); c.ellipse(px(x), pz(z), 108, 62, 0, 0, 7); c.fill(); } c.fillStyle = '#f6c878'; c.beginPath(); c.moveTo(px(-1.1), pz(5)); c.quadraticCurveTo(px(-1.6), pz(1.6), px(-0.7), pz(-0.2)); c.lineTo(px(0.7), pz(-0.2)); c.quadraticCurveTo(px(1.6), pz(1.6), px(1.1), pz(5)); c.fill(); c.fillStyle = '#ff7f5a'; for (let i = 0; i < 3; i++) { const y = pz(2.6 + i * 0.7), q = 34 + i * 6; c.beginPath(); c.moveTo(px(0) - q, y); c.lineTo(px(0), y + 26); c.lineTo(px(0) + q, y); c.lineTo(px(0) + q, y + 15); c.lineTo(px(0), y + 41); c.lineTo(px(0) - q, y + 15); c.fill(); } }))); m.position.y = 0.004; world.add(m); }
   // ---------- La cala: palmeras, restos de un naufragio, barriles y banderines ----------
-  { const d = decorado(LUZ.dia, 31), { B } = d; for (const s of [-1, 1]) { d.prado(s * 10.2, -1.4, 1.5, 2.6); d.palmera(s * 10.3, -3, 4.8, 1.2, s > 0 ? 0.3 : 2.8, 1.25).palmera(s * 10.7, 0.8, 4, 1, s > 0 ? 0.5 : 2.6, 1.1).mata(s * 9.6, -2, 0.7, 0, 2).helecho(s * 10, 1.9, 0.8).flores(s * 9.7, 0.2, 0.6, 6).roca(s * 10.6, 3.2, 0.9).barril(s * 9.2, -3.3, 0.85).caja(s * 8.7, -3.9, 0.7, 0.3 * s).cubo(s * 9.1, 3.1, s > 0 ? '#2f9bff' : '#ff5f6e').estrella(s * 7.4, 4.1, 0.28).antorcha(s * 2.6, 4.1, 1.5); }
+  { const d = decorado(LUZ.dia, 31), { B } = d; for (const s of [-1, 1]) { d.prado(s * 10.2, -1.4, 1.5, 2.6); d.palmera(s * 10.3, -3, 4.8, 1.2, s > 0 ? 0.3 : 2.8, 1.25).palmera(s * 10.7, 0.8, 4, 1, s > 0 ? 0.5 : 2.6, 1.1).mata(s * 9.6, -2, 0.7, 0, 2).helecho(s * 10, 1.9, 0.8).flores(s * 9.7, 0.2, 0.6, 6).roca(s * 10.6, 3.2, 0.9).barril(s * 9.2, -4, 0.85).caja(s * 8.7, -4.6, 0.7, 0.3 * s).cubo(s * 9.1, 3.8, s > 0 ? '#2f9bff' : '#ff5f6e').estrella(s * 7.4, 4.9, 0.28).antorcha(s * 2.6, 4.9, 1.5); }
     for (const [x, z] of MONT) { for (let i = -1; i <= 1; i += 2) B.add(D.cyl, PAL.corteza, [x + i * 0.95, 0.42, z - 0.72], [0.1, 0.9, 0.1], [0.1, 0, i * 0.16], { low: PAL.cortezaBaja }); B.add(D.cyl, PAL.corteza, [x, 0.12, z - 0.62], [0.1, 1.9, 0.1], [0, 0, Math.PI / 2], { low: PAL.cortezaBaja }); }
-    for (const [x, z, s] of ROCAS) cosas(B).roca(x, z, s * 1.35); d.conchas(-7, 3.4, 1.4, 6).conchas(7, 3.2, 1.4, 6).barca(-13.4, 5.4, 0.6, 1.1, '#3f9bff').boya(12.6, 6.6, 0.6).boya(-8.4, 8.2, 0.5).horizonte(-46, 1); d.mete(world, clock); }
-  const bar = galeon(), can = canon(), nave = new THREE.Group(); can.g.position.set(0, 1.95, 1.05); nave.add(bar, can.g); nave.position.set(0, 0, GZ); world.add(nave, gaviotas(world, clock, 8, -26));
+    for (const [x, z, s] of ROCAS) cosas(B).roca(x, z, s * 1.35); d.conchas(-7, 4.1, 1.4, 6).conchas(7, 3.9, 1.4, 6).barca(-13.4, 5.4, 0.6, 1.1, '#3f9bff').boya(12.6, 6.6, 0.6).boya(-8.4, 8.2, 0.5).horizonte(-46, 1); d.mete(world, clock); }
+  const barco = galeon(), can = canon(), nave = new THREE.Group(); can.g.position.set(0, 1.95, 1.05); nave.add(barco, can.g); nave.position.set(0, 0, GZ); world.add(nave, gaviotas(world, clock, 8, -26));
   { const e = new THREE.Mesh(aro(0.9, 1), lisa('#ffffff', 0.55)); e.scale.set(6.7, 1, 1.9); e.position.set(0, -0.36, GZ); world.add(e); }
   world.add(motes(clock, { n: 18, box: [-9, 9, 0.6, 5, -5, 5], vel: [0.3, 0.04, 0], cols: ['#ffffff', '#fff1c9'], alpha: 0.7 }));
   // ---------- La balsa: troncos atados, el hueco de cada tabla y una vela que sube con cada una ----------
@@ -67,12 +67,12 @@ export async function play(stage, info) {
   const MAR = lisa('#ff2f4e', 0.42), ARO = lisa('#ff2f4e', 0.95), gA = aro(0.86, 1), cocoM = (() => { const B = bag({ ...SOL, seed: 3 }); B.add(D.ball, '#8a5a34', [0, 0, 0], 0.36, null, { low: '#5a3820' }); for (const [x, y] of [[-0.11, 0.07], [0.11, 0.07], [0, -0.09]]) B.add(D.dot, '#2e1a0e', [x, y, 0.33], [0.06, 0.07, 0.04]); return B.mesh({ ink: 0.0032 }); })();
   const mira = new THREE.Group(), mAro = new THREE.Mesh(aro(0.86, 1), lisa('#ffd23f', 0.95)), mCar = new THREE.Mesh(disco, lisa('#ffd23f', 0.3)); mira.add(mAro, mCar); mira.position.y = 0.05; mira.visible = false; world.add(mira); mAro.material.depthTest = mCar.material.depthTest = false; mira.renderOrder = 6;
   const rig = figuras(stage, info, world, 0.8), byPid = new Map(rig.map((r) => [r.p.id, r])), jefe = byPid.get(SOLO), cor = rig.filter((r) => r !== jefe), T = { x: 0, z: 1, f: 0, s: null, cd: 0, n: 0, retro: 0, pend: 0 }; let tiros = [], ruedan = [], puestas = 0, huye = 0, ultHud = '';
-  camara(stage, 1.62, 14.2, 17, [0, 0.2, -0.15], 1, 1.9);
+  camara(stage, 1.62, 15.1, 18, [0, 0.2, -0.05], 1, 1.9); const bar1 = barritas(stage, world, NC);
   const J = {
     id: 'galeon', world, rig, T: TOPE, clock, ms: 80, titulo: RODAN ? '¡Cocos rodantes!' : 'El galeón y la balsa', sub: `Llevad ${N} tablas a la balsa`, ayuda: 'Coged las tablas y llevadlas a la balsa · RUEDA esquiva los cocos', ya: '¡Fuego!',
     prepara() {
       for (const s of [...tiros, ...ruedan]) quita(s); tiros = []; ruedan = []; puestas = 0; huye = 0; Object.assign(T, { x: 0, z: 1, f: 0, cd: 0.9, retro: 0 }); balsa.position.set(0, -0.28, BZ); balsa.rotation.set(0, 0, 0);
-      tabs.forEach((t, i) => { const k = N === 8 ? [0, 0, 0, 1, 1, 2, 2, 2][i] : N === 7 ? [0, 0, 1, 1, 1, 2, 2][i] : [0, 1, 1, 2][i], n = tabs.slice(0, i).filter((o) => o.mo === k).length; Object.assign(t, { e: 0, mo: k, n, x: MONT[k][0], z: MONT[k][1], r: -1, s: 0, k: 1 }); }); 
+      tabs.forEach((t, i) => { const k = N === 7 ? [0, 0, 1, 1, 1, 2, 2][i] : N === 6 ? [0, 0, 1, 1, 2, 2][i] : [0, 1, 1, 2][i], n = tabs.slice(0, i).filter((o) => o.mo === k).length; Object.assign(t, { e: 0, mo: k, n, x: MONT[k][0], z: MONT[k][1], r: -1, s: 0, k: 1 }); }); 
       cor.forEach((r, i) => Object.assign(r, { x: (i - (NC - 1) / 2) * 2.6, z: 2.6, y: 0, vx: 0, vz: 0, ix: 0, iz: 0, stun: 0, inv: 0, rod: 0, dc: 0, want: -1, tb: null, nt: 0, ob: null, wd: [0, 0], an: 0, mira: Math.PI, ve: new Map() })); cor.forEach((r) => { r.a.rotation.set(0, Math.PI, 0); parpadea(r, false); });
     },
     marca: () => ['¡Fuego!', `${puestas}/${N}`], lider: () => [], acaba: () => puestas >= N, valor: (id) => { const v = puestas >= N; return id === SOLO ? (v ? 0 : 1) : v ? 1 : 0; },
@@ -83,7 +83,7 @@ export async function play(stage, info) {
   info.input = (pid, mi) => { const r = byPid.get(pid); if (!r || r.p.bot || mi?.k !== 'ga') return; if (r !== jefe) return leeMando(r, mi); T.x = clamp(Number(mi.x) || 0, -HX, HX); T.z = clamp(Number(mi.z) || 0, Z0, BZ); T.f = mi.f ? 1 : 0; const s = Number(mi.s) || 0; if (T.s !== null && s !== T.s) T.pend = performance.now(); T.s = s; };
   info.onSeat = (pid) => { const r = byPid.get(pid); if (r) { r.ix = r.iz = 0; r.jn = null; } if (r === jefe) { T.f = 0; T.s = null; } };
   const quita = (s) => { if (s.m) world.remove(s.m); if (s.a) world.remove(s.a); if (s.c) world.remove(s.c); }, sitio = (i) => (i - (N - 1) / 2) * PASO;
-  const nuevo = (n, x, z, t = 0) => { const s = { n, x, z, t, m: suelta(cocoM.clone()), a: new THREE.Mesh(gA, ARO), c: new THREE.Mesh(disco, MAR) }; s.a.position.set(x, z > Z1 + 0.6 ? -0.02 : 0.05, z); s.c.position.set(x, z > Z1 + 0.6 ? -0.03 : 0.045, z); s.a.scale.setScalar(RAD); world.add(s.m, s.a, s.c); tiros.push(s); T.retro = 1; return s; };
+  const nuevo = (n, x, z, t = 0) => { const s = { n, x, z, t, m: suelta(cocoM.clone()), a: new THREE.Mesh(gA, ARO), c: new THREE.Mesh(disco, MAR) }; s.a.position.set(x, 0.05, z); s.c.position.set(x, 0.045, z); s.a.scale.setScalar(RAD); world.add(s.m, s.a, s.c); tiros.push(s); T.retro = 1; return s; };
   function dispara(x, z) { T.cd = REC; T.pend = 0; nuevo(++T.n, x, z); tone(110, 0.2, 'sine', 0.34, 0, 46); hiss(0.22, 0.22, 'lowpass', 900, 0, 200); sfx.whoosh(); splat(0, 3.1, GZ + 2.6, '#ffffff', 7, 0.9); J.envia?.(true); }
   // Un coco le da a alguien: cae al suelo y suelta la tabla
   function dale(r, x, z) {
@@ -136,9 +136,9 @@ export async function play(stage, info) {
   }
   // ---------- Dibujo ----------
   function pinta(dt, t) {
-    let3.pinta(dt); const fin = J.E.ph === 'end', gana = puestas >= N; if (fin && gana) huye += dt; nave.position.y = Math.sin(t * 0.9) * 0.07; nave.rotation.z = Math.sin(t * 0.7) * 0.012;
+    let3.pinta(dt); cor.forEach((r, i) => bar1.pon(i, r.x, r.tag.position.y * 0.8 + 0.44, r.z, 1 - r.dc / DESC, huye <= 0 && J.E.ph !== 'end' && J.E.ph !== 'intro', dt)); const fin = J.E.ph === 'end', gana = puestas >= N; if (fin && gana) huye += dt; nave.position.y = Math.sin(t * 0.9) * 0.07; nave.rotation.z = Math.sin(t * 0.7) * 0.012;
     { const dx = T.x, dz = T.z - (GZ + 1.05), d = Math.hypot(dx, dz) || 1; can.g.rotation.y = giro(can.g.rotation.y, Math.atan2(dx, dz), dt * 9); T.retro = Math.max(0, T.retro - dt * 3.4); can.t.rotation.x = -0.18 - clamp(d / 26, 0, 0.5); can.g.position.z = 1.05 - Math.sin(T.retro * Math.PI) * 0.3; }
-    if (ESP) { mira.visible = !!(J.E.go && (T.f || T.x)); mira.position.set(T.x, T.z > Z1 + 0.6 ? -0.02 : 0.06, T.z); const q = 1 - clamp(T.cd / REC, 0, 1); mAro.scale.setScalar(RAD); mCar.scale.setScalar(RAD * 0.86 * q); }
+    if (ESP) { mira.visible = !!(J.E.go && (T.f || T.x)); mira.position.set(T.x, 0.06, T.z); const q = 1 - clamp(T.cd / REC, 0, 1); mAro.scale.setScalar(RAD); mCar.scale.setScalar(RAD * 0.86 * q); }
     for (const s of tiros) { const k = clamp(s.t / VUELO, 0, 1), y1 = s.z > Z1 + 0.6 ? 0 : 0.3; s.m.position.set(lerp(BOCA[0], s.x, k), lerp(BOCA[1], y1, k) + 4 * 3.3 * k * (1 - k), lerp(BOCA[2], s.z, k)); s.m.rotation.set(t * 9, t * 7, 0); s.c.scale.setScalar(RAD * (0.25 + 0.75 * k)); }
     for (const s of ruedan) { s.m.position.set(s.x, 0.34, s.z); s.m.rotation.x += dt * 13; }
     { const by = -0.28 + Math.sin(t * 1.3) * 0.05, e = Math.max(0, huye - 0.55); balsa.position.set(e * e * 1.5, by, BZ + e * 0.5); balsa.rotation.set(Math.sin(t * 1.1) * 0.02, -Math.min(0.35, e * 0.3), Math.sin(t * 0.9) * 0.025); velaB.scale.set(1, 0.08 + 0.92 * lerp(velaB.scale.y, puestas / N, 1 - Math.exp(-dt * 5)), 1); if (e > 0.1 && Math.random() < dt * 14) splat(balsa.position.x - 2, 0, BZ + rand(-0.8, 0.8), '#e8fbff', 3, 0.7); }
@@ -163,9 +163,9 @@ export async function play(stage, info) {
 // ---------- Mando ----------
 export function ctrl(c) {
   const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id; css();
-  if (c.first) { if (solo) mandoDedo(c, 'ga', play, { lim: [-HX, HX, Z0, BZ], frase: 'Toca la arena para disparar. Si dejas el dedo, sigues disparando' }); else mandoCorre(c, 'ga', 'RUEDA', 'Toca donde quieras y arrastra'); }
-  if (!lv) return; const jug = lv.ph === 'go' || lv.ph === 'prac', l = lv.ga || [], [n, tot] = lv.nt || [0, 8]; g.v3?.pon(lv);
+  if (c.first) { if (solo) mandoDedo(c, 'ga', play, { lim: [-HX, HX, Z0, BZ], frase: 'Toca la arena para disparar. Si dejas el dedo, sigues disparando' }); else mandoCorre(c, 'ga', conBarra('RUEDA'), 'Toca donde quieras y arrastra'); }
+  if (!lv) return; const jug = lv.ph === 'go' || lv.ph === 'prac', l = lv.ga || [], [n, tot] = lv.nt || [0, 7]; g.v3?.pon(lv);
   if (solo) { estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡Que no se escapen!' : tot - n === 1 ? 'Les falta una tabla' : `Les faltan ${tot - n} tablas`, jug && tot - n < 3 ? 's' : ''); return; }
-  const y = l.find((x) => x[0] === mine.id); if (!y) return; const [, tb, st, dc] = y; if (st && !g.st) vibrate([180, 50, 120]); if (tb && !g.tb) vibrate(25); if (n > (g.n || 0) && g.tb && !tb) { vibrate([30, 30, 60]); sfx.good(); } g.st = st; g.tb = tb; g.n = n; el.querySelector('#pqbt').classList.toggle('vac', dc > 0 || !!st);
+  const y = l.find((x) => x[0] === mine.id); if (!y) return; const [, tb, st, dc] = y; if (st && !g.st) vibrate([180, 50, 120]); if (tb && !g.tb) vibrate(25); if (n > (g.n || 0) && g.tb && !tb) { vibrate([30, 30, 60]); sfx.good(); } g.st = st; g.tb = tb; g.n = n; carga(el, g, jug ? 1 - dc / 10 / DESC : 1, !!st);
   estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡Preparados!' : st ? '¡Te han dado!' : tb ? '¡Llévala a la balsa!' : 'Coge una tabla', st ? 'mal' : tb ? 's' : '');
 }

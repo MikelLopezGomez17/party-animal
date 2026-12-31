@@ -147,6 +147,8 @@
 "se escapa en {0} s, cofre {1}, {2}, clavados {3}, todos {4}/{5}",
 "se escapa en {0} s, le quedan {1}/{2}, {3}, golpes {4}",
 "se escapa en {0} s, le quedan {1}/{2}, {3}, tirados {4}, rebotes {5}, golpes {6}",
+"translate3d({0}px,0,0)",
+"translateX(-50%) rotate({0}deg)",
 "translateX({0}%)",
 "translateX({0}px)",
 "translateY({0}%)",

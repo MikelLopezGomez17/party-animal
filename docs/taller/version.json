@@ -1,13 +1,12 @@
 {
- "v": 50,
- "dir": "v50",
- "juego": "5.6",
+ "v": 51,
+ "dir": "v51",
+ "juego": "5.7",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Los ocho minijuegos nuevos: el toro mecánico, la vía loca, ¿qué ha cambiado?, la orquesta, los muñecos gigantes, el bar de zumos, el submarino y el globo",
-  "Se pueden mirar con su versión sorpresa y su explicación",
-  "Sus ocho canciones y sus fotos"
+  "Con lo de la 5.7: el carrusel que elige el minijuego y los cambios del vóley, del galeón y del perro.",
+  "La manguera ya no está en la lista de minijuegos."
  ],
  "cambian": []
 }

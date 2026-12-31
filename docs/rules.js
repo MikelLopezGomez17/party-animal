@@ -26,7 +26,7 @@ export const GOALS = [
 export const META_EQ = { tg100: 160, tg150: 230, tg200: 300, vu2: 3, vu3: 5, vu4: 7 };
 export const metaEq = (g) => { const v = !g.b && META_EQ[g.k + g.v]; return v ? { k: g.k, v, b: g.v } : g; };
 // Cuánto dura una partida de verdad, en minutos, con 2, 3 y 4 jugadores: sale de jugar cientos de partidas a cámara rápida (herramientas/duracion.mjs)
-export const DURA = { tg100: [25, 30, 35], tg150: [35, 55, 60], tg200: [55, 80, 90], rd20: [40, 45, 60], rd30: [55, 70, 85], rd40: [75, 95, 115], vu2: [45, 55, 65], vu3: [65, 80, 95], vu4: [95, 115, 130], to5: [10, 10, 10], to10: [15, 15, 20], to15: [25, 25, 25] };
+export const DURA = { tg100: [25, 35, 40], tg150: [35, 50, 55], tg200: [55, 75, 100], rd20: [40, 50, 60], rd30: [60, 75, 90], rd40: [75, 95, 120], vu2: [45, 55, 65], vu3: [70, 85, 105], vu4: [90, 115, 130], to5: [10, 10, 10], to10: [15, 20, 20], to15: [25, 25, 25] };
 // Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, guía de los minijuegos (pr), sorpresas y minijuegos apagados.
 // eq: por equipos, dos contra dos toda la partida. pj: cómo se hacen las parejas en los 2 contra 2 (0 al azar, 1 rotando, 2 siempre las mismas). pa: con quién va la primera persona de la sala (ver parejas).
 export const cleanOpts = (o) => {
@@ -39,7 +39,7 @@ export const cleanGoal = (g) => GOALS.find((o) => g && o.k === g.k && o.v === (g
 export const T = {
   turn: 1400, turnBot: 800, isle: 4600, jefe: 7000, precios: 4600, recta: 4600, noche: 4800,
   intro: 7400, zip: 3700, dice: 1650, step: 225, msg: 2000, short: 1100, roul: 2500, bot: 600, round: 2700, drum: 1200, award: 3100,
-  duelo: 2700, vuelo: 1900,
+  duelo: 2700, vuelo: 1900, carru: 4100, carrub: 2500,
   // presentación de un minijuego: sin explicación, explicación entera (con uno contra los demás, las dos partes), la corta para quien ya lo conoce y la de un Reto entre dos bots (con gente mirando, da tiempo a decir quién gana)
   mgintro: 5500, guia: 20000, guia1: 30000, corta: 8000, bots: 3200, bots1: 5200,
 };
@@ -247,7 +247,7 @@ export const MINIGAMES = [
     id: 'voley', nm: 'Vóley coco', pose: 'h', md: ['2v2', '1v1'],
     br: 'Vóley playa: recibe, coloca y remata.',
     vr: { nm: 'Coco caliente', txt: 'El coco está ardiendo: si tarda más de 6 segundos en pasar la red, explota y el punto es para el otro equipo.' },
-    txt: 'Partido de vóley playa con un coco y dos botones. GOLPE lo manda al otro campo: cuando el coco está cerca sale un círculo que va de rojo a verde y, si pulsas en verde, sale fuerte y justo hacia donde apunta el joystick; en naranja sale más flojo y en rojo a veces no pasa la red. SALTA sirve para rematar desde arriba y, pegado a la red, para bloquear; con la palanca hacia un lado, te tiras a por el coco. Si el coco choca contigo, sube: lo has salvado y puedes pegarle después. Gana quien llegue antes a 5 puntos.',
+    txt: 'Partido de vóley playa con un coco y dos botones. GOLPE lo manda al otro campo: cuando el coco está cerca sale un círculo que va de rojo a verde y, si pulsas en verde, sale recto y justo hacia donde apunta el joystick; en naranja sale más flojo y en rojo a veces no pasa la red. SALTA sirve para rematar desde arriba y, pegado a la red, para bloquear; con la palanca hacia un lado, te tiras: llegas más lejos y el coco sube para que puedas darle otra vez. Si choca contigo estando de pie, también sube. Gana quien llegue antes a 5 puntos.',
     ph: 'Joystick para moverte y apuntar, y dos botones: SALTA (con la palanca, te tiras) y GOLPE, que se pone del color del círculo. Tu móvil vibra cuando está en verde.',
   },
   {
@@ -317,7 +317,7 @@ export const MINIGAMES = [
     id: 'galeon', nm: 'El galeón y la balsa', ro: ['el pirata', 'náufrago'], pose: 'h', md: ['1vN'],
     br: 'Llevad las tablas a la balsa mientras os llueven cocos.',
     vr: { nm: 'Cocos rodantes', txt: 'Al caer, los cocos no se paran: siguen rodando hacia la balsa y tiran a quien pillen.' },
-    txt: 'Una persona dispara cocos desde la cubierta de un galeón y el resto quiere escapar de la cala en una balsa. Al pie del barco hay ocho tablas (siete, si corren dos): para coger una basta con pasar por encima, y luego hay que llevarla a la balsa. Con una tabla encima se corre menos. Cada coco avisa con una sombra roja antes de caer: a quien pilla lo deja aturdido un momento, y si llevaba una tabla, sale volando de vuelta al barco. Mientras ruedas no te dan. Si la balsa tiene todas las tablas antes de 1 minuto, escapan y ganan; si no, gana quien dispara.',
+    txt: 'Una persona dispara cocos desde la cubierta de un galeón y el resto quiere escapar de la cala en una balsa. Al pie del barco hay siete tablas (seis, si corren dos): para coger una basta con pasar por encima, y luego hay que llevarla a la balsa. Con una tabla encima se corre menos. Cada coco avisa con una sombra roja antes de caer: a quien pilla lo deja aturdido un momento, y si llevaba una tabla, sale volando de vuelta al barco. Mientras ruedas no te dan. Si la balsa tiene todas las tablas antes de 1 minuto, escapan y ganan; si no, gana quien dispara.',
     ph: 'Quien dispara: toca la arena donde quieras que caiga el coco y, si dejas el dedo, sigues disparando. En la arena: joystick para correr y RUEDA para esquivarlos.',
   },
   {
@@ -326,13 +326,6 @@ export const MINIGAMES = [
     vr: { nm: 'Barrizal', txt: 'Ha llovido y hay charcos de barro que frenan mucho a quien los pisa. Las ovejas los pueden saltar; el perro, no.' },
     txt: 'Una persona hace de perro pastor y el resto, de ovejas. A la oveja que toca el perro, al corral. Si solo hay dos ovejas, hay que pillar a cada una dos veces: la primera solo pierde lana. El perro corre un poco más, pero las ovejas pueden saltar las filas de pacas de paja, que él tiene que rodear, y meterse en las matas, donde no se las ve, 4 segundos como mucho. Al ladrar, el perro suelta una onda: a quien pille en el suelo lo deja de piedra un momento y a quien esté en una mata lo hace salir. La onda se esquiva saltando. Gana el perro si las mete a todas antes de 1 minuto; si queda alguna suelta, ganan las ovejas.',
     ph: 'El perro: joystick para correr y LADRA para soltar la onda. Las ovejas: joystick para correr y SALTA para saltar las pacas, la onda y hasta al perro. Para esconderte, entra en una mata y suelta la palanca.',
-  },
-  {
-    id: 'manguera', nm: 'La manguera', ro: ['la manguera', 'antorcha'], pose: 'h', md: ['1vN'],
-    br: 'Encended todas las hogueras a la vez mientras os las apagan.',
-    vr: { nm: 'Noche de viento', txt: 'Hay rachas de viento que tuercen el chorro de la manguera: quien apunta tiene que corregir.' },
-    txt: 'De noche, en el campamento, una persona se sube al depósito de agua con una manguera y el resto quiere que ardan a la vez las cuatro hogueras (tres, si son dos). Para encender una, ponte al lado con la antorcha encendida; si además soplas, prende mucho antes, y si ya arde y la están mojando, soplar la aviva. El agua apaga las hogueras y también a quien pilla: lo tira al suelo y le apaga la antorcha, que se vuelve a encender en los braseros de los lados o en una hoguera que arda. El agua del depósito se gasta y, si se acaba, hay que esperar a que se llene un poco. Si arden todas antes de 1 minuto, ganan las antorchas; si no, gana la manguera.',
-    ph: 'La manguera: deja el dedo puesto en tu móvil para que salga agua y muévelo para apuntar. Las antorchas: joystick para correr y SOPLA, muchas veces seguidas, para que el fuego prenda.',
   },
   {
     id: 'gancho', nm: 'La máquina del gancho', ro: ['el gancho', 'peluche'], pose: 'h', md: ['1vN'],
@@ -722,7 +715,7 @@ export function newGame(players, goal, opts) {
   const st = {
     v: 3, mp: MAP, gid: Math.random().toString(36).slice(2, 8), ph: 'intro', goal: eq ? metaEq(g0) : g0, op, pl, ord, ...(eq ? { eq, em: eq.map(() => (to ? 0 : START_COINS * 2)) } : {}), cur: 0, rd: 1, pid: 0, mn: 0,
     pot: { v: 0, n: 0, pos: potSpot() }, jg: {},
-    pr: null, msg: null, dice: null, roul: null, mg: null, toast: null, chest: null, traps: [], rk: null, fx: null,
+    pr: null, msg: null, dice: null, roul: null, car: null, mg: null, toast: null, chest: null, traps: [], rk: null, fx: null,
     steps: 0, dir: 1, auto: false, ctx: {}, until: 0, after: null, botAt: 0, win: null,
     t0: Date.now() - 45e3,   // el reloj del día y la noche (luz.js): cada partida empieza por la mañana
   };
@@ -1564,7 +1557,7 @@ function startModeRoulette(st) {
   // Un modo del que ya han salido todos los juegos descansa mientras a otro le quede alguno sin salir en esta partida
   const ya = st.jg || {}, has = (m) => gamesFor(st, m), all = (st.eq ? ['2v2', 'todos'] : n >= 4 ? ['todos', '2v2', '1vN'] : n === 3 ? ['todos', '1vN'] : ['todos']).filter((m) => has(m).length);
   const fresh = all.filter((m) => has(m).some((g) => !ya[g.id])), av = fresh.length ? fresh : all;
-  if (av.length < 2) { st.ctx.mode = av[0] || 'todos'; return startMinigameIntro(st); }
+  if (av.length < 2) { st.ctx.mode = av[0] || 'todos'; return sorteo(st); }
   // Con tres modos, la mitad de la rueda es para el primero; con dos (siendo tres), mitad y mitad
   const [a, b, c] = av, keys = c ? [a, b, a, c] : [a, b, a, b];
   const lab = { todos: 'Todos', '2v2': '2 vs 2', '1vN': `1 vs ${n - 1}` };
@@ -1632,8 +1625,20 @@ function cierraJuego(st) {
   say(st, '¡Desempate!', st.eq ? `Las dos parejas empatan a ${pts(v)}. Un minijuego más: quien lo gane se lleva el torneo.` : `${list(l.map((p) => p.nm))} empatan a ${pts(v)}. Un minijuego más: quien lo gane se lleva el torneo.`, 'mgintro', T.msg + 1200, null, 1);
 }
 
+// Qué minijuego sale lo decide nextGame. Antes de presentarlo, la pantalla enseña pasar los que podían salir y la flecha se para en él (carrusel.js);
+// si se retan dos bots, más corto
+function sorteo(st) {
+  const m = st.ctx.rival ? 'todos' : st.ctx.mode || 'todos', g = nextGame(st, m), l = shuffle(gamesFor(st, m).map((x) => x.id).filter((id) => id !== g.id)).slice(0, 15);
+  st.ctx.g = g.id;
+  if (!l.length) return startMinigameIntro(st);
+  const bots = !!st.ctx.rival && [curPlayer(st).id, st.ctx.rival].every((id) => byId(st, id)?.ty === 'bot');
+  st.car = { n: (st.car?.n || 0) + 1, id: g.id, l, m: st.ctx.rival ? 'reto' : m, ...(bots ? { b: 1 } : {}) };
+  st.ph = 'carru'; st.pr = null; st.until = Date.now() + (bots ? T.carrub : T.carru); st.after = 'juego';
+}
+
 function startMinigameIntro(st) {
-  const g = nextGame(st, st.ctx.rival ? 'todos' : st.ctx.mode || 'todos');
+  const g = MINIGAMES.find((m) => m.id === st.ctx.g) || nextGame(st, st.ctx.rival ? 'todos' : st.ctx.mode || 'todos');
+  delete st.ctx.g;
   let mode, tm, bet = 0, src;
   if (st.ctx.rival) {
     mode = 'reto'; src = 'reto'; bet = st.ctx.bet;
@@ -1875,7 +1880,8 @@ function avanza(st, now) {
     case 'rclose': closeRound(st); break;
     case 'torneo': torneo(st); break;
     case 'tclose': cierraJuego(st); break;
-    case 'mgintro': startMinigameIntro(st); break;
+    case 'mgintro': sorteo(st); break;
+    case 'juego': startMinigameIntro(st); break;
     case 'fmode': startModeRoulette(st); break;
     case 'mg': startMinigame(st); break;
     case 'isle': isleEvent(st); break;
@@ -2078,7 +2084,7 @@ export function publicState(st) {
   const s = { ...st, pl: st.pl.map(({ tr, m0, l0, ...q }) => q) };
   delete s.ctx; delete s.after; delete s.botAt; delete s.until; delete s.mn; delete s.pid; delete s.mp;
   delete s.bag; delete s.seen; delete s.mgLast; delete s.jg; delete s.hace; delete s.sb; delete s.mgh; delete s.fe; delete s.stats; delete s.fin; delete s.op; delete s.nv; delete s.vrForce; delete s.evb; delete s.evAt; delete s.evn; delete s.evForce; delete s.xtra; delete s.lo; delete s.li; delete s.ra; delete s.nn;
-  delete s.cuBot; delete s.mgT; delete s.em; delete s.rp; delete s.so;
+  delete s.car; delete s.cuBot; delete s.mgT; delete s.em; delete s.rp; delete s.so;
   const keep = (k, ...phases) => { if (!phases.includes(st.ph)) delete s[k]; };
   keep('msg', 'msg', 'over');
   keep('dice', 'dice', 'move');

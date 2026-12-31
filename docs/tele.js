@@ -36,7 +36,7 @@ function rollo(e, dir) { for (let p = e?.parentElement; p && p !== document.body
 const cierre = (c) => c.querySelector('[data-atras]') || pulsables(c).find((b) => /X$|^bQuitNo$|^bResume$|^csalno$|^donden$/.test(b.id) || /^\s*(←|✕|×)?\s*(cerrar|volver|cancelar|no|ahora no|atrás|seguir jugando|entendido|seguir)\s*$/i.test(b.textContent) || /^(cerrar|volver)/i.test(b.getAttribute('aria-label') || ''));
 function primero(c, l) {
   const m = memo.get(c); if (m && l.includes(m)) return m;
-  if (c.id === 'quit') return $('bQuitNo');
+  if (c.id === 'quit') return $('bQuitNo'); if (c.id === 'echar') return $('echNo');
   const X = c === document.body ? null : cierre(c), b = l.filter((e) => e !== X);
   if (esTele && $('train')?.classList.contains('on')) { const y = l.find((e) => e.matches('.yellow')); if (y) return y; }   // en la tele, el mando es el móvil
   return l.find((e) => e.matches('.pink')) || b.find((e) => e.matches('.green,.yellow')) || b.find((e) => e.id === 'bGopt') || b[0] || l[0] || null;

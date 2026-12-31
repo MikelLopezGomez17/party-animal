@@ -25,6 +25,7 @@ export function css() {
 #cmg .pqrow{flex:1;min-height:0;width:100%;display:flex;gap:3cqw;align-items:stretch}#cmg .pqrow .dpz{flex:1.5;min-width:0}
 #cmg .pqj{position:relative;align-self:center;width:min(34cqw,62cqh,200px);background:var(--g,radial-gradient(circle at 35% 30%,#9affc0,#2fcf76 58%,#13804a))}
 #cmg .pqj.vac{filter:grayscale(.8) brightness(.7)}
+#cmg .pqj.vac.carga{filter:none;background:radial-gradient(circle at 35% 30%,#b9c9c0,#75907f 58%,#3d5648);color:rgba(255,255,255,.78)}#cmg .pqcw{display:block;width:100%;pointer-events:none}#cmg .pqcar{display:block;width:62%;height:clamp(10px,3cqmin,18px);margin:.3em auto 0;border:3px solid #1d1b3a;border-radius:99px;background:#5b5880;overflow:hidden;pointer-events:none}#cmg .pqcar b{display:block;height:100%;width:100%;border-radius:99px;background:#ffd23f;transition:width .1s linear}#cmg .pqj.lista{animation:pqlis .34s ease-out}@keyframes pqlis{40%{box-shadow:0 0 0 9px rgba(255,210,63,.75),0 9px 0 #0e0c24}}
 #cmg .pq2{position:relative;z-index:2;flex:1.15;min-width:0;display:flex;align-items:center;justify-content:center;gap:clamp(10px,3cqmin,24px);margin-top:calc(var(--jy,0px)*2)}#cmg .pq2 .pqj{width:min(23cqw,56cqh,180px)}#cmg .pq2 #pqbt{transform:translateY(16%)}#cmg .pq2 #pqb2{transform:translateY(-16%)}#cmg .pq2 #pqbt.dn{transform:translateY(calc(16% + 6px))}#cmg .pq2 #pqb2.dn{transform:translateY(calc(-16% + 6px))}
 @container cmg (max-aspect-ratio:1/1){#cmg .pq2{flex-direction:column-reverse;align-self:flex-end;margin-top:0;padding-bottom:12px}#cmg .pq2 .pqj{width:min(35cqw,24cqh,180px)}#cmg .pq2 #pqbt,#cmg .pq2 #pqb2{transform:none}#cmg .pq2 #pqbt.dn,#cmg .pq2 #pqb2.dn{transform:translateY(6px)}}
 #cmg .pqk{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:1.4cqh;justify-content:center}
@@ -100,6 +101,9 @@ export function mandoCorre(c, k, btn, lab, extra = '', cruz = false, btn2 = '') 
   c.onLeave(() => clearTimeout(g.tm)); out(false);
 }
 export const estado = (el, txt, cls = '') => { const st = el.querySelector('#pqst'); if (st.textContent !== txt) st.textContent = txt; st.className = `pqst ${cls}`; };
+// Barrita de recarga dentro del botón: conBarra() la pone debajo de la palabra y carga() la va llenando; al llenarse, el botón avisa con un destello y un toque
+export const conBarra = (txt) => `<span class="pqcw">${txt}<i class="pqcar"><b></b></i></span>`;
+export function carga(el, g, k, no = false) { const b = el.querySelector('#pqbt'), f = b?.querySelector('.pqcar b'); if (!f) return; const v = Math.round(clamp(k, 0, 1) * 100), va = v < 100; if (g.car !== v) { f.style.width = `${v}%`; b.classList.toggle('carga', va); if (!va && g.car !== undefined) { b.classList.remove('lista'); void b.offsetWidth; b.classList.add('lista'); vibrate(18); } g.car = v; } b.classList.toggle('vac', va || no); }
 // Fichas de los jugadores en el plano del malo
 export const fichas = (mg, s, esc) => mg.tm[1].map((id) => { const p = s.pl.find((q) => q.id === id) || {}; return `<u data-r="${esc(id)}" style="background:${esc(p.co)};left:50%;top:50%">${esc((p.nm || '?')[0].toUpperCase())}</u>`; }).join('');
 // Plano donde se arrastra el dedo (quien va solo, o quien apunta). cb.baja, cb.mueve y cb.suelta reciben x y z de -1 a 1

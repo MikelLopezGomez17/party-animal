@@ -10,6 +10,7 @@ import { playMinigame, ctrlMinigame, modeLine, carga, precarga, conMarcas } from
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
 import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowReal } from './mgkit.js';
 import * as RJ from './reloj.js';
+import * as CARRU from './carrusel.js';
 import { ponReloj } from './luz.js';
 import { loroOye } from './loro.js';
 import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, canVibrate, callaAudio } from './sfx.js';
@@ -223,7 +224,7 @@ function show(mode) {
   $('ginfo').hidden = !inGame;
   $('gcorner').hidden = !inGame;
   $('rside').hidden = !inGame;
-  if (!inGame) for (const id of ['roul', 'mgi', 'duelo', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz']) $(id).classList.remove('on');
+  if (!inGame) for (const id of ['roul', 'carr', 'mgi', 'duelo', 'overs', 'quit', 'rnd', 'opts', 'awd', 'gopt', 'mgs', 'qrz', 'echar']) $(id).classList.remove('on');
   if (!inGame) { paraDemo(); if (MG) { MG.stop(); MG = null; } }
   if (!inGame) { $('mpau').hidden = true; document.body.classList.remove('conmg'); }
   if (!inGame) board?.sleep(mode === 'train');
@@ -299,7 +300,7 @@ $('bHost').onclick = () => {
   unlockAudio(); sfx.tap(); keepAwake();
   S.lob = []; S.st = null; S.goal = lastGoal();
   S.code = nuevoCod();
-  lastA.clear();
+  lastA.clear(); echados.clear();
   sfx.whoosh();
   renderSetup();
 };
@@ -308,7 +309,7 @@ function resumeHost() {
   const sv = store.get('pa.save');
   if (!validSave(sv)) return false;
   Object.assign(S, { lob: sv.lob || [], goal: cleanGoal(sv.goal), code: esCod(sv.code) ? sv.code : nuevoCod(), st: sv.st });
-  lastA.clear();
+  lastA.clear(); echados.clear();
   startGameView();
   openHostRoom();
   return true;
@@ -546,7 +547,7 @@ function renderLobTags() {
     const off = p.ty === 'remote' && !online.has(p.cid), fresh = !lobSeen.has(p.id);
     return `<div class="ptag${fresh ? ' in' : ''}${l.w < 128 ? ' sm' : ''}${eq ? ` eq${eq[i]}` : ''}" style="left:${l.x.toFixed(1)}px;top:${Math.max(62, l.top).toFixed(1)}px;--c:${esc(p.co)};--w:${Math.round(Math.max(72, l.w))}px">
       <span class="pn"><i></i><b>${esc(p.nm)}</b></span>${titulo(p.ti) ? `<span class="ptt">${esc(titulo(p.ti))}</span>` : ''}
-      <span class="pa"><small class="${p.rdy && !off ? 'rdy' : ''}">${p.ty === 'bot' ? 'Bot' : off ? 'Reconectando…' : p.rdy ? '¡Listo!' : 'Móvil'}</small>${p.ty !== 'remote' ? `<button data-ed="${i}" aria-label="Cambiar el animal de ${esc(p.nm)}"><span class="ic">${ICONS.edit}</span></button>` : ''}<button data-rm="${i}" aria-label="Quitar a ${esc(p.nm)}"><span class="ic">${ICONS.x}</span></button></span></div>`;
+      <span class="pa"><small class="${p.rdy && !off ? 'rdy' : ''}">${p.ty === 'bot' ? 'Bot' : off ? 'Reconectando…' : p.rdy ? '¡Listo!' : 'Móvil'}</small>${p.ty !== 'remote' ? `<button data-ed="${i}" aria-label="Cambiar el animal de ${esc(p.nm)}"><span class="ic">${ICONS.edit}</span></button>` : ''}${p.ty === 'remote' ? `<button class="ech" data-rm="${i}" aria-label="Echar a ${esc(p.nm)}"><span class="ic">${ICONS.x}</span><span>Echar</span></button>` : `<button data-rm="${i}" aria-label="Quitar a ${esc(p.nm)}"><span class="ic">${ICONS.x}</span></button>`}</span></div>`;
   }).join('');
   S.lob.forEach((p) => lobSeen.add(p.id));
   for (const id of [...lobSeen]) if (!S.lob.some((p) => p.id === id)) lobSeen.delete(id);
@@ -611,10 +612,27 @@ $('lobtags').onclick = (e) => {
     sfx.open();
     openEditor(p, 'Editar jugador', (np) => { Object.assign(p, np); renderSetup(); });
   } else if (rm) {
-    const p = S.lob.splice(+rm.dataset.rm, 1)[0];
-    if (p && p.ty === 'remote') lastA.set('kick:' + p.cid, p.jn || 1);
-    sfx.leave(); renderSetup();
+    const p = S.lob[+rm.dataset.rm];
+    if (p?.ty === 'remote') { echar(p); return; }
+    S.lob.splice(+rm.dataset.rm, 1); sfx.leave(); renderSetup();
   }
+};
+// Echar a alguien, en la sala o en el entrenamiento. La primera vez puede volver a entrar con el código (por si ha sido sin querer); la segunda ya no
+const echados = new Map();   // móvil → { jn: la vez que entró, n: las veces que se le ha echado de esta sala }
+const estaFuera = (c, jn) => { const e = echados.get(c); return !!e && (e.n > 1 || e.jn === (jn || 1)); };
+function echar(p) {
+  sfx.open(); S.ech = p.cid;
+  $('echt').textContent = `¿Echar a ${p.nm}?`;
+  $('echx').textContent = echados.has(p.cid) ? 'Esta vez ya no podrá volver a entrar en esta sala.' : 'Si ha sido sin querer, podrá volver a entrar con el código.';
+  $('echar').classList.add('on');
+}
+$('echNo').onclick = () => { sfx.close(); $('echar').classList.remove('on'); };
+$('echSi').onclick = () => {
+  $('echar').classList.remove('on');
+  const i = S.lob.findIndex((p) => p.ty === 'remote' && p.cid === S.ech); if (i < 0) return;
+  const p = S.lob.splice(i, 1)[0];
+  echados.set(p.cid, { jn: p.jn || 1, n: (echados.get(p.cid)?.n || 0) + 1 });
+  sfx.leave(); if (S.mode === 'train') { TR.pinta(); pushPresence(); } else renderSetup();
 };
 $('goalBox').onclick = (e) => {
   const m = e.target.closest('[data-m]'), b = e.target.closest('[data-g]');
@@ -825,10 +843,10 @@ function hostSkip(pc, n) {
   GM.si.add(p.id); sfx.tick?.();
   const v = l.filter((q) => GM.si.has(q.id)).length;
   st.mg.sk = [v, l.length];
-  if (v >= l.length) { st.until = faltaApuesta(st.mg) ? Math.max(Date.now(), Math.min(st.until, GM.t0 + 4000)) : Date.now(); if (st.until > Date.now()) onState(); } else onState();
+  if (v >= l.length) { st.until = faltaApuesta(st.mg) ? Math.max(Date.now(), Math.min(st.until, GM.t0 + 4000)) : Date.now(); if (st.until > Date.now()) onState(); } else if (st.tr) pushPresence(); else onState();
   guiaCuenta(st.mg);
 }
-const guiaCuenta = (mg) => { const b = $('mggu').querySelector('button'); if (b) b.textContent = Array.isArray(mg.sk) ? `Saltar ${mg.sk[0]}/${mg.sk[1]}` : 'Saltar'; };
+const guiaCuenta = (mg) => { const b = $('mggu').querySelector('.gmb button'); if (b) b.textContent = Array.isArray(mg.sk) ? `Saltar ${mg.sk[0]}/${mg.sk[1]}` : 'Saltar'; };
 $('mggu').addEventListener('click', (e) => { if (!e.target.closest('button') || S.pause || S.st?.ph !== 'mgintro') return; sfx.go(); S.st.until = Date.now(); });
 function retryHost(e) {
   clearTimeout(hostRetryT);
@@ -929,10 +947,10 @@ function onHostPeers(peers) {
         if (!!ex.rdy !== rd) { ex.rdy = rd; ch = true; if (rd) { sfx.kready(); lobStage?.emote(S.lob.indexOf(ex), 'salto'); } }
         prof.co = ownColor(prof, ex);
         if (['nm', 'an', 'co', 'cl', 'h', 'e', 'n', 'ro', 'au', 'ma', 'ba', 'po', 'ti'].some((k) => ex[k] !== prof[k])) { for (const k of ['ro', 'au', 'ma', 'ba', 'po', 'ti']) delete ex[k]; Object.assign(ex, prof); ch = true; }
-      } else if (S.lob.length < 4 && c.presence.j === S.code && lastA.get('kick:' + pc) !== (jn || 1)) {
+      } else if (S.lob.length < 4 && c.presence.j === S.code && !estaFuera(pc, jn)) {
         prof.co = ownColor(prof, null);
         S.lob.push({ ...prof, id: 'm' + pc, ty: 'remote', cid: pc, jn });
-        if (S.mode !== 'train') toast(`${prof.nm} se ha unido desde su móvil`);   // (en el entrenamiento ya se ve su nombre)
+        if (S.mode !== 'train' || TR.lejos()) toast(`${prof.nm} se ha unido desde su móvil`);   // (en el entrenamiento ya se ve su nombre, si se está arriba)
         sfx.join();
         ch = true;
       }
@@ -1008,7 +1026,7 @@ function pushPresence() {
   const pres = S.mode === 'game' && S.st
     ? { r: 'h', code: S.code, s: paraMoviles(S.st), lob: null, no: null, re: S.re || null, sy: SIM.on ? 1 : 0, mgl: S.st.ph === 'mg' ? S.mgl || null : null, pe: S.pe || null, pz: S.pause ? 1 : 0, pau: S.pau, tr: S.st.tr ? 1 : 0, rd: rd() }
     : { r: 'h', code: S.code, s: null, lob: S.lob.map((p) => ({ nm: p.nm, ...lleva(p), cid: p.cid || null, b: p.ty === 'bot' ? 1 : 0, rd: p.rdy ? 1 : 0 })), gl: S.goal, eq: lobEq(), sy: SIM.on ? 1 : 0,
-      no: [...lastA.keys()].filter((k) => k.startsWith('kick:')).map((k) => [k.slice(5), lastA.get(k)]).slice(-8), re: null, mgl: null, pe: S.pe || null, pau: S.pau, tr: S.mode === 'train' ? 1 : 0, rd: rd() };
+      no: [...echados].map(([c, e]) => [c, e.jn, e.n]).slice(-8), re: null, mgl: null, pe: S.pe || null, pau: S.pau, tr: S.mode === 'train' ? 1 : 0, rd: rd() };
   // Se manda al momento (sin esperas) y solo lo que ha cambiado desde el último envío.
   const patch = {};
   let n = 0;
@@ -1027,13 +1045,14 @@ function pushPresence() {
 // ======================================================================
 // Partida en la tablet
 // ======================================================================
-const seen = { msg: 0, dice: 0, toast: 0, roul: 0, pr: 0, mg: 0, rk: 0, pos: -1, cur: '' };
+const seen = { msg: 0, dice: 0, toast: 0, roul: 0, car: 0, pr: 0, mg: 0, rk: 0, pos: -1, cur: '' };
 
 function startGameView() {
   show('game');
   const st = S.st;
   viewAt = Date.now(); PACK.empieza();
-  Object.assign(seen, { tn: 0, du: 0, cat: 0, md: st.md?.n || 0, msg: 0, dice: st.dice?.n || 0, toast: st.toast?.n || 0, roul: st.ph === 'roul' ? 0 : st.roul?.n || 0, pr: 0, mg: 0, rk: 0, aw: '', pos: -1, cur: '' });
+  setTimeout(() => { if (S.mode === 'game') CARRU.trae(MINIGAMES.filter((m) => !st.op?.off?.includes(m.id)).map((m) => m.id)); }, 6000);   // las fotos del carrusel, con tiempo
+  Object.assign(seen, { tn: 0, du: 0, cat: 0, md: st.md?.n || 0, msg: 0, dice: st.dice?.n || 0, toast: st.toast?.n || 0, roul: st.ph === 'roul' ? 0 : st.roul?.n || 0, car: st.ph === 'carru' ? 0 : st.car?.n || 0, pr: 0, mg: 0, rk: 0, aw: '', pos: -1, cur: '' });
   const b = ensureBoard();
   if (b) { b.st = null; b.prev = null; b.onJump = () => sfx.boing(); b.onFx = (n, k) => (n === 'coin1' ? sfx.coin(1) : sfx[FX_SND[n] || n]?.(k)); }
   clearInterval(loopId);
@@ -1190,9 +1209,10 @@ async function runMinigame() {
   };
   S.mgl = null;
   let rank = null, stats = null;
-  if (!st.tr) await new Promise((r) => wipe(r));   // (en el entrenamiento la cortina ya está echada)
+  if (!st.tr || st.mg.gu) await new Promise((r) => wipe(r));   // (en el entrenamiento, sin explicación, la cortina ya está echada)
   paraDemo(); setMusic(null); $('mggu').innerHTML = ''; $('mgi').classList.remove('on');   // la presentación se queda hasta que la cortina lo tapa todo (sin destello del tablero en medio)
   if (S.st !== st || st.ph !== 'mg' || st.mg !== mg) return;
+  if (st.tr) TR.reparte();
   // El tablero deja de dibujarse y suelta su lienzo mientras dura el minijuego; vuelve con la cortina de salida echada.
   board?.sleep(true);
   $('mpau').hidden = !!st.tr; document.body.classList.add('conmg');
@@ -1504,6 +1524,47 @@ function animateRank(root) {
   }, 650);
 }
 
+// Intro del minijuego: nombre, modo, equipos y cómo se juega. La usan las partidas y el entrenamiento
+function pintaIntro(st) {
+  const mi = $('mgi');
+  if (st.ph === 'mgintro' && st.mg) {
+    if (st.mg.n !== seen.mg) {
+      seen.mg = st.mg.n; GM.t0 = Date.now(); if (!st.tr) anotaJugado(st.mg.id);
+      const mg = st.mg, g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
+      const vcard = (id) => vcardOf(byId(st, id));
+      // Un bando a cada lado del VS (2 y 2, o 1 y 3); en «todos contra todos», los cuatro en fila con un VS entre cada uno
+      $('mgvs').className = 'vs n' + (mg.sec ? 4 : mg.mode === 'jefe' ? 2 : mg.tm.length);
+      // Si el papel es secreto, todo el mundo junto y en el orden de los turnos
+      $('mgvs').innerHTML = mg.sec ? `<span class="vteam">${st.ord.filter((id) => mg.tm.flat().includes(id)).map(vcard).join('')}</span><span class="x">¿Quién es el topo?</span>` : mg.mode === 'jefe' ? `<span class="vteam">${mg.tm.flat().map(vcard).join('')}</span><span class="x">VS</span><span class="vteam vcang">${CARA}</span>` : mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
+      $('mgname').textContent = g.nm;
+      $('mgtxt').textContent = mg.bb ? 'Se retan dos bots: lo resuelven en un momento.' : g.txt;
+      const vr = mg.vr && g.vr;
+      $('mgvr').hidden = !vr;
+      if (vr) { $('mgvr').innerHTML = `<b>¡Sorpresa! ${esc(vr.nm)}</b><span>${esc(vr.txt)}</span>`; setTimeout(() => sfx.kgold(), 1700); }
+      const pads = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && (p.ty === 'local' || (p.ty === 'remote' && !online.has(p.cid))));
+      const phones = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && p.ty === 'remote' && online.has(p.cid));
+      const how = [
+        phones.length ? `${g.ph} ${POSE_TXT[g.pose] || ''}` : '',
+        pads.length ? `Sin móvil conectado (juega un bot): ${pads.map((p) => p.nm).join(', ')}.` : '',
+        mg.bb && miran(st) ? `Quien mira dice en su móvil quién va a ganar: acertar da ${ACIERTO} monedas.` : '',
+      ].filter(Boolean).join(' ');
+      mgCss();
+      $('mghow').innerHTML = `${phones.length ? poseSvg(g.pose) : ''}<span>${esc(how)}</span>`;
+      // Con la guía, en vez del texto salen los dibujos con movimiento, la barra del tiempo y «Saltar»
+      mi.classList.toggle('gui', !!mg.gu);
+      $('mggu').hidden = !mg.gu;
+      // Con la explicación: el minijuego de verdad jugándose, con el mando al lado (demo.js); si no se puede, los dibujos
+      const dura = guiaMs(mg), barra = () => guiaBarra(dura, dura - (st.until - Date.now()));
+      const cartas = () => { mi.classList.remove('vid'); $('mggu').innerHTML = guiaCartas(g, undefined, mg.vr) + barra(); guiaCuenta(mg); if (S.st === st && st.ph === 'mgintro') board?.sleep(false); };
+      paraDemo(); mi.classList.toggle('vid', !!mg.gu && !mg.co);
+      if (!mg.gu) $('mggu').innerHTML = ''; else if (mg.co) cartas(); else try { explica({ caja: $('mggu'), barra: barra(), g, mg, pl: juegan(st), dura: st.until - Date.now(), monta: () => board?.sleep(true), roto: cartas }); guiaCuenta(mg); } catch (e) { console.error(e); cartas(); }
+      sfx.whoosh(); setTimeout(() => sfx.stamp(), 740); setTimeout(() => sfx.alert(), 1150);
+      $('mgapu').hidden = mg.bb || !miran(st);
+    }
+    pintaApuestas(st);
+    mi.classList.add('on');
+  } else if (st.ph !== 'mg' || mgRunning !== st.mg?.n) { if (mi.classList.contains('on')) { paraDemo(); $('mggu').innerHTML = ''; if (st.ph !== 'mg') board?.sleep(false); } mi.classList.remove('on'); }   // al empezar el minijuego la quita la cortina
+}
 function effects(st) {
   // Mensajes
   const m = $('msg');
@@ -1571,7 +1632,7 @@ function effects(st) {
     else sfx.ask();
   }
   // Si un panel sustituye a otro, el fondo oscuro no vuelve a fundirse desde cero (se veía un destello del tablero)
-  const OVS = ['rnd', 'awd', 'roul', 'mgi', 'duelo'], ovWas = OVS.filter((id) => $(id).classList.contains('on'));
+  const OVS = ['rnd', 'awd', 'roul', 'carr', 'mgi', 'duelo'], ovWas = OVS.filter((id) => $(id).classList.contains('on'));
   // Resumen de la ronda
   const rn = $('rnd');
   if (st.ph === 'round' && st.rk) {
@@ -1626,45 +1687,13 @@ function effects(st) {
     ro.classList.add('on');   // primero se muestra y luego se lanza: la rueda tiene que estar ya en pantalla para girar
     if (st.roul.n !== seen.roul) { seen.roul = st.roul.n; spinWheel(st.roul); }
   } else ro.classList.remove('on');
-  // Intro del minijuego: nombre, modo, equipos y cómo se juega (unos 6 segundos)
-  const mi = $('mgi');
-  if (st.ph === 'mgintro' && st.mg) {
-    if (st.mg.n !== seen.mg) {
-      seen.mg = st.mg.n; GM.t0 = Date.now(); if (!st.tr) anotaJugado(st.mg.id);
-      const mg = st.mg, g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
-      const vcard = (id) => vcardOf(byId(st, id));
-      // Un bando a cada lado del VS (2 y 2, o 1 y 3); en «todos contra todos», los cuatro en fila con un VS entre cada uno
-      $('mgvs').className = 'vs n' + (mg.sec ? 4 : mg.mode === 'jefe' ? 2 : mg.tm.length);
-      // Si el papel es secreto, todo el mundo junto y en el orden de los turnos
-      $('mgvs').innerHTML = mg.sec ? `<span class="vteam">${st.ord.filter((id) => mg.tm.flat().includes(id)).map(vcard).join('')}</span><span class="x">¿Quién es el topo?</span>` : mg.mode === 'jefe' ? `<span class="vteam">${mg.tm.flat().map(vcard).join('')}</span><span class="x">VS</span><span class="vteam vcang">${CARA}</span>` : mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
-      $('mgname').textContent = g.nm;
-      $('mgtxt').textContent = mg.bb ? 'Se retan dos bots: lo resuelven en un momento.' : g.txt;
-      const vr = mg.vr && g.vr;
-      $('mgvr').hidden = !vr;
-      if (vr) { $('mgvr').innerHTML = `<b>¡Sorpresa! ${esc(vr.nm)}</b><span>${esc(vr.txt)}</span>`; setTimeout(() => sfx.kgold(), 1700); }
-      const pads = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && (p.ty === 'local' || (p.ty === 'remote' && !online.has(p.cid))));
-      const phones = mg.tm.flat().map((id) => byId(st, id)).filter((p) => p && p.ty === 'remote' && online.has(p.cid));
-      const how = [
-        phones.length ? `${g.ph} ${POSE_TXT[g.pose] || ''}` : '',
-        pads.length ? `Sin móvil conectado (juega un bot): ${pads.map((p) => p.nm).join(', ')}.` : '',
-        mg.bb && miran(st) ? `Quien mira dice en su móvil quién va a ganar: acertar da ${ACIERTO} monedas.` : '',
-      ].filter(Boolean).join(' ');
-      mgCss();
-      $('mghow').innerHTML = `${phones.length ? poseSvg(g.pose) : ''}<span>${esc(how)}</span>`;
-      // Con la guía, en vez del texto salen los dibujos con movimiento, la barra del tiempo y «Saltar»
-      mi.classList.toggle('gui', !!mg.gu);
-      $('mggu').hidden = !mg.gu;
-      // Con la explicación: el minijuego de verdad jugándose, con el mando al lado (demo.js); si no se puede, los dibujos
-      const dura = guiaMs(mg), barra = () => guiaBarra(dura, dura - (st.until - Date.now()));
-      const cartas = () => { mi.classList.remove('vid'); $('mggu').innerHTML = guiaCartas(g, undefined, mg.vr) + barra(); guiaCuenta(mg); if (S.st === st && st.ph === 'mgintro') board?.sleep(false); };
-      paraDemo(); mi.classList.toggle('vid', !!mg.gu && !mg.co);
-      if (!mg.gu) $('mggu').innerHTML = ''; else if (mg.co) cartas(); else try { explica({ caja: $('mggu'), barra: barra(), g, mg, pl: juegan(st), dura: st.until - Date.now(), monta: () => board?.sleep(true), roto: cartas }); guiaCuenta(mg); } catch (e) { console.error(e); cartas(); }
-      sfx.whoosh(); setTimeout(() => sfx.stamp(), 740); setTimeout(() => sfx.alert(), 1150);
-      $('mgapu').hidden = mg.bb || !miran(st);
-    }
-    pintaApuestas(st);
-    mi.classList.add('on');
-  } else if (st.ph !== 'mg' || mgRunning !== st.mg?.n) { if (mi.classList.contains('on')) { paraDemo(); $('mggu').innerHTML = ''; if (st.ph !== 'mg') board?.sleep(false); } mi.classList.remove('on'); }   // al empezar el minijuego la quita la cortina
+  // Carrusel: qué minijuego toca
+  const cr = $('carr');
+  if (st.ph === 'carru' && st.car) {
+    cr.classList.add('on');
+    if (st.car.n !== seen.car) { seen.car = st.car.n; carga(st.car.id).catch(() => {}); CARRU.gira(cr, { id: st.car.id, l: st.car.l, tit: CARRU.modoTxt(st.car.m, st.pl.length), dura: st.car.b ? 1500 : 2800, quieto: calm(), espera: () => !!S.pause }); }
+  } else if (cr.classList.contains('on')) { cr.classList.remove('on'); CARRU.para(); }
+  pintaIntro(st);
   for (const id of OVS) { const el = $(id); if (el.classList.contains('on') && !ovWas.includes(id)) el.classList.toggle('swap', ovWas.length > 0); }
   // Fin
   // Fin: primero suben al podio y luego sale el panel abajo, sin taparlo.
@@ -1940,6 +1969,7 @@ function helpPart(t) {
       <ul class="rules">
         <li>Cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos. Una ruleta decide cómo se juega: con 4 jugadores, todos contra todos, 2 contra 2 o 1 contra 3; con 3, todos contra todos o 1 contra 2. Va solo quien lleve más monedas. Con 2 jugadores no hay ruleta: siempre es 1 contra 1.</li>
         <li>Premios: ${FFA_PRIZES[4].join(' / ')} con 4 jugadores, ${FFA_PRIZES[3].join(' / ')} con 3 y ${FFA_PRIZES[2].join(' / ')} con 2. En 2 contra 2, ${TEAM_PRIZE} a cada ganador. ${has1() ? `En uno contra todos, ${SOLO_PRIZE} si gana el que va solo o ${TRIO_PRIZE} a cada uno del equipo.` : ''} Si varios empatan, se reparten los premios de sus puestos.</li>
+        <li>Luego pasa un carrusel con los minijuegos y la flecha se para en el que toca.</li>
         <li>En los Retos eliges rival para un 1 contra 1 y la ruleta decide cuántas monedas os jugáis. Quien no juega dice en su móvil quién va a ganar: acertar da ${ACIERTO} ${COIN} y fallar no quita nada.</li>
         <li>Al final hay tres premios, distintos en cada partida: salen de una lista de ${Object.keys(AWARDS).length}, como más minijuegos ganados, más Retos ganados, más dobles o más casillas malas. Jugando por rondas dan ${AWARD_COINS} ${COIN} cada uno.</li>
       </ul>
@@ -2423,12 +2453,12 @@ function renderCtrl() {
   else if (!s) {
     const lob = Array.isArray(h.lob) ? h.lob : [];
     const inLob = lob.some((p) => p && p.cid === cid);
-    const kicked = Array.isArray(h.no) && h.no.some((k) => Array.isArray(k) && k[0] === cid && k[1] === C.jn);
+    const ech = (Array.isArray(h.no) && h.no.find((k) => Array.isArray(k) && k[0] === cid)) || null, kicked = !!ech && (ech[2] > 1 || ech[1] === C.jn);
     if (inLob && !C.inLob) { sfx.join(); haptic([50, 40, 90]); }
     C.inLob = inLob;
     html = inLob
       ? lobbyHtml(h, lob)
-      : kicked ? '<h2>Te han quitado de la sala</h2><p class="muted" style="margin:0">Puedes volver a pedir sitio.</p><button class="btn pink" id="cagain">Volver a entrar</button><button class="btn small" id="cleave">Salir</button>'
+      : kicked ? `<h2>Te han echado de la sala</h2><p class="muted" style="margin:0">${ech[2] > 1 ? 'Ya no puedes volver a entrar en esta sala.' : 'Si ha sido sin querer, puedes volver a entrar.'}</p>${ech[2] > 1 ? '' : '<button class="btn pink" id="cagain">Volver a entrar</button>'}<button class="btn small" id="cleave">Salir</button>`
         : lob.length >= 4 ? '<h2>Sala llena</h2><p class="muted" style="margin:0">Ya hay 4 jugadores.</p><button class="btn small" id="cleave">Salir</button>'
           : '<h2>Uniéndote…</h2><button class="btn small" id="cleave">Salir</button>';
   } else if (!mine) {
@@ -2472,7 +2502,7 @@ function renderCtrl() {
   }
   // Pestañas de abajo: cada una es una pantalla; Inicio es el mando (turno, dado y elecciones)
   $('ctabs').hidden = !mine; $('ctabs').querySelector('[data-tab=obj]').hidden = toC; if (toC && C.tab === 'obj') C.tab = 'home';   // en un torneo no hay objetos
-  const home = !mine || C.tab === 'home', va = toC && home && !C.err && ['msg', 'roul'].includes(s.ph) && s.msg?.k !== 'intro';   // en un torneo no hay dado: su sitio es para la clasificación
+  const home = !mine || C.tab === 'home', va = toC && home && !C.err && ['msg', 'roul', 'carru'].includes(s.ph) && s.msg?.k !== 'intro';   // en un torneo no hay dado: su sitio es para la clasificación
   $('ctab').hidden = home && !va;
   missionCard(s, mine, home && !ending);
   if (!home) { tu.hidden = true; $('cdice').hidden = true; $('cview').hidden = true; main.hidden = true; }
@@ -2729,6 +2759,7 @@ function ctrlGameHtml(s, mine) {
   if (s.ph === 'msg' && s.msg) { t = s.msg.t; b = s.msg.b; if (s.msg.k === 'precios') x = preciosHtml(s); }
 
   else if (s.ph === 'move') b = cur && cur.id === mine.id ? 'Mira la pantalla: tu animal avanza.' : `${cur?.nm} se mueve…`;
+  else if (s.ph === 'carru') b = 'La flecha elige el minijuego…';
   else if (s.ph === 'roul') b = s.roul && s.roul.k === 'mode' ? (esTorneo(s) ? 'La ruleta decide cómo se juega…' : 'La ruleta decide cómo se juega la fiesta…') : 'La ruleta decide la apuesta del reto…';
   else if (s.ph === 'duelo' && s.du) { t = 'Duelo de dados'; b = `${nm(s.du.a)} contra ${nm(s.du.b)}: el número más alto se lleva ${DUELO} monedas.`; }
   else if (s.ph === 'vuelo') b = cur && cur.id === mine.id ? '¡Vas por los aires! Mira la pantalla.' : `${cur?.nm} va por los aires…`;
@@ -3339,11 +3370,11 @@ conMarcas(MARCAS); { const e = document.createElement('style'); e.textContent = 
 const TR = montaEntreno({
   marcas: MARCAS, cuentas: hayCuentas, conCuenta: () => !!cartera(),
   pack: PACK,
-  $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, ICONS,
+  $, esc, pick, S, store, show, wipe, sfx, unlockAudio, keepAwake, setMusic, renderHome, publicState, portrait, face, ICONS, echar, intro: pintaIntro,
   yo: () => myProf, bot: randomProfile, nombres: BOT_NAMES, online: (c) => online.has(c), mg: () => MG, pausa: () => setPause(true), corre: runMinigame, sitios: mgSeats,
-  abreSala: (c) => { S.code = c || nuevoCod(); lastA.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
+  abreSala: (c) => { S.code = c || nuevoCod(); lastA.clear(); echados.clear(); openHostRoom(); }, cierraSala: () => { leaveHostRoom(); S.code = ''; S.lob = []; }, presencia: pushPresence, qr: () => withQr() && drawQr($('trqr'), S.code), conQr: withQr, qrGrande: () => qrGrande('trqr'),
   mando: () => { unlockAudio(); if (hasProf()) goJoin(true); else quienSoy({ t: '¿Cómo quieres jugar?', b: 'Entrar como invitado' }, () => goJoin(true)); },
-  limpia: () => { S.st = null; clearInterval(loopId); }, bucle: () => { clearInterval(loopId); loopId = setInterval(mgSeats, 100); },
+  limpia: () => { S.st = null; clearInterval(loopId); }, bucle: () => { clearInterval(loopId); loopId = setInterval(() => { const st = S.st; if (st?.tr && st.ph === 'mgintro') { if (!S.pause && Date.now() >= st.until) TR.arranca(); } else mgSeats(); }, 100); },
 });
 $('bTrain').onclick = () => { unlockAudio(); sfx.open(); TR.abre(); };
 montaTablet();   // lo último: sus medidas van por encima de las del móvil

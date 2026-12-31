@@ -13,7 +13,7 @@ export const MARCAS = {
   bomba: { t: E, s: 1, re: 85, u: 1 }, cocotero: { t: 'Altura', re: 7 }, pesca: { t: P, re: 34 }, balsa: { t: E, s: 1, re: 45, u: 1 }, cangrejo: { t: E, s: 1, re: 22, u: 1 }, coquito: { t: T, s: 1, m: 1, re: 60 }, voley: { t: 'Toques seguidos', re: 14 }, globos: { t: 'Dianas' }, mecha: { t: E, s: 1, re: 50, u: 1 },
   trileros: { t: P, re: 6 }, laberinto: { t: T, s: 1, m: 1, re: 65 }, tesoro: { t: P, re: 7 }, vacas: { t: T, s: 1, m: 1, re: 46 }, loros: { t: R, re: 7, u: 1 }, muro: { t: 'Muros', re: 36, u: 1 }, contar: { t: P, re: 8 }, farol: { t: P, re: 17 }, futbolin: { t: 'Victoria más rápida', s: 1, m: 1 },
   caja: { t: T, s: 1, m: 1, re: 62 }, carro: { t: P, re: 27 }, munecos: { t: 'Victoria más rápida', s: 1, m: 1, re: 34 }, zumos: { t: 'Zumos', re: 9 }, submarino: { t: P, re: 24 }, vuelo: { t: P, re: 25 }, boca: { t: P }, cuerda: { t: P }, caparazon: { t: P },
-  chef: { t: V, r: 1 }, museo: { t: V, r: 1 }, pulpo: { t: V, r: 1 }, camuflados: { t: V, r: 1 }, apisona: { t: V, r: 1 }, galeon: { t: V, r: 1 }, ovejas: { t: V, r: 1 }, manguera: { t: V, r: 1 }, gancho: { t: V, r: 1 }, topo: { t: V, r: 1 }, toro: { t: V, r: 1 }, via: { t: V, r: 1 }, cambio: { t: V, r: 1 }, orquesta: { t: V, r: 1 },
+  chef: { t: V, r: 1 }, museo: { t: V, r: 1 }, pulpo: { t: V, r: 1 }, camuflados: { t: V, r: 1 }, apisona: { t: V, r: 1 }, galeon: { t: V, r: 1 }, ovejas: { t: V, r: 1 }, gancho: { t: V, r: 1 }, topo: { t: V, r: 1 }, toro: { t: V, r: 1 }, via: { t: V, r: 1 }, cambio: { t: V, r: 1 }, orquesta: { t: V, r: 1 },
 };
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const pon = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };

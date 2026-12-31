@@ -116,7 +116,7 @@ body .ctab{width:min(540px,100%)}
 }
 body #legal>.optbox{width:min(760px,100%)}.lgt p,.lgt li{font-size:15px}.lgt h3{font-size:20px}
 /* Entrenamiento: el juego y el mando en la misma pantalla. «Pausa» y la barra del mando, para tocarlas con el dedo */
-.trti b{font-size:18px}.trti small{font-size:13px}.trsa p{font-size:15px}.trr .mode b{font-size:17px}#trd .trdb{width:min(700px,100%)}.trt{grid-template-columns:minmax(150px,240px) 1fr}
+.trp>b{font-size:17px}.trp>small{font-size:13px}.trge p{font-size:15px}.trp .ech{font-size:14px}.trp img{width:52px;height:52px}.trr .mode b{font-size:17px}#trd .trdb{width:min(700px,100%)}.trt{grid-template-columns:minmax(150px,240px) 1fr}
 body>#cmg .cmgt{min-height:50px;padding:5px 12px}body>#cmg .cmgt .tt{font-size:17px}body>#cmg .cmgt .tt small{font-size:13px}
 @container cmg (min-width:341px){body.aqui #cmg .cmgt{min-height:52px;padding-left:124px!important}body.aqui #cmg .cmgt .tt{display:flex;flex-wrap:wrap;column-gap:8px;align-items:baseline;white-space:normal;line-height:1.15}body.aqui #cmg .cmgt .tt small{margin-left:0;white-space:nowrap}}
 @media (orientation:portrait),(min-width:860px){body.aqui #trsal{min-height:38px;padding:3px 14px;font-size:15px}}

@@ -150,6 +150,18 @@ export function letreros(stage, world) {
   let l = [];
   return { pon: (txt, x, y, z, col = '#ffffff', s = 1) => { const m = nameTag(txt, col, 0.62 * s); m.position.set(x, y, z); world.add(m); l.push({ m, t: 0 }); }, pinta: (dt) => { l = l.filter((c) => { c.t += dt; c.m.position.y += dt * 0.9; c.m.material.opacity = clamp(2.6 - c.t * 2, 0, 1); if (c.t > 1.3) { stage.free(c.m); return false; } return true; }); } };
 }
+// Barritas de recarga sobre las cabezas: salen al gastar un movimiento, se van llenando y, al llenarse, dan un destello verde. pon(cuál, x, y, z, lleno de 0 a 1, se ve, dt)
+export function barritas(stage, world, n, w = 1.25, h = 0.2) {
+  const tira = (a, b) => { const s = new THREE.Shape(), r = b / 2; s.absarc(a - r, 0, r, -Math.PI / 2, Math.PI / 2); s.absarc(r, 0, r, Math.PI / 2, Math.PI * 1.5); return new THREE.ShapeGeometry(s, 8); };
+  const mat = (col) => { const m = lisa(col, 1); m.userData.luz = 1; m.depthTest = m.depthWrite = false; m.transparent = true; return m; }, gF = tira(w + 0.14, h + 0.14), gD = tira(w, h), tin = mat('#1d1b3a'), hue = mat('#5b5880');
+  const L = Array.from({ length: n }, () => { const g = new THREE.Group(), mk = (geo, m, x, z, o) => { const q = new THREE.Mesh(geo, m); q.position.set(x, 0, z); q.renderOrder = o; q.frustumCulled = false; g.add(q); return q; }; mk(gF, tin, -w / 2 - 0.07, 0, 20); mk(gD, hue, -w / 2, 0.001, 21); const m = mat('#ffd23f'), d = mk(gD, m, -w / 2, 0.002, 22); g.visible = false; world.add(g); return { g, d, m, on: false, fin: 0 }; });
+  return { pon(i, x, y, z, k, ve, dt) {
+    const b = L[i]; if (!b) return; if (!ve) { b.g.visible = b.on = false; b.fin = 0; return; }
+    if (k < 1) { if (!b.on) { b.on = true; b.m.color.set('#ffd23f'); } b.fin = 0.34; } else if (b.on) { b.on = false; b.m.color.set('#5cf08f'); } else b.fin = Math.max(0, b.fin - dt);
+    b.g.visible = b.on || b.fin > 0; if (!b.g.visible) return; const p = b.on ? 1 : 1 + 0.35 * Math.sin((1 - b.fin / 0.34) * Math.PI);
+    b.d.scale.x = Math.max(0.02, clamp(k, 0, 1)); b.g.scale.setScalar(p); b.g.position.set(x, y, z); b.g.quaternion.copy(stage.camera.quaternion);
+  } };
+}
 // Cámara que encuadra la arena en tablet tumbada, cuadrada o de pie
-export function camara(stage, w, alto, z, mira, min = 1, max = 1.9) { stage.onResize = (asp) => { const k = clamp(w / asp, min, max); stage.setCam(new THREE.Vector3(0, alto * k, z * k), new THREE.Vector3(...mira)); }; stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight)); }
+export function camara(stage, w, alto, z, mira, min = 1, max = 1.9) { stage.onResize = (asp) => { const k = clamp(w / asp, min, Math.max(max, 3.75)); stage.setCam(new THREE.Vector3(0, alto * k, z * k), new THREE.Vector3(...mira)); }; stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight)); }
 export { animateAnimal, turned, rand };
