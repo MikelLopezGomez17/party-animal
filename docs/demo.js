@@ -125,7 +125,7 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
     for (const d of [L, D]) if (d.t && !d.on && now - d.t > 900) d.el.classList.add('q');
   };
   // Lo que el mando tiene pulsado sale de la propia figura: want es una pulsación; lo demás lo dice MANOS
-  const TECLA = { bomba: '#pqbt', balsa: '#pqbt', tesoro: '#pqbt', apisona: '#pqbt', galeon: '#pqbt', ovejas: '#pqbt', manguera: '#pqbt', gancho: '#pqbt', topo: '#pqbt', pulpo: '#pqb', chef: '#cfjump' }[g.id], vistas = new WeakSet();
+  const TECLA = { bomba: '#pqbt', balsa: '#pqbt', tesoro: '#pqbt', apisona: '#pqbt', galeon: '#pqbt', ovejas: '#pqbt', manguera: '#pqbt', gancho: '#pqbt', topo: '#pqbt', muro: '#pqbt', carro: '#pqbt', pulpo: '#pqb', chef: '#cfjump' }[g.id], vistas = new WeakSet();
   const engancha = (f) => { if (!TECLA || !('want' in f) || vistas.has(f)) return; vistas.add(f); let v = f.want; const id = yo; Object.defineProperty(f, 'want', { configurable: true, enumerable: true, get: () => v, set: (x) => { v = x; if (x > 0) dedo.toca(id, TECLA); } }); };
   const MANOS = {
     coquito: (f) => dedo.pon(yo, '#cqbt', !!f.h && !f.fin), museo: (f) => dedo.pon(yo, '#pqb', !!f.h),
