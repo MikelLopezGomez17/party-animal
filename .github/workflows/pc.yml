@@ -1,0 +1,40 @@
+# Abre el juego en un Windows de verdad, con Chrome, Edge y Firefox, y guarda fotos y errores (herramientas/pc.cjs).
+# Los ordenadores de GitHub no tienen tarjeta gráfica: Windows la imita, pero por el mismo camino que en un PC normal (Direct3D 11).
+name: Juego en Windows
+on:
+  push:
+    branches: ['pruebas-pc']
+  workflow_dispatch:
+concurrency: { group: 'pc-${{ github.ref }}', cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  prueba:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nav: chrome, nom: chrome-tal-cual, ban: '', cal: '' }
+          - { nav: chrome, nom: chrome-d3d, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: '' }
+          - { nav: chrome, nom: chrome-d3d-alto, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: alto }
+          - { nav: msedge, nom: edge-d3d, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: medio }
+          - { nav: firefox, nom: firefox, ban: '', cal: '' }
+    defaults: { run: { shell: bash } }
+    steps:
+      - name: Bajar el repositorio
+        env: { T: '${{ github.token }}' }
+        run: |   # (actions/checkout no entiende las huellas SHA-256 de este repositorio)
+          git -c core.autocrlf=false clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY.git" juego
+          git -C juego remote remove origin
+      - name: Preparar el navegador
+        run: |
+          mkdir pw && cd pw && npm init -y > /dev/null && npm i --silent playwright
+          if [ "${{ matrix.nav }}" = firefox ]; then npx playwright install firefox > /dev/null; fi
+      - name: Abrir el juego
+        env: { NODE_PATH: '${{ github.workspace }}\pw\node_modules' }
+        run: node juego/herramientas/pc.cjs "${{ matrix.nav }}" "${{ matrix.nom }}" "${{ matrix.ban }}" "${{ matrix.cal }}"
+      - name: Guardar las fotos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.nom }}', path: pc-salida, retention-days: 5 }
