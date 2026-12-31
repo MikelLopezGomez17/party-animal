@@ -40,6 +40,10 @@ jobs:
           adb install android/app/build/outputs/apk/casera/release/*.apk; adb shell ip -4 -o addr
       - name: Probar
         run: mkdir -p /tmp/fotos && NODE_PATH=/tmp/node_modules node android/prueba/red.cjs docs /tmp/fotos
+      - name: Y la que se descarga, con su firma
+        run: |
+          adb uninstall com.partyanimal.juego; adb install docs/CoCoParty.apk
+          NODE_PATH=/tmp/node_modules node android/prueba/red.cjs docs /tmp/fotos abre
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: android, path: "/tmp/fotos\n/tmp/emulador.log", retention-days: 5 }

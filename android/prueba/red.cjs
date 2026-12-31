@@ -1,9 +1,9 @@
 // Prueba la app en un Android simulado, sin internet (la llama .github/workflows/android.yml):
 //  1) la app aloja la sala y dos móviles entran desde el navegador con lo que da la propia app
 //  2) la app hace de móvil y se une a otra pantalla (el banco de pruebas): con el QR, escribiendo solo el código y con un enlace
-//   node red.cjs <carpeta de docs> <carpeta para las fotos>
+//   node red.cjs <carpeta de docs> <carpeta para las fotos> [abre]     (abre: solo mira que la app instalada arranque)
 const { _android, chromium } = require('playwright-core'), cp = require('child_process'), fs = require('fs'), path = require('path');
-const [, , DOCS, FOTOS] = process.argv, PK = 'com.partyanimal.juego', w = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now();
+const [, , DOCS, FOTOS, SOLO] = process.argv, PK = 'com.partyanimal.juego', w = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now();
 const adb = (...a) => cp.execFileSync('adb', a, { maxBuffer: 1e8 }), sh = (c) => adb('shell', c).toString(), di = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1) + ' s ·', ...a);
 const foto = (n) => fs.writeFileSync(path.join(FOTOS, n + '.png'), adb('exec-out', 'screencap', '-p'));
 const espera = async (f, ms, que) => { const t = Date.now(); for (;;) { const v = await f().catch(() => null); if (v) return v; if (Date.now() - t > ms) throw new Error('no llega: ' + que); await w(150); } };
@@ -12,9 +12,10 @@ const mira = (p, n) => { p.on('pageerror', (e) => errs.push(n + ': ' + e.message
 const guarda = (p) => p.evaluate((q) => { for (const [k, v] of Object.entries(q)) localStorage.setItem(k, v); }, { 'pa.lang': '"es"', 'pa.cal': '{"n":"bajo","m":1,"v":4}', 'pa.guia': '{"v":["x"],"fin":1}', 'pa.prof': JSON.stringify(perfil('Pablo', 'gato')), 'pa.inv': JSON.stringify(perfil('Pablo', 'gato')) });
 
 (async () => {
-  const [d] = await _android.devices(); sh(`am start -W -n ${PK}/.MainActivity`);
+  const [d] = await _android.devices(); sh('settings put secure immersive_mode_confirmations confirmed'); sh(`am start -W -n ${PK}/.MainActivity`);
   const app = async () => mira(await (await d.webView({ pkg: PK })).page(), 'app');
   let a = await app(); await a.waitForSelector('#bPlay', { state: 'visible', timeout: 60000 }); di('la app abre', a.url(), await a.evaluate(() => navigator.userAgent.match(/Chrome\/\d+/)[0] + ' · app ' + PAApp.version() + ' · sabe jugar sin internet: ' + (typeof PAApp.red === 'function')));
+  if (SOLO) { foto('8-firmada'); console.log('TODO OK'); process.exit(0); }
   await guarda(a); const casa = a.url().split('?')[0]; await a.goto(casa + '?dbg&gl3'); await a.waitForSelector('#bPlay', { state: 'visible', timeout: 60000 }); foto('1-inicio');
 
   // ---------- 1) La app aloja ----------
@@ -30,7 +31,7 @@ const guarda = (p) => p.evaluate((q) => { for (const [k, v] of Object.entries(q)
     const p = mira(await cx.newPage(), nom), t = Date.now(); await p.goto(`http://127.0.0.1:18765/${cod}?dbg#yo=${encodeURIComponent(JSON.stringify(perfil(nom, an)))}`, { waitUntil: 'load' }); const ms = Date.now() - t;
     await espera(() => a.evaluate((n) => __pa.S.lob.some((q) => q.nm === n), nom), 25000, nom + ' en la sala'); di(nom, 'dentro: la página tarda', ms, 'ms en cargar'); return p;
   };
-  const m = await movil('Lola', 'rana'), n = await movil('Mario', 'pato'); foto('3-dentro');
+  const m = await movil('Lola', 'rana'), n = await movil('Mario', 'pato'); await w(2500); foto('3-dentro');
   await m.click('#crdy'); await n.click('#crdy'); await espera(() => a.evaluate(() => !document.getElementById('bStart').disabled), 15000, 'listos'); await a.evaluate(() => document.getElementById('bStart').click());
   await espera(() => m.evaluate(() => __pa.C.host && __pa.C.host.s && __pa.C.host.s.ph), 40000, 'la partida en el móvil'); await w(8000); foto('4-partida');
   di('partida en marcha · ping', await m.evaluate(() => document.getElementById('cping').innerText), '·', await n.evaluate(() => document.getElementById('cping').innerText));
@@ -38,7 +39,7 @@ const guarda = (p) => p.evaluate((q) => { for (const [k, v] of Object.entries(q)
   sh('input keyevent KEYCODE_HOME'); await w(12000); di('app en segundo plano: el móvil', await m.evaluate(() => [__pa.C.live, __pa.C.bad].join())); sh(`am start -W -n ${PK}/.MainActivity`);
   await espera(() => m.evaluate(() => __pa.C.live && !__pa.C.bad), 25000, 'que el móvil vuelva a ver la pantalla'); di('de vuelta, sigue la partida:', await a.evaluate(() => __pa.S.st.pl.map((q) => q.nm + (q.off ? ' fuera' : '')).join()));
   // Se recarga el juego de la app a mitad de partida
-  await a.reload(); await espera(() => a.evaluate(() => __pa.S.mode === 'game' && __pa.S.st), 60000, 'la partida tras recargar'); await espera(() => n.evaluate(() => __pa.C.live && !__pa.C.bad), 30000, 'que los móviles sigan'); di('recargada, sigue la partida'); foto('5-recargada');
+  await a.reload(); await espera(() => a.evaluate(() => __pa.S.mode === 'game' && __pa.S.st), 60000, 'la partida tras recargar'); await espera(() => n.evaluate(() => __pa.C.live && !__pa.C.bad), 30000, 'que los móviles sigan'); await espera(() => a.evaluate(() => !!(__pa.board() && __pa.board().st)), 60000, 'el tablero'); await w(3000); di('recargada, sigue la partida'); foto('5-recargada');
   await a.evaluate(() => { localStorage.removeItem('pa.save'); sessionStorage.clear(); }); await b.close();
 
   // ---------- 2) La app hace de móvil ----------

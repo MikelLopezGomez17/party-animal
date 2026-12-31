@@ -48,8 +48,8 @@ android {
 }
 
 // El juego viaja dentro de la app: se copia desde docs/
-def juego = tasks.register('copiaJuego', Copy) {
-    from(rootProject.file('../docs')) { exclude '*.apk', 'sw.js', '.nojekyll', 'anteriores/**', 'taller/**', 'reels/**', '.well-known/**' }
+def juego = tasks.register('copiaJuego', Sync) {
+    from(rootProject.file('../docs')) { exclude '*.apk', 'sw.js', '.nojekyll', 'anteriores/**', 'taller/**', 'reels/**', 'web/**', '.well-known/**' }
     into layout.buildDirectory.dir('juego/juego')
 }
 android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('juego'))

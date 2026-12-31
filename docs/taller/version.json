@@ -1,11 +1,12 @@
 {
- "v": 43,
- "dir": "v43",
- "juego": "4.5",
+ "v": 44,
+ "dir": "v44",
+ "juego": "5.0",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Las demostraciones ya se ven en los ordenadores con Windows."
+  "Versión 5.0: se puede jugar sin internet. La pantalla grande, con la app nueva, hace de sala y los móviles entran por la wifi de casa",
+  "Nada cambia en los minijuegos, los objetos ni las casillas"
  ],
  "cambian": []
 }

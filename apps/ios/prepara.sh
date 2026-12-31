@@ -13,5 +13,5 @@ COCO_ADMOB_APP = $(v admobIosApp)
 COCO_ADMOB_ANUNCIO = $(v admobIosAnuncio)
 X
 rm -rf juego
-rsync -a --exclude='*.apk' --exclude=sw.js --exclude=.nojekyll --exclude=anteriores --exclude=taller --exclude=reels --exclude=.well-known ../../docs/ juego/
+rsync -a --exclude='*.apk' --exclude=sw.js --exclude=.nojekyll --exclude=anteriores --exclude=taller --exclude=reels --exclude=/web --exclude=.well-known ../../docs/ juego/
 echo "Listo: $(find juego -type f | wc -l | tr -d ' ') archivos del juego dentro"
