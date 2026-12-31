@@ -11,7 +11,9 @@ final class RedPruebas: XCTestCase {
         func saca() -> [String] { c.lock(); defer { c.unlock() }; let fin = Date().addingTimeInterval(5); while l.isEmpty { if !c.wait(until: fin) { return [] } }; return l.removeFirst() }
     }
     private var juego = ["version.json": "{\"v\": 54}", "index.html": "<html><head><meta content=\"connect-src 'self' blob:\"></head></html>", "main.js": String(repeating: "// ñandú\n", count: 200)]
-    private func nueva() -> (Red, Oido) { let o = Oido(); var r: Red!; r = Red({ [weak self] in self?.juego[$0].map { Data($0.utf8) } }, { [weak r] in if let t = r?.recoge(), !t.isEmpty { o.mete(t) } }); return (r, o) }
+    /// (El aviso necesita la Red que todavía se está creando: se la guarda aquí en cuanto existe.)
+    private final class Caja { weak var red: Red? }
+    private func nueva() -> (Red, Oido) { let o = Oido(), k = Caja(), r = Red({ [weak self] in self?.juego[$0].map { Data($0.utf8) } }, { if let t = k.red?.recoge(), !t.isEmpty { o.mete(t) } }); k.red = r; return (r, o) }
     private func pide(_ p: Int, _ ruta: String, _ cab: String = "") -> String {
         var e: InputStream?, s: OutputStream?
         Stream.getStreamsToHost(withName: "127.0.0.1", port: p, inputStream: &e, outputStream: &s)
@@ -59,6 +61,7 @@ final class RedPruebas: XCTestCase {
         func js(_ t: String) async -> Any? { try? await p.web.callAsyncJavaScript(t, arguments: [:], in: nil, contentWorld: .page) }
         func espera(_ q: String, _ s: Double = 60, _ si: () async -> Bool) async { let fin = Date().addingTimeInterval(s); while Date() < fin { if await si() { return }; try? await Task.sleep(nanoseconds: 300_000_000) }; XCTFail("No llega: " + q) }
         await espera("el juego", 90) { p.arrancado }
+        _ = await js("if (!document.querySelector('#home.on')) location.reload()")   // la prueba de antes lo deja en otra pantalla
         await espera("el menú") { await js("return !!document.querySelector('#home.on')") as? Bool == true }
         _ = await js("const c=(q)=>document.querySelector(q).click();const w=(n)=>new Promise((r)=>setTimeout(r,n));c('#bPlay');await w(400);c('#mjCrea');await w(400);c('#mcTab')")
         await espera("la sala sin internet") { ((await js("return document.getElementById('lobqr').dataset.c||''")) as? String ?? "").hasPrefix("http://") }

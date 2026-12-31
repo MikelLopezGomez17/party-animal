@@ -1,43 +1,48 @@
 {
- "v": 54,
- "nombre": "5.0",
+ "v": 55,
+ "nombre": "5.1",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Ya se puede jugar sin internet: todos en la misma wifi, y los móviles entran con el código QR.",
-  "Para eso la pantalla grande necesita la app nueva. Se instala una sola vez desde Opciones, en «Jugar sin internet».",
-  "Los móviles entran con la app o con el navegador, sin instalar nada.",
-  "Con la app, lo que ganes sin internet se guarda y se suma a tu cuenta cuando vuelva."
+  "De noche la isla cambia: los tréboles dan 6 monedas y la Ardilla ladrona roba dos objetos en vez de uno.",
+  "Tres eventos nuevos: niebla que tapa las casillas, un terremoto que las cambia de sitio y un desfile de cangrejos que corta el paso.",
+  "Ahora salen dos misiones secretas y te quedas con la que quieras. Hay diez nuevas.",
+  "Un loro comenta la partida en la pantalla grande. Si no lo quieres, se apaga en Opciones.",
+  "Cinco premios nuevos al acabar la partida."
  ],
  "i18n": {
   "en": [
-   "You can now play without internet: everyone on the same Wi-Fi, and phones join with the QR code.",
-   "For that, the big screen needs the new app. You install it just once from Options, under “Play without internet”.",
-   "Phones can join with the app or with the browser, with nothing to install.",
-   "With the app, whatever you win offline is saved and added to your account when you’re back online."
+   "The island changes at night: clovers give 6 coins and the Thieving Squirrel steals two items instead of one.",
+   "Three new events: fog that hides the spaces, an earthquake that moves them around and a crab parade that blocks the way.",
+   "You now get two secret missions and keep the one you want. There are ten new ones.",
+   "A parrot comments on the game on the big screen. If you don’t want it, turn it off in Options.",
+   "Five new awards at the end of the match."
   ],
   "it": [
-   "Ora si può giocare senza internet: tutti sulla stessa wifi, e i telefoni entrano con il codice QR.",
-   "Per farlo, lo schermo grande ha bisogno della nuova app. Si installa una sola volta da Opzioni, in «Giocare senza internet».",
-   "I telefoni entrano con l’app o con il browser, senza installare nulla.",
-   "Con l’app, quello che vinci senza internet viene salvato e aggiunto al tuo account quando torna."
+   "Di notte l’isola cambia: i quadrifogli danno 6 monete e lo Scoiattolo ladro ruba due oggetti invece di uno.",
+   "Tre eventi nuovi: la nebbia che copre le caselle, un terremoto che le sposta e una sfilata di granchi che blocca il passaggio.",
+   "Ora escono due missioni segrete e tieni quella che vuoi. Ce ne sono dieci nuove.",
+   "Un pappagallo commenta la partita sullo schermo grande. Se non lo vuoi, si spegne in Opzioni.",
+   "Cinque nuovi premi a fine partita."
   ],
   "fr": [
-   "On peut maintenant jouer sans internet : tout le monde sur le même wifi, et les téléphones entrent avec le code QR.",
-   "Pour ça, le grand écran a besoin de la nouvelle appli. On l’installe une seule fois depuis Options, dans « Jouer sans internet ».",
-   "Les téléphones entrent avec l’appli ou avec le navigateur, sans rien installer.",
-   "Avec l’appli, ce que tu gagnes sans internet est gardé et ajouté à ton compte quand il revient."
+   "La nuit, l’île change : les trèfles donnent 6 pièces et l’Écureuil voleur vole deux objets au lieu d’un.",
+   "Trois nouveaux événements : un brouillard qui cache les cases, un tremblement de terre qui les déplace et un défilé de crabes qui barre le passage.",
+   "Deux missions secrètes te sont maintenant proposées et tu gardes celle que tu veux. Il y en a dix nouvelles.",
+   "Un perroquet commente la partie sur le grand écran. Si tu n’en veux pas, il se coupe dans Options.",
+   "Cinq nouveaux prix à la fin de la partie."
   ],
   "pt": [
-   "Agora dá para jogar sem internet: todos no mesmo wifi, e os celulares entram com o código QR.",
-   "Para isso, a tela grande precisa do app novo. Ele é instalado uma única vez em Opções, em «Jogar sem internet».",
-   "Os celulares entram com o app ou com o navegador, sem instalar nada.",
-   "Com o app, o que você ganhar sem internet fica guardado e entra na sua conta quando a internet voltar."
+   "De noite a ilha muda: os trevos dão 6 moedas e o Esquilo ladrão rouba dois itens em vez de um.",
+   "Três eventos novos: neblina que esconde as casas, um terremoto que muda as casas de lugar e um desfile de caranguejos que fecha a passagem.",
+   "Agora aparecem duas missões secretas e você fica com a que quiser. Há dez novas.",
+   "Um papagaio comenta a partida na tela grande. Se não quiser, desligue em Opções.",
+   "Cinco prêmios novos no fim da partida."
   ]
  },
  "archivos": {
   "agua.js": "6194c632836c3169972de9ee600f18fdbe2945581c4d848eb9cd792958c6f4c9",
-  "ambiente.js": "07771b310444a915a3981d336f773b2a769b2668c05dd800d77fb78af675f6b4",
+  "ambiente.js": "fa9d8ca3e4a005a5ceca72adc65deb3e8bfbb72ddc2bffd139afadaa758c3c01",
   "animales.js": "c39d67df5bd2458b873198d92f4dd09fbfeb2294183c1f43b261974b97ba4729",
   "app.js": "6505a69c37d287c0b7b5f054d7af3833c3b1ee18511e928c11d19392d12624fb",
   "bailables.js": "ba75debe7fd46b3397703d8c2d4864ccd175568830cd6025920a3536b2bae013",
@@ -81,10 +86,10 @@
   "guiamg.js": "1752885d85d2e1d5d4f23301d770a3fa457052715c7c49d8f5c57084a0d1cff4",
   "iconos.js": "a1dcb7e248cca1872675d56744680c98a035584b59dfb8490a418c9f9f9f7c62",
   "idioma.js": "01f7411ffedc0d61f1be29eb494a4fbbcf5ba8252038f09b42bf64a0668c8ffd",
-  "idiomas/en.js": "bb6ff2cb4e0a14a54f565595c063f112786d5cce265677bcd91cbf0afeb8b770",
-  "idiomas/fr.js": "bb8daa6e97d6f3a67ed53cb581d829a71c25dd5ff2b1ce324a08388e7bb81628",
-  "idiomas/it.js": "b41f5bd1534d8b104d902334413027493f551c7e20826d8b3e1a8906b7db7645",
-  "idiomas/pt.js": "0256472bd9f523a94fbfde0384cd5962954cfe6f2a75bd56d1461e4bbe1b748f",
+  "idiomas/en.js": "16da9a25cc5e844ddc3a25b905e6302d9bb73b33aa5f36dd72ef6df4b2297bd1",
+  "idiomas/fr.js": "8d2b1ac1484b4fedf5ea272c3fa7fb844d42ac5c6c0ed87fa28b0b9cde156e14",
+  "idiomas/it.js": "75a2608ed27df6a3c8bdb5dad0eefc6b340f7b91023639ec5e8238e58a706c26",
+  "idiomas/pt.js": "f4634c322b7c86056669a50178d34f391708c7c9d96fbe52f03fd2d39649ef17",
   "img/cabra.png": "3290b6b12dc98fba1068ca779485bcf9015b2b13b06f344f9e2ad8daf16118fa",
   "img/icon-180.png": "efcbe1dc0d66a29bd5591f46d026790a496a34ad047d2e3131daff2ba4de3786",
   "img/icon-192.png": "b286128b475764d99a380a90da02edd5182215a191eaf55b46bb3e86864faf33",
@@ -130,14 +135,15 @@
   "img/mini/voley.png": "4f9ee6ab858ce2e4f84a48249a42fa420be93b8a6d68bba6eea72a5707b39308",
   "img/mini/ya.png": "09834532391f9bd256e11791da1065d6f8bb36c4f5586ab1f8bcdd0c6057a931",
   "img/moneda.png": "5f01df6be616cbe6604abd67032381beeebdd455c52cfa2e222cc42fafd5c28c",
-  "index.html": "303fe3c69e48ff11d2cf436b323437c56ebb6556f3bf6048786414aedeb7459d",
-  "island.js": "d485b7906c74227d3c816d3d5038c5350e9900c50289e151ad35b965cc20580f",
+  "index.html": "ace5178b236a62a3402f222feacb9c481e1400024f46a5c57236f96660d4cf48",
+  "island.js": "0750dd2124cdb181700bbd3adbb2fbf243bb1ce7880ae2b6e88306690b1160d7",
   "kartsim.js": "12380420c4ddf00ae1223383ae194a932964de71fc31a182f0c986950a53d35e",
   "legal.js": "6aa92749228d2dd79e89ff5e9eda74d85ca059e4641cd83f855f6ac2bc3c483b",
   "ligero.js": "79a7e6ac771e966a33c5f5210644091e540c2cd841a51339fce5855fd75a9e1c",
   "logros.js": "c9acb2ec81786ceaae0ed8eda28aa3c3c161eb1e99f16ac3fe72ce3acc444e0f",
+  "loro.js": "1e29d732d4ed4ae7166ffac72de9e0500858d785f8a16d83fd64b2f0b6826a89",
   "luz.js": "12298ca4d6e57fe6f9152928b30f710da6a9a77c40707c06e5cabe8be6aab7c2",
-  "main.js": "44182057f9267a710d6db9843feabea6122316989a99b95bd985f6ac61ab825f",
+  "main.js": "92b02e9f5f5781f9633eb22f38abb2421509eaa3240a3d767dba7e0a5270c56c",
   "mandomovil.js": "c50b4a880c090625f78109b8c9adf8de1e133de415773ad23377be219ec815b8",
   "manifest.json": "7ba150373a85446d196d2995472ce91a766c49b31468f73f0bd2d6713fdc9e86",
   "marcos.js": "5e6031d2598c0ce4e7ecc965e2cd85df7508930216f89559c2bd7db42e2afcb3",
@@ -213,12 +219,12 @@
   "rincones.js": "8ccb1f0f024363e9f66e2084f67c413e4a4e4230aec03bf1a6b233366f83f8db",
   "rmsim.js": "1e3d3e63ca5b917d5c58bb375334e9d4182f4729fb9e716a31cd43bfe406b015",
   "ropa.js": "3f7bb05d790b24d00e07ef8417eddc85ecf00ff054fc17f95dca1559efc57658",
-  "rules.js": "7021866f89e7cfbe56cd51715cb9152bf483493e5386d73b340a9f7c508123ba",
-  "scene.js": "0d735ab609636ad543d479454f86950fe0b8dcf889ae40dd5ba44c7e8fd590db",
-  "sfx.js": "735b00d525ee23b5457a58081668b30517f2a19f7d4049324bc6bfcb2482f593",
+  "rules.js": "8d435cfeca3e4c3575d4e7606447f6077bfdec383f866b7de197fe53c6376b8a",
+  "scene.js": "9b7c56aff355afaab291f0162e913eef2a4116762646dc73f8f7677eb56ff597",
+  "sfx.js": "633fb79d73103626e76a6e00d5a19d52aa4e1f614f75c8f8ae53fd2b97551948",
   "sin3d.js": "56937a872435266c12bd3b6568ccc99dff63744dcd5d1e7c11134251dc4d3107",
   "sitio.js": "2a251cb788bed9ec99569b987bebf44dc45310fb40a93bab0ce9170560a74407",
-  "tablet.js": "b4b761a13cce3ed5c19715fc035dbedd1001fe0a0f9ec3463e621303e82a3c97",
+  "tablet.js": "cd21c6d7c5ea08db85bf21000195247f2ccfe2ef0208921b0c9515ba3e49cfad",
   "teclas.js": "0209514a336248a5e48341477e992a7eac21c6b5fd0679e0666131bced3a2729",
   "tele.js": "b5b978fe5097894ddbbc409ce73e44a6f1c7bed9318201a56e4f9b93068092b7",
   "validar.js": "ea890675e4416de104b348f3349ce6603d242703f89e5b3c3ed1489067031352",
@@ -234,6 +240,7 @@
   "vendor/qrcode.js": "86e07bd03bcfd50b44f3a86fe6776cba7169b1a47f4aed4216c489780743ce14",
   "vendor/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
   "viejo.js": "87c3bf739b41a96a543b4ead52552ab7e7b61f9667bac942367e34e2c16f309f",
-  "vitrina.js": "f93269fb2c94fea2543ef30254f6d01cc1cfa74a2864aaaa83164f8c946d0ed7"
+  "vitrina.js": "f93269fb2c94fea2543ef30254f6d01cc1cfa74a2864aaaa83164f8c946d0ed7",
+  "vivo.js": "2a850e82c3cde46be62f9ea055e012a1de962604457c98fd95d66428354c0157"
  }
 }

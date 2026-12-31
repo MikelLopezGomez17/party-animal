@@ -1,12 +1,12 @@
 {
- "v": 44,
- "dir": "v44",
- "juego": "5.0",
+ "v": 45,
+ "dir": "v45",
+ "juego": "5.1",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Versión 5.0: se puede jugar sin internet. La pantalla grande, con la app nueva, hace de sala y los móviles entran por la wifi de casa",
-  "Nada cambia en los minijuegos, los objetos ni las casillas"
+  "La isla enseña los tres eventos nuevos y la noche: niebla, terremoto, desfile de cangrejos y de noche",
+  "En Textos salen todas las frases del loro que comenta la partida, y las diez misiones y los cinco premios nuevos"
  ],
  "cambian": []
 }

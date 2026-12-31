@@ -5,7 +5,8 @@ import * as THREE from './vendor/three.module.min.js';
 import { RAMPA, LZ, ponHora, neutro, tono, domo, Acabado, SombraSol, sombraDe, sol, TINTA } from './luz.js';
 import { Contorno } from './contorno.js';
 import { TILES, VOL, SUMMIT, ground, smooth, viewAz, flooded } from './board.js';
-import { valor, escudo as conEscudo } from './rules.js';
+import { valor, escudo as conEscudo, tileT } from './rules.js';
+import { Vivo } from './vivo.js';
 import { buildIsland, islaPasos } from './island.js';
 import { TileFx, burbuja } from './efectos.js';
 import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
@@ -590,8 +591,9 @@ export class BoardView {
     this.roll = null;
     this.poke = 0; this.tapDie = false; this.tapRoutes = false;   // vista del tablero en el móvil: dado y flechas que se tocan
     this.traps = new Map();
-    this.evKey = ''; this.evTiles = []; this.evBox = null; this.rain = []; this.piles = new Map(); this.tide = 0;
+    this.evKey = ''; this.evBox = null; this.rain = []; this.piles = new Map(); this.tide = 0;
     this.fx = new TileFx(this, { mesh, G, toon, flat, coinMesh });
+    this.vivo = new Vivo(this);
     this.fx.sound = (n) => this.onFx?.(n);
     this.tideK = 0; this.casK = 1; this.lava = null; this.oldLava = [];
     this.st = null;
@@ -1014,7 +1016,7 @@ export class BoardView {
     if (prev && prev.ph === 'move' && st.ph !== 'move' && prev.gid === st.gid) {
       const c = st.pl.find((q) => q.id === st.ord[st.cur]), tk = c && this.tokens.get(c.id);
       if (tk) {
-        const ty = st.pot && st.pot.pos === c.pos ? 'O' : st.ev && st.ev.a && st.ev.a.includes(c.pos) ? (st.ev.k === 'volcan' ? 'V' : 'M') : TILES[c.pos]?.t === 'O' ? 'N' : TILES[c.pos]?.t;
+        const ty = st.pot && st.pot.pos === c.pos ? 'O' : st.ev && st.ev.a && st.ev.a.includes(c.pos) ? (st.ev.k === 'volcan' ? 'V' : 'M') : tileT(st, c.pos);
         const go = st.ph === 'ask' && st.pr ? (st.pr.k === 'rival' ? 'R' : st.pr.k === 'duelo' ? 'H' : st.pr.k === 'loro' ? 'I' : st.pr.k === 'shop' && !st.pr.pass ? 'T' : '') : '';
         if (go) this.fx.play(go, tk, this.slot(st, c), { co: c.co });
         this.ringFx(this.slot(st, c), RING_COL[ty] || '#ffffff', 'VJEPQBMU'.includes(ty) ? 2 : 'GOLFRTHI'.includes(ty) ? 1 : 0);
@@ -1063,14 +1065,6 @@ export class BoardView {
     const old = this.potKey ? Number(this.potKey.split('|')[1]) : -1;
     this.potKey = key;
     const i = Math.max(0, Math.min(TILES.length - 1, pot.pos | 0));
-    if (this.potTile !== i && this.island?.setIcon) {
-      // Casilla del Botín de esta partida: la original pasa a ser normal
-      const base = TILES.findIndex((t) => t.t === 'O');
-      if (this.potTile != null && this.potTile !== base) this.island.setIcon(this.potTile, TILES[this.potTile].t);
-      if (base >= 0 && base !== i) this.island.setIcon(base, 'N');
-      this.island.setIcon(i, 'O');
-      this.potTile = i;
-    }
     const a = this.tilePos(i), b = this.tilePos(TILES[i].nx[0] ?? i), d = new THREE.Vector3().subVectors(b, a).setY(0).normalize();
     // Al lado del camino (hacia el interior de la isla)
     const side = new THREE.Vector3(-d.z, 0, d.x);
@@ -1145,13 +1139,12 @@ export class BoardView {
   }
 
   // ---------- Eventos de la isla ----------
-  // Lo que se ve de cada uno: casillas de lava ardiendo, playa bajo el agua, montones de monedas o carteles de rebajas.
+  // Lo que se ve de cada uno: casillas de lava ardiendo, playa bajo el agua, montones de monedas o carteles de rebajas. La niebla, el terremoto, los cangrejos y la noche van en vivo.js
   syncEvent(st, same) {
+    this.vivo.sync(st, same);
     const ev = st.ph === 'over' ? null : st.ev || null, key = ev ? ev.k + ev.n + '|' + st.gid : '';
     if (key !== this.evKey) {
       this.evKey = key;
-      for (const i of this.evTiles) if (i !== this.potTile) this.island.setIcon(i, TILES[i].t === 'O' ? 'N' : TILES[i].t);
-      this.evTiles = [];
       if (this.lava) { this.lava.want = null; this.oldLava.push(this.lava); this.lava = null; this.rain = []; }   // se enfría y desaparece
       if (this.evBox) { this.scene.remove(this.evBox); this.evBox.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } }); this.evBox = null; }
       if (ev) {
@@ -1197,6 +1190,7 @@ export class BoardView {
   }
   crater() { const v = this.tilePos(SUMMIT); return new THREE.Vector3(v.x * 0.85, v.y + 3, v.z * 0.85); }
   updateEvent(dt, t) {
+    this.vivo.paso(dt, t);
     this.rain = this.rain.filter((q) => {
       q.t += dt;
       if (q.t < 0) return true;
@@ -1820,6 +1814,10 @@ export class BoardView {
         else { target = near; dist = 40; az = this.azFor(near) - 0.25 + q * 0.07; el = rad(46); speed = 3; }
       }
       else if (e === 'marea') { target = this.tilePos(9); target.y = 0.5; dist = 44 + q * 2; az = this.azFor(target) - 0.35 + q * 0.12; el = rad(33); speed = 3; }
+      else if (e === 'noche') { target = this.tilePos(8); target.y = 5 + Math.min(1, q / 3) * 1.5; dist = 40 - q * 1.2; az = this.azFor(target) + 0.5 - q * 0.1; el = rad(17); speed = 1.9; }   // el cielo, con la luna y los faroles encendidos
+      else if (e === 'niebla') { target = cur ? this.tilePos(cur.pos) : this.tilePos(6); target.y += 1; dist = 33 - Math.min(9, q * 2.4); az = this.azFor(target) - 0.3 + q * 0.1; el = rad(27); speed = 2.4; }
+      else if (e === 'sismo') { const v = cur && q > 1.7 ? this.tilePos(cur.pos) : this.crater().multiplyScalar(0.6); target = v; if (!(cur && q > 1.7)) target.y = 5; dist = cur && q > 1.7 ? 34 : 60; az = this.azFor(target) - 0.2 + q * 0.09; el = rad(cur && q > 1.7 ? 47 : 40); speed = 3; }
+      else if (e === 'desfile') { const v = this.vivo.cerca(cur ? this.tilePos(cur.pos) : this.tilePos(6)); target = v ? v.clone() : this.tilePos(6); target.y += 0.8; dist = q < 3 ? 15 - q * 0.5 : 27; az = this.azFor(target) - 0.45 + q * 0.13; el = rad(q < 3 ? 29 : 42); speed = 3; }
       else if (e === 'rebajas') { const v = this.island.shops[0]; target = new THREE.Vector3(v.x, v.y - (st.msg.k === 'precios' ? 3.4 : 0), v.z); dist = q < 2.6 ? 21 : 78; az = this.azFor(target) - 0.3 + q * 0.12; el = rad(q < 2.6 ? 26 : 48); speed = 3; }
       else { target = this.tilePos(6); target.y = 3; dist = 62 + q * 4; az = this.azFor(target) + q * 0.1; el = rad(38); speed = 2.6; }
       this.pull = 0;

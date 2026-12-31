@@ -1,7 +1,7 @@
 // El tablero de verdad, dibujado en SVG con los mismos datos que usa el juego (board.js) y las mismas reglas de las casillas (rules.js).
 // Dos dibujos uno encima de otro: abajo lo que no se mueve (isla, árboles y casillas) y arriba lo que sí (ficha, tiburones, marea, lava…).
 import { BRANCHES, LAKES, RIVERS, SUB, SUB_N, SUMMIT, TIDE, TILES, VOL, flooded, islandD, lakeE, riverD, volcanoBase } from '../board.js';
-import { AWARDS, CARDS, GOALS, ISLE, MISSIONS, PASS_BONUS, SQ, ZIP_COST, DURA, DUELO } from '../rules.js';
+import { AWARDS, CARDS, GOALS, ISLE, MISSIONS, PASS_BONUS, SQ, ZIP_COST, DURA, DUELO, TREBOL } from '../rules.js';
 import { $, $$, azar, calma, chispas, espera, mio, monedas, pon, uno, vivo } from './web.js';
 
 const P = (x, y, z) => [x * 10, z * 6.6 - y * 6], f1 = (v) => Math.round(v * 10) / 10;
@@ -109,7 +109,8 @@ const pregunta = (nm, txt, letra, ops) => new Promise((r) => { const nace = perf
 /* ---------- Un turno ---------- */
 const dados = $('#dados'), bt = $('#tirar'), RIESGO = { muelle: '¡Ojo, hay tiburones!', lago: '¡Ojo, hay arenas movedizas!', valle: '¡Ojo, hay desprendimientos!' };
 async function mueve(j) { rastro.push(j); if (rastro.length > 60) rastro.shift(); await salta(pos, j); pos = j; if (j === 0) { premio(PASS_BONUS); } if (montones[j]) { delete montones[j]; const m = $(`#m-ev [data-m="${j}"]`, S2); if (m) m.remove(); premio(2); } }
-async function anda(n) { for (; n > 0; n--) { faltan(n); await mueve(sigue(pos)[0]); } faltan(0); }
+const cortes = new Set(); let oscuro = false;   // por dónde cruzan ahora los cangrejos · si es de noche
+async function anda(n) { for (; n > 0; n--) { faltan(n); await mueve(sigue(pos)[0]); if (cortes.has(pos) && n > 1) { faltan(0); di(ISLE.desfile.nm, 'Pasan los cangrejos: tu turno se acaba aquí.'); await espera(900); return; } } faltan(0); }
 async function retrocede(n) { for (; n > 0; n--) { if (rastro.length > 1) rastro.pop(); const j = rastro.length > 1 ? rastro[rastro.length - 1] : previa(pos); if (j < 0) return; await salta(pos, j, 210, 18); pos = j; } }
 async function tirolina() {
   const c = $('#m-cable', S2), [x, y] = XY[SUMMIT], [u, v] = XY[0]; c.setAttribute('opacity', 1); premio(-ZIP_COST);
@@ -131,13 +132,13 @@ async function tira() {
 }
 async function cae() {
   const t = tipo(pos), [x, y] = enPantalla(...XY[pos]), pega = (n) => premio(n), va = (sel) => () => $(sel).scrollIntoView({ behavior: calma ? 'auto' : 'smooth', block: 'center' }); chispas(x, y, { n: 14, col: [SQ[t].col, '#fff'], v: 6 }); ensena(t);
-  if (t === 'L') pega(4); else if (t === 'G') pega(6); else if (t === 'P') pega(-4); else if (t === 'J') pega(-8); else if (t === 'E') pega(-10); else if (t === 'M') pega(-3); else if (t === 'O') pega(Math.round(azar(9, 24)));
+  if (t === 'L') pega(TREBOL[oscuro ? 1 : 0]); else if (t === 'G') pega(6); else if (t === 'P') pega(-4); else if (t === 'J') pega(-8); else if (t === 'E') pega(-10); else if (t === 'M') pega(-3); else if (t === 'O') pega(Math.round(azar(9, 24)));
   else if (t === 'T') di(SQ.T.nm, SQ.T.txt, 'T', [['Ver qué venden', va('#objetos')]]);
   else if (t === 'R') di(SQ.R.nm, SQ.R.txt, 'R', [['Ver uno al azar', () => document.dispatchEvent(new CustomEvent('ver-juego', { detail: '1v1' }))]]);
   else if (t === 'H') { const a = 1 + Math.floor(Math.random() * 6), b = (a + Math.floor(Math.random() * 5)) % 6 + 1; pega(a > b ? DUELO : -DUELO); di(SQ.H.nm, a > b ? `Sacas un ${a} y tu rival un ${b}: te llevas sus ${DUELO} monedas.` : `Sacas un ${a} y tu rival un ${b}: se lleva ${DUELO} de tus monedas.`, 'H'); }
   else if (t === 'I') di(SQ.I.nm, SQ.I.txt, 'I', [['Ver qué objetos hay', va('#objetos')]]);
   else if (t === 'F') { await espera(650); let j = pos; for (let k = 12 + Math.floor(Math.random() * 16); k > 0; k--) j = sigue(j)[0]; await salta(pos, j, 1300, 260); if (j < pos && j < 30) premio(PASS_BONUS); pos = j; rastro.push(j); }
-  else if (t === 'C') { await espera(700); await suceso(uno(['lluvia', 'volcan', 'rebajas'])); }
+  else if (t === 'C') { await espera(700); await suceso(uno(['lluvia', 'volcan', 'rebajas', 'niebla', 'sismo', 'desfile'])); }
   else if (t === 'V') { pega(-6); await espera(700); await mueve(sigue(pos)[0]); }
   else if (t === 'A' || t === 'Y' || t === 'D') { await espera(650); if (t === 'A') await anda(3); else { const n = t === 'Y' ? 4 : 5; let j = pos; for (let k = 0; k < n; k++) j = sigue(j)[0]; await salta(pos, j, t === 'Y' ? 900 : 800, t === 'Y' ? 170 : 6); if (j < pos && j < 20) premio(PASS_BONUS); pos = j; rastro.push(j); } }
   else if (t === 'B') { pega(-2); await espera(650); await retrocede(3); } else if (t === 'Q') { pega(-3); await espera(650); await retrocede(4); } else if (t === 'U') { pega(-4); await espera(650); await retrocede(2); }
@@ -150,13 +151,18 @@ const EV = {
   marea: ['#8fe3ff', 'El agua tapa la playa y el muelle, y se cruza por un camino de tablas flotantes.', '<path d="M3 30q7-9 14 0t14 0 14 0v14H3z" fill="#2fb4e8"/><path d="M10 22h28v7H10z" fill="#c98a4f"/><path d="M19 22v7M29 22v7M24 15V4M18 9l6-6 6 6" fill="none"/>'],
   lluvia: ['#ffe48a', 'Salen montones por toda la isla y se cogen al pasar por encima.', '<circle cx="15" cy="17" r="9" fill="#ffd23f"/><circle cx="33" cy="12" r="7" fill="#ffd23f"/><circle cx="29" cy="33" r="10" fill="#ffd23f"/><path d="M15 13v8M33 9v6M29 28v10" fill="none"/>'],
   rebajas: ['#ffb8d2', 'Las tiendas venden a mitad de precio durante tres rondas.', '<path d="M8 22h32v20H8z" fill="#fff"/><path d="M4 22 9 7h30l5 15q-5 6-10 0-5 6-10 0-5 6-10 0-5 6-10 0z" fill="#ff3d7f"/><path d="M19 42V31h10v11" fill="#ffd23f"/>'],
+  niebla: ['#d3dded', 'No se ve qué hay en cada casilla hasta que alguien cae en ella.', '<path d="M13 27a7.500 7.500 0 0 1-.5-15A10.500 10.500 0 0 1 32 9.500 8.800 8.800 0 0 1 35.500 27z" fill="#fff"/><path d="M7 34h27M14 41h27" fill="none"/>'],
+  sismo: ['#e3bf95', 'La isla tiembla y un montón de casillas cambian de sitio.', '<path d="M3 20l13-7 6 8-4 7 6 7-9 5L3 31z" fill="#5fc75a"/><path d="M45 28l-13 7-6-8 4-7-6-7 9-5 12 9z" fill="#ffd23f"/>'],
+  desfile: ['#ffc2ac', 'Cruzan el camino por varios sitios y quien llega hasta ellos se para.', '<path d="M12 30l-6 5M13 35l-4 7M36 30l6 5M35 35l4 7M13 26 8 19M35 26l5-7M19 22v-6M29 22v-6" fill="none"/><path d="M8 19a5.500 5.500 0 1 1 3-9.500L7 12l4.500 1.500A5.500 5.500 0 0 1 8 19zM40 19a5.500 5.500 0 1 0-3-9.500l4 2.500-4.500 1.500A5.500 5.500 0 0 0 40 19z" fill="#ff6242"/><ellipse cx="24" cy="30" rx="13" ry="9" fill="#ff6242"/><circle cx="19" cy="14.500" r="3" fill="#fff"/><circle cx="29" cy="14.500" r="3" fill="#fff"/>'],
+  noche: ['#bdb8f5', 'Los tréboles dan más monedas y la Ardilla ladrona roba dos objetos en vez de uno.', '<path d="M30 6a18 18 0 1 0 12 26A15 15 0 0 1 30 6z" fill="#ffe48a"/><path d="M38 9v7M34.500 12.500h7M43 20v4M41 22h4" fill="none" stroke-width="2.500"/>'],
 };
+const evNm = (k) => (ISLE[k] ? ISLE[k].nm : 'De noche');
 let turnoEv = 0;
 const boton = (k, si) => { const b = $(`.evento[data-e="${k}"]`); if (b) b.setAttribute('aria-pressed', si); };
 function cierraMarea(forzar) { if (!marea || marea > Date.now()) return; if (!forzar && (TILES[pos].tide !== undefined || ocupado)) return; marea = false; caja.classList.remove('agua'); boton('marea', false); di(ISLE.marea.nm, ISLE.marea.off); }
 async function suceso(k) {
   if (k === 'marea' && marea) return; const id = ++turnoEv, antes = modo, g = $('#m-ev', S2), [vx, vy] = P(VOL.x, CIMA, VOL.z); boton(k, true); if (modo === 'cerca') ve(todo()); await espera(calma ? 0 : 650);
-  di(ISLE[k].nm, EV[k][1]); const libres = TILES.map((_, i) => i).filter((i) => i > 0 && i < FIJAS && i !== pos && !ahora[i] && !montones[i] && !'SXZTO'.includes(TILES[i].t));
+  di(evNm(k), EV[k][1]); const libres = TILES.map((_, i) => i).filter((i) => i > 0 && i < FIJAS && i !== pos && !ahora[i] && !montones[i] && !'SXZTO'.includes(TILES[i].t));
   if (k === 'volcan') {
     caja.classList.add('tiembla'); setTimeout(() => caja.classList.remove('tiembla'), 900); const [sx, sy] = enPantalla(vx, vy); for (let i = 0; i < 8; i++) setTimeout(() => chispas(sx, sy, { n: 13, col: ['#ff6a1f', '#ffd23f', '#ff3d2e', '#5b3a52'], v: 7, r: 6, sube: 9, vida: 70 }), i * 90);
     const l = libres.filter((i) => TILES[i].b !== 5).sort(() => Math.random() - 0.5).slice(0, 11), mias = [];
@@ -166,6 +172,22 @@ async function suceso(k) {
   else if (k === 'lluvia') {
     const l = libres.sort(() => Math.random() - 0.5).slice(0, 16); l.forEach((i, n) => { montones[i] = 1; g.insertAdjacentHTML('beforeend', enc(i, '<image href="../img/moneda.png" x="-15" y="-27" width="30" height="30"/>', 'llueve').replace('<g ', `<g data-m="${i}" `).replace('class="llueve"', `class="llueve" style="animation-delay:${n * 55}ms"`)); });
     setTimeout(() => premio(3), calma ? 0 : 900); setTimeout(() => { l.forEach((i) => { delete montones[i]; const e = $(`[data-m="${i}"]`, g); if (e) e.remove(); }); boton('lluvia', false); }, 15000);
+  } else if (k === 'niebla') {
+    const l = TILES.map((_, i) => i).filter((i) => i > 0 && i < FIJAS && i !== pos && 'LNGRCAPBWKHFIDJQE'.includes(tipo(i))), n = document.createElementNS('http://www.w3.org/2000/svg', 'g'); n.setAttribute('class', 'niebla');
+    n.innerHTML = l.map((i) => enc(i, `<image href="${cas('h')}" x="-19" y="-15.500" width="38" height="31" preserveAspectRatio="none"/>`)).join('') + l.filter((_, j) => j % 3 === 0).map((i, j) => enc(i, `<g fill="#fff" opacity=".66"><ellipse rx="46" ry="15" cy="-6"/><ellipse cx="22" cy="-15" rx="27" ry="13"/><ellipse cx="-20" cy="-13" rx="23" ry="11"/></g>`, 'banco').replace('class="banco"', `class="banco" style="animation-delay:-${(j * 0.7) % 5}s"`)).join('');
+    g.append(n); setTimeout(() => n.classList.add('seva'), 13000); setTimeout(() => { n.remove(); boton('niebla', false); if (id === turnoEv && !ocupado) di(ISLE.niebla.nm, ISLE.niebla.off); }, 14000);
+  } else if (k === 'sismo') {
+    for (let v = 0; v < 2; v++) setTimeout(() => { caja.classList.remove('tiembla'); void caja.offsetWidth; caja.classList.add('tiembla'); }, v * 950); setTimeout(() => caja.classList.remove('tiembla'), 2000);
+    const mz = (l) => l.sort(() => Math.random() - 0.5), a = mz(libres.filter((i) => 'GRCAPBHIKF'.includes(TILES[i].t))).slice(0, 14), b = mz(libres.filter((i) => 'LN'.includes(TILES[i].t))).slice(0, a.length), mias = [], pon = (i, t) => { ahora[i] = t; mias.push(i); const [x, y] = XY[i]; g.insertAdjacentHTML('beforeend', enc(i, `<image href="${cas(t)}" x="-19" y="-15.500" width="38" height="31" preserveAspectRatio="none"/>`, 'brota').replace('<g ', `<g data-s="${i}" `)); chispas(...enPantalla(x, y), { n: 5, col: ['#c9a36a', '#fff'], v: 4 }); };
+    await Promise.all(b.map((j, n) => espera(calma ? 0 : 350 + n * 95).then(() => { const i = a[n], ti = TILES[i].t; pon(i, TILES[j].t); pon(j, ti); })));
+    setTimeout(() => { mias.forEach((i) => { delete ahora[i]; const e = $(`[data-s="${i}"]`, g); if (e) e.remove(); }); boton('sismo', false); }, 15000);
+  } else if (k === 'desfile') {
+    const l = libres.filter((i) => TILES[i].nx.length === 1 && TILES[i].b !== 5 && Math.abs(i - pos) > 2), n = document.createElementNS('http://www.w3.org/2000/svg', 'g'), sitios = []; while (sitios.length < 5 && l.length) { const i = l.splice(Math.floor(Math.random() * l.length), 1)[0]; if (sitios.every((j) => Math.hypot(XY[i][0] - XY[j][0], XY[i][1] - XY[j][1]) > 150)) sitios.push(i); }
+    n.setAttribute('class', 'desfile'); n.innerHTML = sitios.map((i) => { const [ax, ay] = XY[previa(i)] || XY[i], [bx, by] = XY[TILES[i].nx[0]], d = Math.hypot(bx - ax, by - ay) || 1, x = -(by - ay) / d * 74, y = (bx - ax) / d * 74; return enc(i, [0, 1, 2, 3, 4, 5].map((q) => `<g class="cang" style="--x:${f1(x)}px;--y:${f1(y)}px;animation-delay:-${(q * 0.9).toFixed(1)}s"><g class="cpata"><path d="M-8 1-13 5M8 1l5 4M-7-3-11-8M7-3l4-5" stroke="${INK}" stroke-width="2.600" fill="none"/><circle cx="-12" cy="-10" r="4" fill="#ff6242" stroke="${INK}" stroke-width="2"/><circle cx="12" cy="-10" r="4" fill="#ff6242" stroke="${INK}" stroke-width="2"/><ellipse rx="9.500" ry="6.500" cy="-2" fill="#ff6242" stroke="${INK}" stroke-width="2.200"/><circle cx="-3.500" cy="-9" r="2.600" fill="#fff" stroke="${INK}" stroke-width="1.500"/><circle cx="3.500" cy="-9" r="2.600" fill="#fff" stroke="${INK}" stroke-width="1.500"/></g></g>`).join('')); }).join('');
+    g.append(n); sitios.forEach((i) => cortes.add(i)); setTimeout(() => n.classList.add('seva'), 15000); setTimeout(() => { n.remove(); sitios.forEach((i) => cortes.delete(i)); boton('desfile', false); if (id === turnoEv && !ocupado) di(ISLE.desfile.nm, ISLE.desfile.off); }, 16000);
+  } else if (k === 'noche') {
+    oscuro = true; caja.classList.add('oscura'); luces(TILES.map((_, i) => i).filter((i) => i < FIJAS && tipo(i) === 'L').map((i) => [i, '#c9ff5a'])); setTimeout(() => { if (!resuelve) luces([]); }, 9000);
+    setTimeout(() => { oscuro = false; caja.classList.remove('oscura'); boton('noche', false); }, 15000);
   } else { const l = TILES.map((_, i) => i).filter((i) => i < FIJAS && TILES[i].t === 'T'); g.insertAdjacentHTML('beforeend', `<g class="puestos">${l.map((i, n) => enc(i, `<path d="M-20-18-15-34h30l5 16q-5 6-10 0-5 6-10 0-5 6-10 0-5 6-10 0z" fill="#ff3d7f" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/><path d="M-10-18.500-7-34h6v15.500zM10-18.500 7-34H1v15.500z" fill="#fff"/>`, 'brota').replace('class="brota"', `class="brota" style="animation-delay:${n * 60}ms"`)).join('')}</g>`); setTimeout(() => { const e = $('.puestos', g); if (e) e.remove(); boton('rebajas', false); if (id === turnoEv && !ocupado) di(ISLE.rebajas.nm, ISLE.rebajas.off); }, 13000); }
   await espera(calma ? 0 : 1900); if (antes === 'cerca') ve(cerca());
 }
@@ -184,7 +206,7 @@ const elige1 = (c, b) => $$('button', c).forEach((o) => o.setAttribute('aria-pre
 function cosas() {
   const mo = $('#mochila'), ob = $('#objeto'); mo.innerHTML = Object.keys(CARDS).map((k) => `<button type="button" data-k="${k}" aria-label="${CARDS[k].nm}" aria-pressed="false">${dib(DIB[k])}</button>`).join('');
   const abre = (b) => { elige1(mo, b); const c = CARDS[b.dataset.k]; ob.innerHTML = '<b></b><br><span></span>'; $('b', ob).textContent = c.nm; $('span', ob).textContent = c.txt; }; $$('button', mo).forEach((b) => { b.onclick = () => abre(b); }); abre($('button', mo));
-  const mi = $('#mision'), lista = ['anda', 'brilla', 'tesoro', 'gana', 'ultimo', 'atajo', 'seis', 'dobles', 'junto', 'intacto'].filter((k) => MISSIONS[k]); let m = '';
+  const mi = $('#mision'), lista = ['anda', 'brilla', 'tesoro', 'gana', 'ultimo', 'atajo', 'seis', 'dobles', 'junto', 'intacto', 'vuela', 'malas', 'adelanta', 'pierde', 'alta', 'racha', 'escudo', 'tiro'].filter((k) => MISSIONS[k]); let m = '';
   mi.onclick = () => { if (mi.classList.toggle('vista')) { m = uno(lista.filter((k) => k !== m)); $('#mision-t').textContent = MISSIONS[m].txt(); $('#mision-v').textContent = `Premio: ${MISSIONS[m].v} monedas`; } };
   const me = $('#metas');
   me.innerHTML = GOALS.map((g, i) => `<button type="button" data-i="${i}" aria-pressed="false">${g.k === 'tg' ? `${g.v} monedas` : g.k === 'vu' ? `${g.v} vueltas` : `${g.v} rondas`}</button>`).join('');
@@ -212,7 +234,7 @@ export function monta() {
   addEventListener('pointermove', (e) => { if (!p0) return; const k = cam.w / caja.clientWidth, dx = e.clientX - p0[0], dy = e.pointerType === 'mouse' ? e.clientY - p0[1] : 0; mv = Math.max(mv, Math.abs(dx) + Math.abs(dy)); if (mv > 6 && modo === 'cerca' && !ocupado) ve({ x: pon(p0[2] - dx * k, -760, 760), y: pon(p0[3] - dy * k, -330, 400), w: cam.w }, true); });
   addEventListener('pointerup', () => { p0 = null; }); addEventListener('pointercancel', () => { p0 = null; });
   S1.addEventListener('click', (e) => { if (mv > 6) return; const c = e.target.closest('.cs'); if (!c) return; const i = +c.dataset.i; if (resuelve) { const o = resuelve.ops.find((q) => q.i === i); if (o) resuelve.fin(o.v); return; } if (!ocupado) { ensena(tipo(i)); const [x, y] = enPantalla(...XY[i]); chispas(x, y, { n: 7, v: 4, r: 4 }); } });
-  const ev = $('#eventos'); ev.innerHTML = Object.keys(EV).map((k) => `<button class="evento" type="button" data-e="${k}" aria-pressed="false" style="--c:${EV[k][0]}">${dib(EV[k][2])}<b>${ISLE[k].nm}</b><span>${EV[k][1]}</span></button>`).join('');
+  const ev = $('#eventos'); ev.innerHTML = Object.keys(EV).map((k) => `<button class="evento" type="button" data-e="${k}" aria-pressed="false" style="--c:${EV[k][0]}">${dib(EV[k][2])}<b>${evNm(k)}</b><span>${EV[k][1]}</span></button>`).join('');
   $$('.evento', ev).forEach((b) => { b.onclick = () => { if (ocupado || b.getAttribute('aria-pressed') === 'true') return; const r = caja.getBoundingClientRect(); if (r.bottom < 260 || r.top > innerHeight - 200) caja.scrollIntoView({ behavior: calma ? 'auto' : 'smooth', block: 'center' }); suceso(b.dataset.e); }; });
   leyenda(); cosas();
   if (!calma) setInterval(() => { if (!ocupado && vivo('tablero')) anima(420, (k) => planta(XY[pos][0], XY[pos][1], Math.sin(Math.PI * k) * 16)); }, 3600);

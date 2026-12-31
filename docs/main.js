@@ -3,13 +3,14 @@
 import { avisa3d } from './sin3d.js';
 import { MANO, TABLET, PC, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
-import { DUELO, ACIERTO, RECTA, RECTA_RD, sabeKey, newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs, DURA } from './rules.js';
+import { MISSIONS, AWARDS, TREBOL, DUELO, ACIERTO, RECTA, RECTA_RD, sabeKey, newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs, DURA } from './rules.js';
 import { BoardView, obraIsla, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine, carga, precarga } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
 import { injectCss as mgCss, poseSvg, LAG, CLOCK, nowReal } from './mgkit.js';
 import * as RJ from './reloj.js';
 import { ponReloj } from './luz.js';
+import { loroOye } from './loro.js';
 import { sfx, unlockAudio, pausaAudio, setMusic, getAudio, setAudio, haptic, canVibrate, callaAudio } from './sfx.js';
 import { TILES } from './board.js';
 import { monta as montaEntreno } from './entreno.js';
@@ -745,8 +746,8 @@ function hostAct(pc, a) {
   lastA.set(pc, a.n);
   const p = S.st.pl.find((q) => q.cid === pc);
   if (!p || (typeof a.v !== 'string' && typeof a.v !== 'number')) return false;
-  const ap = /^ap(\d+)$/.exec(String(a.pid));   // quien mira un Reto dice quién va a ganar
-  if (!act(S.st, p.id, ap ? { k: 'apu', n: Number(ap[1]), v: a.v } : { v: a.v, pid: a.pid })) return false;
+  const ap = /^(ap|mi)(\d+)$/.exec(String(a.pid));   // quien mira un Reto dice quién va a ganar (ap) y cada cual elige su misión (mi)
+  if (!act(S.st, p.id, !ap ? { v: a.v, pid: a.pid } : ap[1] === 'ap' ? { k: 'apu', n: Number(ap[2]), v: a.v } : { k: 'mis', i: Number(ap[2]), v: a.v })) return false;
   sfx.tap();
   return true;
 }
@@ -1002,6 +1003,7 @@ function startGameView() {
 
 function hostLoop() {
   const st = S.st;
+  loroOye(S.mode === 'game' ? st : null, !!S.pause || document.body.classList.contains('cine') || !!document.querySelector('.over.on'));
   if (!st || S.mode !== 'game' || S.pause) return;
   if (st.ph === 'round' && Date.now() >= st.until && PACK.toca()) return pausaAnuncio();
   let ch = tick(st);
@@ -1197,7 +1199,7 @@ function music(st) {
   setMusic(st.ph === 'mgintro' ? null : st.ph === 'over' ? 'playa' : st.rf ? 'recta' : ZONES[TILES[p?.pos]?.b ?? 0]);   // en la recta final, la misma en toda la isla
 }
 
-const EV_TAG = { volcan: 'Erupción', marea: 'Marea alta', rebajas: 'Tiendas a mitad de precio' };
+const EV_TAG = { volcan: 'Erupción', marea: 'Marea alta', rebajas: 'Tiendas a mitad de precio', niebla: 'Niebla', desfile: 'Desfile de cangrejos' };
 function renderHud() {
   const st = S.st;
   if (!st || S.mode !== 'game') return;
@@ -1226,11 +1228,20 @@ function renderHud() {
     }
   }
   const g = st.goal;
-  const gi = $('ginfo'), giH = (g.k === 'tg' ? `Ronda ${st.rd} · Meta ${g.v} ${COIN}` : g.k === 'vu' ? `Ronda ${st.rd} · Meta ${g.v} vueltas` : `Ronda ${Math.min(st.rd, g.v)} de ${g.v}`) + (st.pl.length > 1 && st.rd % PARTY_EVERY === 0 ? ' · Fiesta al acabar' : '') + (st.ev && EV_TAG[st.ev.k] ? ` <span class="evt ${st.ev.k}">${EV_TAG[st.ev.k]} · ${st.ev.t} ${st.ev.t === 1 ? 'ronda' : 'rondas'}</span>` : '') + (st.rf && st.ph !== 'over' ? ' <span class="evt recta">Recta final</span>' : '');
+  const cola = st.ph === 'over' ? '' : [st.rf ? '<span class="evt recta">Recta final</span>' : '', st.no ? '<span class="evt noche">De noche</span>' : ''].map((x) => x && ' ' + x).join('');
+  const gi = $('ginfo'), giH = (g.k === 'tg' ? `Ronda ${st.rd} · Meta ${g.v} ${COIN}` : g.k === 'vu' ? `Ronda ${st.rd} · Meta ${g.v} vueltas` : `Ronda ${Math.min(st.rd, g.v)} de ${g.v}`) + (st.pl.length > 1 && st.rd % PARTY_EVERY === 0 ? ' · Fiesta al acabar' : '') + (st.ev && EV_TAG[st.ev.k] ? ` <span class="evt ${st.ev.k}">${EV_TAG[st.ev.k]} · ${st.ev.t} ${st.ev.t === 1 ? 'ronda' : 'rondas'}</span>` : '') + cola;
   if (gi.dataset.h !== giH) { gi.dataset.h = giH; gi.innerHTML = giH; }
   const oc = $('ocode'), code = S.code || '····';
   if (oc.textContent !== code) oc.textContent = code;
 }
+
+// El cartel de la ronda va centrado. Si así se metiera debajo de los botones (pantalla estrecha, evento, noche y recta final a la vez), se arrima a la izquierda, y si tampoco cabe, baja una fila.
+const acomodaCartel = () => {
+  const gi = $('ginfo'); gi.classList.remove('izq'); gi.style.top = ''; const a = gi.getBoundingClientRect(), b = $('gcorner').getBoundingClientRect(), choca = () => gi.getBoundingClientRect().right > b.left - 8;
+  if (!a.width || !b.width || a.top >= b.bottom || !choca()) return;
+  gi.classList.add('izq'); if (choca()) gi.style.top = Math.round(b.bottom + 7) + 'px';
+};
+if (globalThis.ResizeObserver) { const ro = new ResizeObserver(acomodaCartel); ro.observe($('ginfo')); ro.observe($('gcorner')); addEventListener('resize', acomodaCartel); }
 
 const hudMo = new Map();
 let hudG = '';
@@ -1300,7 +1311,7 @@ function flash(k) { const f = $('flash'); f.className = ''; void f.offsetWidth; 
 // Cada tipo de mensaje suena distinto: tienda, trampa, robo, cambio de sitio, botín, escudo…
 const FX_SND = { ksplash: 'splash', kgulp: 'swish', ksizzle: 'gust', kfire: 'whoosh', kturbo: 'kboost', kwhoosh: 'whoosh', ding: 'bell' };   // sonidos de las animaciones de las casillas
 function msgSound(m) {
-  if (m.k === 'isle') return ({ volcan: sfx.rumble, marea: () => { sfx.splash(); sfx.gust(); }, lluvia: () => sfx.chest(), rebajas: () => { sfx.shop(); sfx.sparkle(); } }[m.e] || sfx.alert)();
+  if (m.k === 'isle') return ({ volcan: sfx.rumble, marea: () => { sfx.splash(); sfx.gust(); }, lluvia: () => sfx.chest(), rebajas: () => { sfx.shop(); sfx.sparkle(); }, noche: sfx.noche, niebla: () => { sfx.gust(); setTimeout(sfx.gust, 1100); }, sismo: () => { sfx.rumble(); sfx.stamp(); }, desfile: sfx.banda }[m.e] || sfx.alert)();
   if (m.k === 'precios') { sfx.shop(); return setTimeout(sfx.alert, 380); }
   if (m.k === 'recta') { sfx.drum(0.9); setTimeout(() => { sfx.rumble(); sfx.stamp(); }, 900); return; }
   const t = String(m.t).toLowerCase(), all = t + ' ' + String(m.b).toLowerCase();
@@ -1376,7 +1387,7 @@ function casillaImg(k) {
   return CASI.get(k);
 }
 const numsHtml = (v, disabled) => v.opts.map((o, i) => {
-  const c = String(o.c || ''), k = c.replace('+', ''), q = SQ[k];
+  const c = String(o.c || ''), k = c.replace('+', ''), q = SQ[k] || { l: SQ.L, h: { nm: 'Niebla' }, cg: { nm: 'Cangrejos' } }[k];
   const dib = k === 'tr' ? cardIcon('trampa') : q ? `<img src="${casillaImg(k)}" alt="">` : '', nm = k === 'tr' ? 'Trampa' : q ? q.nm : '';
   return `<button class="btn num${c.endsWith('+') ? ' quiza' : ''}" data-i="${i}" ${disabled ? 'disabled' : ''}><span class="nd"><b>${v.ya + (Number(o.v) || 0)}</b>${dib}</span>${nm ? `<span class="sub">${esc(nm)}</span>` : ''}</button>`;
 }).join('');
@@ -1829,7 +1840,8 @@ function helpPart(t) {
       </ul>
       <h3>Misiones secretas</h3>
       <ul class="rules">
-        <li>Cada jugador tiene una misión que solo aparece en su móvil. Al cumplirla cobra de 5 a 8 ${COIN} y se anuncia en la pantalla grande; al acabar la ronda recibe otra.</li>
+        <li>Cada jugador tiene una misión que solo aparece en su móvil: salen dos y se queda con la que quiera. Hay ${Object.keys(MISSIONS).length} distintas.</li>
+        <li>Al cumplirla cobra de 5 a 11 ${COIN} y se anuncia en la pantalla grande; al acabar la ronda le salen otras dos.</li>
         <li>Si alguien mira tu móvil, toca la misión para taparla.</li>
       </ul>
       ${hayCuentas() ? `<h3>Misiones de tu cuenta</h3>
@@ -1845,6 +1857,13 @@ function helpPart(t) {
         <li><b>Marea alta:</b> el agua tapa la playa y el muelle durante ${ISLE.marea.rounds} rondas; quien cae ahí pierde 3 ${COIN}.</li>
         <li><b>Lluvia de monedas:</b> salen montones por toda la isla y se cogen al pasar por encima.</li>
         <li><b>Mercadillo:</b> las tiendas venden a mitad de precio durante ${ISLE.rebajas.rounds} rondas.</li>
+        <li><b>Niebla:</b> durante ${ISLE.niebla.rounds} rondas no se ve qué hay en cada casilla hasta que alguien cae en ella. Las tiendas, los cruces y el Botín sí se ven.</li>
+        <li><b>Terremoto:</b> un montón de casillas cambian de sitio y así se quedan hasta el final de la partida.</li>
+        <li><b>Desfile de cangrejos:</b> cruzan el camino por varios sitios durante ${ISLE.desfile.rounds} rondas. Quien llega hasta ellos se para ahí y sigue en su próximo turno.</li>
+      </ul>
+      <h3>De noche</h3>
+      <ul class="rules">
+        <li>En la isla se hace de noche cada cierto tiempo. Mientras dura, los tréboles dan ${TREBOL[1]} ${COIN} en vez de ${TREBOL[0]} y la Ardilla ladrona roba dos objetos en vez de uno.</li>
       </ul>
       <h3>Recta final</h3>
       <ul class="rules">
@@ -1855,7 +1874,7 @@ function helpPart(t) {
         <li>Cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos. Una ruleta decide cómo se juega: con 4 jugadores, todos contra todos, 2 contra 2 o 1 contra 3; con 3, todos contra todos o 1 contra 2. Va solo quien lleve más monedas. Con 2 jugadores no hay ruleta: siempre es 1 contra 1.</li>
         <li>Premios: ${FFA_PRIZES[4].join(' / ')} con 4 jugadores, ${FFA_PRIZES[3].join(' / ')} con 3 y ${FFA_PRIZES[2].join(' / ')} con 2. En 2 contra 2, ${TEAM_PRIZE} a cada ganador. ${has1() ? `En uno contra todos, ${SOLO_PRIZE} si gana el que va solo o ${TRIO_PRIZE} a cada uno del equipo.` : ''} Si varios empatan, se reparten los premios de sus puestos.</li>
         <li>En los Retos eliges rival para un 1 contra 1 y la ruleta decide cuántas monedas os jugáis. Quien no juega dice en su móvil quién va a ganar: acertar da ${ACIERTO} ${COIN} y fallar no quita nada.</li>
-        <li>Al final hay tres premios: Rey del saco, Pisotón y Manos largas (si falta alguno, Trotamundos o Gafe). Jugando por rondas dan ${AWARD_COINS} ${COIN} cada uno.</li>
+        <li>Al final hay tres premios, distintos en cada partida: salen de una lista de ${Object.keys(AWARDS).length}, como más minijuegos ganados, más Retos ganados, más dobles o más casillas malas. Jugando por rondas dan ${AWARD_COINS} ${COIN} cada uno.</li>
       </ul>
       <h3>Si un móvil se desconecta</h3>
       <ul class="rules"><li>Un bot juega por él hasta que vuelva. Para volver, abre el juego en ese móvil, toca «Jugar» y «Volver a la partida anterior»: sigue con su animal. En mitad de un minijuego hay una cuenta atrás de 3 segundos antes de devolverle el mando.</li></ul>`;
@@ -2169,12 +2188,32 @@ function missionCard(s, mine, show) {
   const busy = subenYa(s) || apuesta(s, mine) || (s && s.ph === 'ask' && s.pr && mine && s.pr.p === mine.id && s.pr.k !== 'turn');
   const txt = m ? missionText(m, (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?') : '';
   el.hidden = !show || !txt || !!busy;
+  eligeMis(s, m, show && !busy);
   if (el.hidden) return;
   const n = Math.max(1, Number(m.n) || 1), c = Math.max(0, Math.min(n, Number(m.c) || 0)), hid = !!C.misHid && !m.d;
   const h = `<span class="ic">${ICONS.eye}</span><span class="mt"><small>${m.d ? '¡Misión cumplida!' : `Misión secreta · premio ${Number(m.v) || 0} ${COIN}`}</small><b>${hid ? 'Tapada. Toca para verla' : m.d ? `+${Number(m.v) || 0} ${COIN} · la próxima, al acabar la ronda` : esc(txt)}</b></span>${m.d || hid ? '' : n > 1 ? `<em>${c}/${n}</em>` : ''}`;
   if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
   el.classList.toggle('done', !!m.d); el.classList.toggle('hid', hid);
 }
+// Salen dos misiones y cada persona se queda con una
+function eligeMis(s, m, show) {
+  const el = $('cmel'), o = m && Array.isArray(m.o) ? m.o.slice(0, 2) : null;
+  el.hidden = !show || !o || o.length < 2;
+  if (el.hidden) return;
+  const ya = C.miN === m.i && Date.now() - C.miT < 5000 ? C.miV : -1;
+  const h = `<small>Elige tu misión secreta</small><div>${o.map((x, i) => `<button type="button" data-mi="${i}" class="${ya === i ? 'sel' : ''}" ${ya >= 0 ? 'disabled' : ''}><span>${esc(missionText(x, (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?'))}</span><em>+${MISSIONS[x.k]?.v || 0} ${COIN}</em></button>`).join('')}</div>`;
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+}
+$('cmel').onclick = (e) => {
+  const b = e.target.closest('[data-mi]'), s = C.host?.s, yo = s?.pl?.find((q) => q.cid === cid), m = yo && s.ms?.[yo.id];
+  if (!b || b.disabled || !m?.o || !ctrlRoom || !C.live || C.host.pz) return;
+  C.miN = m.i; C.miV = Number(b.dataset.mi); C.miT = Date.now();
+  sfx.tap(); haptic(18);
+  const a = { n: Date.now(), pid: 'mi' + m.i, v: C.miV };
+  fastEmit('mi', { c: cid, a });
+  ctrlRoom.presence({ a }).catch(() => { C.miT = 0; renderCtrl(); });
+  renderCtrl(); setTimeout(renderCtrl, 5100);
+};
 $('cmis').onclick = () => { C.misHid = !C.misHid; sfx.tap(); haptic(10); renderCtrl(); };
 
 // Escanear el QR de la pantalla grande con la cámara, sin salir del juego
@@ -2510,9 +2549,9 @@ function phoneSignals(s, mine) {
   // Tu misión secreta: aviso al cumplirla y cuando llega otra
   const m = s.ms && s.ms[mine.id];
   if (m) {
-    const k = m.i + '|' + (m.d ? 1 : 0);
+    const k = m.i + '|' + (m.d ? 1 : 0), el = $(m.o ? 'cmel' : 'cmis');
     if (sig.mi !== undefined && sig.mi !== k) {
-      if (m.d) { youFx('¡Misión cumplida!'); sfx.kgold(); haptic([60, 40, 60, 40, 200]); } else if (s.ph !== 'over') { sfx.sparkle(); haptic([30, 40, 30]); const c = $('cmis'); c.classList.remove('new'); void c.offsetWidth; c.classList.add('new'); }
+      if (m.d) { youFx('¡Misión cumplida!'); sfx.kgold(); haptic([60, 40, 60, 40, 200]); } else if (s.ph !== 'over') { sfx.sparkle(); haptic([30, 40, 30]); el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
     }
     sig.mi = k;
   }

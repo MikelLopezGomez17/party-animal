@@ -3,7 +3,7 @@
 let ctx = null;
 let sfxOut = null, musOut = null, forced = false;
 const rd = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const cfg = { sfxOn: true, sfxVol: 0.8, musOn: true, musVol: 0.7, vibOn: true, vibLvl: 1 };
+const cfg = { sfxOn: true, sfxVol: 0.8, musOn: true, musVol: 0.7, vibOn: true, vibLvl: 1, loroOn: true };
 {
   const sv = rd('pa.audio');
   if (sv && typeof sv === 'object') { for (const k of Object.keys(cfg)) if (typeof sv[k] === typeof cfg[k]) cfg[k] = sv[k]; }
@@ -127,6 +127,10 @@ export const sfx = {
   pop: () => tone(440, 0.12, 'sine', 0.14, 0, 300),
   tick: () => tone(1200, 0.03, 'square', 0.05),
   whoosh: () => hiss(0.42, 0.16, 'bandpass', 400, 0, 3600, 0.7),
+  // El graznido del loro que comenta, la noche que llega (un búho y los grillos) y la banda de los cangrejos
+  loro: () => { tone(980, 0.09, 'sawtooth', 0.05, 0, 420); tone(1500, 0.13, 'square', 0.026, 0.07, -760); hiss(0.12, 0.05, 'bandpass', 2600, 0.05, 900, 3); tone(820, 0.1, 'sawtooth', 0.04, 0.22, 260); },
+  noche: () => { for (const [t, f] of [[0.15, 392], [0.62, 392], [0.82, 349]]) { tone(f, t > 0.7 ? 0.62 : 0.2, 'sine', 0.13, t, -26); tone(f * 2, 0.16, 'sine', 0.02, t); } for (let i = 0; i < 3; i++) for (let k = 0; k < 5; k++) tone(4300 + i * 160, 0.03, 'sine', 0.022, 1.5 + i * 0.52 + k * 0.05); },
+  banda: () => { for (let i = 0; i < 12; i++) { const t = i * 0.19; hiss(0.05, i % 4 ? 0.09 : 0.16, 'bandpass', 420, t, 0, 1.4); if (i % 2 === 0) tone(98, 0.14, 'sine', 0.2, t, -40); } [523, 659, 784, 659, 523, 392].forEach((f, i) => { tone(f, 0.17, 'square', 0.028, i * 0.38); tone(f / 2, 0.17, 'sawtooth', 0.026, i * 0.38); }); },
   gust: () => hiss(1.5, 0.09, 'bandpass', 420, 0, 1500, 0.6),
   // La tormenta del tablero: la lluvia se pide cada 1,3 segundos y cada trozo entra mientras se va el anterior
   lluvia: (k = 1) => lluvia(k),

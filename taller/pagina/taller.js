@@ -16,6 +16,8 @@ import { playMinigame } from './minigames.js';
 import { guiaCartas } from './guiamg.js';
 import { MGDBG } from './mgkit.js';
 import { drawIcon } from './island.js';
+import { fijaHora } from './luz.js';
+import { FRASES } from './loro.js';
 import { cuerpo } from './legal.js';
 import { CONSEJOS } from './guia.js';
 import { reels } from './reels.js';
@@ -54,9 +56,11 @@ const JUEGOS = R.MINIGAMES.filter((g) => !g.wip);
 for (const g of JUEGOS) apunta('Minijuegos', 'mg:' + g.id, [['Nombre', g.nm], ['Frase corta', g.br], ['Explicación', g.txt], ['Lo que dice el móvil', g.ph], ...(g.vr ? [['Nombre de la sorpresa', g.vr.nm], ['La sorpresa', g.vr.txt]] : [])]);
 const CASILLAS = Object.entries(R.SQ).map(([k, s]) => apunta('Casillas', 'ca:' + k, [['Nombre', s.nm], ['Qué hace', s.txt]]));
 const OBJETOS = Object.entries(R.CARDS).map(([k, c]) => apunta('Objetos de la tienda del tablero', 'ob:' + k, [['Nombre', c.nm], ['Precio', c.mo === c.vu ? `${c.mo} Monedas Doradas al empezar` : `${c.mo} Monedas Doradas al empezar; en las partidas por vueltas, ${c.vu}`], ['Qué hace', c.txt]]));
-const SUCESO = { volcan: 'Caen bolas de lava y esas casillas arden.', marea: 'El agua tapa la playa y el muelle, y se cruza por tablas flotantes con tiburones y remolinos.', lluvia: 'Salen montones de monedas por toda la isla y se cogen al pasar.', rebajas: 'Las tiendas venden a mitad de precio.' };
+const SUCESO = { volcan: 'Caen bolas de lava y esas casillas arden.', marea: 'El agua tapa la playa y el muelle, y se cruza por tablas flotantes con tiburones y remolinos.', lluvia: 'Salen montones de monedas por toda la isla y se cogen al pasar.', rebajas: 'Las tiendas venden a mitad de precio.', niebla: 'No se ve qué hay en cada casilla hasta que alguien cae en ella. Tiendas, cruces y Botín sí se ven.', sismo: 'Un montón de casillas cambian de sitio y así se quedan hasta el final.', desfile: 'Cruzan el camino por cinco sitios y quien llega hasta ellos se para ahí hasta su próximo turno.' };
 const SUCESOS = Object.entries(R.ISLE).map(([k, s]) => apunta('Sucesos de la isla', 'su:' + k, [['Nombre', s.nm], ['Qué pasa', `${SUCESO[k] || ''}${s.rounds ? ` Dura ${s.rounds} rondas.` : ''}`], ...(s.off ? [['Al acabar', s.off]] : [])]));
 const PREMIOS = Object.entries(R.AWARDS).map(([k, a]) => apunta('Premios del final', 'pr:' + k, [['Nombre', a.nm], ['Por qué se da', a.txt]]));
+const CUANDO = { empieza: 'Empieza la partida', racha: 'Varios minijuegos ganados seguidos', robo: 'Un robo', trampa: 'Alguien cae en una trampa', caida: 'Alguien cae en una casilla mala', botin: 'Alguien se lleva el Botín', dobles: 'Salen dobles', lider: 'Cambia quien va por delante', pobre: 'Alguien se queda sin monedas', escudo: 'Un Escudo salva a alguien', compra: 'Una compra grande', cangrejos: 'Los cangrejos paran a alguien', ultimo: 'Alguien va muy por detrás', espera: 'Se tarda en tirar', noche: 'Se hace de noche', niebla: 'Baja la niebla', sismo: 'Un terremoto', desfile: 'Pasan los cangrejos', meta: 'Empieza la recta final' };
+const LORO = Object.entries(FRASES).flatMap(([k, l]) => l.map((f, i) => apunta('Frases del loro', `lo:${k}${i}`, [['Cuándo', CUANDO[k] || k], ['Frase', f('Leo', 'Nora', 3)]])));
 const DURA = R.GOALS.map((g) => apunta('Duración de la partida', `du:${g.k}${g.v}`, [['Nombre', g.nm], ['Hasta cuándo', g.k === 'tg' ? `Hasta que alguien llegue a ${g.v} monedas` : g.k === 'vu' ? `Hasta que alguien complete ${g.v} vueltas` : `${g.v} rondas`], ['Cuánto dura', R.DURA[g.k + g.v].map((m, i) => `${i + 2} jugadores, ${m} min`).join(' · ')]]));
 const CONSEJO = [['movil', 'En el móvil'], ['mesa', 'En la pantalla grande']].flatMap(([d, n]) => CONSEJOS[d].map((c) => apunta('Primera partida', 'gu:' + c.k, [['Título', c.t], ['Texto', c.b], ['Dónde', n]])));
 const GESTOS = EMOTES.map((e) => apunta('Gestos', 're:' + e.k, [['Nombre', e.nm]]));
@@ -277,7 +281,7 @@ function tablero() {
   $('pag').innerHTML = `<section class="sec"><button class="p" id="tIsla">Ver la isla en 3D</button></section>`
     + sec('Casillas', '', CASILLAS.map((k) => fila(k, '', icono(k.slice(3)))).join(''))
     + sec('Objetos de la tienda del tablero', 'Se compran durante la partida con Monedas Doradas.', OBJETOS.map((k) => fila(k, '', cardIcon(k.slice(3)))).join(''))
-    + sec('Sucesos de la isla', 'Cada 3 o 4 rondas pasa uno.', SUCESOS.map((k) => fila(k)).join('')) + sec('Premios del final', '', PREMIOS.map((k) => fila(k)).join(''))
+    + sec('Sucesos de la isla', 'Cada 3 o 4 rondas pasa uno.', SUCESOS.map((k) => fila(k)).join('')) + sec('Premios del final', '', PREMIOS.map((k) => fila(k)).join('')) + sec('El loro que comenta', 'Frases cortas en la pantalla grande, como mucho tres por minuto. «Leo» y «Nora» son quienes toque. Se apaga en Opciones.', LORO.map((k) => fila(k)).join(''))
     + sec('Consejos de la primera partida', 'Salen una sola vez cada uno, cuando pasa por primera vez lo que cuentan. Se pueden quitar, y volver a pedir desde «Cómo se juega».', CONSEJO.map((k) => fila(k)).join(''))
     + sec('Duración de la partida', '', DURA.map((k) => fila(k)).join('')) + sec('Gestos', 'Lo que puede hacer tu animal desde el móvil.', GESTOS.map((k) => fila(k, '', `<span class="ic" style="flex:none">${ICONS[k.slice(3)] || ''}</span>`)).join(''));
   $('tIsla').onclick = isla;
@@ -294,7 +298,7 @@ function alFinal() {
 }
 function isla() {
   sfx.open(); const pl = gente();
-  capa('La isla', `<div class="isla"><canvas id="iCv"></canvas></div><div class="isb"><div class="chips">${BIOMES.map((b, i) => `<button data-zo="${i}">${esc(b)}</button>`).join('')}</div><div class="chips">${[['', 'Normal'], ['volcan', 'Erupción'], ['marea', 'Marea alta'], ['lluvia', 'Lluvia de monedas'], ['rebajas', 'Mercadillo']].map(([k, n]) => `<button data-ev="${k}" class="${k ? '' : 'on'}">${n}</button>`).join('')}</div></div>`, () => { try { bv.dispose(); } catch { /* */ } setMusic(null); });
+  capa('La isla', `<div class="isla"><canvas id="iCv"></canvas></div><div class="isb"><div class="chips">${BIOMES.map((b, i) => `<button data-zo="${i}">${esc(b)}</button>`).join('')}</div><div class="chips">${[['', 'Normal'], ['volcan', 'Erupción'], ['marea', 'Marea alta'], ['lluvia', 'Lluvia de monedas'], ['rebajas', 'Mercadillo'], ['niebla', 'Niebla'], ['sismo', 'Terremoto'], ['desfile', 'Cangrejos'], ['noche', 'De noche']].map(([k, n]) => `<button data-ev="${k}" class="${k ? '' : 'on'}">${n}</button>`).join('')}</div></div>`, () => { try { bv.dispose(); } catch { /* */ } fijaHora(null); setMusic(null); });
   const cv = $('iCv'), bv = new BoardView(cv, {}), s = R.newGame(pl, R.GOALS[1], {}); let ev = 0;
   const pinta1 = () => { bv.setState(s); if (!bv.free) bv.freeCam(true); };
   s.ph = 'turn'; s.msg = null; pinta1();
@@ -302,7 +306,10 @@ function isla() {
   document.querySelectorAll('[data-zo]').forEach((b) => { b.onclick = () => { sfx.tap(); unlockAudio(); va(+b.dataset.zo); }; });
   document.querySelectorAll('[data-ev]').forEach((b) => { b.onclick = () => {
     const k = b.dataset.ev, sitio = R.BOARD.filter((q) => q.tide === undefined && 'LNG'.includes(q.t)).map((q) => q.id); sfx.tap(); document.querySelectorAll('[data-ev]').forEach((x) => x.classList.toggle('on', x === b));
-    s.ev = k ? { n: ++ev, k, t: 3, ...(k === 'marea' ? { f: 1 } : k === 'volcan' ? { a: sitio.filter((_, i) => i % 3 === 0) } : {}) } : null; s.cn = k === 'lluvia' ? sitio.filter((_, i) => i % 3 === 1).map((i) => [i, 3]) : []; pinta1();
+    fijaHora(k === 'noche' ? 'noche' : 'dia'); s.no = k === 'noche' ? 1 : 0; s.sm = 0; s.msg = null;
+    if (k === 'sismo') { s.sm = 1 + Math.floor(Math.random() * 1e6); s.msg = { n: ++ev, k: 'isle', e: 'sismo' }; }
+    const pasan = sitio.filter((i) => TILES[i].nx.length === 1).filter((_, i, l) => i % Math.ceil(l.length / 7) === 2);
+    s.ev = k && k !== 'noche' && k !== 'sismo' ? { n: ++ev, k, t: 3, ...(k === 'marea' ? { f: 1 } : k === 'volcan' ? { a: sitio.filter((_, i) => i % 3 === 0) } : k === 'desfile' ? { c: pasan } : {}) } : null; s.cn = k === 'lluvia' ? sitio.filter((_, i) => i % 3 === 1).map((i) => [i, 3]) : []; pinta1();
   }; });
   const D = new Map(); cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); D.set(e.pointerId, [e.clientX, e.clientY]); }; cv.onpointerup = cv.onpointercancel = (e) => D.delete(e.pointerId);
   cv.onpointermove = (e) => { const a = D.get(e.pointerId); if (!a) return; const b = [e.clientX, e.clientY]; if (D.size === 1) bv.panBy(b[0] - a[0], b[1] - a[1]); else { const o = [...D].find(([i]) => i !== e.pointerId)[1], v = (x) => [x[0] - o[0], x[1] - o[1]], A = v(a), B = v(b); bv.zoomBy(Math.hypot(...A) / Math.max(20, Math.hypot(...B))); bv.rotateBy(Math.atan2(A[1], A[0]) - Math.atan2(B[1], B[0])); } D.set(e.pointerId, b); };
