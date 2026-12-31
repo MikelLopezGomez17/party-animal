@@ -1,9 +1,10 @@
 // Viste a tu animal: el mismo probador 3D del juego, con todo el armario. No toca el perfil que tengas guardado en el juego.
-import { ARMARIO } from './armario.js';
+import { ARMARIO as TODO } from './armario.js';
 import { $, $$, calma, chispas, monedas, uno } from './web.js';
 const COLORES = ['#ff3d7f', '#3f8cff', '#2fcf76', '#ffb020', '#9b5cff', '#18c8c8', '#ff6a3d', '#2b2d42'], NCOL = ['Rosa', 'Azul', 'Verde', 'Amarillo', 'Morado', 'Turquesa', 'Naranja', 'Negro'];
 const GRUPOS = [['an', 'Animal'], ['ro', 'Ropa'], ['h', 'Cabeza'], ['e', 'Gafas'], ['n', 'Cuello'], ['cl', 'Color'], ['au', 'Aura'], ['ba', 'Baile']];
-const SITIO = {}; let k0 = 0; for (const g of ['an', 'ro', 'h', 'e', 'n', 'au', 'ba']) { SITIO[g] = k0; k0 += ARMARIO[g].length; }   // dónde empieza cada cajón en el dibujo grande
+const ARMARIO = {}, SITIO = {}, HOY = Date.now() / 864e5; let k0 = 0;
+for (const g of ['an', 'ro', 'h', 'e', 'n', 'au', 'ba']) { SITIO[g] = k0; k0 += TODO[g].filter((x) => x[2] === undefined).length; ARMARIO[g] = TODO[g].filter((x) => !(x[3] > HOY)); }   // dónde empieza cada cajón en el dibujo grande (lo nuevo de cada mes lleva su sitio) y lo que ya ha salido
 const p = { an: 'cabra', cl: '#ff3d7f', ro: 'hawaiana', h: 'corona', e: '', n: 'medalla', au: '', ba: '' };
 if (!ARMARIO.n.some(([i]) => i === p.n)) p.n = ARMARIO.n[0][0];
 let grupo = 'an', pv = null, retrato = null, bailando = false, tocado = false, girado = 0, vel = 0, cargando = null, foto = 0;
@@ -19,7 +20,7 @@ function opciones() {
   }
   const l = ARMARIO[grupo], nada = !['an', 'ba'].includes(grupo);
   op.innerHTML = (nada ? `<button class="prenda" type="button" data-v="" aria-pressed="${!p[grupo]}"><i class="d nada"><svg class="ic"><use href="#i-no"/></svg></i><span>Sin nada</span></button>` : '')
-    + l.map(([id, nm], i) => { const k = SITIO[grupo] + i; return `<button class="prenda" type="button" data-v="${id}" aria-pressed="${p[grupo] === id}"><i class="d" style="background-position:${((k % 10) / 9 * 100).toFixed(2)}% ${(Math.floor(k / 10) / 6 * 100).toFixed(2)}%"></i><span>${nm}</span></button>`; }).join('');
+    + l.map(([id, nm, sitio], i) => { const k = sitio ?? SITIO[grupo] + i; return `<button class="prenda" type="button" data-v="${id}" aria-pressed="${p[grupo] === id}"><i class="d" style="background-position:${((k % 10) / 9 * 100).toFixed(2)}% ${(Math.floor(k / 10) / 8 * 100).toFixed(2)}%"></i><span>${nm}</span></button>`; }).join('');
   $$('.prenda', op).forEach((b) => { b.onclick = () => { p[grupo] = b.dataset.v; $$('.prenda', op).forEach((o) => o.setAttribute('aria-pressed', o === b)); if (grupo === 'ba') baila(true); cambia(b); }; });
 }
 function pestanas() {

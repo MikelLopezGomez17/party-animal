@@ -26,7 +26,7 @@ export function ponFaroles({ grp, mesh, toon, G, limb, playHit }) {
       const ry = Math.atan2(z - t.z, t.x - x), g = grp(x, z, ry, 1), v = volcanoBase(x, z) > 1.4, m = toon(v ? '#4a3d4c' : t.b === 0 ? '#c08a4c' : '#7a4c2a');
       g.userData.farol = out.length; g.add(limb(V3(0, -0.1, 0), V3(-0.06, 1.35, 0), 0.105, m)); g.add(limb(V3(-0.06, 1.3, 0), V3(0.05, 2.35, 0), 0.085, m)); g.add(limb(V3(0.03, 2.3, 0), V3(0.56, 2.62, 0), 0.06, m)); g.add(mesh(G.cyl6, m, [0, 0.06, 0], [0.19, 0.2, 0.19]));
       g.add(mesh(G.cyl6, toon('#2a2440'), [0.54, 2.5, 0], [0.018, 0.24, 0.018])); g.add(mesh(G.cone7, toon(v ? '#c9592b' : '#e0962f'), [0.54, 2.33, 0], [0.27, 0.2, 0.27])); g.add(mesh(G.cyl6, toon('#6a4424'), [0.54, 1.86, 0], [0.15, 0.06, 0.15]));
-      out.push({ x: x + Math.cos(ry) * 0.54, y: y + 2.07, z: z - Math.sin(ry) * 0.54 }); break;
+      out.push({ x: x + Math.cos(ry) * 0.54, y: y + 2.07, z: z - Math.sin(ry) * 0.54, g }); break;
     }
   });
   return out;
@@ -100,9 +100,9 @@ export function buildAmbiente({ scene, out, faroles }) {
 
   // ---- bombillas, halos y luciérnagas
   const uLu = { value: 0 }, bomb = sinTinta(new THREE.MeshBasicMaterial({ color: '#ffffff' })); bomb.onBeforeCompile = (h) => { h.uniforms.uMasc = LZ.uMasc; h.uniforms.uLu = uLu; h.fragmentShader = 'uniform float uMasc; uniform float uLu;\n' + h.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = mix(1.0, 1.0 - uLu, uMasc);'); };
-  const bola = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 9, 7), bomb, Math.max(1, faroles.length)); bola.frustumCulled = false; faroles.forEach((f, i) => pon(bola, i, f.x, f.y, f.z, 0, 1, 1.12)); scene.add(bola);
+  const bola = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 9, 7), bomb, Math.max(1, faroles.length)); bola.frustumCulled = false; faroles.forEach((f, i) => pon(bola, i, f.x, f.y, f.z, 0, 1, 1.12)); if (out.tinte) faroles.forEach((f, i) => bola.setColorAt(i, c.setRGB(...out.tinte[i % out.tinte.length].map((v) => Math.min(1, v * 0.7 + 0.42))))); scene.add(bola);
   const verdes = []; for (let i = 0; i < 9000 && verdes.length < 260; i++) { const x = (R() - 0.5) * 136, z = (R() - 0.5) * 98, k = out.colorEn(x, z); if (k && k[3] > 0.12 && volcanoBase(x, z) < 1 && (x > 12 || R() < 0.5)) verdes.push([x, ground(x, z) + 0.5 + R() * 2.4, z]); }
-  const LU = { p: [], s: [], c: [], f: [] }; for (const f of luces) { LU.p.push(f.x, f.y, f.z); LU.s.push(f.r ? 6 : 4.2); LU.c.push(1, 0.62, 0.24); LU.f.push(-1); } for (const v of verdes) { LU.p.push(...v); LU.s.push(0.75); LU.c.push(0.78, 1, 0.34); LU.f.push(0.01 + R() * 0.98); }
+  const LU = { p: [], s: [], c: [], f: [] }; luces.forEach((f, i) => { LU.p.push(f.x, f.y, f.z); LU.s.push(f.r ? 6 : 4.2); LU.c.push(...(f.c || (!f.r && out.tinte ? out.tinte[i % out.tinte.length] : [1, 0.62, 0.24]))); LU.f.push(-1); }); for (const v of verdes) { LU.p.push(...v); LU.s.push(0.75); LU.c.push(0.78, 1, 0.34); LU.f.push(0.01 + R() * 0.98); }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(LU.p, 3)); lg.setAttribute('aS', new THREE.Float32BufferAttribute(LU.s, 1)); lg.setAttribute('aC', new THREE.Float32BufferAttribute(LU.c, 3)); lg.setAttribute('aF', new THREE.Float32BufferAttribute(LU.f, 1));
   const uP = { value: 400 }, um = { uT: LZ.uT, uP, uFa: { value: 0 }, uLc: { value: 0 } }, luz = new THREE.Points(lg, sinTinta(new THREE.ShaderMaterial({ ...SUMA, uniforms: um,
     vertexShader: `attribute float aS; attribute vec3 aC; attribute float aF; uniform float uT; uniform float uP; uniform float uFa; uniform float uLc; varying vec4 vC;
@@ -133,6 +133,18 @@ void main() { float g = uT * 0.55; vec3 ax = normalize(aM == 0.0 ? uSolD : vec3(
   const uL = { uT: LZ.uT, uC: { value: V3(0, 0, 0) }, uB: { value: 60 }, uK: { value: 0 }, uHor: LZ.uHor }, lluvia = new THREE.Mesh(llg, sinTinta(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: uL,
     vertexShader: `attribute vec2 aQ; uniform float uT; uniform vec3 uC; uniform float uB; varying float vV; varying float vL; void main() { vec3 b = vec3(uB, uB * 0.7, uB), v = vec3(-0.16, -1.0, 0.05); vec3 p = (fract(position + v * uT * (0.95 + 0.3 * position.x) - uC / b) - 0.5) * b + uC; vec3 s = normalize(cross(v, cameraPosition - p)); p += s * aQ.x * uB * 0.00055 - normalize(v) * aQ.y * uB * 0.026; vV = aQ.y; vL = smoothstep(uB * 0.10, uB * 0.30, length(cameraPosition - p)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
     fragmentShader: 'uniform float uK; uniform vec3 uHor; varying float vV; varying float vL; void main() { gl_FragColor = vec4(mix(vec3(0.85, 0.92, 1.0), uHor, 0.35), uK * 0.34 * (1.0 - vV) * vL);\n#include <colorspace_fragment>\n }' }))); lluvia.frustumCulled = false; lluvia.renderOrder = 7; lluvia.visible = false; scene.add(lluvia);
+  // ---- lo que cae del cielo en algunas fiestas (fiestas.js): nieve en Navidad y confeti en Carnaval. Tarjetas alrededor de la cámara, como la lluvia
+  let cae = null; const NIE = !!out.cae && out.cae.que === 'nieve', uC = { uT: LZ.uT, uC: { value: V3(0, 0, 0) }, uB: { value: 40 }, uK: { value: 0 }, uLu: { value: 1 } }; if (out.cae) {
+    const co = out.cae.col, N = co ? 260 : 520, A = { s: [], q: [], c: [], i: [] }; for (let i = 0; i < N; i++) { const s = [R(), R(), R()], k = c.set(co ? co[i % co.length] : '#ffffff').clone().convertLinearToSRGB(); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { A.s.push(...s); A.q.push(u, v); A.c.push(k.r, k.g, k.b); } A.i.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.s, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(A.q, 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(A.c, 3)); g.setIndex(A.i);
+    cae = new THREE.Mesh(g, sinTinta(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: uC,
+      vertexShader: `attribute vec2 aQ; attribute vec3 aC; uniform float uT; uniform vec3 uC; uniform float uB; varying vec2 vQ; varying vec4 vC; void main() { vec3 b = vec3(uB, uB * 0.7, uB); float f = fract(position.x * 7.0 + position.z * 13.0);
+  vec3 p = position + vec3(0.012, -0.045 - 0.022 * f, 0.006) * uT; p = (fract(p - uC / b) - 0.5) * b + uC; p.x += sin(uT * (0.7 + f) + position.y * 40.0) * 0.5; p.z += cos(uT * (0.5 + f * 0.8) + position.x * 40.0) * 0.4; vec3 v = normalize(cameraPosition - p), s = normalize(cross(vec3(0.0, 1.0, 0.0), v)), u = cross(v, s); float l = 1.0;
+  ${co ? 'float g = uT * (1.6 + 2.2 * f) + position.x * 50.0, h = uT * 0.9 + position.z * 50.0; vec3 a = normalize(vec3(cos(h), 0.35, sin(h))), e = normalize(cross(a, vec3(0.0, 1.0, 0.0))); e = e * cos(g) + cross(a, e) * sin(g); s = a * 0.0052; u = e * 0.0032; l = 0.72 + 0.28 * abs(dot(normalize(cross(a, e)), v));' : 's *= 0.0021 + 0.0024 * f; u *= 0.0021 + 0.0024 * f;'}
+  p += (s * aQ.x + u * aQ.y) * uB; float d = length(cameraPosition - p); vQ = aQ; vC = vec4(aC * l, smoothstep(uB * 0.05, uB * 0.16, d) * (1.0 - smoothstep(uB * 0.42, uB * 0.5, abs(p.y - uC.y) / 0.7))); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+      fragmentShader: `uniform float uK; uniform float uLu; varying vec2 vQ; varying vec4 vC; void main() { float a = ${co ? '1.0' : '1.0 - smoothstep(0.55, 1.0, length(vQ))'}; gl_FragColor = vec4(vC.rgb * uLu, a * vC.a * uK); }` })));
+    cae.frustumCulled = false; cae.renderOrder = 7; cae.userData.n = N; scene.add(cae);
+  }
   const rm = sinTinta(new THREE.MeshBasicMaterial({ color: '#f2f6ff', side: THREE.DoubleSide, fog: false })); rm.onBeforeCompile = (h) => { h.uniforms.uMasc = LZ.uMasc; h.fragmentShader = 'uniform float uMasc;\n' + h.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = 1.0 - uMasc;'); };
   const chispa = new THREE.Mesh(new THREE.BufferGeometry(), rm); chispa.frustumCulled = false; chispa.visible = false; scene.add(chispa);
   // El dibujo del rayo cambia cada vez: se parte por la mitad y se desvía, una y otra vez, y le salen ramas
@@ -158,7 +170,7 @@ void main() { float g = uT * 0.55; vec3 ax = normalize(aM == 0.0 ? uSolD : vec3(
   const uH = { uT: LZ.uT, uP, uK: { value: 0 }, uV: { value: V3(cx, cy, cz) }, uC: { value: V3(0, 0, 0) } }, brasas = new THREE.Points(cg, sinTinta(new THREE.ShaderMaterial({ ...SUMA, uniforms: uH,
     vertexShader: `attribute float aF; uniform float uT; uniform float uP; uniform float uK; uniform vec3 uV; uniform vec3 uC; varying vec3 vC; void main() { vec3 p; float a, s, z = position.z; if (aF > 1.5) { p = position; a = 0.3 + 0.05 * sin(uT * 11.0 + position.x * 5.0); s = 3.6; z = 0.4; } else if (aF > 0.5) { float t = fract(uT * (0.3 + 0.16 * position.z) + position.x) * 2.6, g = position.y * 6.283; p = uV + vec3(cos(g) * (1.6 + 3.2 * position.z) * t, (9.0 + 6.0 * position.x) * t - 4.6 * t * t, sin(g) * (1.6 + 3.2 * position.z) * t); a = 1.0 - smoothstep(1.7, 2.6, t); s = 0.85; } else { vec3 b = vec3(34.0, 16.0, 34.0); p = (fract(position + vec3(0.02, 0.05 + 0.03 * position.x, 0.015) * uT - uC / b) - 0.5) * b + uC; p.x += sin(uT * 1.3 + position.z * 40.0) * 0.4; a = 0.85 * (0.6 + 0.4 * sin(uT * 5.0 + position.y * 60.0)); s = 0.3; } vec4 m = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * m; gl_PointSize = clamp(uP * s / -m.z, 0.0, aF > 1.5 ? 320.0 : 60.0); vC = mix(vec3(1.0, 0.36, 0.08), vec3(1.0, 0.7, 0.25), z) * a * uK; }`,
     fragmentShader: 'varying vec3 vC; void main() { float d = 1.0 - min(1.0, length(gl_PointCoord - 0.5) * 2.0); gl_FragColor = vec4(vC * (d * d * 0.8 + smoothstep(0.55, 0.9, d) * 0.8), 0.0); }' }))); brasas.frustumCulled = false; brasas.renderOrder = 6; brasas.visible = false; scene.add(brasas);
-  const suave0 = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), T = { k: 0, moj: 0, sig: 4, fl: 0, tr: -1, ll: 0, rf: 0 }, F = {};
+  const suave0 = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), T = { k: 0, llu: 0, moj: 0, sig: 4, fl: 0, tr: -1, ll: 0, rf: 0 }, F = {};
   for (const [k, v] of Object.entries(ahora())) F[k] = v.isColor ? v.clone() : v;
 
   T.ni = 0;
@@ -168,11 +180,11 @@ void main() { float g = uT * 0.55; vec3 ax = normalize(aM == 0.0 ? uSolD : vec3(
     // Prepara lo de este fotograma y devuelve los colores: los de la hora, con la tormenta encima si la hay
     paso(t, dt, cam, foco, bajo, alto) {
       const q = ahora(), s0 = [690, 250, 770, 380][vuelta() % 4], k = T.k = PRUEBA ? 1 : suave(s0, s0 + 9, q.p) * (1 - suave(s0 + 58, s0 + 70, q.p)); for (const i in q) if (q[i].isColor) F[i].copy(q[i]); else F[i] = q[i];
-      T.moj = k > 0.3 ? Math.min(1, T.moj + dt * 0.16) : Math.max(0, T.moj - dt / 45); if (PRUEBA) T.moj = 1;
+      T.llu = NIE ? 0 : k; T.moj = T.llu > 0.3 ? Math.min(1, T.moj + dt * 0.16) : Math.max(0, T.moj - dt / 45); if (PRUEBA && !NIE) T.moj = 1;   // en Navidad la tormenta es una nevada: ni gotas, ni rayos, ni charcos
       if (k > 0.01) {
         const os = 1 - 0.46 * q.noche; for (const i in TO) F[i].lerp(c.copy(TO[i]).multiplyScalar(i === 'top' || i === 'bot' ? 1 : os), k * 0.86); F.si *= 1 - 0.5 * k; F.hi *= 1 + 0.08 * k; F.nc = mix(F.nc, 62, k); F.nl = mix(F.nl, 310, k); F.est *= 1 - k; F.nube *= 1 - k; F.far = Math.max(F.far, 1.15 * k); F.vig = mix(F.vig, 0.28, k); F.sat *= 1 - 0.06 * k; F.tin *= 1 - 0.3 * k;
-        if (k > 0.7 && (T.sig -= dt) < 0) { T.sig = 7 + Math.random() * 7; T.fl = 1; T.tr = 0.5 + Math.random() * 0.8; if (!suave0) haz(); }
-        if ((T.ll -= dt) < 0) { T.ll = 1.3; amb.suena?.('lluvia', k); }
+        if (T.llu > 0.7 && (T.sig -= dt) < 0) { T.sig = 7 + Math.random() * 7; T.fl = 1; T.tr = 0.5 + Math.random() * 0.8; if (!suave0) haz(); }
+        if (!NIE && (T.ll -= dt) < 0) { T.ll = 1.3; amb.suena?.('lluvia', k); }
       }
       // Niebla: lo de lejos se pierde en un blanco azulado (los bancos que tapan las casillas van en vivo.js)
       T.ni = amb.niebla ? Math.min(1, T.ni + dt / 3.2) : Math.max(0, T.ni - dt / 2.2); const ni = T.ni * T.ni * (3 - 2 * T.ni);
@@ -187,7 +199,8 @@ void main() { float g = uT * 0.55; vec3 ax = normalize(aM == 0.0 ? uSolD : vec3(
       if (T.fl > 0) { T.fl = Math.max(0, T.fl - dt * 2.4); const f = suave0 ? 0 : T.fl * T.fl; F.hi *= 1 + f * 0.9; F.cen.lerp(c.set('#cfdcff'), f * 0.55); F.hor.lerp(c, f * 0.55); chispa.visible = !suave0 && !bajo && T.fl > 0.32 && Math.floor(T.fl * 14) % 4 !== 1; }
       uP.value = cam.projectionMatrix.elements[5] * alto * 0.5; const d = cam.position.distanceTo(foco), no = q.noche; uLu.value = Math.min(1, F.far * 0.6); bomb.color.set(F.far > 0.02 ? '#ffefb4' : '#f4e6c6').multiplyScalar(0.9 + Math.min(0.5, F.far * 0.3)); um.uFa.value = Math.min(1, F.far * 0.42); um.uLc.value = no * (1 - k); luz.visible = !bajo && (F.far > 0.02 || no > 0.02);
       const so = sol(q.p, P).y, ba = 1 - suave(0.45, 0.93, so); uR.value.set((1 - no) * (1 - k) * (0.07 + 0.2 * ba), Math.min(1, F.far * 0.5) * 0.4); rayos.visible = !bajo && amb.fx > 0.4 && uR.value.x + uR.value.y > 0.01;
-      lluvia.visible = !bajo && k > 0.02; if (lluvia.visible) { uL.uK.value = k; uL.uB.value = Math.min(170, Math.max(34, d * 1.35)); uL.uC.value.copy(cam.position).lerp(foco, 0.6); }
+      lluvia.visible = !bajo && T.llu > 0.02; if (lluvia.visible) { uL.uK.value = k; uL.uB.value = Math.min(170, Math.max(34, d * 1.35)); uL.uC.value.copy(cam.position).lerp(foco, 0.6); }
+      if (cae) { cae.visible = !bajo && T.llu < 0.6 && amb.fx > 0.2; if (cae.visible) { cae.geometry.setDrawRange(0, Math.round(cae.userData.n * (NIE ? 0.5 + 0.5 * k : 1) * Math.min(1, 0.4 + amb.fx * 0.6)) * 6); uC.uK.value = (1 - T.llu) * 0.92; uC.uB.value = Math.min(90, Math.max(24, d * 1.15)); uC.uC.value.copy(cam.position).lerp(foco, 0.55); uC.uLu.value = 1 - 0.36 * no; } }
       for (const z of zonas) { const f = 0.2 + 0.8 * suave(108, 40, cam.position.distanceTo(z.userData.c)); z.visible = !bajo; z.count = Math.round(z.userData.n * amb.k * f); } for (const f of flores) f.visible = !bajo; cantos.visible = !bajo; bola.visible = !bajo;
       return F;
     } };

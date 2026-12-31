@@ -57,7 +57,7 @@
 ["Otra vez","Again","Di nuovo","Encore une fois","De novo"],
 
 ["Viste a tu animal","Dress up your animal","Vesti il tuo animale","Habille ton animal","Vista seu animal"],
-["Elige animal y pruébale todo el armario. En el juego, buena parte se consigue con Cocotazos, que se ganan haciendo misiones.","Pick an animal and try on the whole wardrobe. In the game, much of it is unlocked with Cocotazos, which you earn by completing missions.","Scegli un animale e provagli tutto l’armadio. Nel gioco, buona parte si ottiene con i Cocotazos, che si guadagnano completando missioni.","Choisis un animal et essaie-lui toute la garde-robe. Dans le jeu, une bonne partie s’obtient avec des Cocotazos, que tu gagnes en réussissant des missions.","Escolha um animal e experimente o armário inteiro. No jogo, boa parte se consegue com Cocotazos, que você ganha cumprindo missões."],
+["Elige animal y pruébale todo el armario. En el juego, buena parte se consigue con Cocotazos, que se ganan haciendo misiones. Cada semana la tienda trae un tema y cada mes llegan seis cosas nuevas.","Pick an animal and try on the whole wardrobe. In the game, much of it is unlocked with Cocotazos, which you earn by completing missions. Every week the shop has a theme, and every month six new things arrive.","Scegli un animale e provagli tutto l’armadio. Nel gioco, buona parte si ottiene con i Cocotazos, che si guadagnano completando missioni. Ogni settimana il negozio ha un tema e ogni mese arrivano sei novità.","Choisis un animal et essaie-lui toute la garde-robe. Dans le jeu, une bonne partie s’obtient avec des Cocotazos, que tu gagnes en réussissant des missions. Chaque semaine, la boutique a un thème et, chaque mois, six nouveautés arrivent.","Escolha um animal e experimente o armário inteiro. No jogo, boa parte se consegue com Cocotazos, que você ganha cumprindo missões. Toda semana a loja traz um tema e todo mês chegam seis novidades."],
 ["Arrástrame para girarme","Drag me to turn me","Trascinami per girarmi","Fais-moi glisser pour me tourner","Arraste para me girar"],
 ["Armario","Wardrobe","Armadio","Garde-robe","Armário"],
 ["Tu animal","Your animal","Il tuo animale","Ton animal","Seu animal"],
@@ -205,6 +205,16 @@
 ["{0} minijuegos","{0} minigames","{0} minigiochi","{0} mini-jeux","{0} minijogos"],
 ["Torneo sin tablero: gana quien sume más puntos en {0} minijuegos.","Tournament with no board: whoever has the most points after {0} minigames wins.","Torneo senza tabellone: vince chi fa più punti in {0} minigiochi.","Tournoi sans plateau : victoire à qui marque le plus de points en {0} mini-jeux.","Torneio sem tabuleiro: ganha quem somar mais pontos em {0} minijogos."],
 ["Dura unos {0} minutos.","It lasts about {0} minutes.","Dura circa {0} minuti.","Ça dure environ {0} minutes.","Dura cerca de {0} minutos."],
+["Se viste de fiesta","Dressed for the season","Si veste a festa","En habits de fête","Vestida para a festa"],
+["Cuatro veces al año la isla cambia de decoración ella sola. Las reglas no cambian.","Four times a year the island changes its decorations all by itself. The rules stay the same.","Quattro volte l’anno l’isola cambia decorazioni da sola. Le regole non cambiano.","Quatre fois par an, l’île change de décor toute seule. Les règles ne changent pas.","Quatro vezes por ano a ilha muda de decoração sozinha. As regras não mudam."],
+["Navidad","Christmas","Natale","Noël","Natal"],
+["Del 8 de diciembre al 6 de enero","From 8 December to 6 January","Dall’8 dicembre al 6 gennaio","Du 8 décembre au 6 janvier","De 8 de dezembro a 6 de janeiro"],
+["Carnaval","Carnival","Carnevale","Carnaval","Carnaval"],
+["Unas dos semanas, por las fechas de Carnaval","About two weeks, around Carnival","Circa due settimane, nel periodo di Carnevale","Environ deux semaines, autour du Carnaval","Umas duas semanas, na época do Carnaval"],
+["Verano","Summer","Estate","Été","Verão"],
+["Del 21 de junio al 31 de agosto","From 21 June to 31 August","Dal 21 giugno al 31 agosto","Du 21 juin au 31 août","De 21 de junho a 31 de agosto"],
+["Halloween","Halloween","Halloween","Halloween","Halloween"],
+["Del 24 de octubre al 2 de noviembre","From 24 October to 2 November","Dal 24 ottobre al 2 novembre","Du 24 octobre au 2 novembre","De 24 de outubro a 2 de novembro"],
 ["Más enlaces","More links","Altri link","Autres liens","Mais links"],
 ["Volver arriba","Back to top","Torna su","Retour en haut","Voltar ao topo"]
 ]

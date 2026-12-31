@@ -141,7 +141,7 @@
 <!-- ==================== Personajes: el volcán ==================== -->
 <section id="personajes" class="tramo personajes" data-tramo>
   <div class="decor" aria-hidden="true"><i class="brillo"></i><div class="olas lava"><i style="--img:url(img/ola-lava.svg);--an:340px;--al:130px;--t:24s;--b:22px;--s:-1;opacity:.75"></i><i style="--img:url(img/ola-lava.svg);--an:300px;--al:115px;--t:17s;--b:-16px"></i></div></div>
-  <div class="caja cabeza sale"><h2>Viste a tu animal</h2><p class="intro claro">Elige animal y pruébale todo el armario. En el juego, buena parte se consigue con Cocotazos, que se ganan haciendo misiones.</p></div>
+  <div class="caja cabeza sale"><h2>Viste a tu animal</h2><p class="intro claro">Elige animal y pruébale todo el armario. En el juego, buena parte se consigue con Cocotazos, que se ganan haciendo misiones. Cada semana la tienda trae un tema y cada mes llegan seis cosas nuevas.</p></div>
   <div class="caja probador" id="probador">
     <div class="escenario"><div class="foco"></div><div class="tarima"></div><img class="quieto" id="quieto" src="img/a/cabra-y.webp" alt="" loading="lazy" width="370" height="481"><canvas id="lienzo" hidden></canvas><p class="ojal" id="ojal" hidden>Arrástrame para girarme</p>
       <div class="mandos"><button class="btn amarillo" type="button" id="azar"><svg class="ic"><use href="#i-dado"/></svg><span>Al azar</span></button><button class="btn" type="button" id="bailar" aria-pressed="false"><svg class="ic"><use href="#i-nota"/></svg><span>¡A bailar!</span></button></div></div>
@@ -161,7 +161,8 @@
     </div>
   </div>
   <div class="caja"><h3 class="titulillo">Las casillas</h3><p class="bajo">Toca una y se iluminan en el mapa todas las que hay.</p><div class="casillas" id="casillas"></div><div class="suceso panel" id="casilla" aria-live="polite" hidden></div>
-    <h3 class="titulillo">Lo que puede pasar</h3><p class="bajo">Cada cierto tiempo la isla hace de las suyas. Pruébalo aquí.</p><div class="eventos" id="eventos"></div></div>
+    <h3 class="titulillo">Lo que puede pasar</h3><p class="bajo">Cada cierto tiempo la isla hace de las suyas. Pruébalo aquí.</p><div class="eventos" id="eventos"></div>
+    <h3 class="titulillo">Se viste de fiesta</h3><p class="bajo">Cuatro veces al año la isla cambia de decoración ella sola. Las reglas no cambian.</p><ul class="fiestas"><li class="panel sale"><img src="img/fi/navidad.webp" alt="" width="640" height="400" loading="lazy"><b>Navidad</b><p>Del 8 de diciembre al 6 de enero</p></li><li class="panel sale"><img src="img/fi/carnaval.webp" alt="" width="640" height="400" loading="lazy"><b>Carnaval</b><p>Unas dos semanas, por las fechas de Carnaval</p></li><li class="panel sale"><img src="img/fi/verano.webp" alt="" width="640" height="400" loading="lazy"><b>Verano</b><p>Del 21 de junio al 31 de agosto</p></li><li class="panel sale"><img src="img/fi/halloween.webp" alt="" width="640" height="400" loading="lazy"><b>Halloween</b><p>Del 24 de octubre al 2 de noviembre</p></li></ul></div>
   <div class="caja cosas">
     <article class="panel sale" id="objetos"><h3>Objetos para fastidiar</h3><p>Se compran en las tiendas del camino y caben tres en la mochila.</p><div class="mochila" id="mochila"></div><p class="obj" id="objeto" aria-live="polite"></p></article>
     <article class="panel sale" id="secreta"><h3>Una misión secreta</h3><p>Solo la ves tú, en tu móvil. Si la cumples, cobras.</p><button class="tapada" type="button" id="mision"><span class="cara"><svg class="ic"><use href="#i-ojo"/></svg><b>Toca para verla</b></span><span class="cruz"><b id="mision-t"></b><small id="mision-v"></small></span></button><p class="obj">¡No se la enseñes a nadie!</p></article>

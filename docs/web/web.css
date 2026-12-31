@@ -253,7 +253,7 @@ dialog{color:inherit}
 .pestanas button{min-height:44px;padding:5px 14px 6px;box-shadow:0 3px 0 var(--ink);font-size:15px}
 .opciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;padding:14px 4px 6px;overflow-y:auto;align-content:start;flex:1;overscroll-behavior:contain}
 .prenda{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 0 7px;border:3px solid var(--ink);border-radius:16px;background:#f0ecff;font:800 13px/1.15 var(--txt);text-align:center;overflow:hidden;transition:transform .15s}
-.prenda .d{width:100%;aspect-ratio:1;background:url(img/armario.webp) 0 0/1000% 700% no-repeat;border-bottom:3px solid var(--ink)}.prenda .d.nada{display:grid;place-items:center;background:#fff}.prenda .d.nada svg{width:44px;height:44px;opacity:.55}
+.prenda .d{width:100%;aspect-ratio:1;background:url(img/armario.webp) 0 0/1000% 900% no-repeat;border-bottom:3px solid var(--ink)}.prenda .d.nada{display:grid;place-items:center;background:#fff}.prenda .d.nada svg{width:44px;height:44px;opacity:.55}
 .prenda span{padding:3px 4px 0}
 .prenda[aria-pressed=true]{background:var(--amarillo);box-shadow:0 4px 0 var(--ink);transform:translateY(-3px)}
 @media (hover:hover){.prenda:hover{transform:translateY(-3px) rotate(-1.500deg)}}
@@ -291,6 +291,7 @@ dialog{color:inherit}
 .eventos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
 .evento{display:flex;flex-direction:column;gap:3px;text-align:left;padding:14px 17px 17px;border:3px solid var(--ink);border-radius:20px;background:var(--c);box-shadow:0 5px 0 var(--ink);transition:transform .1s;font:700 15.500px/1.35 var(--txt)}.evento:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}.evento b{font:400 22px/1.1 var(--tit)}.evento svg{width:58px;height:58px;margin-bottom:5px}
 .evento[aria-pressed=true] svg{animation:late .4s ease-in-out infinite alternate}
+.fiestas{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:18px}.fiestas li{overflow:hidden}.fiestas img{display:block;width:100%;height:auto;border-bottom:3px solid var(--ink)}.fiestas b{display:block;padding:12px 18px 0;font:400 23px/1.1 var(--tit)}.fiestas p{padding:4px 18px 16px;font-weight:700}
 .cosas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:clamp(44px,5vw,70px)}
 .cosas .panel{padding:20px 22px 22px;display:flex;flex-direction:column}.cosas p{margin-top:6px}.obj{margin-top:14px!important;font-weight:800;min-height:3.200em}
 .mochila{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}.mochila button{aspect-ratio:1.150;display:grid;place-items:center;border:3px solid var(--ink);border-radius:16px;background:#fff6d8;transition:transform .2s var(--bote)}.mochila svg{width:62%;height:62%}.mochila [aria-pressed=true]{background:var(--amarillo);transform:rotate(-4deg) scale(1.05)}

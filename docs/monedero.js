@@ -9,7 +9,7 @@ import { PACKS, packDe, total, extra } from './packs.js';
 import { dibujo } from './packsdib.js';
 import { SERVIDOR } from './sitio.js';
 import { sesion, confirmado } from './cuenta.js';
-import { abona, alMover } from './cartera.js';
+import { abona, alMover, delMes, tema } from './cartera.js';
 import { cocos } from './misiones.js';
 import { icon } from './iconos.js';
 
@@ -24,6 +24,13 @@ export const CSSC = `
 .pct button.on{background:var(--yellow);box-shadow:0 1px 0 var(--ink);transform:translateY(3px)}.pct button>span:last-child{min-width:0}
 .pct b{display:block;font:400 18px/1.05 "Lilita One",sans-serif}.pct small{display:block;margin-top:2px;font:800 12px/1.1 Nunito,sans-serif;color:#4a4b6e}.pct .on small{color:#4d420f}
 .pct .icn,.pct .coco{flex:none;width:29px;height:29px}
+/* Con novedades del mes son tres. En el móvil, el icono va encima */
+.pct.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:539px){.pct.tres{gap:7px}.pct.tres button{flex-direction:column;justify-content:flex-start;gap:3px;padding:7px 3px 6px;text-align:center}.pct.tres button>span:last-child{max-width:100%}.pct.tres b{font-size:15px}.pct.tres small{font-size:11.5px}.pct.tres .icn,.pct.tres .coco{width:26px;height:26px}}
+/* El tema de la semana y lo nuevo del mes */
+.pcte{display:flex;align-items:center;gap:11px;padding:7px 14px 7px 9px;border:3px solid var(--ink);border-radius:16px;background:var(--t);color:var(--ink)}.pcte>.icn{flex:none;box-sizing:border-box;width:42px;height:42px;padding:4px;border:3px solid var(--ink);border-radius:50%;background:#fff}
+.pcte>span:last-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 12px;min-width:0}.pcte b{font:400 19px/1.08 "Lilita One",sans-serif}.pcte small{font:800 12.5px/1.2 Nunito,sans-serif}
+.te{position:absolute;right:7px;top:7px;z-index:1;display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;padding:2px;border:3px solid var(--ink);border-radius:50%;background:var(--t)}.te .icn{width:100%;height:100%}
 /* Los packs */
 .pcg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pcc{--f:color-mix(in srgb,var(--r) 55%,#fff);position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;justify-items:center;gap:5px;min-width:0;padding:0 0 11px;border:3px solid var(--ink);border-radius:19px;overflow:hidden;background:#fff;box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:center}
@@ -45,8 +52,8 @@ export const CSSC = `
 /* Móvil tumbado: los seis en una fila */
 @media (min-aspect-ratio:1/1){.pcg{grid-template-columns:repeat(3,minmax(0,1fr))}.pcc .im{padding-top:14px}.pcc .im svg{height:clamp(96px,20.5vh,300px)}}
 /* Ordenador y tele: hay sitio, así que las letras crecen con la pantalla */
-@media (min-width:1100px) and (min-height:640px){html:not([data-mano]) .pcg{gap:clamp(12px,1.8vh,22px)}html:not([data-mano]) .pcc{gap:clamp(5px,.9vh,10px);padding-bottom:clamp(11px,1.6vh,20px)}html:not([data-mano]) .pcc .ra{padding:.42em .9em .42em .7em;font-size:clamp(13px,1.8vh,24px)}html:not([data-mano]) .pcc .ex{width:clamp(54px,8vh,100px);height:clamp(54px,8vh,100px);font-size:clamp(15px,2.2vh,28px)}html:not([data-mano]) .pcc>b{font-size:clamp(25px,3.5vh,46px)}html:not([data-mano]) .pcc>b .coco{width:1.15em;height:1.15em}html:not([data-mano]) .pcc .rg{padding:.28em .7em .28em .5em;font-size:clamp(13px,1.8vh,24px)}html:not([data-mano]) .pcc .rg .icn{width:1.25em;height:1.25em}html:not([data-mano]) .pcc .eu{min-width:46%;font-size:clamp(21px,2.9vh,38px)}html:not([data-mano]) .pct b{font-size:clamp(18px,2.2vh,28px)}html:not([data-mano]) .pct small{font-size:clamp(12px,1.5vh,19px)}html:not([data-mano]) .pcn{font-size:clamp(14px,1.7vh,22px)}}
-@media (max-height:480px) and (min-aspect-ratio:1/1){.pcg{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.pcc .im{padding:24px 3px 2px}.pcc .im svg{height:clamp(56px,21vh,92px)}.pcc .ex{width:42px;height:42px;right:4px;top:4px;font-size:12px}.pcc>b{font-size:18px}.pcc>b .coco{width:20px;height:20px}.pcc .rg{padding:3px 5px;font-size:11px}.pcc .rg .icn{display:none}.pct button{min-height:44px}}
+@media (min-width:1100px) and (min-height:640px){html:not([data-mano]) .pcg{gap:clamp(12px,1.8vh,22px)}html:not([data-mano]) .pcc{gap:clamp(5px,.9vh,10px);padding-bottom:clamp(11px,1.6vh,20px)}html:not([data-mano]) .pcc .ra{padding:.42em .9em .42em .7em;font-size:clamp(13px,1.8vh,24px)}html:not([data-mano]) .pcc .ex{width:clamp(54px,8vh,100px);height:clamp(54px,8vh,100px);font-size:clamp(15px,2.2vh,28px)}html:not([data-mano]) .pcc>b{font-size:clamp(25px,3.5vh,46px)}html:not([data-mano]) .pcc>b .coco{width:1.15em;height:1.15em}html:not([data-mano]) .pcc .rg{padding:.28em .7em .28em .5em;font-size:clamp(13px,1.8vh,24px)}html:not([data-mano]) .pcc .rg .icn{width:1.25em;height:1.25em}html:not([data-mano]) .pcc .eu{min-width:46%;font-size:clamp(21px,2.9vh,38px)}html:not([data-mano]) .pcte{gap:clamp(11px,1.4vh,20px)}html:not([data-mano]) .pcte>.icn{width:clamp(42px,5vh,66px);height:clamp(42px,5vh,66px)}html:not([data-mano]) .pcte b{font-size:clamp(20px,2.5vh,32px)}html:not([data-mano]) .pcte small{font-size:clamp(13px,1.6vh,21px)}html:not([data-mano]) .te{width:clamp(32px,4.4vh,58px);height:clamp(32px,4.4vh,58px)}html:not([data-mano]) .pct b{font-size:clamp(18px,2.2vh,28px)}html:not([data-mano]) .pct small{font-size:clamp(12px,1.5vh,19px)}html:not([data-mano]) .pcn{font-size:clamp(14px,1.7vh,22px)}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){.pcte{padding:3px 14px 3px 5px}.pcte>.icn{width:32px;height:32px;padding:4px;border-width:2px}.pcte b{font-size:17px}.pcg{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.pcc .im{padding:24px 3px 2px}.pcc .im svg{height:clamp(56px,21vh,92px)}.pcc .ex{width:42px;height:42px;right:4px;top:4px;font-size:12px}.pcc>b{font-size:18px}.pcc>b .coco{width:20px;height:20px}.pcc .rg{padding:3px 5px;font-size:11px}.pcc .rg .icn{display:none}.pct button{min-height:44px}}
 @media (max-width:350px){.pcc>b{font-size:18px}.pcc .rg{font-size:11px;padding:3px 5px}.pcc .rg .icn{display:none}}
 `;
 
@@ -56,7 +63,21 @@ export function monta(g) {
   const precios = {}, cola = [];
   const dentro = () => { const s = sesion(); return !!s && !s.falta; };
   const precio = (p) => precios[p.id] || `${p.eur} €`;
-  const pestanas = (cual, q) => `<div class="pct" role="tablist" aria-label="Tienda"><button type="button" role="tab" data-ho="sem" aria-selected="${cual !== 'cocos'}"${cual !== 'cocos' ? ' class="on"' : ''}>${icon('tienda')}<span><b>Esta semana</b><small>${q.dias === 1 ? 'Mañana cambia' : `Cambia en ${q.dias} días`}</small></span></button><button type="button" role="tab" data-ho="cocos" aria-selected="${cual === 'cocos'}"${cual === 'cocos' ? ' class="on"' : ''}>${g.COCO}<span><b>Cocotazos</b><small>Seis packs</small></span></button></div>`;
+  /** Las pestañas de la tienda. cual: 'sem' (la semana), 'nov' (lo nuevo del mes, si hay) o 'cocos' (los packs). */
+  const pestanas = (cual, q) => {
+    const m = delMes(), l = [['sem', icon('tienda'), 'Esta semana', q.dias === 1 ? 'Mañana cambia' : `Cambia en ${q.dias} días`], ...(m ? [['nov', icon('regalo'), 'Novedades', m.nm]] : []), ['cocos', g.COCO, 'Cocotazos', 'Seis packs']];
+    return `<div class="pct${m ? ' tres' : ''}" role="tablist" aria-label="Tienda">${l.map(([k, ic, a, b]) => `<button type="button" role="tab" data-ho="${k}" aria-selected="${cual === k}"${cual === k ? ' class="on"' : ''}>${ic}<span><b>${a}</b><small>${b}</small></span></button>`).join('')}</div>`;
+  };
+  /** La franja que va encima de las cosas: el tema de la semana (si lo hay) o lo nuevo del mes. */
+  const banda = (cual) => {
+    const t = tema(), m = delMes();
+    if (cual === 'nov') return `<div class="pcte" style="--t:#ffc2d6">${icon('regalo')}<span><b>Novedades del mes</b><small>${m.dias === 1 ? 'Último día' : `Quedan ${m.dias} días`}</small></span></div>`;
+    return t ? `<div class="pcte" style="--t:${t.co}">${icon('t_' + t.id)}<span><b>${t.nm}</b><small>Las cosas con este dibujo son del tema</small></span></div>` : '';
+  };
+  /** El dibujo del tema, en la esquina de lo que es de esta semana temática. */
+  const sello = (x) => { const t = tema(); return t?.l.includes(x.id) ? `<span class="te" style="--t:${t.co}">${icon('t_' + t.id)}</span>` : ''; };
+  /** Lo que se cuenta debajo: qué viene el lunes o qué pasa con lo del mes. */
+  const pronto = (cual) => { const t = tema(1); return cual === 'nov' ? 'Estas seis cosas están a la venta todo el mes. Después van saliendo en la tienda de cada semana, como las demás.' : t ? `El lunes que viene: ${t.nm}.` : ''; };
   const carta = (p, i) => `<button class="pcc${va === p.id ? ' va' : ''}" type="button" data-pc="${p.id}" style="--r:${p.co}"${va ? ' disabled' : ''} aria-label="${g.esc(`${p.nm}: ${cocos(total(p))}, ${precio(p)}`)}"><span class="im">${dibujo(i)}</span><span class="ra">${p.nm}</span>${p.mas ? `<span class="ex">+${extra(p)} %</span>` : ''}<b>${g.COCO}${num(total(p))}</b>${p.mas ? `<span class="rg">${icon('regalo')}<span>+${num(p.mas)} de regalo</span></span>` : '<span class="rg no">Para empezar</span>'}<span class="eu">${va === p.id ? 'Un momento…' : g.esc(precio(p))}</span></button>`;
 
   addEventListener('paapp', (ev) => {
@@ -103,7 +124,7 @@ export function monta(g) {
   if (vende) { let de = ''; const mira = () => { const u = dentro() ? sesion().uid : ''; if (u && u !== de) { de = u; setTimeout(() => { APP.tienda('pendientes'); if (cola[0]) llega(cola[0]); }, 4000); } }; alMover(mira); mira(); }
 
   return {
-    pestanas,
+    pestanas, banda, sello, pronto,
     /** La pestaña de los packs. */
     html: () => `${vende && !dice ? '' : `<p class="pcn" role="${dice ? 'alert' : 'note'}">${dice || PRONTO}</p>`}
       <div class="pcg">${PACKS.map(carta).join('')}</div>

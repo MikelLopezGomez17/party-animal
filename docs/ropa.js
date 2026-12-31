@@ -28,6 +28,11 @@ function pega(o, fi, th, k = 1.01, gira = 0) {
   _n.set(x / CR[0], y / CR[1], z / CR[2]).normalize(); o.quaternion.setFromUnitVectors(_z, _n); if (gira) o.rotateZ(gira);
   return o;
 }
+// Lo mismo, pero siempre derecha, también por la espalda: x va a lo largo de la cintura e y hacia arriba
+function cose(o, fi, th, k = 1.01, gira = 0) {
+  pega(o, fi, th, k); const N = _n.clone(), T = new THREE.Vector3(Math.cos(fi) * CR[0], 0, -Math.sin(fi) * CR[2]); T.addScaledVector(N, -T.dot(N)).normalize();
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(T, N.clone().cross(T), N)); if (gira) o.rotateZ(gira); return o;
+}
 const cuello0 = (mat, r = 0.3, g = 0.6, y = 0.95, z = -0.12, inc = 0.25) => mesh(G.torus, mat, [0, y, z], [r, r, g], [PI / 2 - inc, 0, 0]);
 /** Una tela hecha a medida: f(u, v) da el punto [x, y, z] para u y v de 0 a 1. Mira hacia donde se avanza en u × v. */
 function malla(f, nu, nv, mat, uv) {
@@ -68,7 +73,7 @@ function flor(g, petalo, r, p = [0, 0, 0], centro = '#ffd23f') { const f = new T
 
 const NUDO = ['pajarita', 'corbata', 'bufanda'];   // con esto puesto, el esmoquin deja su pajarita en casa
 // Los faldones del frac nacen de la cintura, caen pegados al cuerpo y dejan en medio una raja a la medida de cada cola
-const RAJA = { dragon: 0.235, tiburon: 0.225, zorro: 0.19, mapache: 0.2, perro: 0.165, panda: 0.18, pato: 0.165, gato: 0.12, mono: 0.105 };
+const RAJA = { canguro: 0.235, dragon: 0.235, tiburon: 0.225, zorro: 0.19, mapache: 0.2, perro: 0.165, panda: 0.18, pato: 0.165, gato: 0.12, mono: 0.105, flamenco: 0.175, pinguino: 0.17 };
 function faldon(s, raja) {
   const f0 = Math.asin(raja / CR[0]), f1 = f0 + 0.72, t = toon('#23222e', { side: THREE.DoubleSide });
   return malla((u, v) => {
@@ -77,7 +82,40 @@ function faldon(s, raja) {
     return [s * Math.sin(f) * CR[0] * k, y, -Math.cos(f) * CR[2] * k];
   }, 7, 12, t);
 }
+// Un siete de camiseta, de dos trozos y con su borde
+function siete(c, k) { const g = new THREE.Group(); for (const [m, e, z] of [[lisa(c), 0.022, 0], [lisa('#ffffff'), 0, 0.008]]) { g.add(mesh(G.box, m, [0, 0.105 * k, z * k], [0.2 * k + e * 2, 0.058 * k + e * 2, 0.016])); g.add(mesh(G.box, m, [0.012 * k, -0.03 * k, z * k], [0.06 * k + e * 2, 0.25 * k + e * 1.4, 0.016], [0, 0, -0.42])); } return g; }
+let LEN = null; const lentej = () => { if (!LEN) { LEN = new THREE.CircleGeometry(1, 7); LEN.userData.keep = true; } return LEN; };
 const ROPA = {
+  // Jersey de lana: greca de rombos y zigzag por todo el pecho, y cuello y puños de canalé
+  jersey(rig, arms, cl) {
+    const P = toon(cl), B = toon('#fff6e6'), b = lisa('#fff6e6'), O = lisa(osc(cl, 0.32)), C = lisa(cl), R = lisa('#ff5d6c'), ca = lisa('#e6d4b6'), N = 14;
+    rig.add(bola(P)); rig.add(bola(b, 1.012, 1.02, 1.66));
+    for (let i = 0; i < N; i++) {
+      const f = i / N * 2 * PI; rig.add(cose(mesh(G.box, C, [0, 0, 0], [0.098, 0.098, 0.014]), f, 1.34, 1.02, PI / 4)); rig.add(cose(mesh(G.box, R, [0, 0, 0], [0.043, 0.043, 0.014]), f, 1.34, 1.036, PI / 4));
+      for (const [t, s] of [[1.11, 1], [1.575, -1]]) for (const k of [-1, 1]) rig.add(cose(mesh(G.box, O, [0, 0, 0], [0.128, 0.026, 0.014]), f + k * 0.112, t, 1.018, -k * s * 0.55));
+    }
+    rig.add(bola(B, 1.014, 2.24, 2.64)); for (let i = 0; i < 22; i++) rig.add(cose(mesh(G.box, ca, [0, 0, 0], [0.014, 0.15, 0.012]), i / 22 * 2 * PI, 2.42, 1.018));
+    rig.add(cuello0(B, 0.285, 1.5, 0.975, -0.05, 0.14)); for (let i = 0; i < 7; i++) rig.add(cose(mesh(G.sphere, i % 2 ? b : lisa(cla(cl, 0.6)), [0, 0, 0], [0.018, 0.018, 0.01]), (i - 3) * 0.3, 0.86, 1.014));
+    for (const a of arms) { manga(a, P, 0.118); a.add(mesh(G.cyl, b, [0, -0.15, 0], [0.13, 0.085, 0.13])); for (let i = 0; i < 6; i++) { const f = i / 6 * 2 * PI; a.add(mesh(G.box, C, [Math.sin(f) * 0.13, -0.15, Math.cos(f) * 0.13], [0.05, 0.05, 0.012], [0, f, PI / 4])); } a.add(mesh(G.cyl, B, [0, -0.31, 0], [0.126, 0.075, 0.126])); }
+  },
+  // Chaqueta de lentejuelas: cientos de brillos de cuatro tonos de su color, solapas de raso y vivo de oro
+  lentejuelas(rig, arms, cl) {
+    const n = toon('#262433'), P = toon(cl), S = [cla(cl, 0.2), osc(cl, 0.17), cl, cla(cl, 0.42), osc(cl, 0.08), cla(cl, 0.3), cla(cl, 0.8)].map((c) => lisa(c)), o = lisa('#ffd76a'), T = TORSO(1.03);
+    rig.add(bola(P)); rig.add(bola(n, 1.014, 0, 2.6, 0.3)); for (const s of [-1, 1]) rig.add(bola(o, 1.022, 0.55, 2.6, 0.022, PI / 2 + s * 0.31));
+    for (let i = 0, k = 0; i < 330; i++) { const y = 1 - (i + 0.5) / 330 * 2, th = Math.acos(y), fi = Math.atan2(Math.sin(i * 2.39996), Math.cos(i * 2.39996)); if (th < 0.6 || th > 2.7 || Math.abs(fi) < 0.37) continue; const q = cose(mesh(lentej(), S[(k++ * 5) % 13 % 7], [0, 0, 0], 0.047), fi, th, 1.018, i); q.rotateX(0.2 + 0.16 * Math.sin(i * 5)); rig.add(q); }
+    for (const s of [-1, 1]) rig.add(franja(n, T, (y) => s * (0.12 + (y - 0.6) * 0.12), (y) => s * (0.12 + (y - 0.6) * 0.12 + 0.135 * Math.sin(Math.min(1, (y - 0.6) / 0.24) * PI / 2)), 0.6, 0.97, 0.014, 14));
+    rig.add(cuello0(n, 0.29, 0.9, 0.96, -0.08)); for (const t of [1.42, 1.72, 2.02]) rig.add(pega(mesh(G.sphere, o, [0, 0, 0], [0.024, 0.024, 0.014]), 0, t, 1.03));
+    for (const [f, t, r] of [[0.72, 1.25, 0.1], [-0.72, 1.7, 0.09], [0.95, 2.05, 0.06], [-0.85, 1.05, 0.06], [1.45, 1.6, 0.075], [-1.4, 1.35, 0.07], [2.5, 1.3, 0.1], [-2.5, 1.7, 0.09], [3.1, 1.6, 0.07]]) { const d = new THREE.Group(); destello(d, [[0, 0, 0.03, r]]); rig.add(cose(d, f, t, 1.03)); }
+    for (const a of arms) { manga(a, P, 0.12); for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const f = (i + j / 2) / 8 * 2 * PI, y = -0.03 - j * 0.085; a.add(mesh(lentej(), S[(i * 3 + j * 2) % 7], [Math.sin(f) * 0.138, y, Math.cos(f) * 0.138], 0.05, [0, f, i])); } a.add(mesh(G.cyl, n, [0, -0.31, 0], [0.128, 0.055, 0.128])); a.add(mesh(G.cyl, o, [0, -0.275, 0], [0.13, 0.016, 0.13])); }
+  },
+  // Camiseta del equipo: manga corta, costados blancos, el siete delante y detrás y pantalón corto
+  equipo(rig, arms, cl, piel) {
+    const P = toon(cl), B = toon('#ffffff'), b = lisa('#ffffff'), o = osc(cl, 0.45);
+    rig.add(bola(P)); for (const c of [0, PI]) rig.add(bola(b, 1.012, 0.5, 2.2, 0.17, c)); rig.add(bola(B, 1.018, 2.13, PI)); rig.add(bola(lisa(o), 1.024, 2.09, 2.17));
+    for (const c of [0, PI]) rig.add(bola(lisa(cl), 1.026, 2.17, 2.75, 0.07, c));
+    rig.add(cuello0(B, 0.285, 0.5)); rig.add(cose(siete(o, 0.86), 0, 1.42, 1.03)); rig.add(cose(siete(o, 1.3), PI, 1.32, 1.045)); rig.add(cose(mesh(ESTR(), lisa('#ffd23f'), [0, 0, 0], 0.052), 0.6, 0.98, 1.02));
+    for (const a of arms) corta(a, P, piel, b);
+  },
   rayas(rig, arms, cl, piel) {
     const b = toon('#fbfaf2'), P = lisa(cl);
     rig.add(bola(b)); for (const t of [0.72, 1.16, 1.6, 2.04]) rig.add(bola(P, 1.012, t, t + 0.21));
@@ -176,7 +214,51 @@ export function viste(ro, rig, arms, cl, piel, an, n) { const f = Object.hasOwn(
 export const ribete = (ro, cl) => ({ rayas: '#ffffff', vaquera: '#ffc861', cuero: '#dfe4ee', esmoquin: '#4a4860', astro: '#b9c2d6', chandal: '#ffd23f' })[ro] || cla(cl, 0.45);
 
 // ---------- Cabeza ----------
+// Un grupo dentro del gorro, pero en las medidas de la cabeza: deshace el ajuste que le hace encaja (animales.js)
+function encabeza(g, a) { const y0 = a.top - 0.14, [, cy, cz, rx, ry, rz] = a.cr, f = Math.sqrt(Math.max(0.1, 1 - ((y0 - cy) / ry) ** 2)), kx = Math.min(1.2, (rx * f + 0.035) / 0.47), kz = Math.min(1.2, (rz * f + 0.04) / 0.47), ky = (kx + kz) / 2, q = new THREE.Group(); q.scale.set(1 / kx, 1 / ky, 1 / kz); q.position.set(0, -y0 * (1 - ky) / ky, -cz / kz); g.add(q); return q; }
+// Dónde está la piel de la cabeza a una altura, mirando hacia fi (0 = delante), con «sal» de separación
+const craneo = (a) => { const [, cy, cz, rx, ry, rz] = a.cr; return (fi, y, sal) => { const R = Math.sqrt(Math.max(0.05, 1 - ((y - cy) / ry) ** 2)); return [Math.sin(fi) * (rx * R + sal), y, cz + Math.cos(fi) * (rz * R + sal)]; }; };
+// Una pluma larga que nace en el origen y sube
+function pluma(g, c, L, ojo = '#ffffff') { const e = L / 0.8; g.add(mesh(G.sphere, toon(c), [0, L * 0.55, 0], [0.105 * e, L * 0.47, 0.03])); g.add(mesh(G.sphere, lisa(cla(c, 0.45)), [0, L * 0.5, 0.011], [0.055 * e, L * 0.37, 0.026])); g.add(mesh(G.sphere, lisa(ojo), [0, L * 0.84, 0.014], [0.05 * e, 0.075 * e, 0.024])); g.add(mesh(G.cyl, lisa('#fff6e6'), [0, L * 0.4, 0.034], [0.008, L * 0.78, 0.008])); }
+let _e3 = null; const ESTR3 = () => { if (!_e3) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, r = i % 2 ? 0.5 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } _e3 = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.12, bevelSegments: 2, curveSegments: 1 }).translate(0, 0, -0.15); const n = _e3.attributes.position.count; if (!_e3.index) _e3.setIndex([...Array(n).keys()]); _e3.userData.keep = true; } return _e3; };
 const GORROS = {
+  // Gorro de lana con greca, orejeras, dos trenzas y un pompón bien gordo
+  orejeras(g, y, a) {
+    const t = toon('#1fa39b'), B = toon('#fff6e6'), b = lisa('#fff6e6'), R = lisa('#ff5d6c');
+    g.add(mesh(G.half, t, [0, y - 0.17, 0], [0.505, 0.47, 0.505])); g.add(mesh(new THREE.CylinderGeometry(0.518, 0.535, 0.13, 28), B, [0, y - 0.13, 0]));
+    const cap = (m, t0, t1, k) => g.add(mesh(new THREE.SphereGeometry(1, 28, 3, 0, 2 * PI, t0, t1 - t0), m, [0, y - 0.17, 0], [0.505 * k, 0.47 * k, 0.505 * k])); cap(R, 0.62, 0.74, 1.012); cap(b, 0.44, 0.5, 1.012);
+    for (let i = 0; i < 12; i++) for (const k of [-1, 1]) { const w = (i + k * 0.25) / 12 * 2 * PI, h = 0.95; g.add(mesh(G.box, b, [Math.sin(w) * 0.51 * Math.sin(h), y - 0.17 + 0.474 * Math.cos(h), Math.cos(w) * 0.51 * Math.sin(h)], [0.135, 0.032, 0.02], [-0.6, w, -k * 0.62])); }
+    g.add(mesh(G.sphere, B, [0, y + 0.37, 0], 0.12)); for (let i = 0; i < 18; i++) { const v = 1 - (i + 0.5) / 18 * 1.8, r = Math.sqrt(1 - v * v), w = i * 2.4; g.add(mesh(petal(), i % 5 ? B : toon('#ffe1c4'), [Math.cos(w) * r * 0.1, y + 0.37 + v * 0.1, Math.sin(w) * r * 0.1], 0.062)); }
+    const q = encabeza(g, a), P = craneo(a), y0 = a.top - 0.17, w = (v) => 0.5 * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.35) / 0.65) ** 2)), al = (v) => y0 - 0.37 * v;
+    for (const s of [-1, 1]) {
+      q.add(malla((u, v) => P(s * PI / 2 + (u - 0.5) * 2 * w(v), al(v), 0.035 + 0.02 * Math.sin(u * PI)), 8, 9, toon('#1fa39b', DOS)));
+      const bo = []; for (let i = 0; i <= 10; i++) { const v = i / 10; bo.push(P(s * PI / 2 - w(v), al(v), 0.04)); } for (let i = 9; i >= 0; i--) { const v = i / 10; bo.push(P(s * PI / 2 + w(v), al(v), 0.04)); }
+      q.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bo.map((p) => V3(...p))), 36, 0.027, 6), B)); q.add(mesh(G.box, R, P(s * PI / 2, y0 - 0.17, 0.062), [0.075, 0.075, 0.02], [0, s * PI / 2, PI / 4]));
+      const [x, , z] = P(s * PI / 2, y0 - 0.37, 0.05), X = Math.max(Math.abs(x), a.cr[3] * 0.9 + 0.05); for (let i = 0; i < 5; i++) q.add(mesh(G.sphere, i % 2 ? toon('#ff5d6c') : B, [s * X, y0 - 0.41 - i * 0.05, z], [0.036, 0.034, 0.036])); q.add(mesh(G.cone, t, [s * X, y0 - 0.71, z], [0.05, 0.11, 0.05]));
+    }
+  },
+  // Corona de plumas de carnaval: diadema de oro con piedras y un abanico de plumas por detrás
+  plumaje(g, y) {
+    const o = toon('#ffcf33'), C = ['#ff3d8f', '#ff8a2b', '#ffd23f', '#2fd6a6', '#3f9bff', '#a45cff'];
+    for (const [n, L, z, ab, k] of [[9, 0.86, -0.2, 1.3, 0], [8, 0.56, -0.08, 1.12, 3]]) for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, w = u * ab, p = new THREE.Group(); p.position.set(Math.sin(w) * 0.27, y - 0.08 + 0.05 * (1 - u * u), z - 0.05 * Math.abs(u)); p.rotation.set(-0.16, 0, -w); pluma(p, C[(i + k) % 6], L * (1 - 0.26 * u * u), i % 2 ? '#ffffff' : '#ffe27a'); g.add(p); }
+    g.add(mesh(new THREE.CylinderGeometry(0.485, 0.478, 0.12, 30, 1, true), toon('#ffcf33', DOS), [0, y - 0.1, 0])); for (const d of [-0.16, -0.04]) g.add(mesh(new THREE.TorusGeometry(0.486, 0.022, 6, 30), toon('#f0a81e'), [0, y + d, 0], 1, [PI / 2, 0, 0]));
+    g.add(mesh(G.cone, o, [0, y + 0.045, 0.455], [0.17, 0.27, 0.05], [-0.16, 0, 0])); g.add(mesh(G.sphere, lisa('#ff2f7d'), [0, y - 0.045, 0.505], [0.068, 0.085, 0.04])); g.add(mesh(G.sphere, flat('#ffffff'), [-0.024, y - 0.012, 0.541], [0.018, 0.024, 0.008])); g.add(mesh(G.sphere, lisa('#2fd6e8'), [0, y + 0.105, 0.462], [0.032, 0.036, 0.03]));
+    for (const s of [-1, 1]) [[0.4, '#2fd6a6'], [0.75, '#a45cff'], [1.1, '#3f9bff'], [1.5, '#ff8a2b']].forEach(([f, c]) => g.add(mesh(G.sphere, lisa(c), [s * Math.sin(f) * 0.49, y - 0.1, Math.cos(f) * 0.49], [0.036, 0.042, 0.036])));
+  },
+  // Cinta de rizo para el sudor, con sus dos rayas
+  cintapelo(g, y, a) {
+    const q = encabeza(g, a), P = craneo(a), yb = a.top - 0.205, banda = (m, y0, h, sal, gordo) => q.add(malla((u, v) => P(u * 2 * PI, y0 + h * (v - 0.5), sal + gordo * Math.sqrt(Math.max(0, 1 - (2 * v - 1) ** 2))), 44, 6, m));
+    banda(toon('#ffffff', DOS), yb, 0.17, 0.004, 0.036); banda(lisa('#ff3d7f', DOS), yb + 0.03, 0.032, 0.036, 0.004); banda(lisa('#3f8cff', DOS), yb - 0.03, 0.032, 0.036, 0.004);
+  },
+  // Diadema con dos muelles que acaban en estrella
+  antenas(g, y, a) {
+    const n = toon('#2b2d42'), R = a.r + 0.025; g.add(mesh(new THREE.TorusGeometry(1, 0.05, 7, 30, PI), n, [0, y - 0.5, -0.03], [R, 0.585, 0.9]));
+    for (const s of [-1, 1]) {
+      const p = []; for (let i = 0; i <= 50; i++) { const t = i / 50, w = t * 2 * PI * 6; p.push(V3(s * (0.19 + 0.15 * t) + Math.cos(w) * 0.044, y + 0.045 + 0.34 * t, -0.03 + Math.sin(w) * 0.044)); }
+      g.add(mesh(G.cyl, n, [s * 0.19, y + 0.05, -0.03], [0.062, 0.05, 0.062])); g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 110, 0.014, 5), toon('#cfd6e6', { thick: 0.003 })));
+      const e = new THREE.Group(); e.position.set(s * 0.355, y + 0.5, -0.03); e.rotation.z = -s * 0.24; e.add(mesh(ESTR3(), toon(s > 0 ? '#ffd93b' : '#ff6fc4'), [0, 0, 0], 0.125)); destello(e, [[s * 0.07, 0.09, 0.09, 0.062]]); g.add(e);
+    }
+  },
   pescador(g, y) {
     const t = toon('#d9b26a', { side: THREE.DoubleSide }), T = toon('#c0954c');
     g.add(mesh(new THREE.CylinderGeometry(0.33, 0.45, 0.34, 26), toon('#d9b26a'), [0, y + 0.06, -0.02])); g.add(mesh(new THREE.CylinderGeometry(0.45, 0.7, 0.17, 30, 1, true), t, [0, y - 0.17, -0.02]));
@@ -261,6 +343,30 @@ const brillo = (q, x, w, a, h = 256) => { q.fillStyle = `rgba(255,255,255,${a})`
 // La curva por la que van unas gafas envolventes: pasa por delante de los ojos (a «sal» de ellos) y se ciñe a los lados de la cabeza
 function envuelve(a, sal, lados = 0.04) { const [, cy, , rx, ry] = a.cr, f = Math.sqrt(Math.max(0.3, 1 - ((a.eyeY - cy) / ry) ** 2)), X = Math.max(rx * f + lados, a.eyeX + 0.16), Z = (a.eyeZ + sal) / Math.sqrt(1 - Math.min(0.75, (a.eyeX / X) ** 2)); return (fi, y, k = 0) => [Math.sin(fi) * (X + k), y, Math.cos(fi) * (Z + k)]; }
 const GAFAS = {
+  // Antifaz de carnaval: dos ojales de verdad, filo de oro y un penacho a un lado
+  antifaz(g, x, y, z, a) {
+    if (a.an === 'capibara') y += 0.05;   // que se le vea la nariz
+    const S = envuelve(a, 0.05), X = S(PI / 2, 0)[0], fe = Math.asin(Math.min(0.85, Math.max(x, 0.17) / X)), w = 0.128 / (X * Math.cos(fe)), F = Math.min(1.3, fe + w + 0.34), H = 0.122, o = toon('#ffcf33', { thick: 0.003 });
+    const ojal = (f) => { const q = (Math.abs(f) - fe) / w; return Math.abs(q) < 1 ? H * Math.sqrt(1 - q * q) : 0; }, ar = (f) => y + 0.165 + 0.06 * (f / F) ** 2 - 0.05 * Math.exp(-((f / 0.13) ** 2)), ab = (f) => y - 0.175 + 0.125 * Math.exp(-((f / 0.15) ** 2)) + 0.16 * Math.abs(f / F) ** 3;
+    for (const s of [1, -1]) g.add(malla((u, v) => { const f = F * (2 * u - 1), b = y + s * ojal(f); return S(f, b + ((s > 0 ? ar(f) : ab(f)) - b) * v, 0); }, 66, 3, toon('#7b38ee', DOS)));
+    const tubo = (p, r, c) => g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, c), 48, r, 6, c), o)), hilo = (e) => Array.from({ length: 25 }, (_, i) => { const f = F * (i / 12 - 1); return V3(...S(f, e(f), 0.004)); }); tubo([...hilo(ar), ...hilo(ab).reverse()], 0.016, true);
+    for (const s of [-1, 1]) { tubo(Array.from({ length: 20 }, (_, i) => { const q = i / 20 * 2 * PI; return V3(...S(s * fe + w * Math.cos(q), y + H * Math.sin(q), 0.006)); }), 0.014, true); for (let i = 0; i < 3; i++) { const f = s * (fe + w + 0.1 + i * 0.075), p = S(f, y + 0.03 + i * 0.045, 0.012); if (Math.abs(f) < F - 0.03) g.add(mesh(petal(), lisa(['#ff6fc4', '#ffe27a', '#5ff0d8'][i]), p, 0.024)); } }
+    g.add(mesh(new THREE.OctahedronGeometry(1), toon('#ff3d8f', { thick: 0.003 }), S(0, y + 0.075, 0.02), [0.04, 0.052, 0.026]));
+    const p0 = S(F - 0.16, y + 0.15, -0.01); [['#2fd6a6', 0.3, 1.45], ['#ffd23f', 0.36, 1.1], ['#ff3d8f', 0.4, 0.74]].forEach(([c, L, r], i) => { const p = new THREE.Group(); p.position.set(p0[0], p0[1], p0[2] - 0.02 + i * 0.012); p.rotation.set(0, 0.5, -r, 'YXZ'); pluma(p, c, L); g.add(p); });
+    const [px, , pz] = S(F, y + 0.09); tira(g, a, toon('#4a1fa8', DOS), px - 0.012, pz, 0.05, 2.4, 0.09);
+  },
+  // Visor espacial: una pantalla negra de lado a lado con dos ojos de luz
+  visor(g, x, y, z, a) {
+    const S = envuelve(a, 0.095, 0.05), F = 1.1, h = (q) => 0.158 * (1 - Math.abs(q) ** 7) ** 0.4, bl = toon('#f4f7ff');
+    const l = malla((u, v) => { const q = Math.max(-0.999, Math.min(0.999, u * 2 - 1)); return S(q * F, y + 0.01 + h(q) * (v * 2 - 1), 0.022 * (1 - (v * 2 - 1) ** 2)); }, 36, 6, espejo('visor', (q, w, H) => {
+      q.fillStyle = grad(q, [[0, '#050817'], [0.6, '#101a4a'], [1, '#24348c']], 0, H, 0, 0); q.fillRect(0, 0, w, H); q.fillStyle = 'rgba(90,150,255,.10)'; for (let i = 0; i < H; i += 12) q.fillRect(0, i, w, 4);
+      q.lineCap = 'round'; for (const [c, g1, k] of [['#18bfff', 34, 34], ['#4df4ff', 14, 26], ['#eaffff', 0, 9]]) { q.strokeStyle = c; q.shadowColor = '#19d8ff'; q.shadowBlur = g1; q.lineWidth = k; for (const s of [-1, 1]) { q.save(); q.translate(w / 2 + s * w * 0.19, H * 0.74); q.scale(1, 2.5); q.beginPath(); q.arc(0, 0, 40, PI * 1.12, PI * 1.88); q.restore(); q.stroke(); } } q.shadowBlur = 0;   // (la pantalla es mucho más ancha que alta: el dibujo va estirado hacia arriba)
+      q.fillStyle = '#ff5fa8'; for (const s of [-1, 1]) for (const d of [-9, 9]) q.fillRect(w / 2 + s * w * 0.315 + d - 3, H * 0.56, 7, 44); q.fillStyle = '#4df4ff'; for (let i = 0; i < 4; i++) q.fillRect(24 + i * 13, H * 0.2 - i * 6, 8, 12 + i * 6); q.fillRect(w - 78, H * 0.17, 46, 6); q.fillRect(w - 62, H * 0.17 + 13, 30, 6); brillo(q, 178, 30, 0.13); brillo(q, 222, 10, 0.12);
+    }), 1); l.name = 'lente'; g.add(l);
+    const bo = Array.from({ length: 48 }, (_, i) => { const q = i < 24 ? i / 12 - 1 : 1 - (i - 24) / 12, s = i < 24 ? 1 : -1; return V3(...S(Math.max(-0.995, Math.min(0.995, q)) * F, y + 0.01 + s * h(Math.max(-0.995, Math.min(0.995, q))), 0.004)); }); g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bo, true), 72, 0.024, 7, true), bl));
+    const [px, , pz] = S(F * 1.02, y); tira(g, a, toon('#dfe6f5', DOS), px - 0.004, pz - 0.02, 0.15, PI + 0.02, 0.01);
+    for (const s of [-1, 1]) { const c = new THREE.Group(); c.position.set(s * (px + 0.004), y + 0.01, pz - 0.03); c.rotation.y = s * 1.15; c.add(mesh(G.cyl, bl, [0, 0, 0], [0.115, 0.07, 0.115], [PI / 2, 0, 0])); c.add(mesh(G.cyl, toon('#ff7a2e'), [0, 0, 0.022], [0.078, 0.05, 0.078], [PI / 2, 0, 0])); c.add(mesh(G.cyl, lisa('#4df4ff'), [0, 0, 0.034], [0.04, 0.04, 0.04], [PI / 2, 0, 0])); if (s > 0) { c.add(mesh(G.cyl, toon('#8b95b5', { thick: 0.003 }), [0, 0.2, 0], [0.013, 0.2, 0.013])); c.add(mesh(G.sphere, toon('#ff3d5e'), [0, 0.315, 0], 0.036)); } g.add(c); }
+  },
   corazon(g, x, y, z, a) {
     const m = toon('#ff2f6d'), b = flat('#ffb3cc');
     for (const s of [-1, 1]) { const c = new THREE.Group(); c.position.set(s * Math.max(x, 0.17), y, z + 0.05); c.rotation.y = s * 0.12; for (const k of [-1, 1]) c.add(mesh(G.cyl, m, [k * 0.062, 0.04, 0], [0.083, 0.045, 0.083], [PI / 2, 0, 0])); c.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.045, 4), m, [0, -0.026, 0], [1.32, 1, 1.32], [PI / 2, 0, 0])); c.add(mesh(G.sphere, b, [-0.065, 0.06, 0.028], [0.026, 0.02, 0.008], [0, 0, 0.6])); g.add(c); }
@@ -348,7 +454,24 @@ function cinta(g, D, mat, pts, ancho, sal, n = 14, corre = 0) {
   const P = Q.map(([f, y], i) => en(f, y, R[i])), W = P.map((p, i) => { const t = (P[i + 1] || p).clone().sub(P[i - 1] || p).normalize(), N = V3(p.x, 0.1, p.z).normalize(); return [t.cross(N).normalize(), N]; });
   g.add(malla((u, v) => { const x = v * n, i = Math.min(n - 1, Math.floor(x)), k = x - i, a = (typeof ancho === 'function' ? ancho(v) : ancho) * (u - 0.5), p = P[i].clone().lerp(P[i + 1], k), w = W[i][0].clone().lerp(W[i + 1][0], k); p.addScaledVector(w, a + corre).addScaledVector(W[i][1], u < 0.01 || u > 0.99 ? -0.012 : 0); return [p.x, p.y, p.z]; }, 4, n, mat));
 }
+// Un cascabel que cuelga del origen
+function cascabel(q, r) { const O = lisa('#7a4a05'); q.add(mesh(G.torus, toon('#e0a31c', { thick: 0.003 }), [0, -r * 0.1, r * 0.3], [r * 0.4, r * 0.4, r * 0.5])); q.add(mesh(G.sphere, toon('#ffcf33'), [0, -r * 1.05, r * 0.35], r)); q.add(mesh(G.cyl, lisa('#e39a12'), [0, -r * 0.98, r * 0.35], [r * 1.03, r * 0.16, r * 1.03])); q.add(mesh(G.box, O, [0, -r * 1.55, r * 1.13], [r * 0.2, r * 0.66, r * 0.3], [0.5, 0, 0])); q.add(mesh(G.sphere, O, [0, -r * 1.3, r * 1.25], [r * 0.2, r * 0.2, r * 0.12])); q.add(mesh(G.sphere, flat('#fff7cf'), [-r * 0.42, -r * 0.62, r * 1.12], [r * 0.2, r * 0.14, r * 0.1], [0, 0, 0.6])); }
 const CUELLOS = {
+  cascabeles(g, D) {
+    const cu = vuelta(D, 0.975, 0.17, 0.03); g.add(mesh(new THREE.TubeGeometry(cu, 44, 0.036, 7, true), toon('#e5383b'))); engarza(g, cu, 11, (i, q) => { if (i) cascabel(q, 0.062); });
+    const c = new THREE.Group(), v = toon('#2f9e4f'), V = toon('#1f7a3a'); cascabel(c, 0.105); for (const s of [-1, 1]) { c.add(mesh(G.cone, v, [s * 0.095, 0.015, 0.03], [0.08, 0.17, 0.05], [0, 0, s * PI / 2 + s * 0.2])); c.add(mesh(G.box, V, [s * 0.075, -0.085, 0.012], [0.05, 0.15, 0.02], [0, 0, s * 0.45])); } c.add(mesh(G.sphere, V, [0, 0.015, 0.055], [0.045, 0.05, 0.04])); apoya(g, D, c, 0, 0.785, 0.11, 0.06, 0.03);
+  },
+  silbato(g, D) {
+    const k = toon('#262a44'), am = lisa('#ffd23f'), r = toon('#ff5a2e'), R = toon('#d63f12');
+    for (const s of [-1, 1]) { const P = [[s * 1.05, 0.97], [s * 0.62, 0.87], [s * 0.24, 0.75], [s * 0.04, 0.68]], e = s > 0 ? 0.006 : 0; cinta(g, D, k, P, 0.06, 0.014 + e); cinta(g, D, am, P, 0.018, 0.021 + e); }
+    const c = new THREE.Group(); c.add(mesh(G.cyl, r, [0.03, 0, 0], [0.112, 0.1, 0.112], [PI / 2, 0, 0])); c.add(mesh(G.box, r, [-0.105, 0.066, 0], [0.24, 0.088, 0.09])); c.add(mesh(G.box, R, [-0.21, 0.066, 0], [0.05, 0.1, 0.1])); c.add(mesh(G.cyl, R, [0.03, 0, 0.01], [0.072, 0.095, 0.072], [PI / 2, 0, 0])); c.add(mesh(G.sphere, lisa('#ffd23f'), [0.03, 0, 0.045], [0.034, 0.034, 0.02]));
+    c.add(mesh(G.box, lisa('#3a120a'), [-0.052, 0.098, 0.012], [0.062, 0.03, 0.085])); c.add(mesh(G.box, flat('#ffd0b8'), [-0.1, 0.088, 0.047], [0.1, 0.016, 0.006])); c.add(mesh(G.torus, toon('#cfd6e6', { thick: 0.003 }), [0.085, 0.125, 0], [0.042, 0.042, 0.06])); c.rotation.z = 0; apoya(g, D, c, 0, 0.555, 0.15, 0.09, 0.055, -0.12);
+  },
+  planeta(g, D) {
+    const A = toon('#e6ecfa', { thick: 0.003 }), B = toon('#aab6d4', { thick: 0.003 }); engarza(g, vuelta(D, 0.99, 0.26, 0.024), 30, (i, q) => q.add(mesh(petal(), i % 2 ? A : B, [0, 0, 0], 0.036)));
+    const c = new THREE.Group(), p = new THREE.Group(); p.add(mesh(G.sphere, toon('#ff8f4d'), [0, 0, 0], 0.128)); for (const [h, w, k] of [[0.042, 0.034, '#ffc88a'], [-0.03, 0.022, '#e2662a'], [-0.075, 0.024, '#ffb26e']]) p.add(mesh(G.cyl, lisa(k), [0, h, 0], [Math.sqrt(0.128 ** 2 - h * h) + 0.0035, w, Math.sqrt(0.128 ** 2 - h * h) + 0.0035]));
+    p.add(mesh(new THREE.TorusGeometry(0.205, 0.03, 6, 34), toon('#ffe59a'), [0, 0, 0], [1, 1, 0.32], [PI / 2, 0, 0])); p.rotation.set(0.42, 0, -0.38); c.add(p); c.add(mesh(G.sphere, toon('#b9c7ff'), [0.175, 0.15, 0.03], 0.036)); destello(c, [[-0.19, 0.15, 0.05, 0.055], [0.2, -0.13, 0.07, 0.04]]); apoya(g, D, c, 0, 0.565, 0.12, 0.1, 0.1);
+  },
   cadena(g, D, fino) {
     const o = toon('#ffd23f'), O = toon('#e0a31c'), es = fino ? new THREE.TorusGeometry(0.05, 0.021, 4, 6) : new THREE.TorusGeometry(0.05, 0.021, 6, 12), cu = vuelta(D, 0.99, 0.27, 0.03);
     engarza(g, cu, 26, (i, q) => q.add(mesh(es, i % 2 ? O : o, [0, 0, 0], [1.25, i % 2 ? 1 : 0.95, 1], [i % 2 ? PI / 2 : 0, 0, 0])));
@@ -403,6 +526,17 @@ float junta(float a,float b,float r){float h=clamp(.5+.5*(a-b)/r,0.,1.);return m
 float corazon(vec2 u){vec2 p=u*.66+vec2(0.,.53);p.x=abs(p.x);vec2 a=p-vec2(.25,.75),b=p-vec2(0.,1.),c=p-.5*max(p.x+p.y,0.);return p.y+p.x>1.?.35355-length(a):-sqrt(min(dot(b,b),dot(c,c)))*sign(p.x-p.y);}`;
 const PUNTO = (v) => `vec3 c;float e=0.,g=0.,f=1.;${v}m=punto(c,e,g,f,q.xy);`;
 const AURAS = {
+  // Copos de seis puntas que caen dando vueltas, y a los pies tres ráfagas de nieve en remolino
+  nevada: { n: 42, k: 12, v: `if(q.z<2.5){w=2.;float v=q.x+.5,a=v*4.2+t*(1.+.18*q.z)+q.z*2.094,y=.08+.15*q.z+.5*v*v+.05*sin(v*9.+t*2.+q.z*2.),R=1.04-.14*v,b=.24*sin(3.14159*v);m=modelViewMatrix*vec4(cos(a)*R,y+q.y*b,sin(a)*R,1.);z=vec3(v,0.,0.);}
+      else{w=0.;${PUNTO('float k=fract(t*(.1+.07*s.w)+s.x);float a=s.y*6.283+t*.35+.5*sin(t*.8+s.x*9.);float R=.62+.55*s.z;c=vec3(cos(a)*R,2.65-2.6*k,sin(a)*R);e=(.15+.24*s.w*s.w)*smoothstep(0.,.08,k)*(1.-smoothstep(.9,1.,k));g=t*(s.z-.5)*1.8+s.x*6.;z=vec3(s.w);')}}`,
+    f: `if(w>1.5){float d=1.-abs(u.y);k=vec4(mix(vec3(.5,.8,1.),vec3(1.),smoothstep(.3,.7,d)),smoothstep(0.,.45,d)*.8);}
+      else{float r=length(u),d;if(z.x>.38){float a=atan(u.x,u.y);a=abs(mod(a+.5236,1.0472)-.5236);vec2 p=r*vec2(sin(a),cos(a)),o=p-vec2(0.,.42);d=max(max(min(.115-p.x,.93-p.y),.27-r),min(.1-abs(dot(o,vec2(.5,-.866))),min(dot(o,vec2(.866,.5))+.05,.36-dot(o,vec2(.866,.5)))));}else d=.6-r;
+        float q=min(fwidth(d),.08)+.001;k=vec4(mix(vec3(.2,.5,.93),vec3(1.),smoothstep(.045-q,.045+q,d)),smoothstep(-q,q,d));}` },
+  // Cuatro cometas que dan vueltas a toda velocidad y dejan estela, con chispas que se quedan atrás
+  estela: { n: 27, k: 22, v: `if(q.z<4.5){w=2.;float v=q.x+.5,i=q.z,o=mod(i,2.)<.5?1.:-1.,a=o*(t*(3.+.35*i)-(1.-v)*2.4)+i*1.9,y=.16+.27*i+step(3.5,i)*.96+.07*sin(a*2.+i*2.),R=1.-step(3.5,i)*.2,b=.25*pow(v,.8)*sqrt(max(0.,1.-pow(max(0.,(v-.62)/.38),2.)));vec4 O=modelViewMatrix*vec4(0.,y,0.,1.),M=modelViewMatrix*vec4(cos(a)*R,y,sin(a)*R,1.);b*=1.-smoothstep(-.1,.25,(M.z-O.z)/length(modelMatrix[1].xyz))*smoothstep(.82,1.05,y)*(1.-smoothstep(2.05,2.2,y));m=modelViewMatrix*vec4(cos(a)*R,y+q.y*b,sin(a)*R,1.);z=vec3(v,0.,0.);}
+      else{w=0.;${PUNTO('float k=fract(t*(.8+.5*s.w)+s.x);float a=s.y*6.283-t*(.8+s.w);float R=.92+.3*s.z;c=vec3(cos(a)*R,.08+s.z*1.3+.2*k,sin(a)*R);e=(.12+.16*s.w)*(1.-k);z=vec3(k);g=k*2.+s.x*6.;')}}`,
+    f: `if(w>1.5){float d=1.-abs(u.y),v=z.x;vec3 C=mix(vec3(1.,.2,.24),vec3(1.,.72,.12),smoothstep(.25,.95,v));k=vec4(mix(C,vec3(1.,.98,.8),smoothstep(.45,.75,d)*smoothstep(.45,1.,v)),smoothstep(0.,.35,d)*smoothstep(0.,.45,v));}
+      else{vec2 p=abs(u);float d=.5-(sqrt(p.x)+sqrt(p.y))*.6;k=vec4(mix(vec3(1.,.55,.1),vec3(1.,1.,.8),smoothstep(.0,.2,d)),smoothstep(-.02,.05,d));}` },
   estrellas: { n: 20, v: PUNTO('float a=s.y*6.283+t*(s.z>.5?.45:-.3);c=vec3(cos(a)*(.78+.3*s.z),.15+s.w*2.15+.1*sin(t*1.7+s.x*9.),sin(a)*(.78+.3*s.z));e=(.24+.17*s.x)*(.45+.55*abs(sin(t*1.6+s.x*17.)));g=t*.6+s.x*6.;z=mix(vec3(1.,.82,.22),s.w>.66?vec3(1.):vec3(1.,.62,.85),step(.55,s.z));'),
     f: `float a=atan(u.x,u.y),r=length(u),q=abs(mod(a+.6283,1.2566)-.6283);float d=r*cos(q)+r*sin(q)*1.35;d=.62-d;k=vec4(z,1.);borde(k,d,.13);` },
   // Corazones pequeños que nacen del cuerpo, se separan de él y suben balanceándose

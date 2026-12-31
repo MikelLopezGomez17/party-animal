@@ -27,11 +27,11 @@ import { icon } from './iconos.js';
 import { caja } from './mandomovil.js';
 import { monta as montaTablet } from './tablet.js';
 import { Tapete } from './dados.js';
-import { juega as cuentaMis, cartera, alMover, alMirar, ojea, tiene, logros } from './cartera.js';
+import { juega as cuentaMis, cartera, alMover, alMirar, ojea, tiene, logros, haSalido } from './cartera.js';
 import { cocos } from './misiones.js';
 import * as MARCAS from './marcas.js';
 import { SIM, EQUIPO, ponSimbolos, forma } from './simbolos.js';
-import { cosa, deHueco, lleva, LIBRES, DE_PODIO, partesPo, juntaPo } from './catalogo.js';
+import { cosa, deHueco, lleva, LIBRES, DE_PODIO, JUNTAS, partesPo, juntaPo, soloPodio } from './catalogo.js';
 import { paleta, esColor, parecido, colorAzar } from './paleta.js';
 import { titulo } from './logros.js';
 import { marco } from './marcos.js';
@@ -482,9 +482,9 @@ function addBot() {
 }
 function nuevoBot() {
   const names = BOT_NAMES.filter((n) => !S.lob.some((p) => p.nm === n));
-  // Los bots van con un baile y un podio al azar de los que se pueden conseguir
+  // Los bots van con un baile, un podio y un dado al azar de los que se pueden conseguir
   const de = (k) => pick([...LIBRES[k], ...DE_PODIO.filter((x) => x.k === k)]).id;
-  S.lob.push({ ...cleanProfile({ ...randomProfile(names[0] || 'Bot', usedColors()), ba: de('ba'), po: [de('pb'), 'x', de('pa')].join('_') }), id: 'b' + Date.now().toString(36) + S.lob.length, ty: 'bot' });
+  S.lob.push({ ...cleanProfile({ ...randomProfile(names[0] || 'Bot', usedColors()), ba: de('ba'), po: juntaPo({ pb: de('pb'), pa: de('pa'), da: de('da') }) }), id: 'b' + Date.now().toString(36) + S.lob.length, ty: 'bot' });
   return S.lob[S.lob.length - 1];
 }
 // Por equipos hacen falta cuatro: los sitios libres los ocupan bots al empezar (y se van al volver a la sala)
@@ -1684,7 +1684,7 @@ function effects(st) {
         $('wrank').innerHTML = finalOrder(s2).filter((p, i) => !eq || i % 2 === 0).map((p, i) => {
           const q = eq ? byId(s2, pareja(s2, p.id)) : null, ks = [...new Set([...med(p), ...(q ? med(q) : [])].map((a) => a.k))];
           const aw = ks.map((k) => `<span class="wmed" title="${esc((AWARDS[k] || AWARDS.trota).nm)}">${MEDAL}${esc((AWARDS[k] || AWARDS.trota).nm)}</span>`).join('');
-          return `<div class="wrow w${i + 1}${vu ? ' cv' : ''}${q ? ' par' : ''}" style="--c:${q ? EQC[equipoDe(s2, p.id)] : esc(p.co)};--i:${i};--w:${Math.round((vu ? av(p) : p.mo / best) * 100)}%"><span class="wpos">${i + 1}</span><span class="wfs"><span class="wface" style="--c:${esc(p.co)}">${face(p)}${i ? '' : CROWN}</span>${q ? `<span class="wface" style="--c:${esc(q.co)}">${face(q)}${i ? '' : CROWN}</span>` : ''}</span>
+          return `<div class="wrow w${i + 1}${vu ? ' cv' : ''}${q ? ' wpar' : ''}" style="--c:${q ? EQC[equipoDe(s2, p.id)] : esc(p.co)};--i:${i};--w:${Math.round((vu ? av(p) : p.mo / best) * 100)}%"><span class="wpos">${i + 1}</span><span class="wfs"><span class="wface" style="--c:${esc(p.co)}">${face(p)}${i ? '' : CROWN}</span>${q ? `<span class="wface" style="--c:${esc(q.co)}">${face(q)}${i ? '' : CROWN}</span>` : ''}</span>
           <span class="wmid"><b>${esc(nmEq(s2, p))}${!q && titulo(p.ti) ? `<small>${esc(titulo(p.ti))}</small>` : ''}</b><span class="wbar"><i></i></span>${aw ? `<span class="waws">${aw}</span>` : ''}</span>${vu ? `<span class="vlt"><span class="ic">${ICONS.bandera}</span>${Math.min(dadas(s2, p), g.v)}/${g.v}</span>` : ''}<span class="wmo"><span class="num" data-n="${p.mo}">0</span> ${M}</span></div>`;
         }).join('');
         $('wrank').querySelectorAll('.num').forEach((el) => countUp(el, Number(el.dataset.n) || 0, 1100));
@@ -1701,7 +1701,7 @@ let dueT = 0;
 function ruedaDuelo(du, de) {
   const pa = de(du.a), pb = de(du.b), v = du.v, g = v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1;
   $('duv').className = 'duv';
-  $('duv').innerHTML = [pa, pb].map((p, i) => `<div class="dus">${vcardOf(p)}${dieHtml(false)}<b class="dun">${v[i]}</b></div>`).join('<span class="x">VS</span>');
+  $('duv').innerHTML = [pa, pb].map((p, i) => `<div class="dus">${vcardOf(p)}${dieHtml(false, partesPo(p.po).da)}<b class="dun">${v[i]}</b></div>`).join('<span class="x">VS</span>');
   sfx.dice();
   const l = [...$('duv').querySelectorAll('.d3')];
   void $('duv').offsetWidth;
@@ -1908,7 +1908,7 @@ function helpPart(t) {
       ${hayCuentas() ? `<h3>Misiones de tu cuenta</h3>
       <ul class="rules">
         <li>Con una cuenta tienes 3 misiones cada día y 3 cada semana. Están en el botón de arriba del inicio y dan Cocotazos ${COCO}, que se guardan en tu cuenta.</li>
-        <li>En la tienda, justo al lado, los cambias por animales, ropa, auras, marcos, bailes y piezas para tu podio: hay ocho cosas a la vez y cada lunes cambian. Es solo para lucir: no da ventaja en la partida.</li>
+        <li>En la tienda, justo al lado, los cambias por animales, ropa, auras, marcos, bailes, dados y piezas para tu podio. Cada lunes salen ocho cosas, tres de ellas de un mismo tema, y cada mes llegan seis nuevas. Es solo para lucir: no da ventaja en la partida.</li>
         <li>Los logros son retos largos. Cada uno te da un título para poner bajo tu nombre y algunos, además, algo que no se vende.</li>
         <li>Cuentan en las partidas, también con bots. En el entrenamiento, no.</li>
       </ul>` : ''}
@@ -2017,13 +2017,13 @@ function exitGame() {
 const ED = { p: null, ok: null, no: null, prev: null };
 const COLOR_NM = ['Rosa', 'Azul', 'Verde', 'Ámbar', 'Morado', 'Turquesa', 'Naranja', 'Negro'];
 const EDT = [['an', 'Animal'], ['co', 'Color'], ['ro', 'Ropa'], ['h', 'Cabeza'], ['e', 'Gafas'], ['n', 'Cuello'], ['au', 'Aura'], ['ma', 'Marco']];
-// El baile, el podio y el título van aparte: arriba se elige qué parte, y el podio tiene sus tres piezas
-const EDG = [['est', 'Estilo', EDT], ['ba', 'Baile'], ['po', 'Podio', [['pb', 'Base'], ['pa', 'Adorno']]], ['ti', 'Título']];
-const edG = (k) => EDG.find(([g, , l]) => g === k || l?.some(([x]) => x === k))[0], DEPO = { pb: 'pb', pa: 'pa' };
+// El baile, el podio, el dado y el título van aparte: arriba se elige qué parte, y el podio tiene sus dos piezas
+const EDG = [['est', 'Estilo', EDT], ['ba', 'Baile'], ['po', 'Podio', [['pb', 'Base'], ['pa', 'Adorno']]], ['da', 'Dado'], ['ti', 'Título']];
+const edG = (k) => EDG.find(([g, , l]) => g === k || l?.some(([x]) => x === k))[0], DEPO = Object.fromEntries(JUNTAS.map((k) => [k, k]));
 const DE_TIENDA = { ro: 'Sudadera', au: 'Sin aura', ma: 'Sin marco' };   // huecos que solo se llenan con la tienda
 const edLista = (k) => (k === 'ti' ? [{ id: 'no', nm: 'Sin título' }, ...logros().filter((l) => l.ok).map((l) => ({ id: l.id, nm: l.ti }))] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k).filter((x) => tiene(x.id))] : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k).filter((x) => tiene(x.id))]);
 // Lo que aún no se tiene de cada parte (cómo se consigue lo dice la vitrina del móvil)
-const edFaltan = (k) => (k === 'ti' ? logros().filter((l) => !l.ok).map((l) => ({ id: l.id, nm: l.ti, x: l.x })) : deHueco(k).filter((x) => !tiene(x.id)));
+const edFaltan = (k) => (k === 'ti' ? logros().filter((l) => !l.ok).map((l) => ({ id: l.id, nm: l.ti, x: l.x })) : deHueco(k).filter((x) => haSalido(x) && !tiene(x.id)));
 $('edbox').innerHTML = `<canvas id="edcv" aria-label="Vista previa del animal"></canvas><div class="opts">
   <h2 id="edtitle"></h2>
   <div class="ednr"><label for="ednm">Nombre</label><input type="text" id="ednm" maxlength="14" autocomplete="off" spellcheck="false"></div>
@@ -2062,7 +2062,7 @@ function edLook(k, v, p) {
 /** El dibujo de una opción: { u: imagen, m: su marco, si es un marco }. */
 function edMini(k, v, p) {
   const lk = edLook(k, v, p);
-  return { u: portrait(lk, k === 'ba' ? 'ba' : DEPO[k] ? 'po' : ['ro', 'au', 'n'].includes(k) ? 2 : k !== 'ma'), m: k === 'ma' ? marco(lk) : null };
+  return { u: portrait(lk, k === 'ba' ? 'ba' : k === 'da' ? 'da' : DEPO[k] ? 'po' : ['ro', 'au', 'n'].includes(k) ? 2 : k !== 'ma'), m: k === 'ma' ? marco(lk) : null };
 }
 function edRender() {
   const k = ED.tab, g = edG(k), liso = k === 'co', list = liso ? [] : edLista(k), lleva1 = DEPO[k] ? partesPo(ED.p.po)[DEPO[k]] : ED.p[k] || 'no';
@@ -2099,9 +2099,9 @@ function edPaleta() {
 }
 // La vista previa: en «Baile» baila y en «Podio» se aleja para que se vea entero
 function edPrev() {
-  const pod = !!DEPO[ED.tab], ba = ED.tab === 'ba';
-  ED.prev?.setProfile(pod ? { ...ED.p, po: ED.p.po || 'clasico_x_no' } : ED.p);
-  ED.prev?.modo(ba ? ED.p.ba : '', pod);
+  const da = ED.tab === 'da', pod = !!DEPO[ED.tab] && !da, ba = ED.tab === 'ba';
+  ED.prev?.setProfile(pod ? { ...ED.p, po: soloPodio(ED.p.po) } : da ? { ...ED.p, po: '' } : ED.p);
+  ED.prev?.modo(ba ? ED.p.ba : '', pod, da ? partesPo(ED.p.po).da : '');
   if (ED.prev) ED.prev.cheer = ba && !cosa(ED.p.ba) ? 1.5 : 0;
 }
 $('edbox').onclick = (e) => {
@@ -2137,7 +2137,8 @@ function diceTxt(d) {
 // Dado 3D (un cubo de CSS): flota mientras espera, y al tirar gira y cae en su número.
 const FACE_ROT = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const dieHtml = (tap) => `<button class="d3${tap ? ' idle" data-roll aria-label="Tirar el dado"' : '" disabled aria-hidden="true"'}><span class="sh"></span><span class="jump"><span class="tilt"><span class="cube">${
+// da: el diseño de la tienda, si lleva
+const dieHtml = (tap, da = '') => `<button class="d3${tap ? ' idle" data-roll aria-label="Tirar el dado"' : '" disabled aria-hidden="true"'}${da && da !== 'no' ? ` data-da="${da}"` : ''}><span class="sh"></span><span class="jump"><span class="tilt"><span class="cube">${
   [1, 2, 3, 4, 5, 6].map((n) => `<span class="f f${n}">${Array.from({ length: 9 }, (_, i) => (PIPS[n].includes(i) ? '<i></i>' : '<b></b>')).join('')}</span>`).join('')}</span></span></span></button>`;
 const DIE = { key: '', t: 0 };
 // Reacciones que se mandan desde el móvil y salen en grande encima del animal.
@@ -2162,7 +2163,7 @@ function dadosMando(s, mine) {
     // No es tu turno: el dado se ve, pero apagado
     if (DIE.key !== 'w' && !(DIE.key.startsWith('r') && s.ph !== 'ask')) {
       clearTimeout(DIE.t); DIE.key = 'w';
-      wrap.innerHTML = dieHtml(false).repeat(MANO ? DICE : 1); wrap.dataset.n = MANO ? DICE : 1; res.textContent = '';
+      wrap.innerHTML = dieHtml(false, partesPo(mine.po).da).repeat(MANO ? DICE : 1); wrap.dataset.n = MANO ? DICE : 1; res.textContent = '';
     }
     dados3d();
     if (DIE.key === 'w') lab.textContent = s.ph === 'ask' && s.pr?.p === mine.id ? 'Elige abajo' : s.ph === 'tcin' && s.tn?.p === mine.id ? '¡Te toca! Prepárate…' : 'Espera tu turno';
@@ -2173,7 +2174,7 @@ function dadosMando(s, mine) {
     const waiting = (C.sent === s.pr.id && Date.now() - C.sentAt < 4000) || !!C.host?.pz;
     if (DIE.key !== key) {
       clearTimeout(DIE.t); DIE.key = key;
-      wrap.innerHTML = dieHtml(true).repeat(n); wrap.dataset.n = n;
+      wrap.innerHTML = dieHtml(true, partesPo(mine.po).da).repeat(n); wrap.dataset.n = n;
       wrap.querySelectorAll('.d3').forEach((d, i) => { if (i >= n - (Number(s.pr.e) || 0)) d.dataset.ex = 1; if (i >= f.length) return; d.dataset.v = f[i]; d.dataset.tr = 1; d.classList.remove('idle'); const [ax, ay] = FACE_ROT[f[i]]; d.querySelector('.cube').style.transform = `rotateX(${ax}deg) rotateY(${ay}deg)`; });
       res.textContent = '';
     }
@@ -2191,7 +2192,7 @@ function dadosMando(s, mine) {
   const who = s.pl.find((q) => q.id === s.dice.p);
   const isMine = !!(mine && who && who.id === mine.id);
   lab.textContent = isMine ? 'Tu tirada' : `Tira ${who ? who.nm : ''}`;
-  if (!keepDice) { wrap.innerHTML = dieHtml(false).repeat(v.length); wrap.dataset.n = v.length; }
+  if (!keepDice) { wrap.innerHTML = dieHtml(false, partesPo((who || mine)?.po).da).repeat(v.length); wrap.dataset.n = v.length; }
   const txt = diceTxt(s.dice);
   wrap.querySelectorAll('.d3').forEach((d, i) => {
     d.dataset.v = v[i]; if (i < (s.dice.f || 0)) d.dataset.tr = 1; else if (i >= v.length - (Number(s.dice.e) || 0)) d.dataset.ex = 1;

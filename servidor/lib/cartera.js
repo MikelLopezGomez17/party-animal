@@ -3,7 +3,7 @@
 //   cartera/<uid> = { v, m, t, prog, inv, n: { d: día, p: partidas empezadas hoy }, pag: los packs pagados (monedas.js) }
 import { db, lee, No } from './base.js';
 import { apunta, limpiaCartera, diaDe, semDe } from '../comun/misiones.js';
-import { cosa, deTienda } from '../comun/catalogo.js';
+import { cosa, enVenta } from '../comun/catalogo.js';
 
 const PARTIDAS = 20;   // las que cuentan en un día
 // Lo más que se puede llevar de cada cosa en una sola partida. Muy por encima de lo normal: solo frena a quien se lo invente.
@@ -59,7 +59,7 @@ export async function compra(uid, { id }, quien) {
   const x = cosa(String(id)), hoy = diaDe(Date.now());
   if (!x || !x.v) throw new No('datos');
   // La tienda cambia los lunes: vale lo de esta semana y, por si justo cambia al comprar, lo de hace un cuarto de hora
-  const venta = [hoy, diaDe(Date.now() - 9e5)].some((d) => deTienda(semDe(d)).some((y) => y.id === x.id));
+  const venta = [hoy, diaDe(Date.now() - 9e5)].some((d) => enVenta(d).some((y) => y.id === x.id));
   if (!venta) throw new No('retirado', 409);
   if (!quien.email_verified) throw new No('correo', 403);
   await suya(uid);

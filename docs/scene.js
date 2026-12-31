@@ -13,7 +13,8 @@ import { TileFx, burbuja } from './efectos.js';
 import { PELO, cabeza, cola, encaja, agujeros } from './animales.js';
 import { viste, gorro, gafas, cuello, aura, quieta, manga, destello, ribete, tira, cremallera, TORSO, osc, DESCALZO } from './ropa.js';
 import { pedestal, baila, quieto, esBaile, DURA } from './podio.js';
-import { dado, tinte, CARA } from './dados.js';
+import { dado, tinte, vive, CARA, ruedaDado } from './dados.js';
+import { partesPo, soloPodio, conPodio } from './catalogo.js';
 
 // ---------- Catálogo de personajes ----------
 export const ANIMALS = [
@@ -304,7 +305,7 @@ function buildAnimalFull(p) {
   root.add(rig);
   const fur = toon(c.fur), jacket = toon(p.cl || p.co || '#ff3d7f');   // la ropa, del color que eligió en su perfil
   // Pies
-  const footM = an === 'pato' ? toon(c.beak) : c.mano ? toon(c.mano) : fur, piel = c.mano && !c.brazo ? toon(c.mano) : fur;
+  const footM = c.pata ? toon(c.pata) : c.mano ? toon(c.mano) : fur, piel = c.mano && !c.brazo ? toon(c.mano) : fur;
   if (!DESCALZO.includes(p.ro)) for (const s of [-1, 1]) rig.add(mesh(G.sphere, footM, [s * 0.2, 0.09, 0.08], [0.16, 0.1, 0.22]));
   // Brazos: el hombro queda dentro del cuerpo. La mano va aquí; la manga la pone la ropa
   const arms = [];
@@ -668,7 +669,7 @@ export class BoardView {
   // Dibuja el tablero con los colores de la hora: luces, niebla, cielo, reflejo del lago y, al final, el acabado
   pinta(dt) {
     const A = this.island.amb, q = A.paso(this.t, dt, this.camera, this.camTarget, this.isWet, this.canvas.height), d = sol(q.p, this._sd ||= new THREE.Vector3()), f = this.scene.fog, on = this.aca.n > 0;
-    ponHora(q, { t: this.t, llu: A.T.k, moj: A.T.moj, fino: this.q.lvl < 3 ? CAL.agua : 0 }); LZ.uMk.value = 1;
+    ponHora(q, { t: this.t, llu: A.T.llu, moj: A.T.moj, fino: this.q.lvl < 3 ? CAL.agua : 0 }); LZ.uMk.value = 1;
     this.sun.color.copy(q.sol); this.sun.intensity = q.si; this.sun.position.copy(d).multiplyScalar(105);
     this.hemi.color.copy(q.cie); this.hemi.groundColor.copy(q.tie); this.hemi.intensity = q.hi;
     if (CAL.agua && this.q.lvl < 3) this.sombras(q.p, 1 - 0.75 * A.T.k);
@@ -1383,10 +1384,10 @@ export class BoardView {
     return d;
   }
 
-  // Sitio de cada dado: hasta tres, en fila; de cuatro a seis, en dos filas. Los del Dado trucado (los tr primeros) van morados y con su número a la vista; los Dados extra (los ex últimos), rosas
-  ponDados(n, tr = 0, k = 1, ex = 0) {
+  // Sitio de cada dado: hasta tres, en fila; de cuatro a seis, en dos filas. Los del Dado trucado (los tr primeros) van morados y con su número a la vista; los Dados extra (los ex últimos), rosas; los demás, con el diseño de quien tira (da)
+  ponDados(n, tr = 0, k = 1, ex = 0, da = '') {
     const a = n > 3 ? Math.ceil(n / 2) : n;
-    this.dice.forEach((d, i) => { const f = i < a ? 0 : 1, m = f ? n - a : a, j = f ? i - a : i; d.off = (j - (m - 1) / 2) * SEPARA * k; d.up = f * SEPARA * 1.04; tinte(d.m, i < tr ? 1 : i >= n - ex ? 2 : 0); });
+    this.dice.forEach((d, i) => { const f = i < a ? 0 : 1, m = f ? n - a : a, j = f ? i - a : i; d.off = (j - (m - 1) / 2) * SEPARA * k; d.up = f * SEPARA * 1.04; tinte(d.m, i < tr ? 1 : i >= n - ex ? 2 : 0, da); });
   }
   // El número v hacia arriba y un poco volcado hacia la cámara, para que se lea a la primera
   cara(v, giro = 0) { return new THREE.Quaternion().setFromEuler(CARA[v]).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.camAz + giro)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(this.camAz), 0, -Math.sin(this.camAz)), 0.46)); }
@@ -1396,14 +1397,15 @@ export class BoardView {
     const idle = st && st.ph === 'ask' && st.pr && ['turn', 'truc'].includes(st.pr.k);
     const rolling = st && st.ph === 'dice' && this.roll;
     if (!idle && !rolling) { if (this.dice.length) this.clearDice(); return; }
-    const tk = this.tokens.get(rolling ? this.roll.pid : cur?.id);
+    const pid = rolling ? this.roll.pid : cur?.id, tk = this.tokens.get(pid);
     if (!tk) return;
+    const po = st.pl.find((p) => p.id === pid)?.po || ''; if (tk.po !== po) { tk.po = po; tk.da = partesPo(po).da; }
     if (!rolling) {
       // Esperando: los dados que se van a tirar (dos, más los que añadan los objetos; uno en la tirada extra de los dobles)
       const n = st.pr.k === 'truc' || st.pr.x ? 1 : Math.max(1, Number(st.pr.n) || 2), tr = st.pr.k === 'truc' ? 1 : st.pr.f?.length || 0;
       while (this.dice.length > n) this.scene.remove(this.dice.pop().m);
       while (this.dice.length < n) this.addDie();
-      this.ponDados(n, tr, this.tapDie ? 1.3 : 1, Number(st.pr.e) || 0);
+      this.ponDados(n, tr, this.tapDie ? 1.3 : 1, Number(st.pr.e) || 0, tk.da);
       this.dice.forEach((d, i) => { d.fijo = Number(st.pr.f?.[i]) || 0; });
     } else if (!this.dice.length) this.addDie();
     const base = tk.obj.position, H = 3.15;
@@ -1414,12 +1416,13 @@ export class BoardView {
         r.hit = true;
         const n = r.v.length;
         while (this.dice.length < n) this.addDie();
-        this.ponDados(n, st.dice?.f || 0, 1, Number(st.dice?.e) || 0);
+        this.ponDados(n, st.dice?.f || 0, 1, Number(st.dice?.e) || 0, tk.da);
         this.dice.forEach((d, i) => { d.target = this.cara(r.v[i], (Math.random() - 0.5) * 0.5); });
       }
     }
     const right = new THREE.Vector3(Math.cos(this.camAz), 0, -Math.sin(this.camAz));
     for (const d of this.dice) {
+      vive(d.m, t);
       d.grow = Math.min(1, d.grow + dt * 6);
       d.m.scale.setScalar(d.grow);
       let y = H + Math.sin(t * 2.4 + d.fase) * 0.08;
@@ -1929,7 +1932,8 @@ export class Preview {
     this.base = mesh(G.cyl, toon('#ffffff'), [0, -0.1, 0], [1.1, 0.2, 1.1]);
     this.plato.add(this.base);
     this.v = null;   // girar y acercarse con el dedo (mano)
-    this.podio = null; this.lejos = 0;   // lejos: 0 solo el animal · 1 el podio entero
+    this.podio = null; this.lejos = 0; this.sube = -0.42;   // lejos: 0 solo el animal · 1 el podio entero (o el dado, que va por encima: sube)
+    this.dado = null; this.da = '';
     this.baile = ''; this.bt = 0;
     this.animal = null;
     this.key = '';
@@ -1960,7 +1964,9 @@ export class Preview {
         if (this.baile) { this.bt += dt; baila(this.animal, this.baile, this.bt, vai * 0.25); }
       }
       this.podio?.userData.tic(this.t);
-      const lj = this.podio && this.ver ? 1 : 0;
+      if (this.dado) ruedaDado(this, dt);
+      const lj = (this.podio && this.ver) || this.dado ? 1 : 0;
+      if (lj) this.sube = this.dado ? 0.62 : -0.42;
       if (lj !== this.lejos || v) {
         this.lejos += Math.sign(lj - this.lejos) * Math.min(Math.abs(lj - this.lejos), dt * 3);
         const k = this.lejos;
@@ -1969,9 +1975,9 @@ export class Preview {
           for (const q of ['yaw', 'el', 'z', 'y']) v[q] += (v.fin[q] - v[q]) * s;
           v.vai += ((v.suelto ? 1 : 0) - v.vai) * s;
           this.plato.rotation.y = v.yaw;
-          const y = 1.42 - 0.42 * k + v.y, d = (7.51 + 2.15 * k) * v.z, el = 0.044 + 0.07 * k + v.el;
+          const y = 1.42 + this.sube * k + v.y, d = (7.51 + 2.15 * k) * v.z, el = 0.044 + 0.07 * k + v.el;
           this.camera.position.set(0, y + Math.sin(el) * d, Math.cos(el) * d); this.camera.lookAt(0, y, 0);
-        } else { this.camera.position.set(0, 1.75 + 0.35 * k, 7.5 + 2.1 * k); this.camera.lookAt(0, 1.42 - 0.42 * k, 0); }
+        } else { this.camera.position.set(0, 1.75 + (this.sube + 0.77) * k, 7.5 + 2.1 * k); this.camera.lookAt(0, 1.42 + this.sube * k, 0); }
       }
       this.effect.render(this.scene, this.camera);
     };
@@ -2016,14 +2022,21 @@ export class Preview {
   recoloca() { const v = this.v; if (!v) return; v.yaw = Math.atan2(Math.sin(v.yaw), Math.cos(v.yaw)); const f = this.enc || [1, 0]; Object.assign(v.fin, { yaw: 0, el: 0, z: f[0], y: f[1] }); v.suelto = true; }
   /** Encuadra una parte: [cuánto se acerca, cuánto sube]. No toca el giro que haya puesto quien juega. */
   encuadra(q) { if (!this.v) return; this.enc = q; this.v.fin.z = q[0]; this.v.fin.y = q[1]; }
-  /** baile: que lo haga sin parar ('' no baila) · podio: alejarse para verlo entero */
-  modo(baile = '', podio = false) {
+  // El dado que se prueba: gira por encima del animal y cada poco salta y se queda un momento en un número
+  /** baile: que lo haga sin parar ('' no baila) · podio: alejarse para verlo entero · da: el dado que se prueba ('' ninguno; 'no', el blanco) */
+  modo(baile = '', podio = false, da = '') {
     const b = esBaile(baile) ? baile : '';
+    if (da !== this.da) {
+      this.da = da;
+      if (this.dado && !da) { this.plato.remove(this.dado); this.dado = null; }
+      if (da && !this.dado) { this.dado = dado(gradient); this.dado.scale.setScalar(0.01); this.dado.position.set(0, 3.32, 0); this.dd = { t: -0.001, q: new THREE.Quaternion() }; this.plato.add(this.dado); }
+      if (da) { tinte(this.dado, 0, da); this.dd.t = -0.001; }
+    }
     if (b !== this.baile) { this.baile = b; this.bt = 0; if (this.animal) quieto(this.animal); }
     this.ver = podio;
   }
   setProfile(p) {
-    const pk = p.po ? p.po + (p.cl || p.co) : '';
+    const pk = p.po === 'clasico_x_no' || conPodio(p.po) ? soloPodio(p.po) + (p.cl || p.co) : '';
     if (pk !== this.pk) {
       this.pk = pk;
       if (this.podio) { this.plato.remove(this.podio); freeObject(this.podio); this.podio = null; }
@@ -2047,8 +2060,9 @@ let portraitR = null, portraitTimer = 0;
 // wide: encuadre más abierto, para que se vea entera cualquier prenda (editor del perfil y sala de espera); 2: de cuerpo entero y con el aura (tienda).
 export function portrait(p, wide = false) {
   if (wide === 'ba') return portrait({ ...p, au: 'no' }, 'ba:' + (p.ba || ''));
-  const baile = String(wide).startsWith('ba:') && wide.slice(3), pod = wide === 'po';
-  const conAu = wide === 2 || wide === 'au', key = aspecto({ ...p, au: conAu ? p.au : 0 }) + (wide ? '|w' + wide : '') + (pod ? `|${p.po}` : '');
+  if (wide === 'da') p = { ...p, h: 'no', e: 'no', n: 'no', au: 'no' };
+  const baile = String(wide).startsWith('ba:') && wide.slice(3), pod = wide === 'po', di = wide === 'da' ? partesPo(p.po).da : '';
+  const conAu = wide === 2 || wide === 'au', key = aspecto({ ...p, au: conAu ? p.au : 0 }) + (wide ? '|w' + wide : '') + (pod ? `|${p.po}` : '') + (di && `|${di}`);
   if (portraitCache.has(key)) return portraitCache.get(key);
   let url = '';
   try {
@@ -2062,17 +2076,18 @@ export function portrait(p, wide = false) {
       const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
       portraitR = { cv, r, scene, cam, fx: new Contorno(r, { defaultThickness: 0.008, defaultColor: [0.11, 0.1, 0.23] }) };
     }
-    const P = portraitR, a = buildAnimal({ ...p, au: conAu ? p.au : 0 });   // el aura solo sale en los dibujos de cuerpo entero
+    const P = portraitR, a = di ? dado(gradient) : buildAnimal({ ...p, au: conAu ? p.au : 0 });   // el aura solo sale en los dibujos de cuerpo entero; el dado, solo
+    if (di) { tinte(a, 0, di); vive(a, 1.35); a.scale.setScalar(2.05); a.position.set(0, 1.3, 0); a.quaternion.setFromEuler(new THREE.Euler(0.62, -0.72, 0)); } else
     a.rotation.y = -0.25;
-    if (baile !== false) { a.userData.phase = 0; animateAnimal(a, 0, 0, esBaile(baile) ? 0 : 1); baila(a, baile, { ola: 0.42, cangrejo: 0.5, palmera: 0.62, robot: 0.6, peonza: 0.62, voltereta: 0.6 }[baile] || 0, -0.25); if (baile === 'voltereta') a.position.y = -1; }
+    if (baile !== false) { a.userData.phase = 0; animateAnimal(a, 0, 0, esBaile(baile) ? 0 : 1); baila(a, baile, { ola: 0.42, cangrejo: 0.5, palmera: 0.62, robot: 0.6, peonza: 0.62, voltereta: 0.6, patinaje: 0.75, conga: 1.26, flexiones: 0.7, ingravido: 2.98 }[baile] || 0, -0.25); a.position.y = { voltereta: -1, ingravido: -0.75, flexiones: 0.25 }[baile] || 0; }
     const pe = pod && pedestal(p.po, 1, p.cl || p.co);
     if (pe) { P.scene.add(pe); a.position.y = 1; }
     P.scene.add(a);
-    if (pe) { P.cam.position.set(0.5, 3.1, 9.2); P.cam.lookAt(0, 1.72, 0); } else if (baile !== false) { P.cam.position.set(0.2, 1.9, 7.6); P.cam.lookAt(0, 1.3, 0); } else if (wide === 'au') { P.cam.position.set(0.3, 2.3, 9); P.cam.lookAt(0, 1.62, 0); } else if (wide === 2) { P.cam.position.set(0.3, 1.9, 6.6); P.cam.lookAt(0, 1.17, 0); } else if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
+    if (di) { P.cam.position.set(0, 1.3, 7.6); P.cam.lookAt(0, 1.3, 0); } else if (pe) { P.cam.position.set(0.5, 3.1, 9.2); P.cam.lookAt(0, 1.72, 0); } else if (baile !== false) { P.cam.position.set(0.2, 1.9, 7.6); P.cam.lookAt(0, 1.3, 0); } else if (wide === 'au') { P.cam.position.set(0.3, 2.3, 9); P.cam.lookAt(0, 1.62, 0); } else if (wide === 2) { P.cam.position.set(0.3, 1.9, 6.6); P.cam.lookAt(0, 1.17, 0); } else if (wide) { P.cam.position.set(0.3, 2.2, 5.3); P.cam.lookAt(0, 1.66, 0); } else { P.cam.position.set(0.25, 2.0, 4.4); P.cam.lookAt(0, 1.45, 0); }
     quieta(() => P.fx.render(P.scene, P.cam));
     url = P.cv.toDataURL('image/png');
     P.scene.remove(a);
-    freeObject(a);
+    if (!di) freeObject(a);   // (el molde del dado es de todos)
     if (pe) { P.scene.remove(pe); freeObject(pe); }
     // El motor de los retratos se suelta al poco de usarse: cada motor gráfico abierto de más le quita memoria al tablero
     clearTimeout(portraitTimer);
@@ -2165,7 +2180,7 @@ export class LobbyStage {
   emote(i, k) { const s = this.slots[i]; if (s && s.a && s.t > 0.5) { if (s.emo) quieto(s.a); s.emo = { k, t: 0, b: s.p?.ba }; } }
   // El podio propio, en lugar del pedestal blanco. La altura depende de cómo quepan en la pantalla
   podio(s) {
-    const k = s.p?.po ? [s.p.po, s.p.cl || s.p.co, s.h].join() : '';
+    const k = conPodio(s.p?.po) ? [soloPodio(s.p.po), s.p.cl || s.p.co, s.h].join() : '';
     if (k === (s.pk || '')) return;
     s.pk = k;
     if (s.ped) { s.g.remove(s.ped); freeObject(s.ped); s.ped = null; }

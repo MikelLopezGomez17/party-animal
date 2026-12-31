@@ -1,12 +1,14 @@
 {
- "v": 48,
- "dir": "v48",
- "juego": "5.4",
+ "v": 49,
+ "dir": "v49",
+ "juego": "5.5",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Versión 5.4: torneo de minijuegos, partidas por equipos, parejas a elegir, récords, reto del día y símbolos además de colores",
-  "Los minijuegos ya enseñan la forma de cada pinza, loro y madriguera si se encienden los símbolos"
+  "En el Probador, la categoría Dados, con los cinco nuevos.",
+  "Ya se pueden ver y probar las 24 novedades de enero a abril.",
+  "En Tablero, la isla vestida de Navidad, Carnaval, verano y Halloween.",
+  "En Más, el tema de cada semana y lo nuevo de cada mes."
  ],
  "cambian": []
 }

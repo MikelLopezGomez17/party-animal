@@ -2,8 +2,8 @@
 import { cocos, misDia, misSem, saldo, diasSeguidos, VALE } from './misiones.js';
 import { retoHoy, vista as laMarca } from './marcas.js';
 import { MINIGAMES } from './rules.js';
-import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, compra, logros, hecho, ojea } from './cartera.js';
-import { COSAS, RAREZA, HUECO, cosa, partesPo, juntaPo } from './catalogo.js';
+import { cartera, cambia, queda, enCuenta, dePartida, alMover, tienda, tiene, compra, logros, hecho, ojea, delMes, salidas } from './cartera.js';
+import { RAREZA, HUECO, JUNTAS as POD, cosa, partesPo, juntaPo, soloPodio } from './catalogo.js';
 import { titulo, loDa, LOGROS } from './logros.js';
 import { marco, pinta as pintaMarcos } from './marcos.js';
 import { MANO } from './calidad.js';
@@ -42,12 +42,12 @@ const CSS = `
 .pfin{width:100%;display:grid;gap:8px;text-align:left}.pfin .tot{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px;border:3px solid var(--ink);border-radius:14px;background:var(--yellow);font:400 22px/1.1 "Lilita One",sans-serif}.pfin .tot .coco{width:36px;height:36px}
 .pfin p{margin:0}.pfin .pfm{padding:8px 11px}.pfin .pfm.si .ba{display:none}.pfin .pfm>b{font-size:12.5px}.pfin .pfm .pr{font-size:14px}
 .pfti{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:10px}@media (max-width:360px){.pfti{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
-@media (min-width:620px){#pfl[data-q=tie] .pfti{gap:clamp(10px,1.2vw,18px)}#pfl[data-q=tie] .pfti.sem{grid-template-columns:repeat(4,minmax(0,1fr))}#pfl[data-q=tie] .pfti.fij{grid-template-columns:repeat(auto-fill,minmax(clamp(134px,12vw,190px),1fr))}}
-@media (min-width:620px) and (min-aspect-ratio:1/1){#pfl[data-q=tie] .pfti.sem .im{aspect-ratio:1.35}#pfl[data-q=tie] .pfti.sem .im img:not(.mk){object-fit:contain}#pfl[data-q=tie] .pfti.sem .im .mk{width:auto;height:78%;aspect-ratio:1;margin:0 auto;position:relative;top:11%}}
+@media (min-width:620px){#pfl[data-q=tie] .pfti{gap:clamp(10px,1.2vw,18px)}#pfl[data-q=tie] .pfti.sem{grid-template-columns:repeat(4,minmax(0,1fr))}#pfl[data-q=tie] .pfti.nov{grid-template-columns:repeat(3,minmax(0,1fr))}#pfl[data-q=tie] .pfti.fij{grid-template-columns:repeat(auto-fill,minmax(clamp(134px,12vw,190px),1fr))}}
+@media (min-width:620px) and (min-aspect-ratio:1/1){#pfl[data-q=tie] .pfti.sem .im,#pfl[data-q=tie] .pfti.nov .im{aspect-ratio:auto;height:22vh}#pfl[data-q=tie] .pfti.nov .im img:not(.mk){object-fit:contain}#pfl[data-q=tie] .pfti.nov .im .mk{width:auto;height:78%;aspect-ratio:1;margin:0 auto;position:relative;top:11%}#pfl[data-q=tie] .pfti.sem .im img:not(.mk){object-fit:contain}#pfl[data-q=tie] .pfti.sem .im .mk{width:auto;height:78%;aspect-ratio:1;margin:0 auto;position:relative;top:11%}}
 @media (max-aspect-ratio:1/1){#pfl[data-q=tie] .pfpv{height:min(620px,56dvh)}}
 /* El probador, con sitio a lo ancho: el animal a un lado y lo demás al otro */
 @media (min-width:560px) and (min-aspect-ratio:1/1){#pflc[data-v]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:18px!important}#pflc[data-v] .pfpv{height:min(400px,calc(100dvh - 104px))}#pfl[data-q=tie] #pflc[data-v] .pfpv{height:calc(100dvh - 130px)}#pfl[data-q=tie] #pflc[data-v] .pfpi{width:min(460px,100%);justify-self:center}}
-.pfit{display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;padding:7px 7px 9px;border:3px solid var(--ink);border-radius:17px;background:#fff;box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:center}
+.pfit{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;padding:7px 7px 9px;border:3px solid var(--ink);border-radius:17px;background:#fff;box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:center}
 .pfit:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .pfit .im{width:100%;aspect-ratio:1;border-radius:11px;background:radial-gradient(circle at 50% 42%,#fff 10%,color-mix(in srgb,var(--r) 45%,#fff));overflow:hidden;display:block}.pfit .im img{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .2s}
 .pfit .im .mk{width:78%;height:78%;margin:11%;box-sizing:border-box;border-radius:20px}
@@ -81,19 +81,18 @@ export function monta(g) {
   pintaMarcos();
   const TITULO = { log: 'Perfil', mis: 'Misiones', tie: 'Tienda' };
   let hoja = 'log';   // qué ventana es: el Perfil (con los logros), las misiones o la tienda
-  let pes = 'sem';   // en la tienda: lo de la semana ('sem') o los packs de Cocotazos ('cocos')
+  let pes = 'sem';   // en la tienda: lo de la semana ('sem'), lo nuevo del mes ('nov') o los packs de Cocotazos ('cocos')
   let V = null;   // el probador: { x: lo que se mira, pide: falta confirmar, va: comprando, nuevo: recién comprado, mal: por qué no se ha podido }
   let previa = null, turno = 0;
   let lo = false;   // en el móvil los logros van en su propia pantalla, dentro del Perfil
   const TIPO = (x) => `${RAREZA[x.r].nm} · ${HUECO[x.k]}`;
-  const POD = ['pb', 'pa'];   // piezas del podio: van juntas en el perfil (po)
   const vestido = (x) => { const p = g.perfil(); return POD.includes(x.k) ? { ...p, po: juntaPo({ ...partesPo(p.po), [x.k]: x.id }) } : { ...p, [x.k]: x.id }; };
-  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, x.k === 'ba' ? 'ba' : 'po')}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : MANO && x.k === 'au' ? 'au' : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
+  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, POD.includes(x.k) && x.k !== 'da' ? 'po' : x.k)}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : MANO && x.k === 'au' ? 'au' : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
   const puesto = (x) => (POD.includes(x.k) ? partesPo(g.perfil().po)[x.k] : g.perfil()[x.k]) === x.id;
   const tiendaHtml = (q) => `${CC.pestanas(pes, q)}
-      ${pes === 'cocos' ? CC.html() : `${rejilla(tienda(), 'sem')}
-      <p class="pfn">Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes ${COSAS.filter((x) => tiene(x.id)).length} de ${COSAS.length}; ${COSAS.filter((x) => x.r === 'g').length} solo salen de los logros.</p>`}`;
-  const rejilla = (l, c) => `<div class="pfti ${c}">${l.map((x) => `<button class="pfit" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span><b>${g.esc(x.nm)}</b><span class="pfra">${TIPO(x)}</span><span class="pr${tiene(x.id) ? ' tuyo' : ''}">${puesto(x) ? 'Lo llevas puesto' : tiene(x.id) ? '✓ Ya es tuyo' : `${x.v.toLocaleString('es-ES')} ${COCO}`}</span></button>`).join('')}</div>`;
+      ${pes === 'cocos' ? CC.html() : `${CC.banda(pes)}${rejilla(pes === 'nov' ? delMes().l : tienda(), pes)}
+      <p class="pfn">${pes === 'nov' ? CC.pronto(pes) : ((l) => `Toca algo para probártelo antes de comprar. Lo que compras es para siempre y te lo pones en tu Perfil, en «Cambiar mi animal». Tienes ${l.filter((x) => tiene(x.id)).length} de ${l.length}; ${l.filter((x) => x.r === 'g').length} solo salen de los logros.${CC.pronto(pes) && ` <span>${CC.pronto(pes)}</span>`}`)(salidas())}</p>`}`;
+  const rejilla = (l, c) => `<div class="pfti ${c}">${l.map((x) => `<button class="pfit" type="button" data-ver="${x.id}" style="--r:${RAREZA[x.r].co}"><span class="im"></span>${c === 'sem' ? CC.sello(x) : ''}<b>${g.esc(x.nm)}</b><span class="pfra">${TIPO(x)}</span><span class="pr${tiene(x.id) ? ' tuyo' : ''}">${puesto(x) ? 'Lo llevas puesto' : tiene(x.id) ? '✓ Ya es tuyo' : `${x.v.toLocaleString('es-ES')} ${COCO}`}</span></button>`).join('')}</div>`;
   const logrosHtml = () => {
     const l = logros(), ti = g.perfil().ti;
     return `<div class="pfh"><h3>Logros</h3><small>${l.filter((x) => x.ok).length} de ${l.length}</small></div>
@@ -101,7 +100,7 @@ export function monta(g) {
       ${[...l].sort((a, b) => b.ok - a.ok).map((x) => `<div class="pflo${x.ok ? ' si' : ''}"><b>${x.ok ? '✓ ' : ''}${g.esc(x.nm)}</b><small>${g.esc(x.x)}${x.ok ? '' : `. Título: «${g.esc(x.ti)}»`}</small>${x.ok ? `<button class="po${ti === x.id ? ' on' : ''}" type="button" data-ti="${x.id}" aria-pressed="${ti === x.id}">${ti === x.id ? '✓ ' : ''}«<span>${g.esc(x.ti)}</span>»</button>` : `<span class="ba" role="img" aria-label="Llevas ${x.c} de ${x.n}"><i style="--p:${Math.round(100 * x.c / x.n)}%"></i>${x.c.toLocaleString('es-ES')} de ${x.n.toLocaleString('es-ES')}</span>`}${x.da ? `<button class="im" type="button" data-ver="${x.da.id}" aria-label="Ver el premio: ${g.esc(x.da.nm)}"><span></span><i>${g.esc(x.da.nm)}</i></button>` : ''}</div>`).join('')}`;
   };
   const CC = montaPacks({ esc: g.esc, sfx: g.sfx, COCO, pinta: () => { if (abierto() && !V) pinta(); }, fiesta: () => (abierto() ? ov.firstElementChild : null) });
-  const M = MANO ? vistas(g, { COCO, puesto, falta, reto: () => reto() }) : null;
+  const M = MANO ? vistas(g, { COCO, puesto, falta, reto: () => reto(), CC }) : null;
   // La cabecera del móvil: «Cerrar» en la pantalla principal (rojo en la tienda) y una flecha roja para volver en las de dentro
   function cabeza() {
     if (!M) return;
@@ -121,16 +120,18 @@ export function monta(g) {
     caja.dataset.h = 'probador'; caja.dataset.v = 1; delete caja.dataset.lo; cabeza();
     if (M) {
       caja.innerHTML = M.probador(x, vestido(x)); ov.firstElementChild.scrollTop = 0; sueltaPrevia();
-      try { previa = g.previa(caja.querySelector('canvas')).mano(); previa.setProfile(vestido(x)); previa.modo(x.k === 'ba' ? x.id : '', POD.includes(x.k)); previa.encuadra(VE[x.k] || [1, 0]); camara(caja.querySelector('.mvpv'), () => previa); }
+      try { previa = g.previa(caja.querySelector('canvas')).mano(); prueba(x); previa.encuadra(VE[x.k] || [1, 0]); camara(caja.querySelector('.mvpv'), () => previa); }
       catch (e) { console.warn(e); caja.querySelector('.mvpv').innerHTML = foto(x); }
       pie(); return;
     }
     caja.innerHTML = `<div class="pfpv" style="--r:${RAREZA[x.r].co}">${x.k === 'ma' ? foto(x).replace('--mg:9.5px', '') : `<canvas aria-label="${g.esc(`Tu animal con ${x.nm}`)}"></canvas>`}</div><div class="pfpi" style="--r:${RAREZA[x.r].co}"></div>`;
     ov.firstElementChild.scrollTop = 0;
     sueltaPrevia();
-    if (x.k !== 'ma') { try { previa = g.previa(caja.querySelector('canvas')); previa.setProfile(vestido(x)); previa.modo(x.k === 'ba' ? x.id : '', POD.includes(x.k)); } catch (e) { console.warn(e); caja.querySelector('.pfpv').innerHTML = foto(x); } }
+    if (x.k !== 'ma') { try { previa = g.previa(caja.querySelector('canvas')); prueba(x); } catch (e) { console.warn(e); caja.querySelector('.pfpv').innerHTML = foto(x); } }
     pie();
   }
+  // El animal con lo que se mira puesto. Con un podio se aleja para que se vea entero, y con un dado lo hace rodar por encima
+  function prueba(x) { const p = vestido(x), da = x.k === 'da', pod = POD.includes(x.k) && !da; previa.setProfile(pod ? { ...p, po: soloPodio(p.po) } : da ? { ...p, po: '' } : p); previa.modo(x.k === 'ba' ? x.id : '', pod, da ? x.id : ''); }
   function sueltaPrevia() { try { previa?.dispose(); } catch { /* */ } previa = null; }
   function pie() {
     const e = caja.querySelector('.pfpi'), c = cartera(); if (!e || !V || !c) return;
@@ -159,11 +160,12 @@ export function monta(g) {
   const fila = (m, o = {}) => `<li class="pfm${m.ok ? ' si' : ''}${o.nueva ? ' nu' : ''}"><b>${g.esc(m.x)}</b><span class="pr">${m.ok ? '✓ ' : ''}+${m.v} ${COCO}</span><span class="ba" role="img" aria-label="${m.ok ? 'Hecha' : `Llevas ${m.c} de ${m.n}`}"><i style="--p:${Math.round(100 * m.c / m.n)}%"></i>${m.ok ? '¡Hecha!' : `${m.c} de ${m.n}`}</span>${o.boton || ''}</li>`;
   function pinta() {
     const c = cartera(); if (!c) { cierra(true); return; }
+    if (pes === 'nov' && !delMes()) pes = 'sem';   // se ha acabado el mes con la tienda abierta
     if (V) { if (M) { $m.innerHTML = `${COCO}${saldo(c).toLocaleString('es-ES')}`; } pie(); return; }
     if (M) {
       cabeza(); delete caja.dataset.v; if (lo) caja.dataset.lo = 1; else delete caja.dataset.lo; caja.className = hoja === 'mis' ? 'pmmis' : '';
       $m.innerHTML = `${COCO}${saldo(c).toLocaleString('es-ES')}`; $m.setAttribute('aria-label', `Tienes ${cocos(saldo(c))}`);
-      const h = lo ? M.logros() : hoja === 'tie' ? CC.pestanas(pes, queda()) + (pes === 'cocos' ? CC.html() : M.tienda()) : hoja === 'mis' ? M.misiones(c, seguro) : M.perfil(c);
+      const h = lo ? M.logros() : hoja === 'tie' ? CC.pestanas(pes, queda()) + (pes === 'cocos' ? CC.html() : M.tienda(pes)) : hoja === 'mis' ? M.misiones(c, seguro) : M.perfil(c);
       if (caja.dataset.h !== h) { const fx = [...caja.querySelectorAll('.pmfr')].map((e) => e.scrollLeft); caja.dataset.h = h; caja.innerHTML = h; caja.querySelectorAll('.pmfr').forEach((e, i) => { e.scrollLeft = fx[i] || 0; }); if (lo || hoja === 'tie') rellena(); }
       return;
     }

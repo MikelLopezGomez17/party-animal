@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { OutlineEffect } from './vendor/OutlineEffect.js';
 import { COLORS, G, mesh, toon, buildAnimal, animateAnimal, freeObject, portrait, aspecto, BoardView } from './scene.js';
-import { RAREZA, LIBRES, deHueco, deTienda, juntaPo, lleva } from './catalogo.js';
+import { RAREZA, LIBRES, COSAS, TEMAS, temaDe, deHueco, deTienda, juntaPo, soloPodio, conPodio, lleva } from './catalogo.js';
+import { dado, tinte, ruedaDado } from './dados.js';
+import { FIESTAS, fiesta, fijaFiesta } from './fechas.js';
 import { LOGROS, loDa } from './logros.js';
 import { pedestal, baila, quieto, esBaile } from './podio.js';
 import { marco, pinta } from './marcos.js';
@@ -16,7 +18,7 @@ import { playMinigame } from './minigames.js';
 import { guiaCartas } from './guiamg.js';
 import { MGDBG } from './mgkit.js';
 import { drawIcon } from './island.js';
-import { fijaHora } from './luz.js';
+import { fijaHora, RAMPA } from './luz.js';
 import { FRASES } from './loro.js';
 import { cuerpo } from './legal.js';
 import { CONSEJOS } from './guia.js';
@@ -35,11 +37,12 @@ pinta();
 const TODO = new Map(), SEC = [];
 const apunta = (sec, k, f) => { if (!SEC.includes(sec)) SEC.push(sec); TODO.set(k, { k, sec, f, nm: f[0][1] }); return k; };
 const CAT = [['an', 'Animal', 'Animales'], ['co', 'Color', ''], ['ro', 'Ropa', 'Ropa'], ['h', 'Cabeza', 'Cabeza'], ['e', 'Gafas', 'Gafas'], ['n', 'Cuello', 'Cuello'], ['au', 'Aura', 'Auras'], ['ma', 'Marco', 'Marcos'],
-  ['ba', 'Baile', 'Bailes'], ['pb', 'Podio', 'Podios'], ['pa', 'Adorno', 'Adornos del podio']];
+  ['ba', 'Baile', 'Bailes'], ['pb', 'Podio', 'Podios'], ['pa', 'Adorno', 'Adornos del podio'], ['da', 'Dado', 'Dados']];
 const PODIO = ['pb', 'pa'], LISO = ['co'];   // el color no es una lista: se elige en la paleta
 const lista = (k) => (LISO.includes(k) ? [] : LIBRES[k] ? [...LIBRES[k], ...deHueco(k)] : [...(LISTS[k] || [{ id: 'no', nm: DE_TIENDA[k] }]), ...deHueco(k)]);
 const precio = (x) => (x.r === 'g' ? `No se vende: ${loDa(x.id)?.x || 'logro'}` : x.v ? `${RAREZA[x.r].nm} · ${x.v}` : 'Gratis');
-for (const [k, , sec] of CAT) if (sec) for (const x of lista(k)) if (x.id !== 'no' || k === 'ro' || k === 'ba') apunta(sec, `${k}:${x.id}`, [['Nombre', x.nm], ['Precio', precio(x)]]);
+const temaCon = (id) => TEMAS.find((t) => t.l.includes(id));
+for (const [k, , sec] of CAT) if (sec) for (const x of lista(k)) if (x.id !== 'no' || k === 'ro' || k === 'ba') apunta(sec, `${k}:${x.id}`, [['Nombre', x.nm], ['Precio', precio(x)], ...(x.m ? [['Cuándo sale', `Novedad de ${x.m.toLowerCase()} de ${new Date(x.d * 864e5).getUTCFullYear()}`]] : []), ...(temaCon(x.id) ? [['Tema', temaCon(x.id).nm]] : [])]);
 apunta('Colores', 'co:paleta', [['Nombre', 'Paleta de colores'], ['Qué hace', 'Se arrastra el dedo y se elige el color que se quiera, para el animal y para el podio']]);
 
 const V = M.VALE, GRUPOS = [
@@ -56,6 +59,8 @@ const JUEGOS = R.MINIGAMES.filter((g) => !g.wip);
 for (const g of JUEGOS) apunta('Minijuegos', 'mg:' + g.id, [['Nombre', g.nm], ['Frase corta', g.br], ['Explicación', g.txt], ['Lo que dice el móvil', g.ph], ...(g.vr ? [['Nombre de la sorpresa', g.vr.nm], ['La sorpresa', g.vr.txt]] : [])]);
 const CASILLAS = Object.entries(R.SQ).map(([k, s]) => apunta('Casillas', 'ca:' + k, [['Nombre', s.nm], ['Qué hace', s.txt]]));
 const OBJETOS = Object.entries(R.CARDS).map(([k, c]) => apunta('Objetos de la tienda del tablero', 'ob:' + k, [['Nombre', c.nm], ['Precio', c.mo === c.vu ? `${c.mo} Monedas Doradas al empezar` : `${c.mo} Monedas Doradas al empezar; en las partidas por vueltas, ${c.vu}`], ['Qué hace', c.txt]]));
+const FIES = { navidad: ['Navidad', 'Del 8 de diciembre al 6 de enero', 'Abetos con luces, regalos, muñecos de nieve, un trineo y nieve que cae. Las tormentas son nevadas.'], carnaval: ['Carnaval', 'Unas dos semanas y media. La fecha se mueve cada año con la de Carnaval; en 2027, del 29 de enero al 14 de febrero', 'Carrozas, máscaras de plumas, globos, tambores, banderines y confeti.'], verano: ['Verano', 'Del 21 de junio al 31 de agosto', 'La hoguera de San Juan, sombrillas, tablas de surf, helados, castillos de arena y flotadores en el agua.'], halloween: ['Halloween', 'Del 24 de octubre al 2 de noviembre', 'Calabazas con luz, fantasmas, murciélagos, telarañas, calderos y farolas naranjas y moradas.'] };
+const FIESTA = FIESTAS.map((k) => apunta('Decoración por fechas', 'fi:' + k, [['Nombre', FIES[k][0]], ['Cuándo', FIES[k][1]], ['Qué lleva', FIES[k][2]]]));
 const SUCESO = { volcan: 'Caen bolas de lava y esas casillas arden.', marea: 'El agua tapa la playa y el muelle, y se cruza por tablas flotantes con tiburones y remolinos.', lluvia: 'Salen montones de monedas por toda la isla y se cogen al pasar.', rebajas: 'Las tiendas venden a mitad de precio.', niebla: 'No se ve qué hay en cada casilla hasta que alguien cae en ella. Tiendas, cruces y Botín sí se ven.', sismo: 'Un montón de casillas cambian de sitio y así se quedan hasta el final.', desfile: 'Cruzan el camino por cinco sitios y quien llega hasta ellos se para ahí hasta su próximo turno.' };
 const SUCESOS = Object.entries(R.ISLE).map(([k, s]) => apunta('Sucesos de la isla', 'su:' + k, [['Nombre', s.nm], ['Qué pasa', `${SUCESO[k] || ''}${s.rounds ? ` Dura ${s.rounds} rondas.` : ''}`], ...(s.off ? [['Al acabar', s.off]] : [])]));
 const PREMIOS = Object.entries(R.AWARDS).map(([k, a]) => apunta('Premios del final', 'pr:' + k, [['Nombre', a.nm], ['Por qué se da', a.txt]]));
@@ -140,10 +145,10 @@ function saca() { const x = cola.shift(); if (!x) { andando = false; return; } i
 const NADA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 // ---------- Probador ----------
-const BASE = { an: 'perro', co: COLORS[0], h: 'no', e: 'no', n: 'no', ro: 'no', au: 'no', ma: 'no', ba: 'no', pb: 'clasico', pa: 'no' };
+const BASE = { an: 'perro', co: COLORS[0], h: 'no', e: 'no', n: 'no', ro: 'no', au: 'no', ma: 'no', ba: 'no', pb: 'clasico', pa: 'no', da: 'no' };
 let P = { ...BASE, ...lee('puesto', {}) }, CATA = 'an', MODO = '3d', SEL = 'an:' + P.an;
 for (const [k] of CAT) if (k === 'co' ? !esColor(P.co) : !lista(k).some((x) => x.id === P[k])) P[k] = BASE[k];
-const viste = (q) => ({ ...q, cl: q.co, po: juntaPo({ pb: q.pb, pa: q.pa }) });
+const viste = (q) => ({ ...q, cl: q.co, po: juntaPo({ pb: q.pb, pa: q.pa, da: q.da }) });
 const vestido = (o = {}) => viste({ ...P, ...o });
 class Visor {
   constructor(cv) {
@@ -167,7 +172,8 @@ class Visor {
   }
   // El podio propio debajo, el baile si toca y la cámara más lejos cuando se está eligiendo el podio
   modo(p) {
-    const pod = PODIO.includes(CATA), po = p.po || (pod ? 'clasico_x_no' : ''), k = po && po + p.co; this.pod = pod;
+    const pod = PODIO.includes(CATA), po = pod || conPodio(p.po) ? soloPodio(p.po) : '', k = po && po + p.co, da = CATA === 'da' ? p.da || 'no' : ''; this.pod = pod;
+    if (da !== this.da) { this.da = da; if (this.dado && !da) { this.s.remove(this.dado); this.dado = null; } if (da && !this.dado) { this.dado = dado(RAMPA()); this.dado.scale.setScalar(0.01); this.dd = { t: -0.001, q: new THREE.Quaternion() }; this.s.add(this.dado); } if (da) { tinte(this.dado, 0, da); this.dd.t = -0.001; } }
     if (k !== this.pk) { this.pk = k; if (this.pe) { this.s.remove(this.pe); freeObject(this.pe); this.pe = null; } if (k) { this.pe = pedestal(po, 1, p.co); this.pe.position.y = -1; this.s.add(this.pe); } this.base.visible = !k; }
     const b = CATA === 'ba' && esBaile(p.ba) ? p.ba : ''; if (b !== this.ba) { if (this.a) quieto(this.a); this.ba = b; this.bt = 0; if (b) this.cara = 0; }
   }
@@ -176,8 +182,8 @@ class Visor {
     const b = this.cv.getBoundingClientRect(); if (!b.width) return; if (this.w !== b.width || this.h !== b.height) { this.w = b.width; this.h = b.height; this.r.setSize(b.width, b.height, false); }
     this.t += dt; if (this.salto > 0) this.salto = Math.max(0, this.salto - dt * 1.6);
     if (this.a) animateAnimal(this.a, this.t, this.cara === 1 ? (this.t * 1.8) % 1 : this.salto, this.cara, 0.55); if (this.a && this.ba && !this.cara && !this.salto) { this.bt += dt; baila(this.a, this.ba, this.bt); }
-    this.pe?.userData.tic(this.t); this.lej += ((this.pod ? 1 : 0) - this.lej) * Math.min(1, dt * 5);
-    const asp = b.width / b.height, y = 1.38 + (7.6 - this.d) * 0.05 - 0.4 * this.lej, d = this.d + 2.4 * this.lej; this.c.aspect = asp; this.c.fov = asp < 0.85 ? 30 * 0.85 / asp : 30; this.c.updateProjectionMatrix();
+    if (this.dado) ruedaDado(this, dt); this.pe?.userData.tic(this.t); this.lej += ((this.pod || this.dado ? 1 : 0) - this.lej) * Math.min(1, dt * 5);
+    const asp = b.width / b.height, y = 1.38 + (7.6 - this.d) * 0.05 + (this.dado ? 0.45 : -0.4) * this.lej, d = this.d + 2.4 * this.lej; this.c.aspect = asp; this.c.fov = asp < 0.85 ? 30 * 0.85 / asp : 30; this.c.updateProjectionMatrix();
     this.c.position.set(Math.sin(this.az) * Math.cos(this.el) * d, y + Math.sin(this.el) * d + 0.1, Math.cos(this.az) * Math.cos(this.el) * d); this.c.lookAt(0, y, 0);
     this.sol.position.set(Math.sin(this.az - 0.5) * 6, 6, Math.cos(this.az - 0.5) * 6); this.fx.render(this.s, this.c);
   }
@@ -192,7 +198,7 @@ function escena() {
   const ret = MODO === 'ret'; $('pCv').hidden = ret; $('pRet').hidden = !ret; document.querySelector('.abajo').hidden = ret; $('pMod').textContent = ret ? 'Ver en 3D' : 'Ver retrato';
   if (ret) retratos(); else visor.viste(vestido());
 }
-const ancho = (k) => (k === 'ba' ? 'ba' : PODIO.includes(k) ? 'po' : ['ro', 'au', 'n', 'an'].includes(k) ? 2 : k !== 'ma');
+const ancho = (k) => (k === 'ba' || k === 'da' ? k : PODIO.includes(k) ? 'po' : ['ro', 'au', 'n', 'an'].includes(k) ? 2 : k !== 'ma');
 function rejilla() {
   const k = CATA; cola.length = 0; if (LISO.includes(k)) return colores(k);
   $('pRej').innerHTML = lista(k).map((x) => {
@@ -281,10 +287,11 @@ function tablero() {
   $('pag').innerHTML = `<section class="sec"><button class="p" id="tIsla">Ver la isla en 3D</button></section>`
     + sec('Casillas', '', CASILLAS.map((k) => fila(k, '', icono(k.slice(3)))).join(''))
     + sec('Objetos de la tienda del tablero', 'Se compran durante la partida con Monedas Doradas.', OBJETOS.map((k) => fila(k, '', cardIcon(k.slice(3)))).join(''))
+    + sec('Decoración por fechas', 'La isla se viste sola en estas fechas. Las reglas no cambian. Toca «Ver» para verla ya.', FIESTA.map((k) => `<div class="fila"><button data-fi="${k.slice(3)}">Ver</button><span>${nv(k)}<b>${esc(TODO.get(k).nm)}</b>${TODO.get(k).f.slice(1).map((x) => `<small>${esc(x[1])}</small>`).join('')}</span><button data-op="${k}">Opinar</button>${st(k)}</div>`).join(''))
     + sec('Sucesos de la isla', 'Cada 3 o 4 rondas pasa uno.', SUCESOS.map((k) => fila(k)).join('')) + sec('Premios del final', '', PREMIOS.map((k) => fila(k)).join('')) + sec('El loro que comenta', 'Frases cortas en la pantalla grande, como mucho tres por minuto. «Leo» y «Nora» son quienes toque. Se apaga en Opciones.', LORO.map((k) => fila(k)).join(''))
     + sec('Consejos de la primera partida', 'Salen una sola vez cada uno, cuando pasa por primera vez lo que cuentan. Se pueden quitar, y volver a pedir desde «Cómo se juega».', CONSEJO.map((k) => fila(k)).join(''))
     + sec('Duración de la partida', '', DURA.map((k) => fila(k)).join('')) + sec('Gestos', 'Lo que puede hacer tu animal desde el móvil.', GESTOS.map((k) => fila(k, '', `<span class="ic" style="flex:none">${ICONS[k.slice(3)] || ''}</span>`)).join(''));
-  $('tIsla').onclick = isla;
+  $('tIsla').onclick = () => isla(); document.querySelectorAll('[data-fi]').forEach((b) => { b.onclick = () => isla(b.dataset.fi); });
 }
 // El final con cuatro animales: el tuyo y tres al azar, cada uno con su baile y su podio
 function alFinal() {
@@ -296,10 +303,12 @@ function alFinal() {
   $('iPue').onclick = () => { sfx.tap(); l = [...l.slice(1), l[0]]; pon1(); };
   pon1();
 }
-function isla() {
-  sfx.open(); const pl = gente();
-  capa('La isla', `<div class="isla"><canvas id="iCv"></canvas></div><div class="isb"><div class="chips">${BIOMES.map((b, i) => `<button data-zo="${i}">${esc(b)}</button>`).join('')}</div><div class="chips">${[['', 'Normal'], ['volcan', 'Erupción'], ['marea', 'Marea alta'], ['lluvia', 'Lluvia de monedas'], ['rebajas', 'Mercadillo'], ['niebla', 'Niebla'], ['sismo', 'Terremoto'], ['desfile', 'Cangrejos'], ['noche', 'De noche']].map(([k, n]) => `<button data-ev="${k}" class="${k ? '' : 'on'}">${n}</button>`).join('')}</div></div>`, () => { try { bv.dispose(); } catch { /* */ } fijaHora(null); setMusic(null); });
+function isla(fi = fiesta()) {
+  sfx.open(); const pl = gente(); fijaFiesta(fi || 'no');
+  capa('La isla', `<div class="isla"><canvas id="iCv"></canvas></div><div class="isb"><div class="chips">${BIOMES.map((b, i) => `<button data-zo="${i}">${esc(b)}</button>`).join('')}</div><div class="chips">${[['no', 'Sin adornos'], ...FIESTAS.map((k) => [k, FIES[k][0]])].map(([k, n]) => `<button data-vf="${k}" class="${k === (fi || 'no') ? 'on' : ''}">${n}</button>`).join('')}</div><div class="chips">${[['', 'Normal'], ['volcan', 'Erupción'], ['marea', 'Marea alta'], ['lluvia', 'Lluvia de monedas'], ['rebajas', 'Mercadillo'], ['niebla', 'Niebla'], ['sismo', 'Terremoto'], ['desfile', 'Cangrejos'], ['noche', 'De noche']].map(([k, n]) => `<button data-ev="${k}" class="${k ? '' : 'on'}">${n}</button>`).join('')}</div></div>`, () => { try { bv.dispose(); } catch { /* */ } fijaHora(null); fijaFiesta(null); setMusic(null); });
   const cv = $('iCv'), bv = new BoardView(cv, {}), s = R.newGame(pl, R.GOALS[1], {}); let ev = 0;
+  document.querySelector('[data-vf].on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  document.querySelectorAll('[data-vf]').forEach((b) => { b.onclick = () => { if (b.classList.contains('on')) return; document.querySelectorAll('[data-vf]').forEach((x) => x.classList.toggle('on', x === b)); di('Preparando la isla…'); setTimeout(() => { cierraCapa(); isla(b.dataset.vf); }, 60); }; });
   const pinta1 = () => { bv.setState(s); if (!bv.free) bv.freeCam(true); };
   s.ph = 'turn'; s.msg = null; pinta1();
   const va = (i) => { const l = TILES.filter((q) => q.b === i && q.tide === undefined), q = l[Math.floor(l.length / 2)]; if (!q) return; const v = bv.tilePos(q.id ?? TILES.indexOf(q)); bv.free.target.copy(v); bv.free.dist = i === 5 ? 26 : 44; bv.free.el = i === 5 ? 0.6 : 0.85; setMusic(ZONAS[i + 1] && ['playa', 'bosque', 'volcan', 'bajada', 'valle', 'fondo'][i]); };
@@ -321,7 +330,8 @@ const dia = (d) => new Date(d * 864e5).toLocaleDateString('es-ES', { timeZone: '
 let suena = '';
 function mas() {
   const w = M.semDe(M.diaDe(Date.now()));
-  $('pag').innerHTML = sec('Lo que venderá la tienda', 'Los ocho objetos de cada semana. Empieza cada lunes.', Array.from({ length: 6 }, (_, i) => `<div class="fila"><span><b>${i ? `Del ${dia((w + i) * 7 - 3)} al ${dia((w + i) * 7 + 3)}` : 'Esta semana'}</b><small>${deTienda(w + i).map((x) => `${esc(x.nm)} (${x.v})`).join(' · ')}</small></span></div>`).join(''))
+  $('pag').innerHTML = sec('Lo que venderá la tienda', 'Los ocho objetos de cada semana. Empieza cada lunes. Cuando hay tema, por lo menos tres son del tema.', Array.from({ length: 8 }, (_, i) => { const T = temaDe(w + i), l = deTienda(w + i), n = (q) => q.map((x) => `${esc(x.nm)} (${x.v})`).join(' · '), te = T ? l.filter((x) => T.l.includes(x.id)) : []; return `<div class="fila"><span><b>${i ? `Del ${dia((w + i) * 7 - 3)} al ${dia((w + i) * 7 + 3)}` : 'Esta semana'}${T ? ` · ${esc(T.nm)}` : ''}</b>${T ? `<small><b>Del tema:</b> ${n(te)}</small><small><b>Las otras:</b> ${n(l.filter((x) => !te.includes(x)))}</small>` : `<small>${n(l)}</small>`}</span></div>`; }).join(''))
+    + sec('Lo nuevo de cada mes', 'Seis cosas al mes, a la venta todo el mes. Después entran en el reparto de cada semana. Se pueden ver y probar ya en el Probador.', [...new Set(COSAS.filter((x) => x.m).map((x) => x.d))].map((d) => { const l = COSAS.filter((x) => x.m && x.d === d); return `<div class="fila"><span><b>${esc(l[0].m)} de ${new Date(d * 864e5).getUTCFullYear()}</b><small>${l.map((x) => `${esc(x.nm)} (${x.v})`).join(' · ')}</small></span></div>`; }).join(''))
     + sec('Logos y monedas', '', DIBUJOS.map((k) => fila(k, '', `<img alt="" src="./img/${k.slice(3)}.png">`)).join(''))
     + sec('Textos del juego', '', `<div class="bts">${TEXTOS.map(([k, n]) => `<button data-tx="${k}">${n}</button>`).join('')}</div>`)
     + sec('Música', 'Toca para oírla y vuelve a tocar para pararla.', MUSICA.map((k) => `<div class="fila"><button data-mu="${k.slice(3)}">Oír</button><span>${nv(k)}<b>${esc(TODO.get(k).nm)}</b></span><button data-op="${k}">Opinar</button>${st(k)}</div>`).join(''))

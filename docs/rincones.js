@@ -4,13 +4,17 @@
 import * as THREE from './vendor/three.module.min.js';
 import { LAKES, RIVERS, lakeE, riverD, ground, pathD, islandD, volcanoBase, blocksView, subD } from './board.js';
 
+/** Para poner cosas en la isla sin estorbar. pon: hace algo y lo quita si se mete en la zona de juego; seco: ni agua, ni camino, ni tiendas, ni farolas; alto: además, no tapa la vista. */
+export function huecos({ root, playHit, cajaDe, out }) {
+  const _b = new THREE.Box3();
+  const pon = (f) => { const n = root.children.length; f(); const l = root.children.slice(n); if (l.some((o) => playHit(cajaDe(o, _b)))) { for (const o of l) root.remove(o); return false; } return true; };
+  const seco = (x, z, m = 2.4) => 1 - islandD(x, z) > 0.03 && pathD(x, z)[0] > m && riverD(x, z) > 2.2 && !LAKES.some((l) => lakeE(l, x, z) < 1.25) && subD(x, z)[0] > 4.5 && !out.shops.some((s) => Math.hypot(s.x - x, s.z - z) < 3.4) && !out.farolas.some((f) => Math.hypot(f.x - x, f.z - z) < 1.2);
+  return { pon, seco, alto: (x, z, m = 3.6) => seco(x, z, m) && !blocksView(x, z) && !out.shops.some((s) => Math.hypot(s.x - x, s.z - z) < 5.6) };
+}
 export function buildRincones(K) {
   const { scene, grp, add, mesh, toon, glow, G, limb, rr, pickR, palm, granArbol, bush, crystals, mushroom, fern, reeds, fence, cajaDe, playHit, root, out, V3 } = K, TAU = Math.PI * 2, _b = new THREE.Box3();
   out.flores ||= []; out.claros = []; out.fuegos = [];
-  // Pone algo y lo quita si se mete en la zona de juego, en el agua o en el camino
-  const pon = (f) => { const n = root.children.length; f(); const l = root.children.slice(n); if (l.some((o) => playHit(cajaDe(o, _b)))) { for (const o of l) root.remove(o); return false; } return true; };
-  const seco = (x, z, m = 2.4) => 1 - islandD(x, z) > 0.03 && pathD(x, z)[0] > m && riverD(x, z) > 2.2 && !LAKES.some((l) => lakeE(l, x, z) < 1.25) && subD(x, z)[0] > 4.5 && !out.shops.some((s) => Math.hypot(s.x - x, s.z - z) < 3.4) && !out.farolas.some((f) => Math.hypot(f.x - x, f.z - z) < 1.2);
-  const alto = (x, z, m = 3.6) => seco(x, z, m) && !blocksView(x, z) && !out.shops.some((s) => Math.hypot(s.x - x, s.z - z) < 5.6);
+  const { pon, seco, alto } = huecos(K);
   const flor = (x, z, c, e) => { if (seco(x, z, 1.9) && volcanoBase(x, z) < 1.2) out.flores.push([x, z, c, e]); };
   const campo = (x, z, r, c, n) => { for (let k = 0; k < n; k++) { const a = rr(0, TAU), d = r * Math.sqrt(rr(0, 1)) * (0.75 + 0.25 * Math.sin(a * 3 + x)); flor(x + Math.cos(a) * d * 1.35, z + Math.sin(a) * d, Array.isArray(c) ? pickR(c) : c); } };
   const piedra = (x, z, s, col, ry = rr(0, 6)) => { const g = grp(x, z, ry, 1); g.add(mesh(G.rock, toon(col), [0, s * 0.32, 0], [s, s * 0.8, s * 0.9], [rr(-0.2, 0.2), 0, rr(-0.2, 0.2)])); return g; };
