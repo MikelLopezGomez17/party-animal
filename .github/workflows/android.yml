@@ -22,7 +22,8 @@ jobs:
         with: { gradle-version: 8.14.3 }
       - name: Construir y pasar sus pruebas
         working-directory: android
-        run: gradle -q -Ppruebas :app:testCaseraDebugUnitTest :app:assembleCaseraRelease
+        # (las demás pruebas necesitan bajar varios Android enteros y Maven a veces no los da: se pasan antes de cada versión con «gradle :app:testCaseraDebugUnitTest»)
+        run: gradle -q -Ppruebas :app:testCaseraDebugUnitTest --tests '*RedTest' :app:assembleCaseraRelease
       - name: Bajar el Android simulado
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
