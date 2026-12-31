@@ -1,7 +1,7 @@
-// CoCo Party: las pantallas de la tablet. Son las mismas que las del móvil (movil.js, mandomovil.js, perfilmovil.js, editormovil.js y vitrina.js),
+// CoCo Party: las pantallas de la tablet y del ordenador. Son las mismas que las del móvil (movil.js, mandomovil.js, perfilmovil.js, editormovil.js y vitrina.js),
 // un poco más grandes: la medida general la pone escala.js. Aquí está lo que cambia por tener más sitio. De pie se ven como en el móvil;
 // tumbada, cada ventana se reparte a lo ancho para que quepa todo sin deslizar.
-import { TABLET } from './calidad.js';
+import { TABLET, PC } from './calidad.js';
 
 const CSS = `
 /* Inicio y Jugar */
@@ -156,13 +156,26 @@ function parte(caja, dcha) {
 /** Cambia lo que dice de un móvil en las ventanas que comparten. */
 function dice(q, tx) { for (const e of document.querySelectorAll(q)) e.textContent = tx; }
 
+// Lo que cambia en un ordenador: el código y el QR de la sala, uno al lado del otro, y la mano del ratón en todo lo que se pulsa
+const CSSP = `
+@media (orientation:landscape){
+  .lobcode.qr{grid-template-columns:1fr auto;column-gap:12px;padding:8px 10px}
+  .lobcode.qr>span{grid-area:1/1;align-self:end}.lobcode.qr>b{grid-area:2/1;font-size:clamp(36px,12vh - 2px,60px);letter-spacing:.08em;margin-right:-.08em}.lobcode.qr .status{grid-area:3/1;align-self:start}.lobcode.qr small{grid-area:4/1/5/3}
+  .lobcode.qr #lobqr{grid-area:1/2/4/3;width:min(26vh,156px)}
+}
+button:not(:disabled),[role=button],label.swt,summary{cursor:pointer}`;
+
 /** Se llama cuando ya están puestas las demás ventanas. */
 export function monta() {
-  if (!TABLET) return;
-  const s = document.createElement('style'); s.textContent = (self.PAz || String)(CSS, 1); document.head.append(s);
-  parte(document.getElementById('optbody'), '.idrow');
+  if (!TABLET && !PC) return;
+  const s = document.createElement('style'); s.textContent = (self.PAz || String)(PC ? CSS + CSSP : CSS, 1); document.head.append(s);
+  parte(document.getElementById('optbody'), PC ? '.solo-mano' : '.idrow');
   parte(document.querySelector('#cset>.optbox'), '.solo-mano');
   parte(document.querySelector('#gopt>.optbox'), '.gsec');
+  if (PC) {   // un ordenador no vibra
+    dice('.szrow small', 'De este ordenador cuando hace de mando'); dice('#cset .solo-mano:nth-child(1) small', 'Solo de este ordenador: la pantalla grande tiene los suyos');
+    for (const e of document.querySelectorAll('.vibrow,.vibno')) e.remove(); return;
+  }
   dice('.szrow small', 'De esta tablet cuando hace de mando');
   dice('#cset .solo-mano:nth-child(1) small', 'Solo de esta tablet: la pantalla grande tiene los suyos');
   dice('.vibno', 'Esta tablet no deja vibrar desde el navegador. Los avisos te llegarán con sonido.');

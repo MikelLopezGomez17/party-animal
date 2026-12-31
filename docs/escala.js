@@ -6,8 +6,8 @@
 //    (80vw o más, o sueltas). Lo que lleve la marca /*fijo*/ se queda tal cual (el QR en grande, por ejemplo).
 //  · En los móviles y las tablets, además, cada tamaño de letra suma lo que diga --mas. La partida (el mando y sus ventanas) pone 1 px; los menús, nada.
 // Va justo detrás de los estilos de index.html; los de cada módulo pasan por (self.PAz || String)(`…`), y los de los menús, por (…)(`…`, 1).
-// También dice aquí qué clase de aparato es (PA_AP y <html data-ap>), porque cada clase tiene sus pantallas. Las que se manejan con el dedo
-// (móvil y tablet) comparten las mismas: <html data-mano>.
+// También dice aquí qué clase de aparato es (PA_AP y <html data-ap>), porque cada clase tiene sus pantallas. El móvil, la tablet y el ordenador
+// comparten los mismos menús y el mismo mando: <html data-mano>. La tele tiene los suyos.
 (function () {
   var D = window.screen || {}, W = window, LADO = Math.min(D.width || W.innerWidth, D.height || W.innerHeight), LARGO = Math.max(D.width || W.innerWidth, D.height || W.innerHeight);
 
@@ -21,17 +21,17 @@
   if (!AP) AP = /[?&]tele\b/.test(Q) || TELE.test(UA) ? 'tele' : LADO < 600 ? 'movil' : es('(pointer:coarse)') || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'tablet' : LARGO <= 1680 ? 'portatil' : 'monitor';
   W.PA_AP = AP;
   document.documentElement.setAttribute('data-ap', AP);
-  var DEDO = AP === 'movil' || AP === 'tablet';
+  var PC = AP === 'portatil' || AP === 'monitor', DEDO = AP !== 'tele';   // DEDO: los que llevan los menús y el mando del móvil
   if (DEDO) document.documentElement.setAttribute('data-mano', '');
 
   // ---------- Fotogramas por segundo ----------
-  // En los móviles y las tablets se eligen en Opciones (30, 60 o 120). Todo lo que se dibuja pide su turno con requestAnimationFrame: aquí se le da
+  // Se eligen en Opciones (30, 60 o 120), menos en las teles. Todo lo que se dibuja pide su turno con requestAnimationFrame: aquí se le da
   // como mucho esas veces por segundo. Con 120, lo que dé la pantalla.
   W.PA_FPS = 0;
   if (DEDO && W.requestAnimationFrame) (function () {
     var pide = W.requestAnimationFrame.bind(W), quita = W.cancelAnimationFrame.bind(W), cola = [], van = [], n = 0, puesto = 0, ult = 0, v = 0;
     try { v = Number(W.localStorage.getItem('pa.fps')); } catch (e) { /* sin almacenamiento */ }
-    W.PA_FPS = v === 30 || v === 120 ? v : 60;
+    W.PA_FPS = v === 30 || v === 60 || v === 120 ? v : PC ? 120 : 60;   // en un ordenador, de entrada, lo que dé su pantalla
     function tic(t) {
       puesto = 0;
       var tope = W.PA_TOPE || W.PA_FPS, paso = 1000 / tope;   // (PA_TOPE: calidad.js)
@@ -47,7 +47,8 @@
   })();
 
   var Z = W.PA_Z || (LADO < 600 ? 0.86 : 0.9);   // móviles · tabletas, ordenadores y teles
-  var M = W.PA_Z || (AP === 'tablet' ? 1.06 : Z), K = Z;   // M: los menús y el mando. K: el que toca en cada regla
+  var M = W.PA_Z || (AP === 'tablet' ? 1.06 : PC ? Math.max(1, Math.min(1.7, 1.06 * Math.min(W.innerWidth / 1280, W.innerHeight / 700))) : Z), K = Z;
+  // M: los menús y el mando (en un ordenador, según lo grande que sea la ventana). K: el que toca en cada regla
   // En los estilos de index.html: lo que se ve en la pantalla que aloja mientras se juega (marcadores, ruletas, carteles, el final) va con Z
   var JUEGO = /#(cine|cineord|turnfx|fly|mgi|mggu|mghow|msg|dicepop|roul|roulv|wheel|overs|rnd|awd|prompt|game|mpau|toast|rside|ginfo|gcorner)\b|\.(ocard|vs|vcard|vteam|rside|corner|info|pin|rank|rk|pchip|ptag|evt|w(row|pos|face|mid|bar|aws|med|mo|rank|btn|crown|head)|gm[a-z]+)\b/;
   var NUM = /(^|[^\w.#-])(-?(?:\d+\.?\d*|\.\d+))(px|[dsl]?vh|[dsl]?vw|vmin|vmax|cqw|cqh|cqmin|cqmax)\b/g;

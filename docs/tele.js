@@ -1,6 +1,7 @@
 // El juego en la tele: todo lo de la pantalla que aloja se maneja con el mando (flechas, OK y Atrás) o con el puntero.
 // Un recuadro marca el botón en el que estás; las flechas lo llevan al más cercano en esa dirección y OK lo pulsa.
 // Vale igual para un teclado. En los móviles que hacen de mando no hace nada, porque no tienen flechas.
+import { tecla } from './teclas.js';
 export const esTele = self.PA_AP === 'tele';   // (escala.js: por el nombre del navegador o con ?tele)
 const FLECHA = { ArrowLeft: 'i', ArrowRight: 'd', ArrowUp: 'a', ArrowDown: 'b', Left: 'i', Right: 'd', Up: 'a', Down: 'b', 37: 'i', 39: 'd', 38: 'a', 40: 'b' };
 // Atrás es 10009 en Samsung, 461 en LG y «GoBack/BrowserBack» en otras. Las de reproducir/pausar sirven para la pausa
@@ -98,7 +99,7 @@ function atras() {
   const c = dondeEstoy(); if (c !== document.body) { const b = cierre(c); if (b) b.click(); return true; }
   if ($('game')?.classList.contains('on')) { const b = $('mpau') && !$('mpau').hidden ? $('mpau') : $('bPause'); b?.click(); return true; }
   if ($('setup')?.classList.contains('on')) { $('bBack').click(); return true; }
-  if ($('home')?.classList.contains('on')) { if (!$('hplay').hidden) { $('bPlayX').click(); return true; } return false; }
+  if ($('home')?.classList.contains('on')) { for (const [c, x] of [['mcrea', 'mcX'], ['mjug', 'mjX']]) if ($(c) && !$(c).hidden) { $(x).click(); return true; } if (!$('hplay').hidden) { $('bPlayX').click(); return true; } return false; }
   const b = pulsables(document.querySelector('.screen.on') || document.body).find((x) => /^\s*(←\s*)?(volver|salir|pausa)/i.test(x.textContent)); if (b) { b.click(); return true; } return false;
 }
 const despierta = () => { visto = true; document.body.classList.add('confle'); clearTimeout(tick); const ve = () => { if (!visto) return; repasa(); tick = setTimeout(ve, 220); }; ve(); };
@@ -109,6 +110,7 @@ const luegoDuerme = () => { clearTimeout(siesta); siesta = setTimeout(() => { if
 // Las teles LG no mandan la tecla Atrás: retroceden en el historial. Se deja una entrada de guardia y se usa como Atrás
 let guardia = false; const vigila = () => { if (!esTele || guardia) return; guardia = true; try { history.pushState({ cc: 1 }, ''); } catch { guardia = false; } };
 function llega(e) {
+  if (!e.defaultPrevented && tecla(e)) { e.preventDefault(); e.stopPropagation(); if (visto) duerme(); return; }   // jugando en un ordenador: es para el mando
   if (e.defaultPrevented || document.body.classList.contains('sinfle')) return; const k = e.key, n = e.keyCode, dir = FLECHA[k] || FLECHA[n], a = document.activeElement, esc = a && a.matches?.(ESCRIBE);
   if ($('ctrl')?.classList.contains('on') && !esTele) return;   // un móvil con teclado sigue a lo suyo
   if (ATRAS.has(k) || ATRAS.has(n)) { e.preventDefault(); e.stopPropagation(); if (esc) { a.blur(); return; } const t = Date.now(); if (t - ultAtras < 400) return; ultAtras = t; if (!atras() && esTele && guardia) { guardia = false; history.go(-2); } despierta(); luegoDuerme(); return; }

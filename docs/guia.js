@@ -1,7 +1,7 @@
 // Consejos de la primera partida: tarjetas cortas que salen la primera vez que pasa cada cosa, en el móvil y en la pantalla grande.
 // Se quitan con «Sin consejos» y se vuelven a pedir desde «Cómo se juega».
 import { MAX_CARDS, PARTY_EVERY } from './rules.js';
-import { TABLET } from './calidad.js';
+import { TABLET, PC } from './calidad.js';
 
 const K = 'pa.guia', lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, guarda = (v) => { try { localStorage.setItem(K, JSON.stringify(v)); } catch { /* sin sitio */ } };
 // v: consejos ya vistos; fin: 1 = no salen más. Quien ya había jugado antes de que existieran no los ve, salvo que los pida
@@ -15,12 +15,12 @@ const mio = (x, k) => x.s?.ph === 'ask' && x.s.pr?.p === x.yo?.id && (!k || x.s.
 // si: cuándo sale · no: cuándo sobra
 const MOVIL = [
   { k: 'sala', si: (x) => x.sala, no: (x) => !!x.s, t: 'Ya estás en la sala', b: 'Pulsa «¡Listo!» cuando quieras. La partida se empieza desde la pantalla grande.' },
-  { k: 'mando', si: (x) => x.s?.ph === 'msg' && x.s.msg?.k === 'intro', no: (x) => mio(x), t: TABLET ? 'Esta tablet es el mando' : 'Tu móvil es el mando', b: 'El tablero está en la pantalla grande. Gana quien junte más Monedas Doradas.' },
+  { k: 'mando', si: (x) => x.s?.ph === 'msg' && x.s.msg?.k === 'intro', no: (x) => mio(x), t: TABLET ? 'Esta tablet es el mando' : PC ? 'Este ordenador es el mando' : 'Tu móvil es el mando', b: 'El tablero está en la pantalla grande. Gana quien junte más Monedas Doradas.' },
   { k: 'tira', si: (x) => mio(x, 'turn'), no: (x) => !mio(x, 'turn'), corto: 1, t: 'Toca los dados', b: 'Con eso tiras y tu animal avanza. Si salen iguales, después tiras un dado más.' },
   { k: 'cruce', si: (x) => mio(x, 'branch'), no: (x) => !mio(x, 'branch'), corto: 1, t: 'Elige camino', b: 'El corto te ahorra casillas, pero tiene más peligros. El largo es más tranquilo.' },
   { k: 'tienda', si: (x) => mio(x, 'shop'), no: (x) => !mio(x, 'shop'), corto: 1, t: 'Una tienda', b: `Compra todo lo que quieras, hasta llevar ${MAX_CARDS} objetos. Se usan al empezar tu turno, antes de tirar.` },
   { k: 'objeto', si: (x) => mio(x, 'turn') && visto('tira') && x.s.pr.o?.length > 1, no: (x) => !mio(x, 'turn'), corto: 1, t: 'Tienes un objeto', b: 'Tócalo para usarlo antes de tirar, o tira y guárdalo para otro turno. Si llevas varios, puedes usarlos todos.' },
-  { k: 'espera', si: (x) => x.s && visto('tira') && !turno(x) && ['ask', 'dice', 'move', 'tcin'].includes(x.s.ph), no: (x) => turno(x) || x.s?.ph === 'round', t: 'Les toca a los demás', b: TABLET ? 'Mira la pantalla grande. El mando te avisa cuando te vuelva a tocar.' : 'Mira la pantalla grande. Tu móvil vibra y te avisa cuando te vuelva a tocar.' },
+  { k: 'espera', si: (x) => x.s && visto('tira') && !turno(x) && ['ask', 'dice', 'move', 'tcin'].includes(x.s.ph), no: (x) => turno(x) || x.s?.ph === 'round', t: 'Les toca a los demás', b: TABLET || PC ? 'Mira la pantalla grande. El mando te avisa cuando te vuelva a tocar.' : 'Mira la pantalla grande. Tu móvil vibra y te avisa cuando te vuelva a tocar.' },
   { k: 'mision', si: (x) => x.s && visto('espera') && x.mision && !mio(x) && ['ask', 'dice', 'move', 'tcin', 'msg'].includes(x.s.ph), no: (x) => mio(x) && x.s.pr.k !== 'turn', t: 'Tienes una misión secreta', b: 'Es la tarjeta del ojo y solo la ves tú. Si la cumples, cobras. Tócala para taparla.' },
   { k: 'ronda', si: (x) => x.s?.ph === 'round', no: (x) => mio(x), t: 'Fin de la ronda', b: `Así vais. En cada ronda tiráis todos una vez y cada ${PARTY_EVERY} rondas hay Fiesta: un minijuego para todos.` },
   { k: 'fiesta', si: (x) => x.jugado, no: (x) => mio(x), t: '¡Tu primer minijuego!', b: 'Es donde más monedas se ganan. Antes de cada uno sale una guía corta con dibujos: si ya lo conocéis, pulsad «Saltar».' },

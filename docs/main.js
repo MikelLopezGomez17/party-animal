@@ -1,6 +1,6 @@
 // CoCo Party: pantallas, partida en la tablet (anfitriona) y mando del móvil.
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
-import { MANO, TABLET, calN, calPon, fpsMax, fpsPon } from './calidad.js';
+import { MANO, TABLET, PC, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
 import { DUELO, ACIERTO, RECTA, RECTA_RD, sabeKey, newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs, DURA } from './rules.js';
 import { BoardView, obraIsla, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
@@ -81,7 +81,7 @@ const validSave = (sv) => !!(sv && sv.v === 2 && sv.st && sv.st.v === 3 && Array
 // ---------- Sala: la de la página dentro de Claude, la propia (net.js) en la web, el iPhone y la app de Android ----------
 const roomName = (code) => 'pa-' + code.toLowerCase();
 const NO_ROOM_H = hasNet() ? 'Los móviles no pueden conectarse ahora. Comprueba la conexión a internet y vuelve a abrir la sala.' : 'Las salas con móviles aún no están listas en esta versión: de momento, solo con bots.';
-const NO_ROOM_C = !ownNet() ? 'Este dispositivo no puede conectarse a la sala. Abre el enlace con la cuenta de Claude iniciada.' : hasNet() ? (TABLET ? 'Esta tablet no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.' : 'Este móvil no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.') : 'Las salas aún no están listas en esta versión. Llegarán en una próxima actualización.';
+const NO_ROOM_C = !ownNet() ? 'Este dispositivo no puede conectarse a la sala. Abre el enlace con la cuenta de Claude iniciada.' : hasNet() ? (TABLET ? 'Esta tablet no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.' : PC ? 'Este ordenador no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.' : 'Este móvil no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.') : 'Las salas aún no están listas en esta versión. Llegarán en una próxima actualización.';
 
 // Fuera de Claude, para unirse sin escribir nada: un código QR con la dirección del juego y la sala
 // (con «index.html» a propósito: así el QR abre siempre el navegador, que es quien sabe pasarle el código a la app)

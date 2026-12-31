@@ -9,7 +9,7 @@
 // self.PAgiro = { cerrado, pose, pon(si), pide(pose), boton(clases) } · En los demás aparatos no existe.
 (function () {
   var W = window, D = document, R = D.documentElement;
-  if (!R.hasAttribute('data-mano')) return;
+  if (!/^(movil|tablet)$/.test(R.getAttribute('data-ap'))) return;
 
   // Las medidas de verdad de la pantalla
   function lee(n) { for (var o = W; o; o = Object.getPrototypeOf(o)) { var d = Object.getOwnPropertyDescriptor(o, n); if (d) return d; } return null; }

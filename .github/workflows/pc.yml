@@ -15,11 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nav: chrome, nom: chrome-tal-cual, ban: '', cal: '' }
-          - { nav: chrome, nom: chrome-d3d, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: '' }
-          - { nav: chrome, nom: chrome-d3d-alto, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: alto }
-          - { nav: msedge, nom: edge-d3d, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: medio }
-          - { nav: firefox, nom: firefox, ban: '', cal: '' }
+          - { nav: chrome, nom: sombras, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: sombras }
+          - { nav: chrome, nom: chrome-medio, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: medio }
+          - { nav: chrome, nom: chrome-bajo, ban: '', cal: '' }
+          - { nav: msedge, nom: edge-alto, ban: '--use-angle=d3d11,--ignore-gpu-blocklist', cal: alto }
+          - { nav: firefox, nom: firefox, ban: '', cal: bajo }
     defaults: { run: { shell: bash } }
     steps:
       - name: Bajar el repositorio
