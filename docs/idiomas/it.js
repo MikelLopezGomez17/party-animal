@@ -3947,5 +3947,9 @@ CCi.pon('it', {
 "el gancho": "la pinza",
 "peluche": "peluche",
 "el topo": "la talpa",
-"tripulante": "membro dell’equipaggio"
+"tripulante": "marinaio",
+"pirata": "pirata",
+"perro": "cane",
+"gancho": "pinza",
+"topo": "talpa"
 });

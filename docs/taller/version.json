@@ -1,12 +1,12 @@
 {
- "v": 41,
- "dir": "v41",
- "juego": "4.3",
- "fecha": "2026-12-30",
+ "v": 42,
+ "dir": "v42",
+ "juego": "4.4",
+ "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Los 33 minijuegos con su música",
-  "Las 10 canciones nuevas del Bailarín profesional"
+  "Los cinco minijuegos nuevos de 1 contra 3",
+  "Fotos nuevas de los 38 minijuegos"
  ],
  "cambian": []
 }

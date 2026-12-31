@@ -1418,4 +1418,8 @@ CCi.pon('en', {"Ir al contenido":"Skip to content",
 "el gancho":"the claw",
 "peluche":"plush toy",
 "el topo":"the mole",
-"tripulante":"crew member"});
+"tripulante":"crew member",
+"pirata":"pirate",
+"perro":"dog",
+"gancho":"claw",
+"topo":"mole"});

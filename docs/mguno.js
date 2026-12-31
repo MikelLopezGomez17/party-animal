@@ -8,7 +8,7 @@ import { performance, setInterval, clearInterval } from './reloj.js';
 
 const CSS = `
 #cmg .unm{position:relative;flex:1 1 auto;width:100%;min-height:0;border-width:3px}
-#cmg .unm .unh{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:.1em .8em .2em;border-radius:99px;background:rgba(29,27,58,.72);color:#fff;font:400 clamp(12px,3.6cqmin,19px) "Lilita One",sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+#cmg .unm .unh{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:.15em .8em .25em;border-radius:1em;background:rgba(29,27,58,.72);color:#fff;font:400 clamp(12px,3.6cqmin,19px)/1.15 "Lilita One",sans-serif;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;text-align:center;pointer-events:none;transition:opacity .4s}
 #cmg .unm .unh.no{opacity:0}
 #cmg .una{position:absolute;right:10px;top:50%;width:24px;height:50%;max-height:190px;transform:translateY(-50%);border:3px solid #1d1b3a;border-radius:14px;background:rgba(255,255,255,.86);overflow:hidden;pointer-events:none}
 #cmg .una i{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#7fd8ff,#2f9bff);transition:height .1s linear}

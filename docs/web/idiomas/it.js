@@ -1418,4 +1418,8 @@ CCi.pon('it', {"Ir al contenido":"Vai al contenuto",
 "el gancho":"la pinza",
 "peluche":"peluche",
 "el topo":"la talpa",
-"tripulante":"membro dell’equipaggio"});
+"tripulante":"marinaio",
+"pirata":"pirata",
+"perro":"cane",
+"gancho":"pinza",
+"topo":"talpa"});

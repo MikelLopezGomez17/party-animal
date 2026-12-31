@@ -3947,5 +3947,9 @@ CCi.pon('en', {
 "el gancho": "the claw",
 "peluche": "plush toy",
 "el topo": "the mole",
-"tripulante": "crew member"
+"tripulante": "crew member",
+"pirata": "pirate",
+"perro": "dog",
+"gancho": "claw",
+"topo": "mole"
 });

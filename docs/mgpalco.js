@@ -43,7 +43,8 @@ export function palco(stage, info, alCambiar) {
     css();
     S = new THREE.Scene(); cam = new THREE.PerspectiveCamera(20, 1, 0.1, 60);
     S.add(new THREE.HemisphereLight('#ffffff', '#8a90b8', 1.7)); const sun = new THREE.DirectionalLight('#fff3dc', 2.1); sun.position.set(-4, 9, 10); S.add(sun);
-    base = new THREE.Group(); S.add(base); el = document.createElement('div'); el.className = 'pal'; stage.el.appendChild(el);
+    base = new THREE.Group(); S.add(base); el = document.createElement('div'); el.className = 'pal';
+    if (typeof info.palco === 'function') { el.style.zIndex = 'auto'; stage.el.insertBefore(el, stage.bigEl); } else stage.el.appendChild(el);   // en medio de la pantalla, por debajo de los letreros grandes
   }
   // Balcón de tablas con barandilla: se rehace al entrar alguien, tan ancho como haga falta
   function balcon() {
