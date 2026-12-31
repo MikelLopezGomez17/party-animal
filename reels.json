@@ -1,6 +1,306 @@
 {
  "reels": [
   {
+   "id": "topo",
+   "nm": "¿Quién es el topo?",
+   "sub": "Corto con voz · Adivina el culpable",
+   "fmt": "Reto para quien mira",
+   "pj": "Paco",
+   "gan": "¿A quién votas?",
+   "mj": "topo",
+   "voz": 1,
+   "es": {
+    "v": 1,
+    "texto": "Uno de los cuatro está hundiendo el barco. ¿A quién votas? 🚢🕵️ Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #quienes #reto #juegosconamigos #misterio",
+    "yt": {
+     "titulo": "Uno de estos cuatro hunde el barco 🚢🕵️",
+     "descripcion": "Todos reparan, pero las tablas del topo se rompen. Adivínalo antes de la votación.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #misterio",
+     "etiquetas": [
+      "coco party",
+      "quién es",
+      "adivina el culpable",
+      "traidor",
+      "juego de deducción",
+      "votación",
+      "barco",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A quién habrías votado tú? Sin hacer trampa"
+    },
+    "peso": 7356448
+   },
+   "en": {
+    "v": 1,
+    "texto": "One of these four is sinking the ship. Who gets your vote? 🚢🕵️ Out mid-January. Follow us to play it first 🥥 #cocoparty #whodunit #challenge #partygame #mystery",
+    "yt": {
+     "titulo": "One of these four is sinking the ship 🚢🕵️",
+     "descripcion": "Everyone is fixing leaks, but the mole's planks break. Guess before the vote.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #mystery",
+     "etiquetas": [
+      "coco party",
+      "whodunit",
+      "guess who",
+      "traitor",
+      "social deduction",
+      "vote",
+      "ship",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who would you have voted for? No cheating"
+    },
+    "peso": 6477454
+   }
+  },
+  {
+   "id": "gancho",
+   "nm": "La máquina del gancho",
+   "sub": "Corto · Un euro más y ya está",
+   "fmt": "Situación de la vida real",
+   "pj": "Nugget",
+   "gan": "10 euros",
+   "mj": "gancho",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Venga, la última. Esta vez sí 🧸🕹️ Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #maquinadelgancho #feria #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Cuando te picas con la máquina del gancho 🧸",
+     "descripcion": "Un euro, y otro, y otro... y los peluches se apartan.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #humor",
+     "etiquetas": [
+      "coco party",
+      "máquina de peluches",
+      "máquina del gancho",
+      "feria",
+      "peluches",
+      "recreativos",
+      "pato",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuánto te has gastado tú en una de estas?"
+    },
+    "peso": 7097323
+   },
+   "en": {
+    "v": 1,
+    "texto": "OK, last one. This time for sure 🧸🕹️ Out mid-January. Follow us to play it first 🥥 #cocoparty #clawmachine #arcade #partygame #funny",
+    "yt": {
+     "titulo": "When the claw machine gets personal 🧸",
+     "descripcion": "One dollar, then another, then another... and the plushies keep dodging.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #clawmachine",
+     "etiquetas": [
+      "coco party",
+      "claw machine",
+      "plushies",
+      "arcade",
+      "fair",
+      "relatable",
+      "duck",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How much have you spent on one of these?"
+    },
+    "peso": 7046515
+   }
+  },
+  {
+   "id": "hogueras",
+   "nm": "Cuatro hogueras a la vez",
+   "sub": "Corto · Karen tiene una manguera",
+   "fmt": "Un juego en una frase",
+   "pj": "Karen",
+   "gan": "Todas a la vez",
+   "mj": "manguera",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Hay que encender cuatro a la vez. Y Karen tiene una manguera 🔥💦 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #campamento #acampada #juegosconamigos #humor",
+    "yt": {
+     "titulo": "4 hogueras, 3 amigos y Karen con una manguera 🔥",
+     "descripcion": "La única regla: tienen que arder todas a la vez.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #campamento",
+     "etiquetas": [
+      "coco party",
+      "campamento",
+      "acampada",
+      "hoguera",
+      "manguera",
+      "cabra",
+      "trabajo en equipo",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú con la antorcha o con la manguera?"
+    },
+    "peso": 8809290
+   },
+   "en": {
+    "v": 1,
+    "texto": "Light all four at once. Oh, and Karen has a hose 🔥💦 Out mid-January. Follow us to play it first 🥥 #cocoparty #camping #campfire #partygame #funny",
+    "yt": {
+     "titulo": "4 bonfires, 3 friends and Karen with a hose 🔥",
+     "descripcion": "Only one rule: they all have to burn at the same time.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #camping",
+     "etiquetas": [
+      "coco party",
+      "camping",
+      "campfire",
+      "bonfire",
+      "water hose",
+      "goat",
+      "teamwork",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Would you take the torch or the hose?"
+    },
+    "peso": 8680231
+   }
+  },
+  {
+   "id": "excursion",
+   "nm": "Excursión del cole",
+   "sub": "Corto · Falta una",
+   "fmt": "Conversación en pantalla",
+   "pj": "Nugget",
+   "gan": "¿Y Karen?",
+   "mj": "ovejas",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Uno, dos... ¿y Karen? 🚌🐑 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #excursion #profes #juegosconamigos #humor",
+    "yt": {
+     "titulo": "El profe contando en la excursión 🚌",
+     "descripcion": "Uno, dos... y siempre falta la misma. Búscala en el arbusto.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #profes",
+     "etiquetas": [
+      "coco party",
+      "excursión",
+      "colegio",
+      "profesor",
+      "clase",
+      "ovejas",
+      "escondite",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "Etiqueta al que siempre se pierde"
+    },
+    "peso": 10111275
+   },
+   "en": {
+    "v": 1,
+    "texto": "One, two... where's Karen? 🚌🐑 Out mid-January. Follow us to play it first 🥥 #cocoparty #fieldtrip #teacher #partygame #funny",
+    "yt": {
+     "titulo": "Teacher counting heads on a field trip 🚌",
+     "descripcion": "One, two... and it's always the same one missing. Check the bush.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #teacher",
+     "etiquetas": [
+      "coco party",
+      "field trip",
+      "school",
+      "teacher",
+      "class",
+      "sheep",
+      "hide and seek",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Tag the one who always gets lost"
+    },
+    "peso": 10152728
+   }
+  },
+  {
+   "id": "tabla",
+   "nm": "La última tabla",
+   "sub": "Corto · Un solo plano",
+   "fmt": "Un plano sin cortes",
+   "pj": "Paco",
+   "gan": "Falta una tabla",
+   "mj": "galeon",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Falta una tabla para escapar y la lleva Paco 🏴‍☠️🥥 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #sincortes #piratas #juegosconamigos #tension",
+    "yt": {
+     "titulo": "Falta una tabla... y la lleva Paco 🏴‍☠️🥥",
+     "descripcion": "Un galeón disparando cocos, una balsa a medias y todo en manos del que siempre pierde. Sin cortes.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #piratas",
+     "etiquetas": [
+      "coco party",
+      "sin cortes",
+      "piratas",
+      "galeón",
+      "último segundo",
+      "capibara",
+      "balsa",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A quién le darías tú la última tabla?"
+    },
+    "peso": 10395057
+   },
+   "en": {
+    "v": 1,
+    "texto": "One plank left to escape, and Paco has it 🏴‍☠️🥥 Out mid-January. Follow us to play it first 🥥 #cocoparty #nocuts #pirates #partygame #intense",
+    "yt": {
+     "titulo": "One plank to go... and Paco has it 🏴‍☠️🥥",
+     "descripcion": "A galleon firing coconuts, a half-built raft, and it all depends on the guy who always loses. No cuts.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #pirates",
+     "etiquetas": [
+      "coco party",
+      "no cuts",
+      "pirates",
+      "galleon",
+      "last second",
+      "capybara",
+      "raft",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who would you trust with the last plank?"
+    },
+    "peso": 10351709
+   }
+  },
+  {
    "id": "busca",
    "nm": "Encuentra a Karen",
    "sub": "Corto · Busca a la que no se tumba",
