@@ -70,7 +70,9 @@ final class RedPruebas: XCTestCase {
         let (b, ob) = nueva(); _ = b.pide("une", "3\n\(c[2])/\(c[3])/DDDDDDDDDD4")
         let v = await Task.detached { ob.saca() }.value; XCTAssertEqual(v.first, "c"); XCTAssertTrue(v.last?.hasPrefix("+") == true, "\(v)")
         _ = b.pide("yo", "3\n{\"t\":\"q\",\"i\":\"DDDDDDDDDD4\",\"r\":\"c\"}")
-        let f = await Task.detached { ob.saca() }.value; XCTAssertTrue(f.last?.contains("\"code\":\"\(c[3])\"") == true, "\(f)".prefix(400).description)
+        var f: [String] = [], esta = false
+        for _ in 0..<12 where !esta { f = await Task.detached { ob.saca() }.value; esta = f.last?.contains("\"code\":\"\(c[3])\"") == true }   // (antes puede llegar algún latido de la sala)
+        XCTAssertTrue(esta, "\(f)".prefix(400).description)
         b.apaga(); _ = await js("document.getElementById('bBack').click()")
     }
 }
