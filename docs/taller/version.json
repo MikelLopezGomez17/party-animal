@@ -1,13 +1,11 @@
 {
- "v": 50,
- "dir": "v50",
+ "v": 51,
+ "dir": "v51",
  "juego": "5.6",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "Los ocho minijuegos nuevos: el toro mecánico, la vía loca, ¿qué ha cambiado?, la orquesta, los muñecos gigantes, el bar de zumos, el submarino y el globo",
-  "Se pueden mirar con su versión sorpresa y su explicación",
-  "Sus ocho canciones y sus fotos"
+  "En Reels, toca un vídeo en el Calendario para verlo, cambiarle la hora, quitarlo de YouTube o marcar si está en TikTok. Y hay una pestaña nueva de YouTube."
  ],
  "cambian": []
 }

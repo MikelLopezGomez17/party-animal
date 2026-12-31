@@ -10,6 +10,7 @@ ul{list-style:none;margin:0;padding:0;width:min(100%,420px);display:grid;gap:9px
    Va del navegador a YouTube directamente, sin servidor. El permiso de Google dura una hora y solo se guarda en esta pestaña.
    - CLIENTE: el «ID de cliente» de Google Cloud (se explica en el README). No es secreto: solo vale desde esta dirección.
    - Solo trabaja sin preguntar si el enlace trae la llave del Taller que ya se aceptó una vez. Así, un enlace que te mande otra persona no puede publicar nada ni llevarse tus números.
+   - También quita vídeos: el Taller pide borrar, ocultar (lo deja en privado, sin perder nada) o volver a publicar. Solo toca los que ha subido esta página o los que reconoce por el título.
    - Lo que se quede a medias (una miniatura, un comentario) se termina la próxima vez que se abra. */
 import { textosYT, LISTA } from './textos.js';
 import { deja } from './buzon.js';
@@ -88,17 +89,19 @@ async function aLista(id, i) {
 // ---------- Lo hecho ----------
 // H: { 'robo-es:1': { id, at: cuándo sale, li, fo, co } }. li y fo: falta la lista o la miniatura. co: comentario por poner; 2, puesto; 0, no lleva
 const H = siempre.lee('hechos') || {}, apunta = () => siempre.pon('hechos', H), min = (t) => Math.round(Date.parse(t) / 6e4) || 0;
+// Cómo se ve un vídeo: 1, público; 0, esperando su hora; 2, oculto (en privado y sin hora)
+const ve = (v) => (v.status.privacyStatus === 'public' ? 1 : v.status.publishAt ? 0 : 2);
 /** Mira en YouTube cómo está todo lo que hay subido y se lo manda al Taller. */
 async function informa(llave, canal, conAna) {
   const ks = Object.keys(H), V = {}, x = new Set(siempre.lee('fuera') || []); let A = {}, an = 0;   // x: borrados en YouTube Studio
   for (let i = 0; i < ks.length; i += 50) for (const v of (await json('videos?part=snippet,status,statistics&id=' + ks.slice(i, i + 50).map((k) => H[k].id).join(','))).items || []) V[v.id] = v;
-  for (const k of ks) { const v = V[H[k].id]; if (!v) { delete H[k]; x.add(k); } else H[k].at = v.status.publishAt || (v.status.privacyStatus === 'public' ? v.snippet.publishedAt : H[k].at); }
+  for (const k of ks) { const v = V[H[k].id]; if (!v) { delete H[k]; x.add(k); } else H[k].oc = +(ve(v) === 2), H[k].at = v.status.publishAt || (v.status.privacyStatus === 'public' ? v.snippet.publishedAt : H[k].at); }
   for (const k in H) x.delete(k); siempre.pon('fuera', [...x].slice(-40)); apunta();
   if (conAna && Object.keys(V).length) try {
     const j = await (await pide(ANA + new URLSearchParams({ ids: 'channel==MINE', startDate: '2026-01-01', endDate: new Date().toISOString().slice(0, 10), metrics: 'views,averageViewPercentage,subscribersGained,shares', dimensions: 'video', filters: 'video==' + Object.keys(V).join(','), sort: '-views', maxResults: 200 }))).json();
     an = 1; for (const [id, , p, s, c] of j.rows || []) A[id] = [Math.round(p), s, c];
   } catch (e) { console.warn('Analytics:', e.message); }
-  await deja(llave, { t: Date.now(), ca: canal, an, x: [...x].slice(-40), h: Object.fromEntries(Object.entries(H).map(([k, h]) => { const v = V[h.id], s = v.statistics || {}; return [k, [h.id, min(h.at), h.co === 2 ? 2 : h.co ? 1 : 0, v.status.privacyStatus === 'public' ? 1 : 0, +s.viewCount || 0, +s.likeCount || 0, +s.commentCount || 0, ...(A[h.id] || [])]]; })) });
+  await deja(llave, { t: Date.now(), ca: canal, an, x: [...x].slice(-40), h: Object.fromEntries(Object.entries(H).map(([k, h]) => { const v = V[h.id], s = v.statistics || {}; return [k, [h.id, min(h.at), h.co === 2 ? 2 : h.co ? 1 : 0, ve(v), +s.viewCount || 0, +s.likeCount || 0, +s.commentCount || 0, ...(A[h.id] || [])]]; })) });
 }
 
 async function va() {
@@ -111,31 +114,46 @@ async function va() {
   const p = aqui.lee('pide'); if (!p?.k) throw new Aviso('Este enlace no lleva nada. Ábrelo desde el Taller.');
   let l; try { l = p.r ? [{ r: p.r, v: p.v, at: '', c: p }] : JSON.parse(p.l || '[]'); } catch { throw new Aviso('Este enlace ha llegado cortado. Vuelve al Taller y prueba otra vez.'); }   // «r»: el enlace de los Talleres de antes
   const R = (await (await fetch(RAMA + 'reels.json?t=' + Math.floor(Date.now() / 6e4))).json()).reels;
-  const L = l.flatMap((x) => { const q = String(x.r).match(/^([a-z0-9]+)-(es|en)$/), r = q && R.find((y) => y.id === q[1]), d = r?.[q[2]]; return d && +x.v === +d.v ? [{ ...x, i: q[2], d, k: `${x.r}:${d.v}`, T: textosYT(d, q[2], x.c || {}) }] : []; });
-  if (l.length && !L.length) throw new Aviso('Hay una versión más nueva de estos vídeos. Míralos en el Taller antes de publicarlos.');
-  $('nm').textContent = L.length ? (L.length === 1 ? '1 vídeo para YouTube' : `${L.length} vídeos para YouTube`) : 'Poniendo YouTube al día';
-  $('li').innerHTML = L.map((x) => `<li><img src="${RAMA}${x.r}.jpg?v=${x.d.v}" alt=""><span></span></li>`).join('');
-  const fila = (n, t, c = '') => { const e = $('li').children[n], s = document.createElement('small'); if (!e) return; s.textContent = t; e.className = c; e.lastChild.replaceChildren(`${L[n].T.titulo} (${L[n].i.toUpperCase()})`, s); };
+  const L = l.flatMap((x) => { const q = String(x.r).match(/^([a-z0-9]+)-(es|en)$/), r = q && R.find((y) => y.id === q[1]), d = r?.[q[2]]; return d && !x.q && +x.v === +d.v ? [{ ...x, i: q[2], d, k: `${x.r}:${d.v}`, T: textosYT(d, q[2], x.c || {}) }] : []; });
+  // Lo que hay que quitar (q: «borra», «oculta» o «publica») va por su clave, aunque el vídeo ya no esté en la lista
+  const Q = l.flatMap((x) => { const q = String(x.r).match(/^([a-z0-9]+)-(es|en)$/), r = q && R.find((y) => y.id === q[1]); return q && ['borra', 'oculta', 'publica'].includes(x.q) ? [{ r: x.r, i: q[2], q: x.q, d: { v: +x.v }, k: `${x.r}:${+x.v}`, id: String(x.id || ''), T: { titulo: r?.[q[2]] ? textosYT(r[q[2]], q[2], {}).titulo : q[1] } }] : []; });
+  const TD = [...Q, ...L]; if (l.length && !TD.length) throw new Aviso('Hay una versión más nueva de estos vídeos. Míralos en el Taller antes de publicarlos.');
+  $('nm').textContent = Q.length ? (TD.length === 1 ? '1 cambio en YouTube' : `${TD.length} cambios en YouTube`) : L.length ? (L.length === 1 ? '1 vídeo para YouTube' : `${L.length} vídeos para YouTube`) : 'Poniendo YouTube al día';
+  $('li').innerHTML = TD.map((x) => `<li><img src="${RAMA}${x.r}.jpg?v=${x.d.v}" alt=""><span></span></li>`).join('');
+  const fila = (n, t, c = '') => { const e = $('li').children[n], s = document.createElement('small'); if (!e) return; s.textContent = t; e.className = c; e.lastChild.replaceChildren(`${TD[n].T.titulo} (${TD[n].i.toUpperCase()})`, s); };
   const cuando = (at) => (at && Date.parse(at) > Date.now() ? 'sale el ' + new Date(at).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'ya publicado');
-  L.forEach((x, n) => fila(n, 'En espera'));
+  TD.forEach((x, n) => fila(n, 'En espera'));
   di('Conectando con tu canal…'); await permiso(L.length ? 25 : 2);   // para que no caduque a mitad de la subida
   const c = (await json('channels?part=snippet,contentDetails&mine=true')).items?.[0]; if (!c) throw new Aviso('Esa cuenta de Google no tiene canal de YouTube.');
-  if (siempre.lee('canal') !== c.id || siempre.lee('llave') !== p.k) { await pregunta(`Se va a conectar el Taller con el canal «${c.snippet.title}». Si es el tuyo, a partir de ahora lo que apruebes en el Taller se subirá aquí sin volver a preguntar.`, `Conectar ${c.snippet.title}`); siempre.pon('canal', c.id); siempre.pon('llave', p.k); }
+  const nuevo = siempre.lee('canal') !== c.id || siempre.lee('llave') !== p.k;
+  if (nuevo) { await pregunta(`Se va a conectar el Taller con el canal «${c.snippet.title}». Si es el tuyo, a partir de ahora lo que apruebes en el Taller se subirá aquí sin volver a preguntar.`, `Conectar ${c.snippet.title}`); siempre.pon('canal', c.id); siempre.pon('llave', p.k); }
   const canal = [c.id, c.snippet.title]; try { await navigator.wakeLock?.request('screen'); } catch { /* da igual */ }
 
   // Lo que ya está en el canal, subido desde otro aparato o a mano, no se repite: se reconoce por el título
   di('Mirando lo que ya hay en el canal…');
   const pela = (t) => t.replace(/#[\p{L}\p{N}_]+/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();   // sin hashtags, emojis ni signos: los subidos a mano los llevan en el título
-  const T = new Map((await todo(`playlistItems?part=snippet,contentDetails&playlistId=${c.contentDetails.relatedPlaylists.uploads}`, 400).catch((e) => { if (e.m === 'playlistNotFound') return []; throw e; })).map((x) => [pela(x.snippet.title), x]).reverse());
+  const B = new Set(siempre.lee('borrados') || []), T = new Map((await todo(`playlistItems?part=snippet,contentDetails&playlistId=${c.contentDetails.relatedPlaylists.uploads}`, 400).catch((e) => { if (e.m === 'playlistNotFound') return []; throw e; })).filter((x) => !B.has(x.contentDetails.videoId)).map((x) => [pela(x.snippet.title), x]).reverse());
   const esta = (k, t) => { const x = T.get(pela(t)); if (x && !H[k]) H[k] = { id: x.contentDetails.videoId, at: x.contentDetails.videoPublishedAt || x.snippet.publishedAt, co: 0 }; };
   for (const r of R) for (const i of ['es', 'en']) if (r[i]) esta(`${r.id}-${i}:${r[i].v}`, textosYT(r[i], i).titulo);
   for (const x of L) esta(x.k, x.T.titulo);
   apunta();
 
   let mal = null;
-  try {
-    for (const [n, x] of L.entries()) {
-      const ya = H[x.k], paso = (f) => { barra((n + f) / L.length); fila(n, f < .3 ? 'Descargando…' : f < 1 ? `Subiendo, ${Math.round((f - .3) / .7 * 100)} %` : 'Guardando en YouTube…'); };
+  if (Q.length && nuevo) await pregunta(`Vas a cambiar en YouTube: ${Q.map((x) => `${{ borra: 'borrar', oculta: 'ocultar', publica: 'publicar otra vez' }[x.q]} «${x.T.titulo}» (${x.i.toUpperCase()})`).join(', ')}.`, 'Seguir');
+  if (Q.length) di('Haciendo los cambios…');
+  for (const [n, x] of Q.entries()) try {
+    // Si este navegador no lo tiene apuntado, vale el que dice el Taller, siempre que sea de este canal
+    let id = H[x.k]?.id; if (!id && /^[\w-]{11}$/.test(x.id)) { const v = (await json('videos?part=snippet&id=' + x.id)).items?.[0]; if (v?.snippet.channelId === c.id) id = x.id; else if (v) throw new Aviso('Ese vídeo no es de este canal.'); }
+    if (x.q === 'borra') {
+      if (id) { await pide(API + 'videos?id=' + id, { method: 'DELETE' }).catch((e) => { if (e.m !== 'videoNotFound') throw e; }); B.add(id); siempre.pon('borrados', [...B].slice(-60)); }
+      delete H[x.k]; siempre.pon('fuera', [...new Set([...siempre.lee('fuera') || [], x.k])].slice(-40)); apunta(); fila(n, id ? 'Borrado' : 'Ya no estaba en YouTube', 'h');
+    } else if (id) {
+      const oc = x.q === 'oculta'; await manda('videos?part=status', { id, status: { privacyStatus: oc ? 'private' : 'public', selfDeclaredMadeForKids: false, containsSyntheticMedia: true } }, 'PUT'); H[x.k] ||= { id, at: new Date().toISOString(), co: 0 }; if (oc && Date.parse(H[x.k].at) > Date.now()) H[x.k].at = new Date().toISOString(); H[x.k].oc = +oc; apunta(); fila(n, oc ? 'Oculto: solo lo ves tú' : 'Publicado otra vez', 'h');
+    } else fila(n, 'Ya no estaba en YouTube', 'f');
+  } catch (e) { fila(n, 'No se ha podido cambiar', 'f'); mal ||= e; }
+  if (!mal) try {
+    for (const [n0, x] of L.entries()) {
+      const n = n0 + Q.length, ya = H[x.k], paso = (f) => { barra((n0 + f) / L.length); fila(n, f < .3 ? 'Descargando…' : f < 1 ? `Subiendo, ${Math.round((f - .3) / .7 * 100)} %` : 'Guardando en YouTube…'); };
       if (ya) {   // ya subido: como mucho cambia la hora
         if (x.at && Date.parse(ya.at) > Date.now() && min(x.at) !== min(ya.at)) { await manda('videos?part=status', { id: ya.id, status: estado(x.at) }, 'PUT'); ya.at = x.at; apunta(); }
         fila(n, 'Ya estaba subido: ' + cuando(ya.at), 'h'); continue;
@@ -149,17 +167,17 @@ async function va() {
     }
   } catch (e) { mal = e; }
   $('barra').hidden = true; if (!mal) di('Avisando al Taller…');
-  await informa(p.k, canal, !L.length).catch((e) => { if (!mal) mal = e; });
+  await informa(p.k, canal, !TD.length).catch((e) => { if (!mal) mal = e; });
   if (mal) throw mal;
 
   // Lo que queda: listas, comentarios de los que ya han salido y miniaturas. También lo que se quedó a medias otro día
   const falta = [];
   for (const [k, x] of Object.entries(H)) if (x.li) { di('Metiéndolos en su lista…'); try { await aLista(x.id, k.split(/[-:]/)[1]); x.li = 0; } catch (e) { console.warn(e); falta.push('la lista'); } apunta(); }
-  for (const x of Object.values(H)) if (typeof x.co === 'string' && x.co && Date.parse(x.at) < Date.now()) { di('Poniendo los comentarios…'); try { await manda('commentThreads?part=snippet', { snippet: { channelId: c.id, videoId: x.id, topLevelComment: { snippet: { textOriginal: x.co } } } }); x.co = 2; } catch (e) { console.warn(e); falta.push('el comentario'); } apunta(); }
+  for (const x of Object.values(H)) if (typeof x.co === 'string' && x.co && !x.oc && Date.parse(x.at) < Date.now()) { di('Poniendo los comentarios…'); try { await manda('commentThreads?part=snippet', { snippet: { channelId: c.id, videoId: x.id, topLevelComment: { snippet: { textOriginal: x.co } } } }); x.co = 2; } catch (e) { console.warn(e); falta.push('el comentario'); } apunta(); }
   const F = Object.entries(H).filter(([, x]) => x.fo);
   for (const [n, [k, x]] of F.entries()) { di(`Ya está subido. Poniendo ${F.length > 1 ? `las miniaturas (${n + 1} de ${F.length})` : 'la miniatura'}: YouTube tarda unos minutos. Si cierras esta página, se pone la próxima vez.`); try { const [s, v] = k.split(':'); if (await miniatura(x.id, s, v)) x.fo = 0; else falta.push('la miniatura'); } catch (e) { console.warn(e); falta.push('la miniatura'); } apunta(); }
   di('Apuntando las visitas…'); await informa(p.k, canal, true);
-  $('nm').textContent = L.length ? 'Todo listo' : 'YouTube al día';
+  $('nm').textContent = TD.length ? 'Todo listo' : 'YouTube al día';
   di(`${falta.length ? `Ha quedado pendiente ${[...new Set(falta)].join(' y ')}. Se intenta otra vez la próxima que entres. ` : ''}Ya puedes volver al Taller.`);
 }
 va().catch((e) => { $('barra').hidden = true; $('nm').textContent = 'No se ha podido terminar'; di(e instanceof Aviso ? e.message : 'Mira si tienes internet y prueba otra vez desde el Taller. Lo que ya esté subido no se repite.'); console.warn(e); });

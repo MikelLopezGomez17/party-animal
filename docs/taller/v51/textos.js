@@ -3,7 +3,7 @@ import { ACIERTO, AWARDS, AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, JEFE, MAX_
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
 import { VALE } from './misiones.js';
-export const VER = {"v":50,"dir":"v50","juego":"5.6","fecha":"2026-12-31","app":1,"notas":["Los ocho minijuegos nuevos: el toro mecánico, la vía loca, ¿qué ha cambiado?, la orquesta, los muñecos gigantes, el bar de zumos, el submarino y el globo","Se pueden mirar con su versión sorpresa y su explicación","Sus ocho canciones y sus fotos"],"cambian":[]};
+export const VER = {"v":51,"dir":"v51","juego":"5.6","fecha":"2026-12-31","app":1,"notas":["En Reels, toca un vídeo en el Calendario para verlo, cambiarle la hora, quitarlo de YouTube o marcar si está en TikTok. Y hay una pestaña nueva de YouTube."],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>', MARCAS = { PREMIO: VALE.reto };
 const EMOTES = [{ k: 'baile', nm: 'Bailar' }, { k: 'saludo', nm: 'Saludar' }, { k: 'salto', nm: 'Saltar' }, { k: 'giro', nm: 'Girar' }];
