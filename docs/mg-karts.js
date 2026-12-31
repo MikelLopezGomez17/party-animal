@@ -3043,8 +3043,8 @@ export function ctrl(c) {
     el.innerHTML = `<div class="ktw off"><div class="ktinfo"><div class="ktp" id="ktp"></div><div class="ktl" id="ktl"></div><div class="st" id="ktst">Mira la pantalla…</div></div>
       <button class="ktb l" id="ktL" aria-label="Girar a la izquierda">${ARROW(-1)}</button>
       <button class="ktb r" id="ktR" aria-label="Girar a la derecha">${ARROW(1)}</button>
-      <button class="kti" id="ktI" aria-label="Usar el objeto"><small>OBJETO</small><span class="ic" id="ktic"></span><b id="ktin"></b></button>
-      <button class="ktd" id="ktD" aria-label="Derrapar"><span><i></i><span>DERRAPE</span><small>con un lado pulsado; suelta para el turbo</small></button></div>`;
+      <button class="kti" id="ktI" data-tecla="Enter KeyE ShiftLeft ShiftRight ArrowDown KeyS" aria-label="Usar el objeto"><small>OBJETO</small><span class="ic" id="ktic"></span><b id="ktin"></b></button>
+      <button class="ktd" id="ktD" data-tecla="Space ArrowUp KeyW" aria-label="Derrapar"><span><i></i><span>DERRAPE</span><small>con un lado pulsado; suelta para el turbo</small></button></div>`;
     Object.assign(g, { L: false, R: false, D: false, u: 0, seq: Date.now(), on: false, idx: Math.max(0, mg.tm.flat().indexOf(mine.id)), fl: 0, it: -1, key: '', ph: '' });
     const q = (s) => el.querySelector(s);
     // now: la jugada sale además como aviso directo (llega a la tablet sin esperar a su siguiente fotograma). Solo al tocar o soltar un botón;

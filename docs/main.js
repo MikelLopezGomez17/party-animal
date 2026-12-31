@@ -1,5 +1,6 @@
 // CoCo Party: pantallas, partida en la tablet (anfitriona) y mando del móvil.
 // La tablet ejecuta las reglas; los móviles solo envían elecciones y reciben el estado por la sala.
+import { avisa3d } from './sin3d.js';
 import { MANO, TABLET, PC, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
 import { DUELO, ACIERTO, RECTA, RECTA_RD, sabeKey, newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARDS, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs, DURA } from './rules.js';
@@ -168,7 +169,7 @@ let myProf = cargaProf(), eraInv = esInvitado();
 let obra = null, obrando = false;   // la isla a medio construir (ver renderHome)
 function ensureBoard() {
   if (board) return board;
-  try { board = new BoardView($('board'), { follow: 'auto', hecha: obra?.fin() }); board.setQuality(store.get('pa.gfx') || 'auto'); } catch (e) { console.error(e); board = null; }
+  try { board = new BoardView($('board'), { follow: 'auto', hecha: obra?.fin() }); board.setQuality(store.get('pa.gfx') || 'auto'); } catch (e) { console.error(e); board = null; avisa3d(); }
   obra = null;
   return board;
 }
@@ -472,7 +473,7 @@ let lobStage = null, lobLay = null;
 const lobSeen = new Set();
 function ensureLobStage() {
   if (lobStage) return lobStage;
-  try { lobStage = new LobbyStage($('lobcv'), (lay) => { lobLay = lay; renderLobTags(); }); } catch (e) { console.error(e); lobStage = null; }
+  try { lobStage = new LobbyStage($('lobcv'), (lay) => { lobLay = lay; renderLobTags(); }); } catch (e) { console.error(e); lobStage = null; avisa3d(); }
   return lobStage;
 }
 // Al salir de la sala se suelta su motor gráfico: cada motor abierto de más le quita memoria al tablero.
@@ -1370,6 +1371,8 @@ function renderPrompt() {
 }
 
 let toastT = 0, diceT = 0, diceT2 = 0, roulT = 0, roulRot = 0, roulAnim = null;
+// En un ordenador, la primera vez que sale el mando de un minijuego se cuentan las teclas (teclas.js)
+addEventListener('pa-teclas', () => { if (store.get('pa.tec')) return; store.set('pa.tec', 1); setTimeout(() => toast('Con el teclado: flechas para moverte y espacio para el botón', 6000), 500); });
 function toast(txt, ms = 2600) {
   const el = $('toast');
   el.textContent = txt;

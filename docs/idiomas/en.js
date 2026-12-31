@@ -3951,5 +3951,20 @@ CCi.pon('en', {
 "pirata": "pirate",
 "perro": "dog",
 "gancho": "claw",
-"topo": "mole"
+"topo": "mole",
+"Este ordenador no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.": "This computer can’t connect to the room. Check your internet connection and come back in.",
+"Este ordenador es el mando": "This computer is the controller",
+"De momento esto se guarda solo en este ordenador. Pasará a tu cuenta en cuanto se pueda.": "For now this is only saved on this computer. It will move to your account as soon as it can.",
+"De este ordenador cuando hace de mando": "On this computer when it’s the controller",
+"Solo de este ordenador: la pantalla grande tiene los suyos": "Only on this computer: the big screen has its own",
+"Falta encender los gráficos": "Graphics need turning on",
+"Aquí no se puede ver la isla": "The island can’t be shown here",
+"Este navegador tiene apagada la aceleración de gráficos y por eso no se ven la isla ni los minijuegos. Se arregla así:": "Graphics acceleration is turned off in this browser, so the island and the minigames don’t show. Here’s how to fix it:",
+"Este dispositivo no puede dibujar la isla ni los minijuegos, pero sí sirve como mando para unirte a una partida.": "This device can’t draw the island or the minigames, but it works as a controller to join a game.",
+"Abre los ajustes del navegador y busca «aceleración».": "Open your browser’s settings and search for “acceleration”.",
+"Activa la aceleración por hardware (o de gráficos).": "Turn on hardware (or graphics) acceleration.",
+"Cierra el navegador del todo y vuelve a entrar en el juego.": "Close the browser completely and open the game again.",
+"Volver a probar": "Try again",
+"Con el teclado: flechas para moverte y espacio para el botón": "With the keyboard: arrows to move and space for the button",
+"Muévete con las flechas o arrastra con el ratón": "Move with the arrow keys or drag with the mouse"
 });

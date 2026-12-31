@@ -3951,5 +3951,20 @@ CCi.pon('it', {
 "pirata": "pirata",
 "perro": "cane",
 "gancho": "pinza",
-"topo": "talpa"
+"topo": "talpa",
+"Este ordenador no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.": "Questo computer non riesce a collegarsi alla stanza. Controlla la connessione a internet e rientra.",
+"Este ordenador es el mando": "Questo computer è il controller",
+"De momento esto se guarda solo en este ordenador. Pasará a tu cuenta en cuanto se pueda.": "Per ora questo si salva solo su questo computer. Passerà al tuo account appena possibile.",
+"De este ordenador cuando hace de mando": "Di questo computer quando fa da controller",
+"Solo de este ordenador: la pantalla grande tiene los suyos": "Solo di questo computer: lo schermo grande ha i suoi",
+"Falta encender los gráficos": "Bisogna attivare la grafica",
+"Aquí no se puede ver la isla": "Qui non si può vedere l’isola",
+"Este navegador tiene apagada la aceleración de gráficos y por eso no se ven la isla ni los minijuegos. Se arregla así:": "In questo browser l’accelerazione grafica è disattivata e per questo non si vedono l’isola né i minigiochi. Si risolve così:",
+"Este dispositivo no puede dibujar la isla ni los minijuegos, pero sí sirve como mando para unirte a una partida.": "Questo dispositivo non riesce a disegnare l’isola né i minigiochi, ma va bene come controller per unirti a una partita.",
+"Abre los ajustes del navegador y busca «aceleración».": "Apri le impostazioni del browser e cerca «accelerazione».",
+"Activa la aceleración por hardware (o de gráficos).": "Attiva l’accelerazione hardware (o grafica).",
+"Cierra el navegador del todo y vuelve a entrar en el juego.": "Chiudi del tutto il browser e rientra nel gioco.",
+"Volver a probar": "Riprova",
+"Con el teclado: flechas para moverte y espacio para el botón": "Con la tastiera: frecce per muoverti e spazio per il pulsante",
+"Muévete con las flechas o arrastra con el ratón": "Muoviti con le frecce o trascina con il mouse"
 });

@@ -1,6 +1,7 @@
 // CoCo Party: el teclado de los ordenadores, cuando hacen de mando. Las flechas (o WASD) mueven la palanca o la cruceta y, si el mando no tiene,
 // pulsan el botón que queda a ese lado. El espacio (o Intro) pulsa el botón principal, y los números, los botones por su orden.
-// Se hace como si un dedo tocara cada cosa: así vale para todos los minijuegos y ninguno tiene que saberlo.
+// Se hace como si un dedo tocara cada cosa: así vale para todos los minijuegos y casi ninguno tiene que saberlo. Lo que quiera otra tecla la dice
+// con data-tecla="Space KeyE" (las que sean), y una zona por la que se desliza el dedo, con data-desliza.
 import { PC } from './calidad.js';
 
 const LADO = { ArrowUp: 'u', KeyW: 'u', ArrowRight: 'r', KeyD: 'r', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l' };
@@ -19,7 +20,7 @@ function botones() {
 const grande = (l) => l.reduce((m, b) => (!m || b.offsetWidth * b.offsetHeight > m.offsetWidth * m.offsetHeight ? b : m), null);
 /** El botón que queda más hacia un lado, si lo hay. */
 function deLado(l) {
-  const b = botones(); if (b.length < 2) return null; const p = b.map(centro), mx = p.reduce((s, q) => s + q[0], 0) / p.length, my = p.reduce((s, q) => s + q[1], 0) / p.length; let m = null, k = 0;
+  const b = botones(), q = b.filter((x) => !x.dataset.tecla && x.classList.contains(l)); if (q.length === 1) return q[0]; if (b.length < 2) return null; const p = b.map(centro), mx = p.reduce((s, q) => s + q[0], 0) / p.length, my = p.reduce((s, q) => s + q[1], 0) / p.length; let m = null, k = 0;
   p.forEach((q, i) => { const x = q[0] - mx, y = q[1] - my, d = x * VA[l][0] + y * VA[l][1]; if (d > 8 && d > Math.hypot(x, y) * 0.75 && d > k + 2) { k = d; m = b[i]; } });
   return m;
 }
@@ -46,10 +47,12 @@ const hay = () => ve($('cmgc')) || $('ctrl')?.classList.contains('on');
 export function tecla(e) {
   if (!PC || e.ctrlKey || e.altKey || e.metaKey || !hay() || document.querySelector('.over.on')) return false;
   if (document.activeElement?.matches?.('input,textarea,select,[role="slider"]')) return false;
-  const c = e.code, l = LADO[c];
+  const c = e.code, l = LADO[c], suyo = ve($('cmgc')) && [...document.querySelectorAll(`#cmgc [data-tecla~="${c}"]`)].find(ve);
+  if (suyo) { if (!e.repeat && !suelta.has(c) && !suyo.disabled) suelta.set(c, aprieta(suyo)); return true; }
   if (l) {
     if (!ve($('cmgc'))) return false; if (e.repeat || lados.has(c) || suelta.has(c)) return true;
     if (pal || document.querySelector('#cmgc .dp,#cmgc .cru')) { lados.set(c, l); mueve(); return true; }
+    const z = document.querySelector('#cmgc [data-desliza]'); if (ve(z)) { const id = ++num, [x, y, r] = centro(z), k = Math.min(r * 0.7, 90), v = VA[l]; dedo(z, 'pointerdown', id, x, y); for (const f of [0.4, 0.75, 1]) dedo(z, 'pointermove', id, x + v[0] * k * f, y + v[1] * k * f); dedo(z, 'pointerup', id, x + v[0] * k, y + v[1] * k); return true; }
     const b = deLado(l); if (b) suelta.set(c, aprieta(b)); return true;
   }
   const ok = c === 'Space' || c === 'Enter' || c === 'NumpadEnter', n = /^(?:Digit|Numpad)([1-9])$/.exec(c); if (!ok && !n) return false;

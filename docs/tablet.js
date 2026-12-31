@@ -163,7 +163,8 @@ const CSSP = `
   .lobcode.qr>span{grid-area:1/1;align-self:end}.lobcode.qr>b{grid-area:2/1;font-size:clamp(36px,12vh - 2px,60px);letter-spacing:.08em;margin-right:-.08em}.lobcode.qr .status{grid-area:3/1;align-self:start}.lobcode.qr small{grid-area:4/1/5/3}
   .lobcode.qr #lobqr{grid-area:1/2/4/3;width:min(26vh,156px)}
 }
-button:not(:disabled),[role=button],label.swt,summary{cursor:pointer}`;
+button:not(:disabled),[role=button],label.swt,summary{cursor:pointer}
+#cmrot{display:none!important}`;
 
 /** Se llama cuando ya están puestas las demás ventanas. */
 export function monta() {

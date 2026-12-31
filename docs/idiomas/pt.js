@@ -3951,5 +3951,20 @@ CCi.pon('pt', {
 "pirata": "pirata",
 "perro": "cachorro",
 "gancho": "garra",
-"topo": "toupeira"
+"topo": "toupeira",
+"Este ordenador no puede conectarse a la sala. Comprueba la conexión a internet y vuelve a entrar.": "Este computador não consegue se conectar à sala. Confira a conexão com a internet e entre de novo.",
+"Este ordenador es el mando": "Este computador é o controle",
+"De momento esto se guarda solo en este ordenador. Pasará a tu cuenta en cuanto se pueda.": "Por enquanto isto fica salvo só neste computador. Vai para a sua conta assim que der.",
+"De este ordenador cuando hace de mando": "Deste computador quando é o controle",
+"Solo de este ordenador: la pantalla grande tiene los suyos": "Só deste computador: a tela grande tem os dela",
+"Falta encender los gráficos": "Falta ligar os gráficos",
+"Aquí no se puede ver la isla": "Aqui não dá para ver a ilha",
+"Este navegador tiene apagada la aceleración de gráficos y por eso no se ven la isla ni los minijuegos. Se arregla así:": "A aceleração gráfica está desligada neste navegador e por isso a ilha e os minijogos não aparecem. Veja como resolver:",
+"Este dispositivo no puede dibujar la isla ni los minijuegos, pero sí sirve como mando para unirte a una partida.": "Este aparelho não consegue desenhar a ilha nem os minijogos, mas serve como controle para entrar numa partida.",
+"Abre los ajustes del navegador y busca «aceleración».": "Abra as configurações do navegador e procure “aceleração”.",
+"Activa la aceleración por hardware (o de gráficos).": "Ative a aceleração de hardware (ou gráfica).",
+"Cierra el navegador del todo y vuelve a entrar en el juego.": "Feche o navegador por completo e entre no jogo de novo.",
+"Volver a probar": "Tentar de novo",
+"Con el teclado: flechas para moverte y espacio para el botón": "No teclado: setas para se mover e espaço para o botão",
+"Muévete con las flechas o arrastra con el ratón": "Mova-se com as setas ou arraste com o mouse"
 });
