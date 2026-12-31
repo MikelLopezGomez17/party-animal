@@ -172,4 +172,5 @@
 "{0}api/",
 "{0}calc({1} + var(--mas,0px)){2}",
 "{0}canciones/{1}",
+"{0}px \"Lilita One\", sans-serif",
 "|ropa|{0}"]

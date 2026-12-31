@@ -130,7 +130,7 @@ export async function play(stage, info) {
 }
 
 // ---------- Mando ----------
-const estiloC = () => { if (document.getElementById('cbcss')) return; const e = document.createElement('style'); e.id = 'cbcss'; e.textContent = (self.PAz || String)(`#cmg .cbk{position:relative;flex:1 1 auto;min-height:0;width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(6px,2cqmin,14px)}
+const estiloC = () => { if (document.getElementById('cbcss')) return; const e = document.createElement('style'); e.id = 'cbcss'; e.textContent = (self.PAz || String)(`#cmg .cbk{position:relative;flex:1 1 auto;min-height:0;width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(6px,2cqmin,14px);box-sizing:border-box;padding:7px 5px 8px}
 #cmg .cbk button{position:relative;min-width:0;min-height:0;border:4px solid #1d1b3a;border-radius:18px;background:#fff;color:#1d1b3a;box-shadow:0 5px 0 #0e0c24;font:400 clamp(12px,3.5cqmin,19px)/1.05 "Lilita One",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 4px 6px;touch-action:none;transition:transform .06s,background .12s}
 #cmg .cbk svg{height:min(56%,74px);width:auto;max-width:80%;fill:#1d1b3a;min-height:0}
 #cmg .cbk button.si{background:#ffd23f;transform:translateY(4px);box-shadow:0 1px 0 #0e0c24}#cmg .cbk button.bien{background:#7dffb0}#cmg .cbk button.mal{background:#ff9fb4}
