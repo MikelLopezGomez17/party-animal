@@ -22,7 +22,7 @@ export const GOALS = [
   { k: 'vu', v: 2, nm: '2 vueltas' }, { k: 'vu', v: 3, nm: '3 vueltas' }, { k: 'vu', v: 4, nm: '4 vueltas' },
 ];
 // Cuánto dura una partida de verdad, en minutos, con 2, 3 y 4 jugadores: sale de jugar cientos de partidas a cámara rápida (herramientas/duracion.mjs)
-export const DURA = { tg100: [25, 35, 40], tg150: [35, 50, 65], tg200: [55, 75, 95], rd20: [40, 45, 55], rd30: [55, 70, 85], rd40: [70, 95, 115], vu2: [45, 55, 60], vu3: [65, 85, 95], vu4: [95, 110, 130] };
+export const DURA = { tg100: [25, 30, 35], tg150: [35, 50, 55], tg200: [55, 80, 95], rd20: [35, 45, 55], rd30: [55, 70, 80], rd40: [75, 90, 110], vu2: [45, 50, 60], vu3: [65, 80, 95], vu4: [90, 110, 135] };
 // Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, guía de los minijuegos (pr), sorpresas y minijuegos apagados.
 export const cleanOpts = (o) => {
   const ids = MINIGAMES.filter((m) => !m.wip).map((m) => m.id), off = Array.isArray(o?.off) ? ids.filter((id) => o.off.includes(id)) : [];
@@ -341,6 +341,48 @@ export const MINIGAMES = [
     vr: { nm: 'Tablas podridas', txt: 'También se rompen muchas tablas bien puestas, así que no te fíes de nadie.' },
     txt: 'La bodega de un barco hace agua y todo el mundo repara con el mismo botón, pero una persona es el topo: sus tablas aguantan unos segundos y se rompen. Nadie sabe quién es: cada cual ve su papel en su móvil, dejando pulsado un botón. Si el agua llena la bodega, gana el topo. Si el barco aguanta 45 segundos, votáis en el móvil quién creéis que es. La tripulación gana si el topo es quien más votos se lleva; si hay empate, o acusáis a otra persona, gana el topo. Ojo: de vez en cuando también se rompe una tabla buena.',
     ph: 'Joystick para correr y REPARA, varias veces, al lado de una grieta. Al final, toca a quien creas que es el topo.',
+  },
+  {
+    id: 'muro', nm: 'El muro de la selva', pose: 'h', md: ['todos', '1v1'],
+    br: 'Métete en un hueco antes de que el muro te tire al agua.',
+    vr: { nm: 'Muros bailones', txt: 'Los muros se mueven de lado a lado mientras se acercan: el hueco nunca está quieto.' },
+    txt: 'Por la pasarela vienen muros de troncos y solo se pasa por sus huecos. Los verdes son puertas: basta con estar delante. Los amarillos son tramos bajos: hay que saltarlos. En los huecos estrechos solo cabe un animal, así que habrá empujones. Si te pilla el muro, te va llevando hacia el borde, pero todavía puedes correr de lado hasta el hueco y salvarte. Cada vez vienen más deprisa y con menos sitio. Tienes dos vidas: gana quien aguante más.',
+    ph: 'Joystick para correr y SALTA para los huecos amarillos. Tu móvil vibra cuando te empuja el muro.',
+  },
+  {
+    id: 'contar', nm: 'El desfile', pose: 'any', md: ['todos', '1v1'],
+    br: 'Pasa un desfile de bichos: ¿cuántos cangrejos había?',
+    vr: { nm: 'Pregunta sorpresa', txt: 'No sabes qué bicho tendrás que contar hasta que acaba el desfile: fíjate en todos.' },
+    txt: 'Por el paseo pasa un desfile de bichos y hay que contar los cangrejos, también los pequeños y los que van subidos en otros. Cuando acaba, cada persona dice en secreto en su móvil cuántos había, y luego salen los cangrejos y se cuentan de uno en uno. Clavarlo vale 3 puntos y fallar por uno, 1 punto. Son 4 rondas: cada vez pasan más bichos y más deprisa, en la tercera se cuelan langostas, que no cuentan, y en la cuarta el desfile va en los dos sentidos. Si hay empate, gana quien menos se haya equivocado en total.',
+    ph: 'Mira la pantalla grande mientras pasa el desfile. Luego sube o baja el número en tu móvil y pulsa LISTO. Si se acaba el tiempo, vale el número que tengas puesto.',
+  },
+  {
+    id: 'farol', nm: 'Farol', pose: 'any', md: ['todos', '1v1'],
+    br: 'Di cuántos cocos tienes… o miente sin que te pillen.',
+    vr: { nm: 'Coco podrido', txt: 'Hay cartas sin ningún coco, y con ellas toca mentir a la fuerza.' },
+    txt: 'Cada persona ve en su móvil una carta secreta con 1, 2 o 3 cocos y dice cuántos tiene: puede decir la verdad o echarse un farol. Luego se juzga a cada una por turnos y el resto decide si se lo cree. Por cada persona que te crea te llevas los cocos que has dicho. Si es un farol, quien te pille se lleva esos cocos. Si era verdad, los cobras igual y quien te haya creído gana 1. Gana quien más cocos tenga al final.',
+    ph: 'Mira tu carta en el móvil sin que la vea nadie y toca cuántos cocos dices que tienes. Cuando hable otra persona, pulsa ME LO CREO o ¡ES UN FAROL!',
+  },
+  {
+    id: 'futbolin', nm: 'El futbolín', pose: 'h', md: ['2v2'],
+    br: 'Una persona lleva la defensa y la otra el ataque.',
+    vr: { nm: 'Dos cocos', txt: 'Hay dos cocos en la mesa a la vez y gana quien llegue antes a 7 goles.' },
+    txt: 'Un futbolín por parejas con un coco de pelota. Una persona lleva la defensa, con el portero y los dos defensas, y la otra el ataque, con los medios y los delanteros. Las barras se deslizan arriba y abajo, y al chutar los muñecos dan la vuelta. Si le das con el centro del pie el coco sale recto, y si le das con el borde sale en diagonal. Gana la pareja que llegue antes a 5 goles. Si se acaba el tiempo con empate, hay gol de oro.',
+    ph: 'Desliza el dedo arriba y abajo para mover tus dos barras y pulsa CHUTA cuando el coco esté a tus pies.',
+  },
+  {
+    id: 'caja', nm: 'La caja fuerte', pose: 'any', md: ['2v2'],
+    br: 'Una persona ve la clave y la otra tiene los botones.',
+    vr: { nm: 'Teclado loco', txt: 'Los botones cambian de sitio con cada acierto.' },
+    txt: 'Cada pareja tiene una caja fuerte. Una persona ve la clave en su móvil, que es una fila de símbolos, y la otra tiene los botones: hay que contarse los símbolos de viva voz y pulsarlos en orden. Si se falla uno, la clave empieza otra vez. En cada caja se cambian los papeles y los símbolos se parecen más. Gana la pareja que abra antes tres cajas.',
+    ph: 'Si ves la clave, cuéntale los símbolos en voz alta a tu pareja. Si tienes los botones, púlsalos en el orden que te diga. No vale enseñarse el móvil.',
+  },
+  {
+    id: 'carro', nm: 'El carro de cocos', pose: 'h', md: ['2v2'],
+    br: 'Una persona conduce, la otra dispara y a mitad os cambiáis.',
+    vr: { nm: 'Cocos saltarines', txt: 'Los disparos rebotan en el suelo, en las rocas y en la valla.' },
+    txt: 'Cada pareja va en un carro con un cañón de bambú. Una persona conduce y la otra apunta y dispara. Los cocos se cargan pasando por encima, y en el carro caben 6. Darle al otro carro vale 2 puntos, lo hace dar vueltas y le tira cocos al suelo; reventar una piñata vale 1. A mitad de la partida os cambiáis el sitio. Gana la pareja que sume más puntos.',
+    ph: 'Si conduces, joystick para llevar el carro y TURBO para acelerar. Si disparas, joystick para apuntar y FUEGO. Tus cocos salen arriba.',
   },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).

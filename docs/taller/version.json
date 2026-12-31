@@ -1,12 +1,14 @@
 {
- "v": 45,
- "dir": "v45",
- "juego": "5.1",
+ "v": 46,
+ "dir": "v46",
+ "juego": "5.2",
  "fecha": "2026-12-31",
  "app": 1,
  "notas": [
-  "La isla enseña los tres eventos nuevos y la noche: niebla, terremoto, desfile de cangrejos y de noche",
-  "En Textos salen todas las frases del loro que comenta la partida, y las diez misiones y los cinco premios nuevos"
+  "Versión 5.2: seis minijuegos nuevos para probar",
+  "Por parejas: El futbolín, La caja fuerte y El carro de cocos",
+  "Todos contra todos y 1 contra 1: El muro de la selva, El desfile y Farol",
+  "Cada uno, con su versión sorpresa, su canción y su explicación"
  ],
  "cambian": []
 }

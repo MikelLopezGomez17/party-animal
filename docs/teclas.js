@@ -56,7 +56,7 @@ export function tecla(e) {
     const b = deLado(l); if (b) suelta.set(c, aprieta(b)); return true;
   }
   const ok = c === 'Space' || c === 'Enter' || c === 'NumpadEnter', n = /^(?:Digit|Numpad)([1-9])$/.exec(c); if (!ok && !n) return false;
-  if (e.repeat || suelta.has(c)) return true;
+  if (e.repeat || suelta.has(c) || (ok && document.querySelector('#cmgc [data-cifras]'))) return true;   // con un teclado de símbolos no hay botón grande: solo valen los números
   const t = botones(), b = ok ? grande(t) : t.map((q) => [q, centro(q)]).sort((p, q) => (Math.abs(p[1][1] - q[1][1]) > 14 ? p[1][1] - q[1][1] : p[1][0] - q[1][0]))[n[1] - 1]?.[0];
   if (!b) return false; suelta.set(c, aprieta(b)); return true;
 }
