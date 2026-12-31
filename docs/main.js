@@ -1532,8 +1532,9 @@ function effects(st) {
       const mg = st.mg, g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
       const vcard = (id) => vcardOf(byId(st, id));
       // Un bando a cada lado del VS (2 y 2, o 1 y 3); en «todos contra todos», los cuatro en fila con un VS entre cada uno
-      $('mgvs').className = 'vs n' + mg.tm.length;
-      $('mgvs').innerHTML = mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
+      $('mgvs').className = 'vs n' + (mg.sec ? 4 : mg.tm.length);
+      // Si el papel es secreto, todo el mundo junto y en el orden de los turnos
+      $('mgvs').innerHTML = mg.sec ? `<span class="vteam">${st.ord.filter((id) => mg.tm.flat().includes(id)).map(vcard).join('')}</span><span class="x">¿Quién es el topo?</span>` : mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
       $('mgname').textContent = g.nm;
       $('mgtxt').textContent = mg.bb ? 'Se retan dos bots: lo resuelven en un momento.' : g.txt;
       const vr = mg.vr && g.vr;

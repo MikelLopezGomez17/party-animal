@@ -174,7 +174,7 @@ export async function play(stage, info) {
 
 // ---------- Mando ----------
 export function ctrl(c) {
-  const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id;
+  const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id; css();
   if (c.first) { if (solo) mandoDedo(c, 'mq', play, { lim: [-HX - 1, HX + 1, Z0 - 0.6, Z1 + 0.6], frase: 'Deja el dedo puesto y sale agua. Muévelo para apuntar', extra: '<span class="una" id="una"><i></i></span>' }); else mandoCorre(c, 'mq', 'SOPLA', 'Toca donde quieras y arrastra'); }
   if (!lv) return; const jug = lv.ph === 'go' || lv.ph === 'prac', [n, tot] = lv.nt || [0, 4], [ag, vac] = lv.ag || [100, 0]; g.v3?.pon(lv);
   if (solo) { const b = el.querySelector('#una'); b.firstChild.style.height = `${ag}%`; b.classList.toggle('vac', !!vac); if (vac && !g.vac) vibrate([60, 40, 60]); g.vac = vac; estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡Que no ardan todas!' : vac ? 'Sin agua: espera a que se llene' : n === tot - 1 ? '¡Solo les falta una!' : n ? `Arden ${n} de ${tot}` : 'No arde ninguna', jug && (vac || n === tot - 1) ? 'mal' : ''); return; }

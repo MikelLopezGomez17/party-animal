@@ -162,7 +162,7 @@ export async function play(stage, info) {
 
 // ---------- Mando ----------
 export function ctrl(c) {
-  const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id;
+  const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id; css();
   if (c.first) { if (solo) mandoDedo(c, 'ga', play, { lim: [-HX, HX, Z0, BZ], frase: 'Toca la arena para disparar. Si dejas el dedo, sigues disparando' }); else mandoCorre(c, 'ga', 'RUEDA', 'Toca donde quieras y arrastra'); }
   if (!lv) return; const jug = lv.ph === 'go' || lv.ph === 'prac', l = lv.ga || [], [n, tot] = lv.nt || [0, 8]; g.v3?.pon(lv);
   if (solo) { estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡Que no se escapen!' : tot - n === 1 ? 'Les falta una tabla' : `Les faltan ${tot - n} tablas`, jug && tot - n < 3 ? 's' : ''); return; }

@@ -156,7 +156,7 @@ export async function play(stage, info) {
 
 // ---------- Mando ----------
 export function ctrl(c) {
-  const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id;
+  const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id; css();
   if (c.first) { if (solo) mandoVista(c, 'ov', 'LADRA', 'Toca donde quieras y arrastra', play, 'radial-gradient(circle at 35% 30%,#ffe9a0,#ff9a2a 58%,#b8500c)'); else mandoCorre(c, 'ov', 'SALTA', 'Toca donde quieras y arrastra'); }
   if (!lv) return; const jug = lv.ph === 'go' || lv.ph === 'prac', l = lv.ov || []; g.v3?.pon(lv);
   if (solo) { recarga(el, jug ? (lv.cd || 0) / 100 : 0); estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡Todas al corral!' : lv.li === 1 ? 'Queda una oveja suelta' : `Quedan ${lv.li} ovejas sueltas`, jug && lv.li === 1 ? 's' : ''); return; }

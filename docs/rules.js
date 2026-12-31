@@ -327,6 +327,15 @@ export const MINIGAMES = [
     txt: 'Uno maneja el gancho de una máquina de peluches y los demás están dentro. De cada animal hay varios peluches iguales: sin moverte no hay quien te distinga, pero si el gancho baja encima de ti hay que correr, y entonces se nota quién eres. A quien pesca el gancho lo lleva al agujero de los premios; por el camino, pataleando deprisa, a lo mejor se suelta. Cada poco se va la luz y los peluches cambian de sitio: aprovecha para cambiarte tú también. Si solo hay una persona dentro, hay que pescarla dos veces. Gana el gancho si los pesca a todos antes de 1 minuto; si queda alguien dentro, ganan los peluches.',
     ph: 'El gancho: joystick para moverlo y BAJA para soltarlo. Los peluches: joystick para correr (en tu móvil una flecha señala cuál eres) y PATALEA, muchas veces, si te pesca.',
   },
+  {
+    id: 'topo', nm: 'El topo del barco', ro: ['el topo', 'tripulante'], pose: 'h', md: ['1vN'],
+    br: 'Alguien estropea el barco a escondidas. Reparad y descubrid quién es.',
+    // sec: el papel es secreto (solo se ve en el móvil de cada cual, dejando pulsado un botón); primero lo que lee el topo y luego los demás
+    sec: [['Eres el topo', 'Repara como los demás: tus tablas se rompen solas a los pocos segundos. Hunde el barco o que nadie sepa que eres tú.'], ['Eres de la tripulación', 'Repara las grietas y fíjate en quién pone las tablas que se rompen: al final hay que votar quién es el topo.']],
+    vr: { nm: 'Tablas podridas', txt: 'También se rompen muchas tablas bien puestas, así que no te fíes de nadie.' },
+    txt: 'La bodega de un barco hace agua y todo el mundo repara con el mismo botón, pero una persona es el topo: sus tablas aguantan unos segundos y se rompen. Nadie sabe quién es: cada cual ve su papel en su móvil, dejando pulsado un botón. Si el agua llena la bodega, gana el topo. Si el barco aguanta 45 segundos, votáis en el móvil quién creéis que es. La tripulación gana si el topo es quien más votos se lleva; si hay empate, o acusáis a otra persona, gana el topo. Ojo: de vez en cuando también se rompe una tabla buena.',
+    ph: 'Joystick para correr y REPARA, varias veces, al lado de una grieta. Al final, toca a quien creas que es el topo.',
+  },
 ];
 // Premios de los minijuegos para todos (el resto los da la banca; en los retos se pasan monedas entre los dos).
 export const FFA_PRIZES = { 4: [10, 6, 3, 0], 3: [10, 5, 0], 2: [10, 2] };
@@ -1251,8 +1260,8 @@ function startModeRoulette(st) {
   const ya = st.jg || {}, has = (m) => gamesFor(st, m), all = (n >= 4 ? ['todos', '2v2', '1vN'] : n === 3 ? ['todos', '1vN'] : ['todos']).filter((m) => has(m).length);
   const fresh = all.filter((m) => has(m).some((g) => !ya[g.id])), av = fresh.length ? fresh : all;
   if (av.length < 2) { st.ctx.mode = av[0] || 'todos'; return startMinigameIntro(st); }
-  // Con tres modos, la mitad de la rueda es para el primero; con dos (siendo tres), 1 contra 2 sale una de cada tres veces, que tiene pocos juegos
-  const [a, b, c] = av, keys = c ? [a, b, a, c] : [a, b, a];
+  // Con tres modos, la mitad de la rueda es para el primero; con dos (siendo tres), mitad y mitad
+  const [a, b, c] = av, keys = c ? [a, b, a, c] : [a, b, a, b];
   const lab = { todos: 'Todos', '2v2': '2 vs 2', '1vN': `1 vs ${n - 1}` };
   const i = rnd(keys.length);
   st.ctx.mode = keys[i];
@@ -1300,11 +1309,11 @@ function startMinigameIntro(st) {
     if (mode === '2v2') {
       const sh = [...ids].sort(() => Math.random() - 0.5);
       tm = [sh.slice(0, 2), sh.slice(2, 4)];
-    } else if (mode === '1vN') tm = [[fs.solo], ids.filter((id) => id !== fs.solo)];
+    } else if (mode === '1vN') { const solo = g.sec ? pick(ids) : fs.solo; tm = [[solo], ids.filter((id) => id !== solo)]; }   // si el papel es secreto, le toca a cualquiera
     else { mode = 'todos'; tm = ids.map((id) => [id]); }
   }
   const ids = tm.flat(), vr = surprise(st, g), bots = ids.every((id) => byId(st, id)?.ty === 'bot');   // entre dos bots no hay nada que explicar
-  st.mg = { n: (st.mg?.n || 0) + 1, id: g.id, mode, tm, bet, src, res: null, prac: false, gu: st.op.pr && !bots ? 1 : 0, vr, lv: st.op.bd, ...(bots ? { bb: 1 } : {}), ...(sabida(st, ids, g.id, vr) ? { co: 1 } : {}) };
+  st.mg = { n: (st.mg?.n || 0) + 1, id: g.id, mode, tm, bet, src, res: null, prac: false, gu: st.op.pr && !bots ? 1 : 0, vr, lv: st.op.bd, ...(g.sec && mode === '1vN' ? { sec: 1 } : {}), ...(bots ? { bb: 1 } : {}), ...(sabida(st, ids, g.id, vr) ? { co: 1 } : {}) };
   // En un Reto, quien no juega dice quién va a ganar: los bots, al azar; la gente, desde su móvil (ver act)
   const miran = mode === 'reto' ? st.pl.filter((p) => !ids.includes(p.id)) : [];
   if (miran.length) st.mg.ap = Object.fromEntries(miran.filter((p) => p.ty === 'bot').map((p) => [p.id, pick(ids)]));
@@ -1338,11 +1347,11 @@ export function trainGame(players, o) {
     const l = o.rol === 'par' || hum.length !== 2 ? [...hum, ...bots] : [hum[0], bots[0], hum[1], bots[1]];
     mode = '2v2'; tm = [l.slice(0, 2), l.slice(2, 4)];
   } else if (o.rol !== 'todos' && o.rol !== 'uno') {
-    const solo = o.rol === 'bueno' ? bots[0] || hum[hum.length - 1] : o.rol;
+    const sec = MINIGAMES.find((m) => m.id === o.id)?.sec, solo = o.rol === 'azar' ? pick([...hum, ...bots]) : o.rol === 'bueno' ? (sec && bots.length ? pick(bots) : bots[0]) || hum[hum.length - 1] : o.rol;
     mode = '1vN'; tm = [[solo], players.map((p) => p.id).filter((id) => id !== solo)];
   }
   st.ph = 'mg'; st.msg = null; st.tr = 1;
-  st.mg = { n: o.n, id: o.id, mode, tm, bet: 0, src: 'fiesta', res: null, prac: false, vr: o.vr ? 1 : 0, lv: st.op.bd };
+  st.mg = { n: o.n, id: o.id, mode, tm, bet: 0, src: 'fiesta', res: null, prac: false, vr: o.vr ? 1 : 0, lv: st.op.bd, ...(mode === '1vN' && MINIGAMES.find((m) => m.id === o.id)?.sec ? { sec: 1 } : {}) };
   return st;
 }
 

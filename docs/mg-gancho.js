@@ -175,7 +175,7 @@ export async function play(stage, info) {
 
 // ---------- Mando ----------
 export function ctrl(c) {
-  const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id;
+  const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id; css();
   if (c.first) { if (solo) mandoVista(c, 'gx', 'BAJA', 'Mueve el gancho', play, '#ff4d6d'); else mandoVista(c, 'gx', 'PATALEA', 'Toca donde quieras y arrastra', play); }
   if (!lv) return; const jug = lv.ph === 'go' || lv.ph === 'prac', [n, tot] = lv.nt || [0, 3]; g.v3?.pon(lv);
   if (solo) { const e = lv.gl?.[2] || 0, pr = lv.gl?.[4] ?? -1; if (e !== g.e && e === 2) vibrate(pr >= 0 ? [40, 30, 80] : 30); g.e = e; el.querySelector('#pqbt').classList.toggle('vac', e !== 0 || !!lv.os); estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡A pescar!' : lv.os ? '¡Se ha ido la luz!' : e === 6 ? '¡Lo tienes!' : tot - n === 1 ? 'Queda por pescar uno' : `Quedan por pescar ${tot - n}`, jug && (e === 6 || tot - n === 1) ? 's' : ''); return; }

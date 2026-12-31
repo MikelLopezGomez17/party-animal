@@ -4,7 +4,7 @@
 import { haptic, sfx, setMusic, masMusica, velMusica, tapaMusica } from './sfx.js';
 import { MINIGAMES, T, guiaMs } from './rules.js';
 import { palco, mandoPalco } from './mgpalco.js';
-import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG } from './mgkit.js';
+import { esc, modeLine, injectCss, Stage, setup, poseSvg, ctlSide, setCtlSide, LAG, holdBtn } from './mgkit.js';
 import { performance, setInterval, clearInterval } from './reloj.js';
 import { guiaCartas, guiaBarra } from './guiamg.js';
 export { fmtS, MGDBG, teamName, modeLine } from './mgkit.js';
@@ -209,12 +209,20 @@ function pintaMarca(el, mk, mg, mine, s, nmOf) {
   const rj = /^Ronda (\d.*)$/.exec(String(mk[0]));   // «Ronda» se quita si va todo muy justo
   el.innerHTML = (mk[0] ? `<span class="rj${mk[1] ? ' pr' : ''}">${rj ? `<span class="rd">Ronda</span>${esc(rj[1])}` : esc(String(mk[0]))}</span>` : '') + teams.map((t, i) => {
     const v = mk[2][i]; if (v === undefined || v === '') return '';
-    const yo = t.ids.includes(mine.id), nm = yo && t.ids.length === 1 ? 'Tú' : t.nm;
+    const yo = !mg.sec && t.ids.includes(mine.id), nm = yo && t.ids.length === 1 ? 'Tú' : t.hud || t.nm;
     return `<span class="${yo ? 'yo ' : ''}${lead.includes(i) ? 'va' : ''}"><i class="d" data-i="${esc([...String(t.nm)][0] || '?')}" style="background:${/^#[0-9a-f]{3,8}$/i.test(t.col) ? t.col : '#fff'}"></i><em>${esc(nm)}</em>${val(v)}</span>`;
   }).join('');
   // Si no caben los nombres, se queda la inicial dentro del punto de color. Se vuelve a mirar al girar el móvil, al cambiar de juego o si cambian las palabras (los números no cuentan: así no baila)
   const forma = `${mg.n}|${CM.el.firstElementChild.clientWidth}|${el.textContent.replace(/\d+/g, '#')}`; if (el.dataset.w !== forma) { el.dataset.w = forma; el.classList.remove('ini'); }
   if (!el.classList.contains('ini')) { const justo = [...el.querySelectorAll('em')].some((e) => e.scrollWidth > e.clientWidth + 1) || el.scrollWidth > el.clientWidth + 1; el.classList.toggle('ini', justo); }
+}
+
+// Papel secreto (g.sec): el mismo botón para todo el mundo, que solo enseña quién eres mientras se mantiene pulsado
+const OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+function papelSecreto(antes, sobre, g, malo, chico) {
+  sobre.querySelectorAll('.cset').forEach((e) => e.remove()); const b = document.createElement('button'), t = document.createElement('div'), [ti, tx] = g.sec[malo ? 0 : 1];
+  b.type = 'button'; b.className = 'cse' + (chico ? ' ch' : ''); b.innerHTML = `${OJO}<span>${chico ? 'Tu papel' : 'Mantén pulsado para ver tu papel'}</span>`; t.className = 'cset'; t.hidden = true; t.innerHTML = `<b>${esc(ti)}</b><span>${esc(tx)}</span><small>Suelta para taparlo</small>`;
+  holdBtn(b, () => { t.hidden = false; haptic(10); }, () => { t.hidden = true; }); antes(b); sobre.append(t); return () => { b.remove(); t.remove(); };
 }
 
 // s: estado público; mine: mi jugador; live: estado en directo del minijuego (viene de la tablet);
@@ -253,7 +261,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const nmOf = (id) => (s.pl.find((q) => q.id === id) || {}).nm || '?';
   const ti = mg.tm.findIndex((t) => t.includes(mine.id));
   const mates = mg.tm[ti].filter((id) => id !== mine.id).map(nmOf);
-  const teamTxt = mg.mode === 'reto' ? `Reto contra ${nmOf(mg.tm[1 - ti][0])} · os jugáis ${Number(mg.bet) || 0} monedas`
+  const teamTxt = mg.sec ? 'Tu papel es secreto' : mg.mode === 'reto' ? `Reto contra ${nmOf(mg.tm[1 - ti][0])} · os jugáis ${Number(mg.bet) || 0} monedas`
     : mates.length ? `Vas en equipo con ${mates.join(' y ')}` : mg.mode === '1vN' ? '¡Eres el malo!' : modeLine(mg, nmOf);
   const lv = s.ph === 'mg' && live && live.n === mg.n ? live : null;
   // «Saltar»: cuántos lo han pulsado ya
@@ -272,9 +280,10 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
       root.querySelector('#cmtt').innerHTML = `${esc(g.nm)}<small>${esc(mg.mode === 'reto' ? 'Reto' : 'Fiesta')}</small>`;
       el.className = 'cmgc intro' + (mg.gu ? ' gui' : '');
       if (mg.gu) {   // La guía: solo lo que me toca a mí, y «Saltar» si ya me lo sé
-        el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' ? (ti ? 1 : 0) : undefined, mg.vr)}
+        el.innerHTML = `<div class="tmn">${esc(teamTxt)}</div>${mg.vr && g.vr ? `<div class="vrb"><b>¡Sorpresa! ${esc(g.vr.nm)}</b><span>${esc(g.vr.txt)}</span></div>` : ''}${guiaCartas(g, mg.mode === '1vN' && !mg.sec ? (ti ? 1 : 0) : undefined, mg.vr)}
           ${g.pose && g.pose !== 'any' ? `<div class="pose">${poseSvg(g.pose)}<div><b>${esc(POSE_TXT[g.pose])}</b><span id="cmposet"></span><button id="cmposeb" hidden>Girar mando</button></div></div>` : ''}${guiaBarra(guiaMs(mg))}`;
         el.querySelector('#cmposeb')?.addEventListener('click', toggleRot);
+        if (mg.sec && g.sec) papelSecreto((b) => el.querySelector('.tmn').after(b), root.firstElementChild, g, !ti);
         el.querySelector('.gmb button').addEventListener('click', () => {
           if (CM.skipped === mg.n) return;
           CM.skipped = mg.n; haptic(15); sfx.tap();
@@ -289,6 +298,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
         <div class="pose">${poseSvg(g.pose)}<div><b>${esc(POSE_TXT[g.pose] || POSE_TXT.any)}</b><span id="cmposet"></span><button id="cmposeb" hidden>Girar mando</button></div></div>
         <div class="st">¡Empieza enseguida!</div>`;
       el.querySelector('#cmposeb').addEventListener('click', toggleRot);
+      if (mg.sec && g.sec) papelSecreto((b) => el.querySelector('.tmn').after(b), root.firstElementChild, g, !ti);
       updPose();
       haptic([90, 60, 90]);
     } else CM.paint();
@@ -316,6 +326,10 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const mt = CM.mt, manda = (mi, now) => { if (mt === CM.mt && mi) send({ ...mi, mt }, now); };
   const c = { mg, mine, lv, send: manda, teamTxt, first, el, g: CM.g, s, nmOf, land: () => layoutNow() === 'h', onLeave: (f) => { const prev = CM.cleanup; CM.cleanup = () => { prev?.(); f(); }; } };
   try { mod.ctrl(c); } catch (e) { if (first) CM.key = ''; throw e; }   // si falla al montarse, se vuelve a montar con el siguiente aviso
+  if (first && mg.sec && g.sec) {   // en juego, el botón va debajo del aviso, a la izquierda
+    let bt = null; const q = papelSecreto((b) => { bt = b; el.after(b); }, root.firstElementChild, g, !ti, true), pon = () => { bt.style.top = `${el.offsetTop + (el.querySelector('.pqst')?.offsetHeight || 0) + 10}px`; }, ro = typeof ResizeObserver === 'function' ? new ResizeObserver(pon) : null, prev = CM.cleanup;
+    pon(); ro?.observe(el); CM.cleanup = () => { prev?.(); ro?.disconnect(); q(); };
+  }
   pintaMarca(root.querySelector('#cmgh'), lv?.mk, mg, mine, s, nmOf);
   mandoPalco(root.firstElementChild, el, !!sendRe && Array.isArray(lv?.fu) && lv.fu.includes(mine.id), sendRe);
   // El botón «Lado» solo tiene sentido en los mandos con flechas de movimiento

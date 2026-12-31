@@ -60,6 +60,7 @@ export const pausaDemo = (on) => { AHORA?.pausa(on); };
 // dura: los ms que hay hasta que empiece el minijuego de verdad · monta(): va a empezar a dibujar (el tablero ya puede dormirse) · roto(): no se ha podido (se quedan los dibujos de siempre)
 export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
   paraDemo();
+  if (mg.sec) { const l = pl.map((p) => p.id); mg = { ...mg, tm: [[l[0]], l.slice(1)] }; }   // papel secreto: en el ejemplo el topo es siempre la primera persona, sea quien sea el de verdad
   if (!document.getElementById('dmcss')) { const s = document.createElement('style'); s.id = 'dmcss'; s.textContent = (self.PAz || String)(CSS); document.head.append(s); }
   let t00 = window.performance.now();
   const W = window, M0 = marca(), antes = { off: CLOCK.off, rtt: LAG.rtt }, h = g.pose === 'h', FW = h ? 720 : 380, FH = h ? 338 : 740;
@@ -124,7 +125,7 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
     for (const d of [L, D]) if (d.t && !d.on && now - d.t > 900) d.el.classList.add('q');
   };
   // Lo que el mando tiene pulsado sale de la propia figura: want es una pulsación; lo demás lo dice MANOS
-  const TECLA = { bomba: '#pqbt', balsa: '#pqbt', tesoro: '#pqbt', apisona: '#pqbt', galeon: '#pqbt', ovejas: '#pqbt', manguera: '#pqbt', gancho: '#pqbt', pulpo: '#pqb', chef: '#cfjump' }[g.id], vistas = new WeakSet();
+  const TECLA = { bomba: '#pqbt', balsa: '#pqbt', tesoro: '#pqbt', apisona: '#pqbt', galeon: '#pqbt', ovejas: '#pqbt', manguera: '#pqbt', gancho: '#pqbt', topo: '#pqbt', pulpo: '#pqb', chef: '#cfjump' }[g.id], vistas = new WeakSet();
   const engancha = (f) => { if (!TECLA || !('want' in f) || vistas.has(f)) return; vistas.add(f); let v = f.want; const id = yo; Object.defineProperty(f, 'want', { configurable: true, enumerable: true, get: () => v, set: (x) => { v = x; if (x > 0) dedo.toca(id, TECLA); } }); };
   const MANOS = {
     coquito: (f) => dedo.pon(yo, '#cqbt', !!f.h && !f.fin), museo: (f) => dedo.pon(yo, '#pqb', !!f.h),
@@ -141,7 +142,7 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
   };
   const ponParte = (i) => {
     if (i !== parte) paso = -1; parte = i; caido = 0; quitaDedos(); const { yo: el, rol, otros } = partes[i], id = deJuego(el) && el !== yo ? el : otros.find((q) => q !== yo && deJuego(q)) || el, p = P(id); mandoDemo(null); yo = id;
-    nom.innerHTML = rol === undefined ? `<i style="background:${esc(p.co)}"></i>El móvil de ${esc(p.nm)}` : `<em class="${rol ? '' : 'm'}">${esc(mayus(g.ro[rol]))}</em><span>${esc(p.nm)}</span>`; dmc.style.setProperty('--dc', p.co); mando();
+    nom.innerHTML = rol === undefined ? `<i style="background:${esc(p.co)}"></i>El móvil de ${esc(p.nm)}` : `<em class="${rol ? '' : 'm'}">${esc(mayus(g.ro[rol]))}</em><span>${mg.sec ? 'Solo es un ejemplo' : esc(p.nm)}</span>`; dmc.style.setProperty('--dc', mg.sec ? '#e8b46a' : p.co); mando();
   };
   const ponPaso = (i) => { paso = i; const c = partes[Math.max(0, parte)].pasos[i]; if (!c) return; txt.innerHTML = `<svg viewBox="0 0 160 100" aria-hidden="true">${c.dib}</svg><span>${c.txt}</span>`; txt.classList.remove('pop'); void txt.offsetWidth; txt.classList.add('pop'); };
   let ult = W.performance.now();

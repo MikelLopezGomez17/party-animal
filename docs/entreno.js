@@ -97,6 +97,7 @@ export function monta(g) {
     if (m.md.includes('1vN')) {
       const [malo, bueno] = m.ro || ['el malo', 'de los buenos'];
       if (solo) l.push([h[0]?.id || 'yo', 'Ser el malo', `Haces de ${malo.replace(/^el /, '')}, tú solo contra 3 bots`], ['bueno', 'Ser de los buenos', `Haces de ${bueno}, con 2 bots contra ${malo}`]);
+      else if (m.sec) l.push(['azar', 'Al azar', 'Solo quien sea el topo lo sabrá, en su móvil']);
       else { for (const p of h) l.push([p.id, `${p.nm} es el malo`, n === 3 ? `Hace de ${malo.replace(/^el /, '')}, 1 contra 2` : `Hace de ${malo.replace(/^el /, '')}`]); if (n < 4) l.push(['bueno', 'El malo es un bot', 'Vais todos juntos contra él']); }
     }
     // Los que solo son 1 contra 1, con tres o cuatro móviles: se elige quiénes juegan y los demás miran
