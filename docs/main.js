@@ -3,7 +3,8 @@
 import { avisa3d } from './sin3d.js';
 import { MANO, TABLET, PC, calN, calPon, fpsMax, fpsPon } from './calidad.js';
 import './compat.js';   // el primero: arregla lo que les falta a los navegadores de las teles
-import { MISSIONS, AWARDS, TREBOL, DUELO, ACIERTO, RECTA, RECTA_RD, sabeKey, newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs, DURA } from './rules.js';
+import { MISSIONS, AWARDS, TREBOL, DUELO, ACIERTO, RECTA, RECTA_RD, sabeKey, newGame, tick, act, botAct, publicState, byId, curPlayer, CARDS, escudo as conEscudo, MINIGAMES, T, MAX_CARDS, GOALS, cleanGoal, SQ, PASS_BONUS, valor, clasif, puesto, falta, ZIP_COST, POT_MAX, mgPrizes, FFA_PRIZES, TEAM_PRIZE, SOLO_PRIZE, TRIO_PRIZE, AWARD_COINS, PARTY_EVERY, ROBO, TRAMPA, PAGA, cleanOpts, priceOf, pedido, tarifa, vendidos, subidas, proxSubida, finTramo, modoT, txObj, SUBE, DICE, MAX_DICE, missionText, ISLE, modoNm, modoCabe, cabe, guiaMs, DURA, JEFE } from './rules.js';
+import { CARA } from './cangrejon.js';
 import { BoardView, obraIsla, Preview, LobbyStage, portrait, ROUTE_COL, finalOrder, ANIMALS, COLORS, HATS, EYES, NECKS } from './scene.js';
 import { playMinigame, ctrlMinigame, modeLine, carga, precarga } from './minigames.js';
 import { REACTS, PHRASES, EMOTES, EMO_IC, gestoOk } from './gestos.js';
@@ -615,14 +616,14 @@ $('botm').onclick = () => {
   S.lob.splice(i, 1); sfx.leave(); renderSetup(); goptSync();
 };
 // Minijuegos: una ficha por cada uno, con su imagen y de qué va. Las fichas se crean una vez y luego solo cambian de estado.
-const MD_TX = (md) => md.map((m, i) => { const x = { todos: 'Todos contra todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': 'Uno contra todos' }[m]; return i ? x.toLowerCase() : x; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const MD_TX = (md) => md.map((m, i) => { const x = { todos: 'Todos contra todos', '1v1': '1 contra 1', '2v2': '2 contra 2', '1vN': 'Uno contra todos', jefe: 'Todos contra el cangrejo' }[m]; return i ? x.toLowerCase() : x; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
 function mgsSync() {
   const l = MINIGAMES.filter((g) => !g.wip), cer = PACK.cerrados(), on = l.length - new Set([...S.op.off, ...cer]).size, box = $('goptmg'), n = S.lob.length;   // n: cuántos sois ya
   if (!box.childElementCount) box.innerHTML = l.map((g) => `<button class="mgc" data-mgid="${g.id}"><img src="./img/mini/${g.id}.png" alt="" width="320" height="200"><b>${esc(g.nm)}</b><small>${esc(g.br)}</small><span class="mgmd">${g.md.map((m) => `<em class="m${m}" data-m="${m}"></em>`).join('')}</span><i></i></button>`).join('');
   // Los modos cambian con cuántos sois: con tres, 1 contra 2 y nada de parejas; con dos, siempre 1 contra 1
   box.querySelectorAll('[data-m]').forEach((e) => { e.textContent = modoNm(e.dataset.m, n); e.classList.toggle('no', n > 1 && !modoCabe(e.dataset.m, n)); });
   $('mgsN').hidden = n < 2 || n > 3; $('mgsN').textContent = n === 2 ? 'Sois 2: siempre es 1 contra 1, sin ruleta.' : 'Sois 3: la ruleta elige entre todos contra todos y 1 contra 2.';
-  box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.classList.toggle('cer', cer.includes(b.dataset.mgid)); b.classList.toggle('nop', n > 1 && !cabe(l.find((g) => g.id === b.dataset.mgid), n)); b.setAttribute('aria-pressed', y); });
+  box.querySelectorAll('[data-mgid]').forEach((b) => { const y = !S.op.off.includes(b.dataset.mgid); b.classList.toggle('on', y); b.classList.toggle('cer', cer.includes(b.dataset.mgid)); b.classList.toggle('nop', n > 1 && !l.find((g) => g.id === b.dataset.mgid).md.some((m) => modoCabe(m, n))); b.setAttribute('aria-pressed', y); });
   $('goptn').textContent = `${on} de ${l.length} activados`;
   $('mgsAll').disabled = !S.op.off.length; $('mgsP').hidden = !cer.length;
 }
@@ -1167,7 +1168,7 @@ async function runMinigame() {
   if (st.tr) { TR.fin(st, rank); return; }
   board?.sleep(false);
   if (rank && S.st === st && st.ph === 'mg' && st.mg === mg) {
-    act(st, '#host', { k: 'mgres', v: rank, p: rank.pos, s: stats });   // rank.pos: puestos compartidos, si el minijuego acaba con empates
+    act(st, '#host', { k: 'mgres', v: rank, p: rank.pos, w: rank.ok, s: stats });   // rank.pos: puestos compartidos, si el minijuego acaba con empates
     onState();
   }
 }
@@ -1311,7 +1312,7 @@ function flash(k) { const f = $('flash'); f.className = ''; void f.offsetWidth; 
 // Cada tipo de mensaje suena distinto: tienda, trampa, robo, cambio de sitio, botín, escudo…
 const FX_SND = { ksplash: 'splash', kgulp: 'swish', ksizzle: 'gust', kfire: 'whoosh', kturbo: 'kboost', kwhoosh: 'whoosh', ding: 'bell' };   // sonidos de las animaciones de las casillas
 function msgSound(m) {
-  if (m.k === 'isle') return ({ volcan: sfx.rumble, marea: () => { sfx.splash(); sfx.gust(); }, lluvia: () => sfx.chest(), rebajas: () => { sfx.shop(); sfx.sparkle(); }, noche: sfx.noche, niebla: () => { sfx.gust(); setTimeout(sfx.gust, 1100); }, sismo: () => { sfx.rumble(); sfx.stamp(); }, desfile: sfx.banda }[m.e] || sfx.alert)();
+  if (m.k === 'isle') return ({ volcan: sfx.rumble, marea: () => { sfx.splash(); sfx.gust(); }, lluvia: () => sfx.chest(), rebajas: () => { sfx.shop(); sfx.sparkle(); }, noche: sfx.noche, niebla: () => { sfx.gust(); setTimeout(sfx.gust, 1100); }, sismo: () => { sfx.rumble(); sfx.stamp(); }, desfile: sfx.banda, kr: () => { const d = m.i === undefined ? 0 : 1300; sfx.rumble(); setTimeout(() => { sfx.splash(); sfx.crash(); }, d + 850); setTimeout(() => sfx.kruge(1.4), d + 1560); } }[m.e] || sfx.alert)();
   if (m.k === 'precios') { sfx.shop(); return setTimeout(sfx.alert, 380); }
   if (m.k === 'recta') { sfx.drum(0.9); setTimeout(() => { sfx.rumble(); sfx.stamp(); }, 900); return; }
   const t = String(m.t).toLowerCase(), all = t + ' ' + String(m.b).toLowerCase();
@@ -1589,9 +1590,9 @@ function effects(st) {
       const mg = st.mg, g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
       const vcard = (id) => vcardOf(byId(st, id));
       // Un bando a cada lado del VS (2 y 2, o 1 y 3); en «todos contra todos», los cuatro en fila con un VS entre cada uno
-      $('mgvs').className = 'vs n' + (mg.sec ? 4 : mg.tm.length);
+      $('mgvs').className = 'vs n' + (mg.sec ? 4 : mg.mode === 'jefe' ? 2 : mg.tm.length);
       // Si el papel es secreto, todo el mundo junto y en el orden de los turnos
-      $('mgvs').innerHTML = mg.sec ? `<span class="vteam">${st.ord.filter((id) => mg.tm.flat().includes(id)).map(vcard).join('')}</span><span class="x">¿Quién es el topo?</span>` : mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
+      $('mgvs').innerHTML = mg.sec ? `<span class="vteam">${st.ord.filter((id) => mg.tm.flat().includes(id)).map(vcard).join('')}</span><span class="x">¿Quién es el topo?</span>` : mg.mode === 'jefe' ? `<span class="vteam">${mg.tm.flat().map(vcard).join('')}</span><span class="x">VS</span><span class="vteam vcang">${CARA}</span>` : mg.tm.map((ids) => `<span class="vteam">${ids.map(vcard).join('')}</span>`).join('<span class="x">VS</span>');
       $('mgname').textContent = g.nm;
       $('mgtxt').textContent = mg.bb ? 'Se retan dos bots: lo resuelven en un momento.' : g.txt;
       const vr = mg.vr && g.vr;
@@ -1861,6 +1862,12 @@ function helpPart(t) {
         <li><b>Terremoto:</b> un montón de casillas cambian de sitio y así se quedan hasta el final de la partida.</li>
         <li><b>Desfile de cangrejos:</b> cruzan el camino por varios sitios durante ${ISLE.desfile.rounds} rondas. Quien llega hasta ellos se para ahí y sigue en su próximo turno.</li>
       </ul>
+      <h3>El cangrejo gigante</h3>
+      <ul class="rules">
+        <li>Tres casillas de la isla lo despiertan. Sale dos veces como mucho en cada partida, y después esas casillas se apagan.</li>
+        <li>Si ya va más de la mitad de la partida y no ha salido, aparece sin que nadie lo llame.</li>
+        <li>Se juega contra él todos a la vez, en uno de sus tres minijuegos. Si lo vencéis, cada persona cobra ${JEFE[0]} ${COIN}, y quien más ayuda, ${JEFE[1]} más. Si se escapa, no cobra nadie.</li>
+      </ul>
       <h3>De noche</h3>
       <ul class="rules">
         <li>En la isla se hace de noche cada cierto tiempo. Mientras dura, los tréboles dan ${TREBOL[1]} ${COIN} en vez de ${TREBOL[0]} y la Ardilla ladrona roba dos objetos en vez de uno.</li>
@@ -1880,7 +1887,7 @@ function helpPart(t) {
       <ul class="rules"><li>Un bot juega por él hasta que vuelva. Para volver, abre el juego en ese móvil, toca «Jugar» y «Volver a la partida anterior»: sigue con su animal. En mitad de un minijuego hay una cuenta atrás de 3 segundos antes de devolverle el mando.</li></ul>`;
   else if (t === 'cas') {
     const icon = (k) => { const c = document.createElement('canvas'); c.width = c.height = 256; drawIcon(c.getContext('2d'), k); return c.toDataURL(); };
-    const order = ['S', 'L', 'G', 'N', 'R', 'H', 'I', 'F', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'D', 'J', 'U', 'Q', 'E', 'X', 'Z'];
+    const order = ['S', 'L', 'G', 'N', 'R', 'H', 'I', 'F', 'O', 'T', 'C', 'P', 'A', 'B', 'W', 'K', 'Y', 'V', 'D', 'J', 'U', 'Q', 'E', 'X', 'Z', 'c'];
     h = `<div class="hgrid">${order.filter((k) => SQ[k]).map((k) => `<div class="hitem"><img src="${icon(k)}" alt=""><div><b>${esc(SQ[k].nm)}</b><span>${esc(SQ[k].txt)}</span></div></div>`).join('')}</div>`;
   } else if (t === 'obj') h = `<p class="muted" style="margin:0">Al caer o pasar por una tienda compras todo lo que quieras, hasta llevar ${MAX_CARDS}. Se usan al empezar tu turno, antes de tirar, y puedes usar varios. El escudo se pone solo.</p>
       <p class="muted" style="margin:0">El precio depende de cómo se gane la partida. Cada ${SUBE.cada} rondas sube un poco, hasta el doble como mucho, y el Robo, la Trampa y el Dado extra se hacen más fuertes. Además, cada compra encarece ese objeto para todos durante esas rondas: quien llega antes paga menos.</p>

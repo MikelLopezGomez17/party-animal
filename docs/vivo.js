@@ -1,10 +1,11 @@
-// La isla viva: la niebla que tapa el camino, el terremoto que cambia casillas de sitio, el desfile de cangrejos y los tréboles que brillan de noche.
+// La isla viva: la niebla que tapa el camino, el terremoto que cambia casillas de sitio, el desfile de cangrejos, los tréboles que brillan de noche y el cangrejo gigante.
 // Aquí solo se dibuja: lo que pasa lo deciden las reglas (rules.js), y el tablero (scene.js) avisa de cada cambio.
 import * as THREE from './vendor/three.module.min.js';
 import { CAL } from './calidad.js';
 import { LZ, RAMPA, suave } from './luz.js';
-import { TILES, ground } from './board.js';
+import { TILES, ground, viewAz } from './board.js';
 import { dibT, tapada } from './rules.js';
+import { cangrejon, mkToon, ROJO, ROJO2, MANCHA, TINTA } from './cangrejon.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, sinTinta = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
 const azar = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -118,8 +119,80 @@ class Brillo {
   dispose() { this.scene.remove(this.m); this.g.dispose(); this.m.material.dispose(); this.m.dispose(); }
 }
 
+// ---------- Las guaridas del cangrejo gigante: dos pinzas y dos ojos que asoman alrededor de la casilla ----------
+let gua = null;
+function formasGua() {
+  if (gua) return gua;
+  const b = new THREE.SphereGeometry(1, 12, 9), c = new THREE.ConeGeometry(1, 1, 8), y = new THREE.CylinderGeometry(1, 1.15, 1, 8);
+  gua = {
+    pinza: funde([[b, ROJO, [0, 0.42, 0], [0.4, 0.46, 0.3]], [y, ROJO2, [0, 0.02, 0], [0.17, 0.3, 0.17]], [b, ROJO, [0.2, 0.86, 0], [0.2, 0.36, 0.18]], [c, '#ffd2a8', [0.14, 1.24, 0], [0.15, 0.5, 0.14], [0, 0, 0.4]], [b, ROJO, [-0.24, 0.78, 0], [0.15, 0.3, 0.15], [0, 0, 0.3]], [c, '#ffd2a8', [-0.26, 1.08, 0], [0.12, 0.4, 0.12], [0, 0, -0.34]], [b, MANCHA, [-0.12, 0.5, 0.25], [0.1, 0.1, 0.07]], [b, MANCHA, [0.12, 0.34, 0.27], [0.07, 0.07, 0.05]]]),
+    ojos: funde([-1, 1].flatMap((s) => [[y, ROJO, [s * 0.3, 0.2, 0], [0.085, 0.5, 0.085]], [b, '#ffffff', [s * 0.3, 0.58, 0], 0.24], [b, TINTA, [s * 0.27, 0.58, 0.17], [0.11, 0.14, 0.09]], [b, ROJO2, [s * 0.3, 0.72, 0.01], [0.26, 0.13, 0.26], [0.32, 0, -s * 0.5]]])),
+    hoyo: funde([[new THREE.CylinderGeometry(0.42, 0.56, 0.14, 12), '#e2bd7c', [0, 0.04, 0]], [new THREE.CylinderGeometry(0.31, 0.31, 0.03, 12), '#6b4a34', [0, 0.115, 0]]]),
+  };
+  for (const g of [b, c, y]) g.dispose();
+  return gua;
+}
+class Guaridas {
+  constructor(scene, tops) {
+    const f = formasGua(), crea = (g, n) => { const m = new THREE.InstancedMesh(g, this.mat, n); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; scene.add(m); return m; };
+    this.scene = scene; this.tops = tops; this.mat = sinTinta(new THREE.MeshToonMaterial({ gradientMap: RAMPA(), vertexColors: true })); this.l = []; this.pi = crea(f.pinza, 12); this.oj = crea(f.ojos, 6); this.ho = crea(f.hoyo, 18);
+    this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.E = new THREE.Euler(); this.P = V3(0, 0, 0); this.S = V3(1, 1, 1);
+  }
+  /** Las casillas que se ven ahora como guarida; las demás se esconden. */
+  pon(lista) {
+    for (const q of this.l) q.si = lista.includes(q.i);
+    for (const i of lista) if (!this.l.some((q) => q.i === i) && this.l.length < 6) {
+      const t = TILES[i], az = viewAz(t.x, t.z), alto = ground(t.x, t.z) < t.y - 0.9, k = alto ? 0.86 : 1, si = (a, r) => { const x = t.x - Math.sin(az + a) * r * k, z = t.z - Math.cos(az + a) * r * k; return { x, z, y: alto ? this.tops[i] - 0.36 : Math.max(ground(x, z), 0.05) }; };   // los ojos, detrás según se mira; las pinzas, una a cada lado. En el túnel van sobre la pasarela
+      this.l.push({ i, si: true, k: 0, ry: az, ojos: si(0, 1.7), pin: [si(1.05, 1.74), si(-1.05, 1.74)], fase: i * 1.7 });
+    }
+  }
+  mt(m, n, p, dy, rx, ry, rz, s, sy = s) { m.setMatrixAt(n, this.M.compose(this.P.set(p.x, p.y + dy, p.z), this.Q.setFromEuler(this.E.set(rx, ry, rz, 'YXZ')), this.S.set(Math.max(1e-4, s), Math.max(1e-4, sy), Math.max(1e-4, s)))); }
+  paso(dt, t, llama) {
+    this.l = this.l.filter((q) => { q.k = Math.max(0, Math.min(1, q.k + (q.si ? dt * 1.4 : -dt * 1.2))); return q.si || q.k > 0; });
+    this.l.forEach((q, n) => {
+      const e = vuelve(q.k), w = t * 1.5 + q.fase, a = llama === q.i ? 1 : 0, c = Math.sin(w * 0.7) > 0.93 && !a ? 0.35 : 1;   // de vez en cuando se agachan
+      this.mt(this.oj, n, q.ojos, 0.02 + Math.sin(w * 1.3) * 0.05 - (1 - c) * 0.35 + a * 0.2, 0, q.ry + Math.sin(w * 0.6) * 0.5 * (1 - a), 0, e * (1.12 + a * 0.35), e * (1.12 + a * 0.35) * (Math.sin(w * 2.1) > 0.985 ? 0.5 : 1));
+      q.pin.forEach((p, k) => { const s = k ? -1 : 1, g = Math.max(0, Math.sin(w * 1.6 + k * 2)) ** 8; this.mt(this.pi, n * 2 + k, p, Math.sin(w * 1.1 + k * 2.2) * 0.06 + a * 0.25, 0, q.ry + s * 0.25, s * (0.18 + 0.12 * Math.sin(w + k)) + (a ? Math.sin(t * 34 + k) * 0.16 : g * 0.12 * Math.sin(t * 30)), e * (1.05 + a * 0.6)); });
+      [q.ojos, ...q.pin].forEach((p, k) => this.mt(this.ho, n * 3 + k, p, -0.03, 0, 0, 0, e * (k ? 0.95 : 1.25), e));
+    });
+    this.oj.count = this.l.length; this.pi.count = this.l.length * 2; this.ho.count = this.l.length * 3; for (const m of [this.oj, this.pi, this.ho]) m.instanceMatrix.needsUpdate = true;
+    return this.l.length > 0;
+  }
+  dispose() { for (const m of [this.oj, this.pi, this.ho]) { this.scene.remove(m); m.dispose(); } this.mat.dispose(); }
+}
+
+// ---------- El cangrejo gigante sale del mar, delante de la playa ----------
+export const SALE = { x: -8, z: 63, espera: 1.3 };   // dónde, y lo que se queda la cámara en la casilla que lo ha despertado
+class Gigante {
+  constructor(v, casilla) {
+    this.v = v; this.t = 0; this.d = casilla === undefined ? 0 : SALE.espera; this.fin = false; this.hu = 0; this.ya = {};
+    const K = this.K = cangrejon(mkToon); K.g.scale.setScalar(2.15); K.g.position.set(SALE.x, -16, SALE.z); K.g.rotation.y = 0.16; K.furia = 1; K.vel = 11; v.scene.add(K.g);
+    const an = new THREE.RingGeometry(0.78, 1, 72).rotateX(-Math.PI / 2), pa = an.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i), w = Math.atan2(z, x), k = Math.hypot(x, z) > 0.9 ? 1 + 0.045 * Math.sin(w * 9) + 0.03 * Math.sin(w * 14 + 1) : 1 - 0.05 * Math.sin(w * 11 + 2) - 0.03 * Math.sin(w * 7); pa.setXYZ(i, x * k, 0, z * k); }   // la espuma, con el borde a ondas
+    this.es = new THREE.Mesh(an, sinTinta(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }))); this.es.position.set(SALE.x, 0.22, SALE.z); this.es.renderOrder = 3; v.scene.add(this.es);
+    this.N = Math.max(10, Math.round(46 * CAL.fx)); this.go = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), sinTinta(new THREE.MeshBasicMaterial({ color: '#ffffff' })), this.N); this.go.frustumCulled = false; this.go.count = 0; v.scene.add(this.go); { const c = new THREE.Color(); for (let i = 0; i < this.N; i++) this.go.setColorAt(i, c.set(i % 3 ? '#ffffff' : '#a9e4ff')); }
+    const r = azar(77); this.q = Array.from({ length: this.N }, () => { const a = r() * TAU, k = r(); return { a, r: 3 + r() * 5, v: 5 + k * 7, w: 9 + r() * 11, s: 0.16 + r() * 0.3, f: r() }; }); this.M = new THREE.Matrix4();
+  }
+  paso(dt, t) {
+    const K = this.K, u = (this.t += dt) - this.d - 0.75, e = u < 0 ? 0 : u < 0.75 ? vuelve(u / 0.75) : 1; if (this.fin) this.hu = Math.min(1, this.hu + dt * 1.6);
+    const brama = u > 0.8 && u < 2.3 ? Math.sin(Math.min(1, (u - 0.8) / 0.25) * 1.57) * (u > 2 ? Math.max(0, (2.3 - u) / 0.3) : 1) : 0;
+    K.g.position.y = -15.5 + 14.6 * e - 15 * this.hu * this.hu + Math.sin(t * 1.4) * 0.16; K.g.rotation.z = Math.sin(t * 0.9) * 0.025; K.boca = brama; K.tiembla = brama;
+    const cl = Math.max(0, Math.sin(t * 7)) * (u > 2.3 ? 1 : 0);
+    K.mano.forEach((m, i) => { const s = i ? 1 : -1; if (brama > 0.1) { m.p.set(s * 4.3, 5.1 + Math.sin(t * 13 + i) * 0.2, 1.5); m.r[2] = -s * 0.32; m.ab = 1; } else { m.p.set(s * 4.5, 3.1 + Math.sin(t * 2 + i * 2) * 0.35, 1.9); m.r[2] = -s * 0.2; m.ab = 0.15 + 0.85 * cl; } });
+    K.mira.set(SALE.x + 10, 6, SALE.z + 24); K.paso(dt, t);
+    if (u > 0.12 && !this.ya.s) { this.ya.s = 1; this.v.shake(1.2); } if (u > 0.85 && !this.ya.r) { this.ya.r = 1; this.v.shake(1.5); }
+    // Espuma: borbotea antes de salir, revienta al salir y se queda alrededor
+    const p = Math.max(0, Math.min(1, (u + 0.75) / 0.7)) * (1 - this.hu); this.es.scale.setScalar(4.4 + 4.6 * e + Math.sin(t * 3) * 0.25); this.es.material.opacity = p * (0.75 + 0.2 * Math.sin(t * 5));
+    let n = 0; this.q.forEach((g, i) => {
+      let x, y, z, s = g.s; if (u < 0.1) { const h = ((t * 1.3 + g.f) % 1); x = Math.cos(g.a) * g.r * 0.75; z = Math.sin(g.a) * g.r * 0.75; y = h * 0.7; s *= p * Math.sin(h * 3.14); } else { const h = u - 0.1 - g.f * 0.22; if (h < 0) return; y = g.w * h - 11 * h * h; if (y < -0.4) return; x = Math.cos(g.a) * (3.4 + g.v * h); z = Math.sin(g.a) * (3 + g.v * h); }
+      this.go.setMatrixAt(n++, this.M.makeScale(s, s, s).setPosition(SALE.x + x, 0.2 + y, SALE.z + z));
+    }); this.go.count = n; this.go.instanceMatrix.needsUpdate = true;
+    return this.hu < 1;
+  }
+  dispose() { const s = this.v.scene; for (const o of [this.K.g, this.es, this.go]) { s.remove(o); o.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); } this.go.dispose(); }
+}
+
 export class Vivo {
-  constructor(vista) { this.v = vista; this.nie = null; this.des = []; this.bri = null; this.sis = null; this.sm = 0; this.gid = ''; }
+  constructor(vista) { this.v = vista; this.nie = null; this.des = []; this.bri = null; this.sis = null; this.sm = 0; this.gid = ''; this.gu = null; this.gi = null; }
   sync(st, same) {
     const isla = this.v.island, over = st.ph === 'over', ev = over ? null : st.ev, tops = isla.tops;
     // Terremoto recién llegado: las casillas que cambian saltan en oleada desde el volcán; si no se estaba mirando, se ven ya cambiadas
@@ -135,6 +208,10 @@ export class Vivo {
     const k = ev && ev.k === 'desfile' && Array.isArray(ev.c) ? st.gid + ev.n : '', d = this.des.find((x) => !x.fin);
     if (d && d.key !== k) d.fin = true;
     if (k && !(d && d.key === k)) { const x = new Desfile(this.v.scene, tops, ev.c.filter((i) => TILES[i])); x.key = k; if (!(same && st.msg?.k === 'isle')) x.k = 1; this.des.push(x); }
+    // El cangrejo gigante: sus casillas, mientras pueda volver a salir, y él cuando sale
+    const gs = st.kr && !over ? st.kr.p.filter((i) => dibT(st, i) === 'c') : []; if (gs.length && !this.gu) this.gu = new Guaridas(this.v.scene, tops); if (this.gu) this.gu.pon(gs);
+    const kr = st.ph === 'msg' && st.msg?.k === 'isle' && st.msg.e === 'kr'; this.llama = kr ? st.msg.i : undefined; if (this.gi && !kr && st.ph !== 'mgintro') { if (st.ph === 'mg' || st.gid !== this.gi.gid) { this.gi.dispose(); this.gi = null; } else this.gi.fin = true; }
+    if (kr && (!this.gi || this.gi.n !== st.msg.n)) { this.gi?.dispose(); this.gi = new Gigante(this.v, st.msg.i); this.gi.n = st.msg.n; this.gi.gid = st.gid; if (!same) this.gi.t = 6; }
     // Tréboles de noche
     this.no = !!st.no && !over && CAL.fx > 0.3; if (this.no && !this.bri) this.bri = new Brillo(this.v.scene, tops); if (this.no) this.bri.pon(st);
   }
@@ -148,6 +225,8 @@ export class Vivo {
     }
     if (this.nie) { const q = [...v.tokens.values()].map((k) => k.obj.position); if (!this.nie.paso(dt, this.hayN, st, q)) { this.nie.dispose(); this.nie = null; } }
     this.des = this.des.filter((d) => { if (d.paso(dt, t)) return true; d.dispose(); return false; });
+    if (this.gu && !this.gu.paso(dt, t, this.llama)) { this.gu.dispose(); this.gu = null; }
+    if (this.gi && !this.gi.paso(dt, t)) { this.gi.dispose(); this.gi = null; }
     if (this.bri && !this.bri.paso(dt, this.no)) { this.bri.dispose(); this.bri = null; }
   }
   /** La casilla del desfile más cercana a alguien, para la cámara. */

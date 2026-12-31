@@ -7,8 +7,10 @@ import * as THREE from './vendor/three.module.min.js';
 import { animateAnimal, toon, flat, mesh, G, coinMesh, fuse } from './scene.js';
 import { sfx } from './sfx.js';
 import { esc, wait, rand, clamp, lerp, ease, confetti, stepFx, teamName } from './mgkit.js';
+import { cangrejon } from './cangrejon.js';
 
 const COIN = '<svg class="pdcoin" viewBox="0 0 32 32" aria-label="monedas"><circle cx="16" cy="16" r="13.5" fill="#ffc21f" stroke="#1d1b3a" stroke-width="3"/><circle cx="16" cy="16" r="8.6" fill="none" stroke="#e39a12" stroke-width="2.2"/><circle cx="12" cy="11.5" r="2.2" fill="#fff3b0"/></svg>';
+const ESTRELLA = '<svg class="pdest" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.4L16 23.6l-8.4 4.6 1.8-9.4-6.9-6.5 9.4-1.2z" fill="#fff" stroke="#1d1b3a" stroke-width="2.8" stroke-linejoin="round"/></svg>';
 const STEP = [['#ffd23f', '#ffb000'], ['#e8ecf6', '#b9c0d6'], ['#f0a868', '#c97a3c'], ['#a9b4ff', '#7a86e0']];   // frente y canto de cada cajón
 const NO = (m) => { m.userData.outlineParameters = { visible: false }; return m; };
 const outBack = (k) => { k = clamp(k, 0, 1) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k; };
@@ -39,7 +41,7 @@ function css() {
 .mgx .pdc .mo small{font:800 .5em Nunito,sans-serif}
 .mgx .pdc .mo.pop{animation:pdpop .3s ease-out}
 @keyframes pdpop{40%{transform:scale(1.35)}}
-.mgx .pdcoin{width:.95em;height:.95em;flex:none}
+.mgx .pdcoin{width:.95em;height:.95em;flex:none}.mgx .pdc .pdest{width:2.7em;height:2.7em}
 .mgx .pdflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 `);
   document.head.appendChild(s);
@@ -95,7 +97,7 @@ export async function podium(stage, info, rank, animals) {
   const ffa = mg.tm.every((t) => t.length === 1);
   // Puestos compartidos (rank.pos, por ejemplo [1, 2, 2, 4]): los empatados suben a cajones iguales
   const okPos = Array.isArray(rank.pos) && rank.pos.length === rank.length && rank.pos[0] === 1 && rank.pos.every((p, i) => i === 0 || p === rank.pos[i - 1] || p === i + 1);
-  const place = rank.map((_, i) => (okPos ? rank.pos[i] - 1 : i));
+  const jf = mg.mode === 'jefe', puesto = rank.map((_, i) => (okPos ? rank.pos[i] - 1 : i)), place = jf ? puesto.map(() => 0) : puesto;   // contra el cangrejo ganan todos; quien más ha ayudado sube a un cajón más alto
   const tied = place[1] === 0;
   const last = Math.max(...place);
   const H = [3.0, 2.35, 1.95, 1.6], spots = [];
@@ -103,7 +105,7 @@ export async function podium(stage, info, rank, animals) {
     const n = rank.length, GAP = 2.72;
     // Primero en el centro, segundo a su izquierda, tercero a su derecha y cuarto en la punta; dos jugadores, uno al lado del otro
     const X = n === 2 ? [-GAP / 2, GAP / 2] : n === 3 ? [0, -GAP, GAP] : [-GAP / 2, -GAP * 1.5, GAP / 2, GAP * 1.5];
-    rank.forEach((ti, i) => spots.push({ ids: mg.tm[ti], ti, h: H[place[i]], x: X[i], w: 2.5, place: place[i], nm: nmOf(mg.tm[ti][0]), col: coOf(mg.tm[ti][0]) }));
+    rank.forEach((ti, i) => spots.push({ ids: mg.tm[ti], ti, h: H[jf && puesto[i] ? 1 : place[i]], mas: jf && !puesto[i], st: jf && puesto[i] ? 3 : place[i], x: X[i], w: 2.5, place: place[i], nm: nmOf(mg.tm[ti][0]), col: coOf(mg.tm[ti][0]) }));
   } else {
     const w = rank.map((ti) => 1.75 * mg.tm[ti].length + 0.9), tot = w[0] + w[1] + 0.4;
     rank.forEach((ti, i) => spots.push({ ids: mg.tm[ti], ti, h: H[place[i] ? 2 : 0], x: i ? tot / 2 - w[1] / 2 : -tot / 2 + w[0] / 2, w: w[i], place: place[i], nm: list(mg.tm[ti].map(nmOf)), col: info.teams[ti]?.col || '#ff3d7f' }));
@@ -131,6 +133,8 @@ export async function podium(stage, info, rank, animals) {
   for (let i = 0; i < nb; i++) { const a = (i / nb) * Math.PI * 2; M4.makeTranslation(Math.sin(a) * (R + 0.12), -0.2, Math.cos(a) * (R + 0.12) * 0.62); bulbs.setMatrixAt(i, M4); bulbs.setColorAt(i, cc.set('#ffd23f')); }
   bulbs.frustumCulled = false;
   grp.add(bulbs);
+  // El cangrejo gigante, fuera de combate detrás de todos
+  const KG = jf ? cangrejon(undefined, {}) : null; if (KG) { KG.g.position.set(0, 0.1, -4.4); KG.g.scale.setScalar(1.22); KG.ko = true; KG.boca = 0.5; KG.mano[0] = { p: new THREE.Vector3(-4.7, 2.3, 1.2), r: [0.3, 0, 1.2], ab: 0.9 }; KG.mano[1] = { p: new THREE.Vector3(4.7, 2.3, 1.2), r: [0.3, 0, -1.2], ab: 0.9 }; grp.add(KG.g); }
   // Estrellas grandes que flotan a los lados
   const starShape = new THREE.Shape();
   for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.45 : 1; starShape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
@@ -161,7 +165,7 @@ export async function podium(stage, info, rank, animals) {
   const T1 = at + 0.95;   // redoble y salida de quien gana
   for (const s of spots) {
     if (s.place === 0) s.at = T1 - 0.75;
-    const [front, side] = STEP[Math.min(3, s.place)];
+    const [front, side] = STEP[Math.min(3, s.st ?? s.place)];
     const box = new THREE.Group();
     box.add(mesh(G.box, toon(front), [0, -0.5, 0], [s.w, 1, 2.0]));
     box.position.set(s.x, 0.001, 0);
@@ -174,7 +178,7 @@ export async function podium(stage, info, rank, animals) {
     const c = document.createElement('div');
     c.className = 'pdc';
     c.style.setProperty('--c', s.col);
-    c.innerHTML = `<div><span class="pl">${s.place + 1}<small translate="no">${window.CCi?.suf(s.place + 1) || 'º'}</small></span><span class="nm">${esc(s.nm)}</span><span class="mo${v ? (v < 0 ? ' neg' : '') : ' no'}"><b style="font-weight:400">${v > 0 ? '+0' : v < 0 ? `−${-v}` : '0'}</b>${COIN}${s.ids.length > 1 && same ? '<small>cada uno</small>' : ''}</span></div>`;
+    c.innerHTML = `<div>${jf ? (s.mas ? ESTRELLA : '') : `<span class="pl">${s.place + 1}<small translate="no">${window.CCi?.suf(s.place + 1) || 'º'}</small></span>`}<span class="nm">${esc(s.nm)}</span><span class="mo${v ? (v < 0 ? ' neg' : '') : ' no'}"><b style="font-weight:400">${v > 0 ? '+0' : v < 0 ? `−${-v}` : '0'}</b>${COIN}${s.ids.length > 1 && same ? '<small>cada uno</small>' : ''}</span></div>`;
     lay.appendChild(c);
     s.card = c; s.num = c.querySelector('.mo b'); s.v = v;
     s.ids.forEach((id, k) => {
@@ -198,9 +202,9 @@ export async function podium(stage, info, rank, animals) {
   // Título: en su franja de arriba; el dibujo empieza debajo
   const firsts = rank.filter((_, i) => place[i] === 0).flatMap((ti) => mg.tm[ti]).map(nmOf);
   const w0 = mg.tm[rank[0]];
-  const title = tied ? (ffa ? (firsts.length > 2 ? `¡Empate a ${firsts.length}! Se reparten el premio` : `¡Empate! ${list(firsts)} se reparten el premio`) : '¡Empate!') : w0.length === 1 ? `¡Gana ${nmOf(w0[0])}!` : `¡Gana el ${teamName(mg, rank[0], nmOf).replace(/^Equipo/, 'equipo')}!`;
+  const title = jf ? '¡Cangrejo vencido!' : tied ? (ffa ? (firsts.length > 2 ? `¡Empate a ${firsts.length}! Se reparten el premio` : `¡Empate! ${list(firsts)} se reparten el premio`) : '¡Empate!') : w0.length === 1 ? `¡Gana ${nmOf(w0[0])}!` : `¡Gana el ${teamName(mg, rank[0], nmOf).replace(/^Equipo/, 'equipo')}!`;
   stage.pod.className = 'pod pd';
-  stage.pod.innerHTML = '<h2 class="ask">¿Quién ha ganado?</h2>';
+  stage.pod.innerHTML = `<h2 class="ask">${jf ? '¡Todos a una!' : '¿Quién ha ganado?'}</h2>`;
   const padH = () => Math.round(clamp(innerHeight * 0.15, 54, 120) * (self.PAz?.k || 1));
   stage.topPad = padH();
   stage.pod.style.height = `${stage.topPad}px`;
@@ -250,7 +254,7 @@ export async function podium(stage, info, rank, animals) {
   ];
   stage.frame = (dt, t) => {
     const e = t - t0, wt = e - T1;   // wt: desde que sale disparado quien gana
-    rays.rotation.z = t * 0.12;
+    rays.rotation.z = t * 0.12; if (KG) { KG.g.rotation.z = Math.sin(t * 1.6) * 0.05; KG.paso(dt, t); }
     const chase = Math.floor(e * (wt > 0 ? 9 : 5));
     for (let i = 0; i < nb; i++) bulbs.setColorAt(i, cc.set((i + chase) % 3 === 0 ? '#ffffff' : (i + chase) % 3 === 1 ? '#ffd23f' : '#ff9a2f'));
     bulbs.instanceColor.needsUpdate = true;

@@ -123,6 +123,7 @@ export const sfx = {
   toggle: (on = true) => (on ? seq([660, 990], 0.06, 0.08, 'sine', 0.11) : seq([660, 440], 0.06, 0.08, 'sine', 0.11)),
   error: () => seq([220, 196], 0.11, 0.12, 'square', 0.06),
   boing: () => { tone(260, 0.2, 'sine', 0.13, 0, 520); tone(130, 0.12, 'triangle', 0.1); hiss(0.12, 0.05, 'bandpass', 900, 0.62, 300); tone(120, 0.14, 'sine', 0.16, 0.62, -50); },
+  kruge: (k = 1) => { tone(118, 0.9 * k, 'sawtooth', 0.2, 0, 46); tone(70, 1.05 * k, 'square', 0.12, 0.02, 32); hiss(0.8 * k, 0.17, 'lowpass', 640, 0, 160); },   // el rugido del cangrejo gigante
   rumble: () => { hiss(3.4, 0.3, 'lowpass', 160, 0, 90, 0.6); for (let i = 0; i < 9; i++) { tone(62 + Math.random() * 34, 0.5, 'sine', 0.24, i * 0.33, -24); if (i > 2) hiss(0.3, 0.16, 'lowpass', 900, i * 0.33, 140); } tone(300, 1.2, 'sawtooth', 0.05, 0.2, -210); },
   pop: () => tone(440, 0.12, 'sine', 0.14, 0, 300),
   tick: () => tone(1200, 0.03, 'square', 0.05),

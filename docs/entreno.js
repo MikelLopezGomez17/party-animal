@@ -89,6 +89,7 @@ export function monta(g) {
   function papeles(m, h) {
     const l = [], n = h.length, solo = n < 2, mas = (k) => (k ? ` y ${k === 1 ? 'un bot' : `${k} bots`}` : '');
     if (m.md.includes('todos')) l.push(['todos', 'Todos contra todos', solo ? 'Tú contra 3 bots' : n === 3 ? 'Los tres' : n < 4 ? `Vosotros${mas(4 - n)}` : 'Los cuatro']);
+    if (m.md.includes('jefe')) l.push(['jefe', 'Contra el cangrejo', solo ? 'Tú y 3 bots contra él' : n < 4 ? `Vosotros${mas(4 - n)}` : 'Los cuatro']);
     if (m.md.includes('1v1') && n < 3) l.push(['uno', '1 contra 1', solo ? 'Tú contra un bot' : 'Vosotros dos']);
     if (m.md.includes('2v2')) {
       if (n > 2) l.push(['par', 'Por parejas', n === 3 ? 'Vosotros y un bot' : 'Dos contra dos']);
@@ -191,6 +192,7 @@ export function monta(g) {
     if (T.res) setTimeout(() => (T.res?.si ? sfx.win() : sfx.good()), 500);
   }
   function resultado(s, rank) {
+    if (s.mg.mode === 'jefe') return { si: !!rank.ok, t: rank.ok ? '¡Cangrejo vencido!' : '¡El cangrejo se escapa!', s: 'Aquí las monedas no cuentan' };
     const tm = s.mg.tm, nm = (ids) => ids.map((id) => s.pl.find((p) => p.id === id)?.nm || '?').join(', ').replace(/, ([^,]*)$/, ' y $1'), pos = Array.isArray(rank.pos) ? rank.pos : rank.map((_, i) => i + 1);
     const h = s.pl.filter((p) => p.ty !== 'bot'), gana = rank.filter((_, i) => pos[i] === 1), i = Math.max(0, rank.findIndex((t) => tm[t].includes(h[0].id))), mio = pos[i], emp = gana.length > 1, g1 = emp ? `Empatan ${nm(gana.flatMap((t) => tm[t]))}` : tm[gana[0]].length > 1 ? `Ganan ${nm(tm[gana[0]])}` : `Gana ${nm(tm[gana[0]])}`;
     if (h.length > 1) return { si: gana.some((t) => tm[t].some((id) => h.some((p) => p.id === id))), t: g1, s: 'Aquí las monedas no cuentan' };

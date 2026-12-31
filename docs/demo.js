@@ -125,10 +125,10 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
     for (const d of [L, D]) if (d.t && !d.on && now - d.t > 900) d.el.classList.add('q');
   };
   // Lo que el mando tiene pulsado sale de la propia figura: want es una pulsación; lo demás lo dice MANOS
-  const TECLA = { bomba: '#pqbt', balsa: '#pqbt', tesoro: '#pqbt', apisona: '#pqbt', galeon: '#pqbt', ovejas: '#pqbt', manguera: '#pqbt', gancho: '#pqbt', topo: '#pqbt', muro: '#pqbt', carro: '#pqbt', pulpo: '#pqb', chef: '#cfjump' }[g.id], vistas = new WeakSet();
+  const TECLA = { boca: '#pqbt', caparazon: '#pqbt', bomba: '#pqbt', balsa: '#pqbt', tesoro: '#pqbt', apisona: '#pqbt', galeon: '#pqbt', ovejas: '#pqbt', manguera: '#pqbt', gancho: '#pqbt', topo: '#pqbt', muro: '#pqbt', carro: '#pqbt', pulpo: '#pqb', chef: '#cfjump' }[g.id], vistas = new WeakSet();
   const engancha = (f) => { if (!TECLA || !('want' in f) || vistas.has(f)) return; vistas.add(f); let v = f.want; const id = yo; Object.defineProperty(f, 'want', { configurable: true, enumerable: true, get: () => v, set: (x) => { v = x; if (x > 0) dedo.toca(id, TECLA); } }); };
   const MANOS = {
-    coquito: (f) => dedo.pon(yo, '#cqbt', !!f.h && !f.fin), museo: (f) => dedo.pon(yo, '#pqb', !!f.h),
+    coquito: (f) => dedo.pon(yo, '#cqbt', !!f.h && !f.fin), cuerda: (f) => dedo.pon(yo, '#cubt', !!f.h), museo: (f) => dedo.pon(yo, '#pqb', !!f.h),
     pesca: (f) => { if (f.h) dedo.apunta(yo, '#pem', 0.5 + (f.ta / 0.79) * 0.27, 0.7); else dedo.alza(yo); },
     globos: (f) => { J.y = f.iv; J.x = 0; if (f.ap) dedo.apunta(yo, '#glm', 0.55, 0.5 + f.az * 0.4); else dedo.alza(yo); },
     karts: ({ k }) => { const s = k.in.s, l = L.on?.sel; dedo.pon(yo, '#ktL', s < (l === '#ktL' ? -0.12 : -0.34), true); dedo.pon(yo, '#ktR', s > (l === '#ktR' ? 0.12 : 0.34), true); dedo.pon(yo, '#ktD', !!k.drift); if (k.uu !== undefined && k.uu !== k.in.u) dedo.toca(yo, '#ktI', 220); k.uu = k.in.u; },
