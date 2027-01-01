@@ -104,7 +104,7 @@ export function parpadea(r, on, t) { setGhost(r.a, on); if (on) ghostOpacity(r.a
 
 // ---------- El orden de una partida ----------
 // J: { id, world, rig, T (segundos), titulo, sub, ayuda, ya (grito de salida), prepara(), sim(dt, t), pinta(dt, t), marca(): [html por equipo], lider(): [índices],
-//      rec(r, s): la marca de cada persona para los récords (s: lo que ha durado), acaba(): true si termina antes, vivo(): lo que se manda a los móviles, valor(id): puntos, desempate(id), final(rank): { big, sub }, reloj(): texto, cierre(): promesa antes del podio }
+//      rec(r, s): la marca de cada persona para los récords (s: lo que ha durado), acaba(): true si termina antes, vivo(): lo que se manda a los móviles, valor(id): puntos (a los mismos puntos, el mismo puesto: se reparten el premio), final(rank): { big, sub }, reloj(): texto, cierre(): promesa antes del podio }
 export async function partido(stage, info, J) {
   const { mg, pl } = info, clock = J.clock || { value: 0 }, E = J.E = { ph: 'intro', go: false, prac: false, T0: 0, t: () => (E.go ? (performance.now() - E.T0) / 1000 : 0) };
   const live = liveSender(info, J.id, J.ms || 100), envia = (f) => live({ ph: E.ph, left: Math.max(0, Math.ceil(J.T - E.t())), ...J.vivo() }, f); J.envia = envia;
@@ -128,7 +128,7 @@ export async function partido(stage, info, J) {
   E.go = true; E.T0 = performance.now(); E.ph = 'go'; envia(true); J.sale?.(); const tq = setInterval(() => { clearInterval(tq); if (stage.alive && E.ph === 'go' && !J.cartel) stage.big(''); }, 800);
   const tl = setInterval(() => envia(), J.ms || 100); while (stage.alive && (J.sinT || E.t() < J.T) && !J.acaba?.()) await wait(50); clearInterval(tl); if (!stage.alive) return null;
   const dura = J.sinT ? E.t() : Math.min(J.T, E.t()); fin = Math.max(0, Math.ceil(J.T - E.t())); E.ph = 'end'; E.go = false; envia(true); if (J.cierre) await J.cierre(); if (!stage.alive) return null;
-  const vals = teamAvg(info.teams, J.valor), rank = rankBy(vals, J.desempate ? teamAvg(info.teams, J.desempate) : null); if (J.vence) rank.ok = !!J.vence();   // contra el cangrejo gigante: ¿lo han vencido?
+  const vals = teamAvg(info.teams, J.valor), rank = rankBy(vals); if (J.vence) rank.ok = !!J.vence();   // contra el cangrejo gigante: ¿lo han vencido?
   if (MGDBG.dbg) MGDBG.dbg.fin = { id: J.id, vals, rank: rank.slice(), pos: rank.pos, ok: rank.ok };
   if (J.rec) info.marcas(J.rig, (r) => J.rec(r, dura)); info.alFin?.(rank);   // para los récords (marcas.js)
   const f = J.final(rank, vals); stage.big(f.big, f.big.length > 9 ? 'pop' : 'pop go'); stage.sub(f.sub || ''); hud(); if (rank.ok === false) sfx.lose(); else sfx.good();
@@ -148,8 +148,20 @@ export function nadando(r, t, dt, splat, nivel = -1, alto = 3) {
 // Letrero que sale de un sitio y sube («+3», «¡Pillado!»…)
 export function letreros(stage, world) {
   let l = [];
-  return { pon: (txt, x, y, z, col = '#ffffff', s = 1) => { const m = nameTag(txt, col, 0.62 * s); m.position.set(x, y, z); world.add(m); l.push({ m, t: 0 }); }, pinta: (dt) => { l = l.filter((c) => { c.t += dt; c.m.position.y += dt * 0.9; c.m.material.opacity = clamp(2.6 - c.t * 2, 0, 1); if (c.t > 1.3) { stage.free(c.m); return false; } return true; }); } };
+  return { pon: (txt, x, y, z, col = '#ffffff', s = 1) => { const m = nameTag(txt, col, 0.62 * s); m.position.set(x, y, z); world.add(m); l.push({ m, t: 0 }); return m; }, pinta: (dt) => { l = l.filter((c) => { c.t += dt; c.m.position.y += dt * 0.9; c.m.material.opacity = clamp(2.6 - c.t * 2, 0, 1); if (c.t > 1.3) { stage.free(c.m); return false; } return true; }); } };
+}
+// Barritas de recarga sobre las cabezas: salen al gastar un movimiento, se van llenando y, al llenarse, dan un destello verde. pon(cuál, x, y, z, lleno de 0 a 1, se ve, dt)
+export function barritas(stage, world, n, w = 1.25, h = 0.2) {
+  const tira = (a, b) => { const s = new THREE.Shape(), r = b / 2; s.absarc(a - r, 0, r, -Math.PI / 2, Math.PI / 2); s.absarc(r, 0, r, Math.PI / 2, Math.PI * 1.5); return new THREE.ShapeGeometry(s, 8); };
+  const mat = (col) => { const m = lisa(col, 1); m.userData.luz = 1; m.depthTest = m.depthWrite = false; m.transparent = true; return m; }, gF = tira(w + 0.14, h + 0.14), gD = tira(w, h), tin = mat('#1d1b3a'), hue = mat('#5b5880');
+  const L = Array.from({ length: n }, () => { const g = new THREE.Group(), mk = (geo, m, x, z, o) => { const q = new THREE.Mesh(geo, m); q.position.set(x, 0, z); q.renderOrder = o; q.frustumCulled = false; g.add(q); return q; }; mk(gF, tin, -w / 2 - 0.07, 0, 20); mk(gD, hue, -w / 2, 0.001, 21); const m = mat('#ffd23f'), d = mk(gD, m, -w / 2, 0.002, 22); g.visible = false; world.add(g); return { g, d, m, on: false, fin: 0 }; });
+  return { pon(i, x, y, z, k, ve, dt) {
+    const b = L[i]; if (!b) return; if (!ve) { b.g.visible = b.on = false; b.fin = 0; return; }
+    if (k < 1) { if (!b.on) { b.on = true; b.m.color.set('#ffd23f'); } b.fin = 0.34; } else if (b.on) { b.on = false; b.m.color.set('#5cf08f'); } else b.fin = Math.max(0, b.fin - dt);
+    b.g.visible = b.on || b.fin > 0; if (!b.g.visible) return; const p = b.on ? 1 : 1 + 0.35 * Math.sin((1 - b.fin / 0.34) * Math.PI);
+    b.d.scale.x = Math.max(0.02, clamp(k, 0, 1)); b.g.scale.setScalar(p); b.g.position.set(x, y, z); b.g.quaternion.copy(stage.camera.quaternion);
+  } };
 }
 // Cámara que encuadra la arena en tablet tumbada, cuadrada o de pie
-export function camara(stage, w, alto, z, mira, min = 1, max = 1.9) { stage.onResize = (asp) => { const k = clamp(w / asp, min, max); stage.setCam(new THREE.Vector3(0, alto * k, z * k), new THREE.Vector3(...mira)); }; stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight)); }
+export function camara(stage, w, alto, z, mira, min = 1, max = 1.9) { stage.onResize = (asp) => { const k = clamp(w / asp, min, Math.max(max, 3.75)); stage.setCam(new THREE.Vector3(0, alto * k, z * k), new THREE.Vector3(...mira)); }; stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight)); }
 export { animateAnimal, turned, rand };

@@ -776,7 +776,7 @@ export async function play(stage, info) {
   sfx.good();
   drawHud(); sendLive(true);
   await wait(2400);
-  const rank = rankBy(teamVal(), teamAvg(teams, (id) => -byPid.get(id).lives));
+  const rank = rankBy(teamVal());
   for (const r of rig) { r.hp.visible = false; r.tag.visible = false; r.blob.visible = false; setGhost(r.a, false); r.a.visible = false; }
   env.root.visible = false;
   for (const g of goats) { g.visible = false; for (const s of g.userData.gold.sparks) s.visible = false; }

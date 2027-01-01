@@ -5,6 +5,8 @@
 //  · No cambia las condiciones de @media y @container, ni los porcentajes, ni las medidas de pantalla que sirven para colocar
 //    (80vw o más, o sueltas). Lo que lleve la marca /*fijo*/ se queda tal cual (el QR en grande, por ejemplo).
 //  · En los móviles y las tablets, además, cada tamaño de letra suma lo que diga --mas. La partida (el mando y sus ventanas) pone 1 px; los menús, nada.
+//  · En un ordenador la medida sigue a la ventana: en los estilos van variables (--um, --uz…) y cambian solas al estirarla. Un botón ocupa lo mismo
+//    en una pantalla de 1080, de 2K o de 4K, y con la ampliación de Windows o sin ella.
 // Va justo detrás de los estilos de index.html; los de cada módulo pasan por (self.PAz || String)(`…`), y los de los menús, por (…)(`…`, 1).
 // También dice aquí qué clase de aparato es (PA_AP y <html data-ap>), porque cada clase tiene sus pantallas. El móvil, la tablet y el ordenador
 // comparten los mismos menús y el mismo mando: <html data-mano>. La tele tiene los suyos.
@@ -23,6 +25,7 @@
   document.documentElement.setAttribute('data-ap', AP);
   var PC = AP === 'portatil' || AP === 'monitor', DEDO = AP !== 'tele';   // DEDO: los que llevan los menús y el mando del móvil
   if (DEDO) document.documentElement.setAttribute('data-mano', '');
+  if (PC) document.documentElement.setAttribute('data-pc', '');
 
   // ---------- Fotogramas por segundo ----------
   // Se eligen en Opciones (30, 60 o 120), menos en las teles. Todo lo que se dibuja pide su turno con requestAnimationFrame: aquí se le da
@@ -47,10 +50,28 @@
   })();
 
   var Z = W.PA_Z || (LADO < 600 ? 0.86 : 0.9);   // móviles · tabletas, ordenadores y teles
-  var M = W.PA_Z || (AP === 'tablet' ? 1.06 : PC ? Math.max(1, Math.min(1.7, 1.06 * Math.min(W.innerWidth / 1280, W.innerHeight / 700))) : Z), K = Z;
-  // M: los menús y el mando (en un ordenador, según lo grande que sea la ventana). K: el que toca en cada regla
+  var M = W.PA_Z || (AP === 'tablet' ? 1.06 : Z), MOV = 0.86;
+  // M: los menús y el mando. K: el que toca en cada regla
+
+  // ---------- El ordenador: todo en proporción a la ventana ----------
+  // La referencia es un navegador en una pantalla de 1080 (1920 × 945 de ventana): ahí los menús van a 1,431 y la partida a 0,9. En las más grandes crece
+  // todo igual, también los bordes; en las más pequeñas los menús bajan hasta 1 (más abajo no se leería bien) y la partida se queda en 0,9.
+  // El inicio (#home) va siempre a su proporción exacta, para que quepan el logo y los botones en cualquier ventana.
+  //   --um, --uz: lo que mide un px de los estilos en los menús y en la partida · --bm, --bz: el de los bordes (3 px o menos)
+  //   --vm: lo que se multiplican las medidas de pantalla (vh, vw…) en los menús · --lm: la letra más pequeña que se admite en ellos
+  var VIVO = PC && !W.PA_Z, REF = 1.431, CREC = 1, KM = VIVO ? 'm' : M, KZ = VIVO ? 'z' : Z, K = KZ;
+  function sigue() {
+    var w = W.innerWidth, h = W.innerHeight, p = 1.06 * Math.min(w / 1280, h / 700), s = document.documentElement.style;
+    if (!w || !h) return;
+    M = Math.max(1, p); Z = 0.9 * Math.max(1, Math.min(w / 1920, h / 945)); CREC = Math.max(1, M / REF);
+    function pon(k, v, u) { s.setProperty(k, Math.round(v * 1e4) / 1e4 + (u || '')); }
+    pon('--um', M, 'px'); pon('--uz', Z, 'px'); pon('--bm', CREC, 'px'); pon('--bz', Z / 0.9, 'px'); pon('--vm', Math.min(M, REF)); pon('--lm', M > 1 ? 12.5 * CREC : 0, 'px');
+    pon('--uh', Math.max(0.72, Math.min(1.06 * h / 700, w / 720)), 'px');
+    if (W.PAz) { W.PAz.k = Z; W.PAz.m = M; W.PAz.g = CREC; W.PAz.gz = Z / 0.9; }
+  }
+  if (VIVO) { sigue(); W.addEventListener('resize', sigue); }
   // En los estilos de index.html: lo que se ve en la pantalla que aloja mientras se juega (marcadores, ruletas, carteles, el final) va con Z
-  var JUEGO = /#(cine|cineord|turnfx|fly|mgi|mggu|mghow|msg|dicepop|roul|roulv|wheel|overs|rnd|awd|prompt|game|mpau|toast|rside|ginfo|gcorner)\b|\.(ocard|vs|vcard|vteam|rside|corner|info|pin|rank|rk|pchip|ptag|evt|w(row|pos|face|mid|bar|aws|med|mo|rank|btn|crown|head)|gm[a-z]+)\b/;
+  var JUEGO = /#(cine|cineord|turnfx|fly|mgi|mggu|mghow|msg|dicepop|roul|roulv|wheel|carr|overs|rnd|awd|prompt|game|mpau|toast|rside|ginfo|gcorner)\b|\.(ocard|vs|vcard|vteam|rside|corner|info|pin|rank|rk|pchip|ptag|evt|q(tit|ban|tir|car|fle|nom)|w(row|pos|face|mid|bar|aws|med|mo|rank|btn|crown|head)|gm[a-z]+)\b/;
   var NUM = /(^|[^\w.#-])(-?(?:\d+\.?\d*|\.\d+))(px|[dsl]?vh|[dsl]?vw|vmin|vmax|cqw|cqh|cqmin|cqmax)\b/g;
   var SUELTAS = /^(font|font-size|gap|row-gap|column-gap|border-radius)$|^(padding|margin)/, FUERA = /^(stroke|grid-area|content)/;
   function r(n) { return Math.round(n * 100) / 100; }
@@ -66,9 +87,16 @@
   }
   function valor(prop, v) {
     if (FUERA.test(prop) || v.indexOf('/*fijo*/') >= 0) return v;
-    var letra = prop === 'font' || prop === 'font-size', suelta = SUELTAS.test(prop);
+    var letra = prop === 'font' || prop === 'font-size', suelta = SUELTAS.test(prop), T = typeof K === 'string' ? K : '';
     return v.replace(NUM, function (todo, antes, num, u, i) {
       var n = +num, a = Math.abs(n), q;
+      if (T) {   // un ordenador: con las variables de la ventana
+        if (!a) return todo;
+        if (u !== 'px') return a >= 80 || !(suelta || dentro(v, i)) ? todo : antes + (T === 'm' ? 'calc(' + num + u + '*var(--vm))' : r(n * 0.9) + u);
+        if (letra && T === 'z' && a < 12.3) return antes + 'calc(' + r(Math.max(a * 0.9, Math.min(a, 11))) + '*var(--bz))';
+        q = 'calc(' + n + '*var(--' + (a <= 3 ? 'b' : 'u') + T + '))';
+        return antes + (letra && T === 'm' && a < 18 ? 'max(var(--lm),' + q + ')' : q);
+      }
       if (u === 'px') {
         if (a <= 3) return todo;
         q = Math.round(a * K * 4) / 4;
@@ -108,7 +136,7 @@
     return d.slice(0, i + 1) + v.split(/("[^"]*"|'[^']*')/).map(function (t) { return /^["']/.test(t) ? t : valor(prop, t); }).join('');
   }
   // Los estilos del mando, como en un móvil, solo para el que se dibuja en la explicación (demo.js): lo de #cmg, dentro de .dmf
-  var guarda = [], MOV = 0.86;
+  var guarda = [];
   function soloMando(css) {
     var out = '', i = 0, n = css.length, ini, c, com, par, p, sel, cue;
     css = css.replace(/\/\*(?!fijo)[\s\S]*?\*\//g, ''); n = css.length;
@@ -129,9 +157,9 @@
   function trozos(s) { var l = [], p = 0, a = 0, i = 0; for (; i < s.length; i++) { var c = s.charAt(i); if (c === '(') p++; else if (c === ')') p--; else if (c === ',' && !p) { l.push(s.slice(a, i)); a = i + 1; } } l.push(s.slice(a)); return l.map(function (x) { return x.trim(); }); }
   // q: 1 si son estilos de los menús. Dentro de los minijuegos, lo del mando (#cmg) lleva también la medida de los menús
   W.PAz = function (css, q) {
-    if (Z === 1 && M === 1) return css;
-    if (M !== Z && css.indexOf('#cmg') >= 0) guarda.push(css);
-    K = q ? M : Z;
+    if (!VIVO && Z === 1 && M === 1) return css;
+    if (KM !== KZ && css.indexOf('#cmg') >= 0) guarda.push(css);
+    K = q ? KM : KZ;
     var out = '', ini = 0, par = 0, com = 0, i = 0, n = css.length, c, sel;
     for (; i < n; i++) {
       c = css.charCodeAt(i);
@@ -142,18 +170,20 @@
       else if (c === 41) { if (par) par--; }
       else if (par) continue;
       else if (c === 123) {                                                                     // { : lo de antes era un selector o una condición
-        sel = css.slice(ini, i); out += sel + '{'; ini = i + 1;
-        if (M !== Z && (sel = sel.replace(/\/\*[\s\S]*?\*\//g, '')).indexOf('@') < 0) K = sel.indexOf('#cmg') >= 0 ? M : q && !JUEGO.test(sel) ? M : Z;
+        sel = css.slice(ini, i); if (CREC > 1 && sel.indexOf('@container') >= 0) sel = sel.replace(/(\d+)px/g, function (x, n) { return r(n * CREC) + 'px'; });   // (las cajas también son más grandes)
+        out += sel + '{'; ini = i + 1;
+        if (KM !== KZ && (sel = sel.replace(/\/\*[\s\S]*?\*\//g, '')).indexOf('@') < 0) K = sel.indexOf('#cmg') >= 0 ? KM : q && !JUEGO.test(sel) ? KM : KZ;
       }
       else if (c === 59 || c === 125) { out += decl(css.slice(ini, i)) + css.charAt(i); ini = i + 1; }   // ; o } : una declaración
     }
     return out + css.slice(ini);
   };
-  W.PAz.k = Z;                                                       // para las medidas que calcula el código en la pantalla que aloja
+  W.PAz.k = Z;                                                       // para las medidas que calcula el código en la pantalla que aloja (se pregunta cada vez: cambia con la ventana)
   W.PAz.m = M;                                                       // … y en los menús y el mando
-  W.PAz.movil = function () { var l = guarda; guarda = []; var t = l.map(soloMando).join('\n'); K = Z; return t; };   // lo que haya nuevo desde la última vez
-  W.PAz.mm = M === Z ? M : MOV;                                       // la medida del mando dibujado
-  W.PAz.v = function (v) { K = Z; return Z === 1 ? v : valor('font-size', v); };   // para un tamaño suelto: 'clamp(26px,4vw,60px)'
+  W.PAz.g = CREC; W.PAz.gz = VIVO ? Z / 0.9 : 1;                      // cuánto más grande es todo que en un navegador de 1080, en los menús y en la partida (1 si no es un ordenador)
+  W.PAz.movil = function () { var l = guarda; guarda = []; var t = l.map(soloMando).join('\n'); K = KZ; return t; };   // lo que haya nuevo desde la última vez
+  W.PAz.mm = KM === KZ ? M : MOV;                                     // la medida del mando dibujado
+  W.PAz.v = function (v) { K = KZ; return KZ === 1 ? v : valor('font-size', v); };   // para un tamaño suelto: 'clamp(26px,4vw,60px)'
   var e = document.querySelector('style');
   if (e) e.textContent = W.PAz(e.textContent, 1);
 })();

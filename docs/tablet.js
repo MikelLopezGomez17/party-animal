@@ -10,10 +10,6 @@ const CSS = `
 #home .btn.hb{grid-template-columns:32px minmax(0,1fr) 32px}#home .btn.hb>.ic{width:28px;height:28px}
 #home .card .btn.mjb{min-height:90px!important;font-size:24px}#home .btn.mjb>.ic{width:34px!important;height:34px!important}#home .btn .sub{font-size:13px}
 #home .hphead h2{font-size:31px}
-@media (orientation:landscape) and (max-height:700px){
-  #home{flex-direction:row;gap:clamp(14px,4vw,48px);padding:12px 20px}#home .brand{flex:0 1 38%;flex-direction:column;gap:0}
-  #home .brand img{width:min(46vh,270px);margin:-4px 0 -8px}#home .logo{font-size:clamp(38px,12vh,70px)}#home .card{width:min(460px,54%);max-height:100%;overflow:auto}
-}
 /* Opciones y Ajustes de la partida: de pie, una lista; tumbada, dos columnas (.tb2) */
 .tb2,.tb2>div{display:grid;gap:13px;min-width:0}.tb2>div{align-content:start}.optbox .tb2>div>.orow:first-child{border-top:0}.tb2>div>.gsec:first-child{margin-top:0}
 #opts>.optbox,#cset>.optbox,#gopt>.optbox{width:min(620px,100%)}#opts[data-w=home]>.optbox{height:auto;max-height:100%}
@@ -116,7 +112,7 @@ body .ctab{width:min(540px,100%)}
 }
 body #legal>.optbox{width:min(760px,100%)}.lgt p,.lgt li{font-size:15px}.lgt h3{font-size:20px}
 /* Entrenamiento: el juego y el mando en la misma pantalla. «Pausa» y la barra del mando, para tocarlas con el dedo */
-.trti b{font-size:18px}.trti small{font-size:13px}.trsa p{font-size:15px}.trr .mode b{font-size:17px}#trd .trdb{width:min(700px,100%)}.trt{grid-template-columns:minmax(150px,240px) 1fr}
+.trp>b{font-size:17px}.trp>small{font-size:13px}.trge p{font-size:15px}.trp .ech{font-size:14px}.trp img{width:52px;height:52px}.trr .mode b{font-size:17px}#trd .trdb{width:min(700px,100%)}.trt{grid-template-columns:minmax(150px,240px) 1fr}
 body>#cmg .cmgt{min-height:50px;padding:5px 12px}body>#cmg .cmgt .tt{font-size:17px}body>#cmg .cmgt .tt small{font-size:13px}
 @container cmg (min-width:341px){body.aqui #cmg .cmgt{min-height:52px;padding-left:124px!important}body.aqui #cmg .cmgt .tt{display:flex;flex-wrap:wrap;column-gap:8px;align-items:baseline;white-space:normal;line-height:1.15}body.aqui #cmg .cmgt .tt small{margin-left:0;white-space:nowrap}}
 @media (orientation:portrait),(min-width:860px){body.aqui #trsal{min-height:38px;padding:3px 14px;font-size:15px}}
@@ -166,10 +162,17 @@ const CSSP = `
 button:not(:disabled),[role=button],label.swt,summary{cursor:pointer}
 #cmrot{display:none!important}`;
 
+// Y lo de una tableta tumbada con poca altura (la ventana del navegador): el logo sigue arriba y los botones debajo, todo un poco más junto
+const CSST = `
+@media (orientation:landscape) and (min-height:521px) and (max-height:639px){
+  #home{gap:clamp(6px,1.5vh,10px);padding:10px 18px}#home .brand img{width:min(27vh,168px);margin:-6px 0 -8px}#home .logo{font-size:clamp(44px,11vh,66px)}
+  #home .card{padding:12px 18px;gap:clamp(7px,1.6vh,11px)}#home .card .btn{min-height:clamp(46px,9vh,54px);padding-top:6px;padding-bottom:6px}#home .card .btn.hbig{min-height:clamp(60px,11vh,68px)}
+}`;
+
 /** Se llama cuando ya están puestas las demás ventanas. */
 export function monta() {
   if (!TABLET && !PC) return;
-  const s = document.createElement('style'); s.textContent = (self.PAz || String)(PC ? CSS + CSSP : CSS, 1); document.head.append(s);
+  const s = document.createElement('style'); s.textContent = (self.PAz || String)(PC ? CSS + CSSP : CSS + CSST, 1); document.head.append(s);
   parte(document.getElementById('optbody'), PC ? '.solo-mano' : '.idrow');
   parte(document.querySelector('#cset>.optbox'), '.solo-mano');
   parte(document.querySelector('#gopt>.optbox'), '.gsec');

@@ -247,7 +247,7 @@ export function ctrlMinigame(s, mine, live, send, sendSkip, sendRe) {
   const g = MINIGAMES.find((x) => x.id === mg.id) || MINIGAMES[0];
   if (!CM.el) {
     CM.el = document.createElement('div');
-    CM.el.id = 'cmg'; if (PC) dispatchEvent(new Event('pa-teclas'));
+    CM.el.id = 'cmg'; if (PC && !CM.en) dispatchEvent(new Event('pa-teclas'));
     CM.el.innerHTML = `<div class="cmgb"><div class="cmgt"><button class="rotb" id="cmrot" aria-label="Girar el mando 90 grados">${ROT_ICON}<span>Girar</span></button><button class="rotb" id="cmside" hidden aria-label="Cambiar de lado las flechas de movimiento">${SIDE_ICON}<span>Lado</span></button><button class="rotb" id="cmsal" aria-label="Salir de la partida">${EXIT_ICON}<span>Salir</span></button><div class="tt" id="cmtt"></div><div class="cmgh" id="cmgh" hidden></div><span class="pingv" id="cmping">${PING_SVG}<b>…</b></span>${(!CM.en && self.PAgiro?.boton('rotb', 'cmcan')) || ''}</div>
       <div class="cmgc" id="cmgc"></div></div>`;
     (CM.en || document.body).appendChild(CM.el);

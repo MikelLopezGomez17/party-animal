@@ -36,14 +36,14 @@ function rollo(e, dir) { for (let p = e?.parentElement; p && p !== document.body
 const cierre = (c) => c.querySelector('[data-atras]') || pulsables(c).find((b) => /X$|^bQuitNo$|^bResume$|^csalno$|^donden$/.test(b.id) || /^\s*(←|✕|×)?\s*(cerrar|volver|cancelar|no|ahora no|atrás|seguir jugando|entendido|seguir)\s*$/i.test(b.textContent) || /^(cerrar|volver)/i.test(b.getAttribute('aria-label') || ''));
 function primero(c, l) {
   const m = memo.get(c); if (m && l.includes(m)) return m;
-  if (c.id === 'quit') return $('bQuitNo');
+  if (c.id === 'quit') return $('bQuitNo'); if (c.id === 'echar') return $('echNo');
   const X = c === document.body ? null : cierre(c), b = l.filter((e) => e !== X);
   if (esTele && $('train')?.classList.contains('on')) { const y = l.find((e) => e.matches('.yellow')); if (y) return y; }   // en la tele, el mando es el móvil
   return l.find((e) => e.matches('.pink')) || b.find((e) => e.matches('.green,.yellow')) || b.find((e) => e.id === 'bGopt') || b[0] || l[0] || null;
 }
 function pinta() {
   if (!marca) return; const on = visto && cur && seVe(cur); marca.classList.toggle('on', !!on); marca.classList.toggle('ed', edita); if (!on) return;
-  const r = rect = cur.getBoundingClientRect(), m = 7, R = (parseFloat(getComputedStyle(cur).borderTopLeftRadius) || 10) + m; Object.assign(marca.style, { left: `${r.left - m}px`, top: `${r.top - m}px`, width: `${r.width + 2 * m}px`, height: `${r.height + 2 * m}px`, borderRadius: `${Math.min(R, r.height / 2 + m)}px` });
+  const r = rect = cur.getBoundingClientRect(), m = 7 * (self.PAz?.g || 1), R = (parseFloat(getComputedStyle(cur).borderTopLeftRadius) || 10) + m; Object.assign(marca.style, { left: `${r.left - m}px`, top: `${r.top - m}px`, width: `${r.width + 2 * m}px`, height: `${r.height + 2 * m}px`, borderRadius: `${Math.min(R, r.height / 2 + m)}px` });
 }
 function pon(e, c = capa, solo = false) {   // solo = lo he elegido yo, no el jugador
   auto = solo;

@@ -16,7 +16,7 @@ import { granero } from './mg-vacas.js';
 import { performance } from './reloj.js';
 
 const HX = 7.9, Z0 = -3, Z1 = 4.2, TOPE = 60, LANA = { 1: 3, 2: 2, 3: 1 };   // medio ancho del prado, fondo y frente, y cuántas veces hay que pillar a cada oveja según cuántas haya
-const VP = { 1: 5.5, 2: 5.85, 3: 5.6 }, VO = 4.6, SALTO = 0.56, ALTO = 1.4, DESC = 0.5, TOCA = 0.85;   // lo que corren el perro y las ovejas, lo que dura un salto y lo que sube, lo que se tarda en poder repetirlo y a cuánto pilla el perro
+const VP = { 1: 5.8, 2: 6.1, 3: 6 }, VO = 4.6, SALTO = 0.56, ALTO = 1.4, DESC = 0.5, TOCA = 0.85;   // lo que corren el perro y las ovejas, lo que dura un salto y lo que sube, lo que se tarda en poder repetirlo y a cuánto pilla el perro
 const ONDA = 3.2, VONDA = 7, LADRA = 4, PIEDRA = 0.65, ESC = 4, NOMATA = 3;   // hasta dónde llega el ladrido, lo deprisa que va, lo que tarda en recargarse, lo que deja de piedra, lo que se aguanta en una mata y lo que se tarda en poder volver a una
 const VALLAS = [[-5.1, -0.7, -2.3, -0.7], [2.3, -0.7, 5.1, -0.7], [-1.4, 1.75, 1.4, 1.75]], MATAS = [[-6.7, 1.5], [6.7, 1.5], [-3.9, 3.1], [3.9, 3.1], [0, -1.7]], BARRO = [[-6, -1.9, 1.25, 0.72], [6, -1.9, 1.25, 0.72], [-3.7, 1.1, 1.3, 0.66], [3.7, 1.1, 1.3, 0.66], [0, 0.1, 1.2, 0.6]];
 // ¿Corta ese paso alguna fila de pacas? Devuelve cuál
@@ -120,7 +120,7 @@ export async function play(stage, info) {
   // ---------- Lo que pasa ----------
   function sim(dt) {
     const P = jefe; G.cd = Math.max(0, G.cd - dt); G.ab = Math.max(0, G.ab - dt * 1.1); for (const m of matas) m.t += dt; if (P.p.bot) persigue(dt); else if (P.want > 0 && performance.now() - P.want < 300 && G.cd <= 0) { P.want = -1; ladra(); }
-    { const h = Math.hypot(P.ix, P.iz), m = Math.min(1, h), v = (VP[NC] || 5.6) * (BR && enBarro(P.x, P.z) ? 0.55 : 1), ac = 1 - Math.exp(-dt * 4.7);   // (derrapa al girar: así se le puede dar un quiebro)
+    { const h = Math.hypot(P.ix, P.iz), m = Math.min(1, h), v = (VP[NC] || 5.6) * (BR && enBarro(P.x, P.z) ? 0.55 : 1), ac = 1 - Math.exp(-dt * 5.3);   // (derrapa al girar: así se le puede dar un quiebro; saltando sin parar, una oveja va a 5,6: el perro siempre corre algo más)
       P.vx += ((h > 0.05 ? (P.ix / h) * m * v : 0) - P.vx) * ac; P.vz += ((h > 0.05 ? (P.iz / h) * m * v : 0) - P.vz) * ac; P.x += P.vx * dt; P.z += P.vz * dt; for (const q of VALLAS) paca(P, q, 0.8); for (const q of matas) fuera(P, q.x, q.z, 1.12); P.x = clamp(P.x, -HX, HX); P.z = clamp(P.z, Z0, Z1); }
     if (G.on >= 0) { const a = G.on; G.on += dt * VONDA; for (const r of cor) { if (!r.alive || r.vu > 0) continue; const d = Math.hypot(r.x - G.x, r.z - G.z); if (d < a - 0.05 || d > G.on || d > ONDA) continue; if (r.esc >= 0) { const m = matas[r.esc]; fueraMata(r, m.x - G.x || 0.1, m.z - G.z, true); } else if (r.y < 0.3 && r.inv <= 0) { r.pie = PIEDRA; r.vx = r.vz = 0; let3.pon('¡De piedra!', r.x, 2.2, r.z, '#ffd23f', 0.85); sfx.boing?.(); J.envia?.(true); } } if (G.on > ONDA) G.on = -1; }
     for (const r of cor) {

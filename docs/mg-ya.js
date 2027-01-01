@@ -632,7 +632,7 @@ export async function play(stage, info) {
   };
 
   let phase = 'intro', goAt = 0, round = 0, presses = {}, target = 0;
-  const pts = teams.map(() => 0), errSum = teams.map(() => 0);
+  const pts = teams.map(() => 0);
   const sender = liveSender(info, 'ya', 100);
   let lastLive = { ph: 'intro' };
   const live = (o) => { lastLive = o; sender(o, true); };
@@ -924,7 +924,6 @@ export async function play(stage, info) {
     const top = Math.min(...best);
     const winners = isFinite(top) ? best.map((b, i) => (b === top ? i : -1)).filter((i) => i >= 0) : [];
     winners.forEach((i) => { pts[i]++; });
-    best.forEach((b, i) => { errSum[i] += isFinite(b) ? b : 10000; });
     for (const p of pl) if (isFinite(err(p.id))) info.rec[p.id] = Math.min(info.rec[p.id] ?? 99, err(p.id) / 1000);
     const bestPid = new Set(winners.map((i) => teams[i].ids.reduce((x, y) => (err(y) < err(x) ? y : x))));
     const rows = tvRows(bestPid);
@@ -952,7 +951,7 @@ export async function play(stage, info) {
     if (mx >= 3 && pts.filter((v) => v === mx).length === 1) break;
   }
   phase = 'end'; setDark(false); darkDiv.remove();
-  const rank = rankBy(pts, errSum);
+  const rank = rankBy(pts);
   live({ ph: 'end' });
   // El podio final usa su propio escenario: fuera el plató y los ajustes de esta pantalla
   root.visible = false;

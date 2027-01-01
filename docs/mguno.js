@@ -1,4 +1,4 @@
-// Piezas comunes de los minijuegos de uno contra los demás de la 4.4 (El galeón y la balsa, La máquina del gancho, El perro y las ovejas, La manguera
+// Piezas comunes de los minijuegos de uno contra los demás de la 4.4 (El galeón y la balsa, La máquina del gancho, El perro y las ovejas
 // y El topo del barco): mandos con la vista en 3D de quien va solo, cámaras que encuadran todo el campo y formas que comparten.
 import * as THREE from './vendor/three.module.min.js';
 import { relXY, clamp, vibrate, holdBtn } from './mgkit.js';

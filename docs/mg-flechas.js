@@ -443,7 +443,7 @@ export async function play(stage, info) {
     card.innerHTML = `<span class="nm"><i style="background:${esc(p.co)}"></i>${esc(p.nm)}</span><span class="dots"></span><b class="got"></b><b class="mk"></b>`;
     ov.appendChild(card);
     return { p, a, x: xs[i], sg: Math.sign(xs[i]) || 1, yaw: 0, st: 'idle', cnt: 0, fin: 0, last: 0, hop: 0, seq: 0, away: 0, touched: false, ph: Math.random() * 6,
-      get bot() { return !!p.bot; }, k: 0.05 + hash01(p.id) * 0.04, plan: null, bi: 0, pts: 0, tOk: 0, card, dots: card.querySelector('.dots'), got: card.querySelector('.got'), mk: card.querySelector('.mk') };
+      get bot() { return !!p.bot; }, k: 0.05 + hash01(p.id) * 0.04, plan: null, bi: 0, pts: 0, card, dots: card.querySelector('.dots'), got: card.querySelector('.got'), mk: card.querySelector('.mk') };
   });
   const byPid = new Map(rig.map((r) => [r.p.id, r]));
   const remote = pl.some((p) => !p.bot);
@@ -454,7 +454,7 @@ export async function play(stage, info) {
     const cam = stage.camera;
     cam.updateMatrixWorld();
     const sx = (x) => v3.set(x, 0, AZ).project(cam).x;
-    ov.style.setProperty('--k', clamp((sx(1) - sx(0)) * (stage.w || innerWidth) / 2 / 76, 0.55, 1.3).toFixed(3));
+    ov.style.setProperty('--k', clamp((sx(1) - sx(0)) * (stage.w || innerWidth) / 2 / (76 * (self.PAz?.gz || 1)), 0.55, 1.3).toFixed(3));
     for (const r of rig) {
       v3.set(r.x, -0.05, AZ).project(cam);
       r.card.style.left = `${((v3.x * 0.5 + 0.5) * 100).toFixed(2)}%`;
@@ -700,7 +700,6 @@ export async function play(stage, info) {
   async function resultPhase(trial) {
     phase = 'res';
     const ok = rig.filter((r) => r.fin === 1), mx = Math.max(...rig.map((r) => r.cnt)), top = rig.filter((r) => r.cnt === mx);
-    if (!trial) for (const r of rig) r.tOk += r.last;   // lo que ha tardado en sus aciertos: solo desempata
     drawHud(); paintTop();
     for (const r of rig) paintCard(r);
     push();
@@ -759,14 +758,10 @@ export async function play(stage, info) {
     if (!(await resultPhase(false))) break;
   }
   round = ROUNDS; patEl.innerHTML = ''; if (dobEl) dobEl.hidden = true;
-  // Final: gana quien más flechas ha acertado en total; a igualdad, quien ha tardado menos en sus aciertos
+  // Final: gana quien más flechas ha acertado en total; a los mismos aciertos, el mismo puesto
   phase = 'end';
   const val = (id) => byPid.get(id)?.pts || 0;
-  const vals = teamAvg(teams, val), tie = teamAvg(teams, (id) => byPid.get(id)?.tOk || 0);
-  const rank = rankBy(vals, tie);
-  const pos = rank.map((_, i) => i + 1);
-  for (let i = 1; i < rank.length; i++) if (vals[rank[i]] === vals[rank[i - 1]] && tie[rank[i]] === tie[rank[i - 1]]) pos[i] = pos[i - 1];
-  if (pos.some((p, i) => p !== i + 1)) rank.pos = pos;   // empate exacto: comparten puesto
+  const vals = teamAvg(teams, val), rank = rankBy(vals);
   const best = Math.max(...vals), firsts = teams.filter((_, i) => vals[i] === best);
   topEl.innerHTML = ''; barEl = secEl = null;
   drawHud();

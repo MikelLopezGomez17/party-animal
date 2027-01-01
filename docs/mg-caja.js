@@ -76,7 +76,7 @@ export async function play(stage, info) {
   const J = {
     id: 'caja', world, rig, E2: E, T: TOPE, clock, ms: 120, titulo: LOCO ? '¡Teclado loco!' : 'La caja fuerte', sub: LOCO ? 'Los botones cambian de sitio con cada acierto' : 'Gana la pareja que abra antes tres cajas', ayuda: 'Quien ve la clave cuenta los símbolos en voz alta · Quien tiene los botones los pulsa en orden · Si falláis, la clave empieza otra vez', ya: '¡A abrir cajas!',
     prepara() { finT = 0; warn(''); for (const ti of [0, 1]) { const e = E[ti]; Object.assign(e, { n: 0, v: e.v + 1, s: 0, st: 0 }); nueva(ti); eqs[ti].a = 0; for (const q of eqs[ti].pre) q.k = 0; } rig.forEach((r) => { r.x = SX(r.ti, r.rol); r.z = 0.62; r.ale = 0; r.pul = 0; }); },
-    marca: () => E.map((e) => pips(e.n, CAJAS)), lider: () => (E[0].n === E[1].n ? [] : [E[0].n > E[1].n ? 0 : 1]), acaba: () => finT > 0 && J.E.t() > finT, rec: (r, f) => (E[r.ti].n >= CAJAS ? f - 2.4 : null), valor: (id) => E[info.team.get(id)].n, desempate: (id) => { const e = E[info.team.get(id)]; return e.p / Math.max(1, e.c.length); },
+    marca: () => E.map((e) => pips(e.n, CAJAS)), lider: () => (E[0].n === E[1].n ? [] : [E[0].n > E[1].n ? 0 : 1]), acaba: () => finT > 0 && J.E.t() > finT, rec: (r, f) => (E[r.ti].n >= CAJAS ? f - 2.4 : null), valor: (id) => E[info.team.get(id)].n,
     vivo: () => ({ ca: E.map((e) => [e.v, e.n, e.p, e.s, e.d, e.c, e.t]), ju: rig.map((r) => [r.p.id, r.ti, r.rol, r.p.bot ? 1 : 0]) }),
     final: (rank) => (rank.pos?.[1] === 1 ? { big: '¡Empate!', sub: 'Las dos cajas se resisten' } : { big: `¡Gana el ${EQ[rank[0]].nm.toLowerCase()}!`, sub: E[rank[0]].n >= CAJAS ? 'Tres cajas abiertas' : 'Por muy poco' }), sim, pinta,
   };

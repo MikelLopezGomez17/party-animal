@@ -589,17 +589,17 @@ export async function play(stage, info) {
   for (const r of rig) info.stats[r.p.id] = { pu: hits(r) };
   const val = teamVal();
   const rank = rankBy(val);
-  const win = teams[rank[0]];
+  const win = teams[rank[0]], cima = rank.filter((_, i) => !i || rank.pos?.[i] === 1), em = cima.length > 1, gan = cima.flatMap((i) => teams[i].ids);
   boxing = false; auEl.hidden = true; glowEl.classList.remove('on');
   for (const r of rig) {
-    const won = win.ids.includes(r.p.id);
+    const won = gan.includes(r.p.id);
     r.mood = won ? 1 : -1; r.q = []; r.pt = [-1, -1];
     r.lab.classList.toggle('win', won);
     if (won) confetti(stage, new THREE.Vector3(r.bx - 0.5, 2.4, BZ), 45, 0.9);
   }
   const best = Math.round(val[rank[0]] * 10) / 10;
-  stage.big(win.ids.length === 1 ? `¡${win.nm}: ${best} ${ATA ? 'puntos' : 'golpes'}!` : `¡${win.nm}: ${best} ${ATA ? 'puntos' : 'golpes'}!`, 'pop');
-  stage.sub('');
+  stage.big(em ? '¡Empate!' : `¡${win.nm}: ${best} ${ATA ? 'puntos' : 'golpes'}!`, 'pop');
+  stage.sub(em ? `${best} ${ATA ? 'puntos' : 'golpes'}` : '');
   sfx.good();
   drawHud(); sendLive(true);
   await wait(2800);
