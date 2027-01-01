@@ -8,7 +8,9 @@ export const uno = (l) => l[Math.floor(Math.random() * l.length)];
 export const pon = (v, a, b) => Math.min(b, Math.max(a, v));
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 export const vivo = (id) => { const e = document.getElementById(id); return !!e && e.classList.contains('viva') && !document.hidden; };
-export const SITIO = 'https://mikellopezgomez17.github.io/party-animal/';
+export const SITIO = new URL('../', location.href).href;   // la dirección que se escanea y se comparte: la de la propia web
+/** «antes»: solo preregistro. «ya»: el juego ha salido. Está en la primera línea de index.html. */
+export const FASE = document.documentElement.dataset.fase || 'ya', ANTES = FASE === 'antes';
 // Tu animal: empieza siendo la cabra y, si vistes a otro, es el que sale en el camino, en el mapa y en el podio
 export const mio = { src: 'img/a/cabra.webp', nm: 'Tu animal', suyo: false };
 document.documentElement.classList.add('js');
@@ -74,7 +76,7 @@ export const queSalgan = (r = document) => $$('.sale:not(.ya)', r).forEach((e) =
 queSalgan();
 
 /* ---------- Camino: tu ficha salta de casilla en casilla según bajas ---------- */
-const camino = $('.camino'), casas = $$('.camino a'), ficha = $('.ficha'), rotulo = $('.rotulo'); let topes = [], sitios = [], aqui = -1, quita = 0;
+const camino = $('.camino'), casas = $$('.camino a').filter((a) => !a.classList.contains(ANTES ? 'solo-ya' : 'solo-antes')), ficha = $('.ficha'), rotulo = $('.rotulo'); let topes = [], sitios = [], aqui = -1, quita = 0;
 const PAR = $$('[data-par]').map((e) => ({ e, k: +e.dataset.par, s: e.closest('[data-tramo]'), t: 0, y: 0 }));
 function mide() {
   for (const p of PAR) { const r = p.e.getBoundingClientRect(); p.y = r.top + r.height / 2 + scrollY - p.t; }
@@ -155,7 +157,7 @@ $$('.escalon').forEach((e, i) => { e.onclick = () => { const [x, y] = centro(e),
 document.addEventListener('mi-animal', (e) => { Object.assign(mio, e.detail, { suyo: true }); ficha.classList.add('cuadro'); $('.ficha img').src = mio.src; const p = $('.e1'), im = $('img', p); im.src = mio.src; im.hidden = false; $('.baila', p).hidden = true; });
 
 /* ---------- Cada apartado grande llega cuando te acercas ---------- */
-const TROZOS = { juegos: ['./juegos.js', './trileros.js'], personajes: ['./personaje.js'], tablero: ['./isla.js'], aparatos: ['./aparatos.js'], jugar: ['./aparatos.js'] };
+const TROZOS = { ...(ANTES ? { preregistro: ['./preregistro.js'] } : {}), juegos: ['./juegos.js', './trileros.js'], personajes: ['./personaje.js'], tablero: ['./isla.js'], aparatos: ['./aparatos.js'], jugar: ['./aparatos.js'] };
 const hechos = {}, trae = (id) => Promise.all((TROZOS[id] || []).map((f) => { const k = `${f}#${id}`; if (!hechos[k]) hechos[k] = import(f).then((m) => m.monta(id)).catch((e) => { console.error(f, e); }); return hechos[k]; }));
 const cerca = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { cerca.unobserve(e.target); trae(e.target.id); } }), { rootMargin: '1100px 0px' });
 Object.keys(TROZOS).forEach((id) => cerca.observe(document.getElementById(id)));
@@ -164,6 +166,7 @@ Object.keys(TROZOS).forEach((id) => cerca.observe(document.getElementById(id)));
 // Primero se montan los de antes (si no, la página crece por el camino y te quedas corto) y al llegar se afina
 let viaje = 0; for (const e of ['wheel', 'touchstart', 'keydown']) addEventListener(e, () => { viaje++; }, { passive: true });
 async function lleva(id, ya) {
+  if (id === 'preregistro' && !ANTES) id = 'jugar';   // un enlace de antes del estreno
   const d = document.getElementById(id); if (!d) return; const m = ++viaje, y = () => d.getBoundingClientRect().top; await Promise.race([Promise.all(Object.keys(TROZOS).filter((k) => document.getElementById(k).offsetTop <= d.offsetTop).map(trae)), espera(800)]); if (m !== viaje) return;
   d.scrollIntoView({ behavior: ya || calma ? 'auto' : 'smooth', block: 'start' }); d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); let a = -1, quieto = 0; const t0 = performance.now();
   const mira = () => { if (m !== viaje || performance.now() - t0 > 4000) return; if (Math.abs(scrollY - a) < 1) { if (++quieto > 10) { if (Math.abs(y()) > 5) d.scrollIntoView({ behavior: 'auto', block: 'start' }); if (performance.now() - t0 > 1600) return; quieto = 0; } } else quieto = 0; a = scrollY; requestAnimationFrame(mira); }; requestAnimationFrame(mira);

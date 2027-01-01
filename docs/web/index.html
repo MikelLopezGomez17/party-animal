@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="es">
+<!-- data-fase: «antes» = solo preregistro; «ya» = el juego ha salido (botones de jugar, app y tiendas). Se cambia con herramientas/estreno.mjs -->
+<html lang="es" data-fase="antes">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data: https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://party-animal-23df5-default-rtdb.europe-west1.firebasedatabase.app; media-src blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
-<title>CoCo Party</title>
+<title>CoCo Party: tablero y minijuegos con amigos</title>
 <meta name="description" content="Nuevo juego indie: juega con tus amigos o familiares y sumérgete en un tablero con minijuegos.">
 <meta name="theme-color" content="#58bdfb">
 <meta property="og:type" content="website">
@@ -34,6 +35,8 @@
   <symbol id="i-isla" viewBox="0 0 24 24"><path d="M3 20c3.500-4 14.500-4 18 0M12 17c0-4 .4-6.500 1.600-9.200M13.600 7.800C11.500 5 8.500 5 6.200 7.200M13.600 7.800c-2.800.300-4.800 2-5.400 4.700M13.600 7.800c1.800-2.800 4.900-3 7.200-.900M13.600 7.800c2.600.400 4.300 2 4.800 4.600"/></symbol>
   <symbol id="i-movil" viewBox="0 0 24 24"><path d="M12.500 16H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v.500M7 19.500h5"/><rect x="15" y="10" width="6.500" height="10.500" rx="1.800"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.500 4.500v15l12-7.500z"/></symbol>
+  <symbol id="i-billete" viewBox="0 0 24 24"><path d="M3 7.500a1.500 1.500 0 0 1 1.500-1.500h15A1.500 1.500 0 0 1 21 7.500v2.200a2.300 2.300 0 0 0 0 4.600v2.200a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 16.500v-2.200a2.300 2.300 0 0 0 0-4.600z"/><path d="M14.500 6.500v2M14.500 11v2M14.500 15.500v2"/></symbol>
+  <symbol id="i-manda" viewBox="0 0 24 24"><path d="M12 15V4M7.500 8 12 3.500 16.500 8M5 13v5.500A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500V13"/></symbol>
   <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.500v2.500M20 14v2M14 20h2.500M20 19.500v.500h-1"/></symbol>
   <symbol id="i-girar" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.700-5.700L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.700 5.700L4 15.500M4 20v-4.500h4.500"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke-width="3"/></symbol>
@@ -50,12 +53,13 @@
   <a class="marca" href="#inicio" aria-label="CoCo Party: volver arriba"><svg viewBox="0 0 100 100" class="cocoface" aria-hidden="true"><use href="#coco"/><g class="ojos"></g></svg><b translate="no">CoCo Party</b></a>
   <nav class="camino" aria-label="Apartados">
     <a href="#inicio" style="--c:#fff"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-casa" x="12" y="14" width="24" height="24"/></svg><span>Inicio</span></a>
+    <a class="solo-antes" href="#preregistro" style="--c:#ffb3cd"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-billete" x="12" y="14" width="24" height="24"/></svg><span>Preregistro</span></a>
     <a href="#como" style="--c:#a6dc3c"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-dado" x="12" y="14" width="24" height="24"/></svg><span>Cómo se juega</span></a>
     <a href="#juegos" style="--c:#ff9d3f"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-mando" x="12" y="14" width="24" height="24"/></svg><span>Minijuegos</span></a>
     <a href="#personajes" style="--c:#c59bff"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-ropa" x="12" y="14" width="24" height="24"/></svg><span>Personajes</span></a>
     <a href="#tablero" style="--c:#5fdcf2"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-isla" x="12" y="14" width="24" height="24"/></svg><span>Tablero</span></a>
     <a href="#aparatos" style="--c:#ffd84a"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-movil" x="12" y="14" width="24" height="24"/></svg><span>Dispositivos</span></a>
-    <a href="#jugar" style="--c:#ff6f9f"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-play" x="12" y="14" width="24" height="24"/></svg><span>Jugar</span></a>
+    <a class="solo-ya" href="#jugar" style="--c:#ff6f9f"><svg viewBox="0 0 48 52"><use href="#hex"/><use href="#i-play" x="12" y="14" width="24" height="24"/></svg><span>Jugar</span></a>
     <i class="ficha" aria-hidden="true"><img src="img/a/cabra.webp" alt="" width="370" height="481"></i>
     <em class="rotulo" aria-hidden="true"></em>
   </nav>
@@ -81,7 +85,8 @@
   <div class="cartel">
     <h1 aria-label="CoCo Party" translate="no"><span class="fila"><i class="l">C</i><button class="l o" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 100 100" class="cocoface"><use href="#coco"/><g class="ojos"></g></svg></button><i class="l">C</i><button class="l o" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 100 100" class="cocoface"><use href="#coco"/><g class="ojos"></g></svg></button></span> <span class="fila"><i class="l">P</i><i class="l">a</i><i class="l">r</i><i class="l">t</i><i class="l">y</i></span></h1>
     <p>Juega con tus amigos o familiares y sumérgete en un tablero con minijuegos.</p>
-    <div class="botones"><a class="btn rosa grande" data-jugar href="../index.html?jugar"><svg class="ic"><use href="#i-play"/></svg><span>Jugar en la web</span></a><a class="btn grande" href="#como"><span>Cómo se juega</span></a></div>
+    <b class="sale-el solo-antes">Sale a mediados de enero</b>
+    <div class="botones"><a class="btn rosa grande solo-antes" href="#preregistro"><svg class="ic"><use href="#i-billete"/></svg><span>Preregístrate</span></a><a class="btn rosa grande solo-ya" data-jugar href="../index.html?jugar"><svg class="ic"><use href="#i-play"/></svg><span>Jugar en la web</span></a><a class="btn grande" href="#como"><span>Cómo se juega</span></a></div>
   </div>
   <div class="reparto">
     <button class="bicho atras" type="button" style="--x:15;--y:47;--w:19" data-a="rana" aria-label="Rana"><img class="cas" src="img/cas/G.webp" alt=""><img class="an" src="img/a/rana.webp" alt="" width="370" height="481"></button>
@@ -97,11 +102,36 @@
   <div class="olas" aria-hidden="true"><i style="--img:url(img/ola-c.svg);--an:420px;--al:170px;--t:26s;--b:18px"></i><i style="--img:url(img/ola-b.svg);--an:360px;--al:150px;--t:19s;--b:-8px;--s:-1"></i><i style="--img:url(img/ola-a.svg);--an:300px;--al:130px;--t:13s;--b:-34px"></i></div>
 </section>
 
+<!-- ==================== Preregistro: el barco que va a la isla ==================== -->
+<section id="preregistro" class="tramo pre solo-antes" data-tramo>
+  <i class="ola-p" aria-hidden="true" style="--img:url(img/ola-a.svg);--c:#2fc4ea;--an:300px;--al:130px;--h:calc(var(--ag) + 84px);--t:21s;--s:-1"></i>
+  <div class="caja embarque">
+    <div class="cabeza sale"><h2>Preregístrate</h2><p class="intro">CoCo Party sale a mediados de enero en la web, en Google Play y en App Store. Deja tu correo y te avisamos ese día.</p></div>
+    <div class="billete sale" id="billete">
+      <div class="resguardo"><svg class="cocoface" viewBox="0 0 100 100" aria-hidden="true"><use href="#coco"/><g class="ojos"></g></svg><dl><div><dt>Destino</dt><dd>La isla</dd></div><div><dt>Zarpa</dt><dd>Mediados de enero</dd></div><div><dt>Pasajeros</dt><dd>De 2 a 4</dd></div></dl><i class="sello" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#coco"/><path d="M28 52l15 15 30-34" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div>
+      <form id="apunta" novalidate>
+        <label class="campo"><b>Tu correo</b><input type="email" name="correo" autocomplete="email" inputmode="email" maxlength="120" required aria-describedby="apunta-aviso" placeholder="nombre@correo.com" translate="no"></label>
+        <fieldset><legend>¿Dónde vas a jugar?</legend><div class="donde"><label><input type="radio" name="en" value="android"><span>Android</span></label><label><input type="radio" name="en" value="iphone"><span>iPhone o iPad</span></label><label><input type="radio" name="en" value="web" checked><span>En la web</span></label></div></fieldset>
+        <label class="marca-si"><input type="checkbox" name="si" required><i aria-hidden="true"></i><span>Tengo 14 años o más y quiero que me aviséis por correo cuando salga.</span></label>
+        <label class="marca-si"><input type="checkbox" name="prueba"><i aria-hidden="true"></i><span>Si hacéis una prueba antes, también quiero participar.</span></label>
+        <p class="aviso" id="apunta-aviso" role="alert"></p>
+        <button class="btn rosa grande" type="submit"><svg class="ic"><use href="#i-billete"/></svg><span>Preregístrate</span></button>
+        <p class="letra">Solo usamos tu correo para avisarte de CoCo Party y te puedes quitar cuando quieras. <a href="../privacidad.html">Privacidad</a></p>
+      </form>
+      <div class="hecho" id="hecho" tabindex="-1" hidden><h3>¡Ya estás a bordo!</h3><p id="hecho-t"></p><button class="btn amarillo grande" type="button" id="comparte"><svg class="ic"><use href="#i-manda"/></svg><span>Avisa a tu gente</span></button><p class="aviso" id="hecho-aviso" role="status"></p><button class="quita" type="button" id="quita">Quitarme de la lista</button></div>
+      <noscript translate="no"><p class="letra">Sin JavaScript no funciona este formulario: escríbenos a <a href="mailto:cocopartygame@gmail.com">cocopartygame@gmail.com</a> y te apuntamos.</p></noscript>
+    </div>
+    <div class="barco" id="barco"><img src="img/barco-a.svg" alt="" width="1000" height="760"><button class="pj" type="button" style="--x:22;--y:59.5;--w:25" aria-label="Nugget"><img src="img/b/nugget.webp" alt="" width="260" height="365"></button><button class="pj" type="button" style="--x:50;--y:27;--w:27" aria-label="Kevin"><img src="img/b/kevin.webp" alt="" width="260" height="365"></button><button class="pj" type="button" style="--x:66;--y:27.5;--w:27" aria-label="Paco"><img src="img/b/paco.webp" alt="" width="260" height="365"></button><button class="pj" type="button" style="--x:82;--y:29;--w:27" aria-label="Karen"><img src="img/b/karen.webp" alt="" width="260" height="365"></button><img src="img/barco-b.svg" alt="" width="1000" height="760"></div>
+  </div>
+  <i class="ola-p" aria-hidden="true" style="--z:2;--img:url(img/ola-b.svg);--c:#1fa3dd;--an:360px;--al:150px;--h:calc(var(--ag) - 6px);--t:17s"></i><i class="ola-p" aria-hidden="true" style="--z:3;--img:url(img/ola-c.svg);--c:#1482cb;--an:420px;--al:170px;--h:calc(var(--ag)*.5 + 20px);--t:25s;--s:-1"></i>
+</section>
+
 <!-- ==================== Cómo se juega: la playa ==================== -->
 <section id="como" class="tramo como" data-tramo>
   <i class="orilla" aria-hidden="true"></i><div class="decor" aria-hidden="true"><img class="hojas" src="img/hojas.svg" alt="" loading="lazy" width="1600" height="300"></div>
   <button class="cangrejo" type="button" aria-label="Cangrejo"><svg viewBox="0 0 120 84"><g fill="none" stroke="#1d1b3a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><g class="patas"><path d="M30 58 16 66l-4 12M36 64 26 74l-2 8M90 58l14 8 4 12M84 64l10 10 2 8"/></g><g fill="#ff6a3d"><path d="M26 44C12 42 4 32 6 20c6-2 10 2 12 8 0-6 4-12 10-12 6 10 4 20-2 28zM94 44c14-2 22-12 20-24-6-2-10 2-12 8 0-6-4-12-10-12-6 10-4 20 2 28z"/><path d="M22 52c0-16 16-26 38-26s38 10 38 26-18 22-38 22-38-6-38-22z"/></g><path d="M46 30V18M74 30V18"/></g><circle cx="46" cy="14" r="8" fill="#fff" stroke="#1d1b3a" stroke-width="4"/><circle cx="74" cy="14" r="8" fill="#fff" stroke="#1d1b3a" stroke-width="4"/><circle cx="47" cy="15" r="3.500" fill="#1d1b3a"/><circle cx="75" cy="15" r="3.500" fill="#1d1b3a"/><path d="M50 56q10 8 20 0" fill="none" stroke="#1d1b3a" stroke-width="4" stroke-linecap="round"/><ellipse cx="42" cy="42" rx="9" ry="5" fill="#ffa37f"/></svg></button>
-  <div class="caja cabeza sale"><h2>Cómo se juega</h2><p class="intro">Una pantalla grande hace de tablero y cada móvil es un mando. Baja y mira una partida por dentro.</p></div>
+  <div class="caja cabeza sale"><h2>Cómo se juega</h2><p class="intro">Una pantalla grande hace de tablero y cada móvil es un mando. Baja y mira una partida por dentro.</p>
+    <ul class="datos"><li style="--c:#ff6f9f"><svg viewBox="0 0 48 52" aria-hidden="true"><use href="#hex"/></svg><b>2 a 4</b><span>personas por partida</span></li><li style="--c:#ffb04a"><svg viewBox="0 0 48 52" aria-hidden="true"><use href="#hex"/></svg><b id="cuantos">54</b><span>minijuegos distintos</span></li><li style="--c:#5fdcf2"><svg viewBox="0 0 48 52" aria-hidden="true"><use href="#hex"/></svg><b>25</b><span>minutos dura la partida más corta</span></li><li style="--c:#a6dc3c"><svg viewBox="0 0 48 52" aria-hidden="true"><use href="#hex"/></svg><b>5</b><span>idiomas a la vez en la misma sala</span></li></ul></div>
   <div class="caja cine">
     <div class="fija">
       <div class="tele"><div class="pantalla" id="tele"><img src="img/cap/sala.webp" alt="La sala de la partida, con el código QR y cuatro animales esperando" width="1120" height="630"><img src="img/cap/turno.webp" alt="Una cabra avanza por las casillas de la isla" loading="lazy" width="1120" height="630"><img src="img/cap/casilla.webp" alt="La cabra gana monedas al caer en un trébol" loading="lazy" width="1120" height="630"><img src="img/cap/mini.webp" alt="Un gancho levanta a una rana dentro de una máquina llena de peluches" loading="lazy" width="1120" height="630"><img src="img/cap/podio.webp" alt="El podio, con la cabra en lo más alto" loading="lazy" width="1120" height="630"></div><i class="pata a"></i><i class="pata b"></i></div>
@@ -132,6 +162,7 @@
     <div class="cabeza sale"><h2>Los minijuegos</h2><p class="intro claro">Carreras de karts, vóley playa, una tarta enorme entre dos, un pulpo muy enfadado… Toca uno para ver cómo se juega, o deja que elija la ruleta.</p></div>
     <div class="ruleta sale" id="ruleta"></div>
   </div>
+  <div class="caja"><figure class="peli sale" id="peli"><div class="pantalla"><img src="clips/karts.webp" alt="" width="960" height="540" loading="lazy"><video muted playsinline width="960" height="540" aria-hidden="true"></video><button class="para" type="button" aria-label="Parar el vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dos" d="M8.500 5.500v13M15.500 5.500v13"/><path class="tri" d="M8 5v14l11-7z"/></svg></button></div><figcaption><button class="btn amarillo" type="button" id="peli-nm"><span></span></button><span class="bolitas" aria-hidden="true"></span></figcaption></figure></div>
   <div class="caja"><div class="filtros" role="group" aria-label="Modo de juego" id="filtros"></div></div>
   <div class="lista corta" id="lista"></div><div class="mas"><button class="btn grande" type="button" id="todos"><span>Ver todos los minijuegos</span></button></div>
   <div class="caja"><div class="puesto panel sale" id="trile"></div></div>
@@ -176,6 +207,7 @@
   <div class="caja cabeza sale"><h2>Tus dispositivos</h2><p class="intro claro">Elige qué tienes en casa y te digo cómo conectarlo.</p></div>
   <div class="caja" id="conecta"></div>
   <div class="caja dudas sale"><h3 class="titulillo">Dudas rápidas</h3>
+    <details class="panel solo-antes"><summary>¿Cuándo sale?</summary><p>A mediados de enero, en la web, en Google Play y en App Store. Si te preregistras, te escribimos ese día con los enlaces.</p></details>
     <details class="panel"><summary>¿Hay que instalar algo?</summary><p>No. Se juega en el navegador de cada aparato. En Android también puedes instalar la app, y en iPhone añadirlo a la pantalla de inicio para abrirlo como una app más.</p></details>
     <details class="panel"><summary>¿Tenemos que estar en la misma wifi?</summary><p>No hace falta si todos los aparatos tienen internet. Si estáis en la misma wifi, los mandos responden antes.</p></details>
     <details class="panel"><summary>¿Se puede jugar sin internet?</summary><p>Sí, con la app de Android en la pantalla grande. Conectáis todo a la misma wifi, aunque no tenga internet, o a la red que comparta un móvil, y los móviles entran con el código QR.</p></details>
@@ -191,10 +223,10 @@
 <section id="jugar" class="tramo jugar" data-tramo>
   <div class="decor" aria-hidden="true"><i class="estrellas"></i><i class="luna"></i><img class="palmera-n n1" src="img/palmera.svg" alt="" loading="lazy" data-par=".08"><img class="palmera-n n2" src="img/palmera.svg" alt="" loading="lazy" data-par=".12"><svg class="guirnalda" viewBox="0 0 1600 150" preserveAspectRatio="none"><path d="M-10 10Q200 150 400 40T800 40T1200 40T1610 10" fill="none" stroke="#0e0c22" stroke-width="6"/></svg><div class="bombillas"></div></div>
   <div class="caja final">
-    <div class="cabeza sale"><h2>¿Quién tira primero?</h2><p class="intro claro" id="botin">Junta a tu gente, abre la partida en la pantalla más grande que tengas y que empiece la fiesta.</p>
-      <a class="btn rosa enorme" data-jugar href="../index.html?jugar"><svg class="ic"><use href="#i-play"/></svg><span>Jugar en la web</span></a><p class="chica">Se abre en el navegador, sin instalar nada.</p></div>
+    <div class="cabeza sale"><h2>¿Quién tira primero?</h2><p class="intro claro solo-antes">Ve juntando a tu gente: CoCo Party sale a mediados de enero.</p><a class="btn rosa enorme solo-antes" href="#preregistro"><svg class="ic"><use href="#i-billete"/></svg><span>Preregístrate</span></a><p class="intro claro solo-ya" id="botin">Junta a tu gente, abre la partida en la pantalla más grande que tengas y que empiece la fiesta.</p>
+      <a class="btn rosa enorme solo-ya" data-jugar href="../index.html?jugar"><svg class="ic"><use href="#i-play"/></svg><span>Jugar en la web</span></a><p class="chica solo-ya">Se abre en el navegador, sin instalar nada.</p></div>
     <div class="podio" id="podio"><button type="button" class="escalon e2" aria-label="Rana"><i class="baila" style="--b:url(img/a/baila-rana.webp)"></i><b>2</b></button><button type="button" class="escalon e1" aria-label="Tu animal"><i class="baila" style="--b:url(img/a/baila-cabra.webp)"></i><img alt="" hidden><b>1</b></button><button type="button" class="escalon e3" aria-label="Panda"><i class="baila" style="--b:url(img/a/baila-panda.webp)"></i><b>3</b></button></div>
-    <div class="puertas">
+    <div class="puertas solo-ya">
       <article class="panel sale"><div class="qr" id="qr"></div><div><h3>En otro móvil</h3><p>Que lo escaneen con la cámara y se les abre el juego.</p></div></article>
       <article class="panel sale"><img src="../img/icon-192.png" alt="" width="192" height="192" loading="lazy"><div><h3>App para Android</h3><p>El móvil te pedirá permiso para instalar apps del navegador.</p><a class="btn verde" href="../CoCoParty.apk" download><span>Descargar la app</span></a></div></article>
       <article class="panel sale pronto"><div><h3>Pronto en Google Play y App Store</h3><p>Mientras tanto, en iPhone ábrelo en Safari, toca Compartir y «Añadir a pantalla de inicio», y deja activado «Abrir como app web».</p></div></article>
@@ -202,7 +234,7 @@
   </div>
 </section>
 </main>
-<footer class="pie"><div class="caja"><b translate="no">CoCo Party</b><nav aria-label="Más enlaces"><a href="#inicio">Volver arriba</a><a href="../privacidad.html">Privacidad y condiciones</a><a href="mailto:cocopartygame@gmail.com" translate="no">cocopartygame@gmail.com</a></nav></div></footer>
+<footer class="pie"><div class="caja"><b translate="no">CoCo Party</b><nav aria-label="Más enlaces"><a href="#inicio">Volver arriba</a><a class="solo-antes" href="#preregistro">Preregístrate</a><a href="../privacidad.html">Privacidad y condiciones</a><a href="mailto:cocopartygame@gmail.com" translate="no">cocopartygame@gmail.com</a></nav></div></footer>
 <canvas id="chispas" aria-hidden="true"></canvas>
 <noscript translate="no"><p class="sinjs">Para ver los minijuegos, el tablero y vestir a tu animal hace falta JavaScript.</p></noscript>
 </body>

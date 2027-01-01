@@ -24,6 +24,8 @@
     "ignore": [
       "firebase.json",
       ".nojekyll",
+      ".assetsignore",
+      "_headers",
       "PartyAnimal.apk",
       "**/node_modules/**"
     ],

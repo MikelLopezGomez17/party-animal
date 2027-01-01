@@ -1,4 +1,4 @@
-// Escribe los dos avisos con los que Android y el iPhone comprueban que cocoparty.app es de esta app (los enlaces de las salas la abren
+// Escribe los dos avisos con los que Android y el iPhone comprueban que cocopartygame.com es de esta app (los enlaces de las salas la abren
 // directamente, sin pasar por el navegador). Sale de apps/ajustes.properties: node herramientas/enlaces.mjs
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 const R = new URL('../', import.meta.url), D = new URL('docs/.well-known/', R);

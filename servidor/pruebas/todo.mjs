@@ -47,7 +47,7 @@ es('pase falso', await que('cartera', { t: 'a.b.c' }, { ops: [] }), 'sesion');
 const yo = await conCorreo(`uno${suf}@prueba.es`), an = await anonimo();
 es('cosa que no existe', await que('constructor', yo), 'nada');
 es('GET no', (await jp(F + 'cartera', undefined, {}, 'GET')).e, 'metodo');
-es('origen bueno', (await llama('pase', an, { ap: 'aaaaaaaa1' }, { Origin: 'https://cocoparty.app' })).h.get('access-control-allow-origin'), 'https://cocoparty.app');
+es('origen bueno', (await llama('pase', an, { ap: 'aaaaaaaa1' }, { Origin: 'https://cocopartygame.com' })).h.get('access-control-allow-origin'), 'https://cocopartygame.com');
 es('origen malo', (await llama('pase', an, { ap: 'aaaaaaaa1' }, { Origin: 'https://otra.com' })).h.get('access-control-allow-origin'), null);
 
 // ---------- Crear la cuenta ----------

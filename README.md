@@ -12,6 +12,8 @@ En la pantalla grande se crea la sala y sale un código QR: cada móvil lo apunt
 | **iPhone y iPad** | Abre [la web del juego](https://mikellopezgomez17.github.io/party-animal/) en Safari, toca Compartir y luego «Añadir a pantalla de inicio» |
 | **Ordenador** | Abre [la web del juego](https://mikellopezgomez17.github.io/party-animal/) y toca «Jugar» |
 
+Su dirección será `cocopartygame.com`, servida desde Cloudflare. Cómo se monta: [`cloudflare/LEEME.md`](cloudflare/LEEME.md). Hasta entonces sigue en GitHub.
+
 La dirección a secas enseña primero la web (`docs/web/`). Con el QR, instalado, en una tele o en [`index.html`](https://mikellopezgomez17.github.io/party-animal/index.html) se entra directo al juego.
 
 ## Actualizaciones
@@ -32,7 +34,9 @@ Al abrir el juego se comprueba si hay una versión nueva. Si la hay, sale un avi
 - `servidor/`: Cocotazos, compras, el pack y las cuentas, en Google Cloud. Cómo se monta: [`servidor/LEEME.md`](servidor/LEEME.md).
 - `docs/pack.js`: el pack «Sin anuncios y todos los minijuegos».
 - `docs/mudanza.js`: decide si al abrir la dirección sale la web o el juego, y llevará a la gente de la web de GitHub a la nuestra.
-- `docs/web/`: la web, con sus apartados. Sus textos están en `herramientas/web/`.
+- `docs/web/`: la web, con sus apartados y el preregistro. Sus textos están en `herramientas/web/`.
+- `cloudflare/`: cómo se sirve la web en `cocopartygame.com`.
+- `herramientas/estreno.mjs`, `preregistro.mjs` y `dominio.mjs`: el día del estreno, la lista de correos y la mudanza al dominio.
 - `docs/escala.js`: el tamaño de toda la interfaz: un número para los móviles y otro para las pantallas grandes. Los estilos se escriben en su medida de diseño y pasan por `PAz`.
 - `docs/legal.js` y `docs/privacidad.html`: privacidad, condiciones y licencias. El correo de contacto se pone en `CONTACTO`, en `docs/legal.js`.
 - `docs/anteriores/`: copias jugables de las dos versiones anteriores. Están en [la web del juego, en `anteriores/`](https://mikellopezgomez17.github.io/party-animal/anteriores/).
@@ -61,6 +65,25 @@ Con la app, la pantalla que aloja la partida hace de servidor en su propia wifi:
 - **Quién entra:** solo da archivos del juego, y solo habla con quien trae el código de la sala. Quien prueba muchos códigos tiene que esperar, y caben 12 móviles.
 - **Cuentas:** quien entra con la app juega con su personaje y lo que gana se guarda en el móvil y se sube cuando vuelve internet. Quien entra con el navegador elige quién es entre los personajes que la pantalla recuerda.
 - **Android y los datos móviles:** si un Android tiene los datos encendidos, su navegador puede salir por ellos y no encontrar una wifi sin internet. Se arregla apagándolos (con la app no pasa).
+
+### Preregistro y estreno
+
+Hasta que salga el juego, la web solo ofrece preregistrarse; al juego se entra por la app, con un QR o en `index.html`. Cada apuntado queda en `preregistro/<identidad anónima>` de la base de datos: correo, dónde va a jugar, idioma, si quiere probarlo antes y la fecha. Las reglas no dejan leer la lista a nadie, solo apuntarse y quitarse uno mismo, y tienen que estar pegadas en la consola de Firebase (`herramientas/reglas-firebase.json`) o el formulario avisa de que no se ha podido guardar.
+
+- **Ver la lista:** en la consola, Realtime Database → Datos → `preregistro` → «Exportar JSON». Para pasarla a una hoja de cálculo, sin repetidos:
+
+  ```bash
+  node herramientas/preregistro.mjs ~/Descargas/lista.json ~/Descargas/lista.csv
+  ```
+
+  Con `--prueba` salen solo los que quieren probarlo antes. Esos archivos no van al repositorio, que es público.
+- **El día del estreno** se cambia la web entera a «Jugar en la web», con la app y las tiendas, y se sube a `main`:
+
+  ```bash
+  node herramientas/estreno.mjs
+  ```
+
+- **Después** hay que borrar `preregistro` de la base de datos, como muy tarde a los dos meses: lo promete la privacidad (`docs/legal.js`).
 
 ### Cómo van las cuentas
 

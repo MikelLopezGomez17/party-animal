@@ -2,3 +2,6 @@ node_modules/
 servidor/comun/
 *.log
 .firebase/
+.wrangler/
+preregistro*.json
+preregistro*.csv

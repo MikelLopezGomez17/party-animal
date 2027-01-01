@@ -1,0 +1,35 @@
+# Sube la web (docs/) a Cloudflare, a cocopartygame.com, con cada cambio en main. Cómo se monta: cloudflare/LEEME.md
+# Hasta que estén los dos secretos del repositorio (CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID) no hace nada.
+name: Subir la web a cocopartygame.com
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'cloudflare/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+concurrency: { group: web, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  sube:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - id: a
+        run: if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo si=1 >> "$GITHUB_OUTPUT"; else echo "::notice::Faltan los secretos de Cloudflare. No se sube nada."; fi
+      - if: steps.a.outputs.si
+        name: Bajar el repositorio
+        env: { T: '${{ github.token }}' }
+        run: |   # (actions/checkout no entiende las huellas SHA-256 de este repositorio)
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY.git" .
+          git remote remove origin
+      - if: steps.a.outputs.si
+        uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: steps.a.outputs.si
+        run: |
+          node herramientas/version.mjs --comprueba
+          npx --yes wrangler@4.177.0 deploy --config cloudflare/wrangler.jsonc
+          npx --yes wrangler@4.177.0 deploy --config cloudflare/www.jsonc

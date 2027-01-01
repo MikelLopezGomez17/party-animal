@@ -70,6 +70,19 @@
         "$otro": { ".validate": false }
       }
     },
+    "preregistro": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['correo', 'en', 'idioma', 'prueba', 't'])",
+        "correo": { ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/^[^ @<>(),:;]+@[a-z0-9-]+([.][a-z0-9-]+)+$/)" },
+        "en": { ".validate": "newData.isString() && newData.val().matches(/^(android|iphone|web)$/)" },
+        "idioma": { ".validate": "newData.isString() && newData.val().matches(/^(es|en|it|fr|pt)$/)" },
+        "prueba": { ".validate": "newData.isBoolean()" },
+        "t": { ".validate": "newData.val() === now" },
+        "$otro": { ".validate": false }
+      }
+    },
     "nombres": {
       "$clave": {
         ".read": true,

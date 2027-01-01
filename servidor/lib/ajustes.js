@@ -7,7 +7,7 @@ export const APPLE_ID = Number(E.APPLE_APP_ID) || 0;   // el número de la app e
 export const PRODUCTO = 'juego_completo';
 // Desde qué páginas se puede llamar: la web y las dos apps
 export const ORIGENES = new Set([
-  'https://cocoparty.app', 'https://www.cocoparty.app', 'https://party-animal-23df5.web.app', 'https://appassets.androidplatform.net', 'cocojuego://localhost',
+  'https://cocopartygame.com', 'https://www.cocopartygame.com', 'https://party-animal-23df5.web.app', 'https://appassets.androidplatform.net', 'cocojuego://localhost',
   ...(E.ORIGENES || '').split(',').filter(Boolean), ...(EMU ? ['http://localhost:8774', 'http://127.0.0.1:8774'] : []),
 ]);
 // Aparatos con la misma cuenta a la vez

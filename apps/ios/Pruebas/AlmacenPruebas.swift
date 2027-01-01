@@ -46,7 +46,7 @@ final class AlmacenPruebas: XCTestCase {
     }
     func testCopia() { let a = nuevo(); a.empieza(11); XCTAssertTrue(a.copia(11, "z.js")); XCTAssertFalse(a.copia(11, "no.js")); XCTAssertFalse(a.pon(0, "index.html", Data())) }
     func testSalas() {
-        for u in ["cocoparty://sala/C2D3F", "https://cocoparty.app/index.html?sala=C2D3F"] { XCTAssertEqual(Pantalla.codigo(URL(string: u)!), [URLQueryItem(name: "sala", value: "C2D3F")]) }
-        for u in ["cocoparty://google?state=C2D3F", "cocoparty://sala/c2d3f", "https://cocoparty.app/", "cocoparty://sala/C2D3FF"] { XCTAssertNil(Pantalla.codigo(URL(string: u)!), u) }
+        for u in ["cocoparty://sala/C2D3F", "https://cocopartygame.com/index.html?sala=C2D3F"] { XCTAssertEqual(Pantalla.codigo(URL(string: u)!), [URLQueryItem(name: "sala", value: "C2D3F")]) }
+        for u in ["cocoparty://google?state=C2D3F", "cocoparty://sala/c2d3f", "https://cocopartygame.com/", "cocoparty://sala/C2D3FF"] { XCTAssertNil(Pantalla.codigo(URL(string: u)!), u) }
     }
 }

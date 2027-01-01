@@ -1,5 +1,5 @@
 // Tus dispositivos: eliges qué tienes en casa, ves cómo se conecta (toca los móviles y entran en la sala) y los pasos con los botones de verdad.
-import { $, $$, SITIO, calma, cap, centro, chispas, espera, monedas, queSalgan } from './web.js';
+import { $, $$, ANTES, SITIO, calma, cap, centro, chispas, espera, monedas, queSalgan } from './web.js';
 const INK = '#1d1b3a';
 
 /* ---------- El QR de la web del juego ---------- */
@@ -15,7 +15,7 @@ const GRANDE = {
   uno: ['Solo un móvil', '<rect x="17" y="3" width="20" height="36" rx="5"/><path d="M25 34h4"/>', 'Con un solo móvil', ['Abre el juego en el móvil y toca «Jugar», «Crear partida» y luego «Modo entrenamiento».', 'Elige «Entrenar solo en este dispositivo», o deja que otro móvil se una con el QR.', 'Busca el minijuego que quieras y practica contra los bots.'], 'Y cuando venga alguien con otro móvil o una tablet, montáis la partida completa.'],
 };
 const MOVIL = {
-  android: ['Android', '<rect x="16" y="3" width="22" height="36" rx="4"/><path d="M27 8h.01"/>', 'En cada móvil Android', ['Abre la cámara y apunta al QR de la pantalla grande: se abre el juego con la sala ya puesta.', '¿No lo lee? Abre el juego, toca «Jugar», «Unirse a una partida» y escribe el código, o usa «Escanear QR».', 'Elige tu animal, vístelo a tu gusto y toca «¡Listo!».'], 'También hay app para instalar: la tienes al final de la página.'],
+  android: ['Android', '<rect x="16" y="3" width="22" height="36" rx="4"/><path d="M27 8h.01"/>', 'En cada móvil Android', ['Abre la cámara y apunta al QR de la pantalla grande: se abre el juego con la sala ya puesta.', '¿No lo lee? Abre el juego, toca «Jugar», «Unirse a una partida» y escribe el código, o usa «Escanear QR».', 'Elige tu animal, vístelo a tu gusto y toca «¡Listo!».'], ANTES ? '' : 'También hay app para instalar: la tienes al final de la página.'],
   iphone: ['iPhone', '<rect x="16" y="3" width="22" height="36" rx="6"/><path d="M24 8h6"/>', 'En cada iPhone', ['Abre la cámara, apunta al QR de la pantalla grande y toca el aviso que sale: se abre el juego con la sala ya puesta.', '¿No lo lee? Abre el juego, toca «Jugar», «Unirse a una partida» y escribe el código, o usa «Escanear QR».', 'Elige tu animal, vístelo a tu gusto y toca «¡Listo!».'], 'Para tenerlo como una app: en Safari, toca Compartir y «Añadir a pantalla de inicio», y deja activado «Abrir como app web». Después entra desde ese icono y usa «Escanear QR».'],
 };
 let gr = 'tablet', mo = 'android', dentro = [], caja, sello = 0;

@@ -1,0 +1,19 @@
+// La web de CoCo Party en Cloudflare: los archivos de docs/ tal cual (gratis y sin límite de visitas) en cocopartygame.com.
+// La sube .github/workflows/web.yml con cada cambio en main. Cómo se monta: cloudflare/LEEME.md
+{
+  "name": "cocoparty",
+  "main": "web.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../docs",
+    "binding": "WEB",
+    // Cada dirección es su archivo. Con lo de fábrica, «/index.html» se iría a «/» y el juego se quedaría sin dirección propia (mudanza.js)
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "routes": [{ "pattern": "cocopartygame.com", "custom_domain": true }],
+  // Solo el dominio: en una cuenta recién creada, pedir además la dirección workers.dev hace fallar la primera subida
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false
+}

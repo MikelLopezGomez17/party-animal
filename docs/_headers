@@ -1,0 +1,30 @@
+# Lo que Cloudflare añade a cada respuesta (lo mismo que dice firebase.json). En GitHub Pages este archivo no hace nada.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(self), accelerometer=(self), gyroscope=(self), microphone=(), geolocation=(), payment=(), usb=()
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+/fuentes/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/vendor/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/img/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/web/img/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/web/clips/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/CoCoParty.apk
+  Content-Type: application/vnd.android.package-archive
+/PartyAnimal.apk
+  Content-Type: application/vnd.android.package-archive
+/.well-known/apple-app-site-association
+  Content-Type: application/json

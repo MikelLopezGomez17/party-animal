@@ -1,43 +1,23 @@
 {
- "v": 61,
- "nombre": "5.7",
- "fecha": "2026-12-31",
+ "v": 62,
+ "nombre": "5.7.1",
+ "fecha": "2027-01-01",
  "app": 1,
  "notas": [
-  "En el tablero, un carrusel con una flecha elige el minijuego. También en los retos.",
-  "Entrenamiento: explicación antes de jugar y el QR siempre a la vista. Quien crea la sala puede echar a gente.",
-  "Vóley coco: el golpe perfecto sale recto y, si te tiras, llegas más lejos y el coco sube.",
-  "El galeón y la balsa: playa más larga y una barra que dice cuándo puedes volver a rodar. En El perro y las ovejas, el perro corre un poco más.",
-  "Se quita La manguera. Con la pantalla de pie, la cortinilla de colores lo tapa todo y se ve el campo entero."
+  "La web tiene preregistro. En la privacidad se explica qué guardamos si te apuntas."
  ],
  "i18n": {
   "en": [
-   "On the board, a carousel with an arrow picks the minigame. In duels too.",
-   "Training: a how-to-play guide before each game and the QR code always in view. Whoever hosts can kick people.",
-   "Coconut Volley: a perfect hit flies straight and, if you dive, you reach further and the coconut goes up.",
-   "The Galleon and the Raft: a longer beach and a bar that shows when you can roll again. In The Dog and the Sheep, the dog runs a bit faster.",
-   "The Fire Hose is gone. On upright screens, the colour stripes cover everything and you can see the whole field."
+   "The website now has pre-registration. The privacy page explains what we store if you sign up."
   ],
   "it": [
-   "Sul tabellone, un carosello con una freccia sceglie il minigioco. Anche nelle sfide.",
-   "Allenamento: spiegazione prima di giocare e QR sempre in vista. Chi crea la stanza può espellere le persone.",
-   "Cocco volley: il colpo perfetto parte dritto e, se ti tuffi, arrivi più lontano e il cocco sale.",
-   "Il galeone e la zattera: spiaggia più lunga e una barra che dice quando puoi rotolare di nuovo. In Il cane e le pecore, il cane corre un po’ di più.",
-   "Non c’è più L’idrante. Con lo schermo in verticale, le strisce di colori coprono tutto e si vede il campo intero."
+   "Il sito ora ha la preregistrazione. La pagina della privacy spiega cosa salviamo se ti iscrivi."
   ],
   "fr": [
-   "Sur le plateau, un carrousel avec une flèche choisit le mini-jeu. Dans les défis aussi.",
-   "Entraînement : explication avant de jouer et QR code toujours visible. Qui crée le salon peut exclure des gens.",
-   "Coco volley : la frappe parfaite part tout droit et, si tu plonges, tu vas plus loin et la noix remonte.",
-   "Le galion et le radeau : une plage plus longue et une barre qui dit quand tu peux rouler à nouveau. Dans Le chien et les moutons, le chien court un peu plus vite.",
-   "La lance à eau s’en va. Avec l’écran à la verticale, les bandes de couleur couvrent tout et on voit le terrain en entier."
+   "Le site a maintenant une préinscription. La page de confidentialité explique ce qu’on garde si tu t’inscris."
   ],
   "pt": [
-   "No tabuleiro, um carrossel com uma seta escolhe o minijogo. Nos desafios também.",
-   "Treino: explicação antes de jogar e QR Code sempre à vista. Quem cria a sala pode expulsar pessoas.",
-   "Vôlei de coco: o golpe perfeito sai reto e, se você mergulhar, alcança mais longe e o coco sobe.",
-   "O galeão e a jangada: praia mais comprida e uma barra que diz quando você pode rolar de novo. Em O cachorro e as ovelhas, o cachorro corre um pouco mais.",
-   "A mangueira saiu do jogo. Com a tela em pé, as faixas coloridas cobrem tudo e dá para ver o campo inteiro."
+   "O site agora tem pré-registro. A página de privacidade explica o que guardamos se você se inscrever."
   ]
  },
  "archivos": {
@@ -84,16 +64,16 @@
   "giro.js": "f03f183bbc7587381f16ab9d8c962d79ba61ec54d1c4459f88acd297790bd6fd",
   "google-app.html": "e366124a70b5235ae3f3de56e8969164d34dabd5f9daea98643fe76a206db9b3",
   "google-app.js": "725147820173c72d8c4c2b2f57c9c56405bdc1864180d9f4c2ba6fb9838d1399",
-  "google.html": "27bbf7516e8c57e5f1b3d14a81c8164b5bf745ca487bc853032f43d63afe55f0",
+  "google.html": "7c748de2ab6f9361b644966072e9025de9b60cc47ead234947293fb0dcc9401e",
   "google.js": "813fc20f1618743b2ca68fe4de889063a2ab2a9f890048ce02b271b2c259d1a8",
   "guia.js": "83f658d8263174b98a05e128f199b7881dcf5372c24bcb54a62024c019306e1b",
   "guiamg.js": "ce2b3cee021334677318114caadde3dd490220378a39023329744c3dd9577937",
   "iconos.js": "16c775aede276d43b3dddbbc6928ed6d25507189f977665d05dbb7d8208c8741",
   "idioma.js": "b59fdac10c9bf5fccceef105ae4cb1e61441c7d95b55f97eb33d7444b884b3cf",
-  "idiomas/en.js": "cd13c038542d08eaabe88df0e50e3e4beeb55701676d96ed4ea88db4f14048d4",
-  "idiomas/fr.js": "bc7d2f21fa73fed36008c120676dd88deeb2362bef235f0118a1515136faed9b",
-  "idiomas/it.js": "8e8317ae3ca0061ed94bf48c6631ae5ef50a4d7902ee7f4ac0c3e34e6a6f748f",
-  "idiomas/pt.js": "4f9258fb98db9313d7ead1e809ad2a2c5590f2c4ac75b778c30ee60347ae4e2c",
+  "idiomas/en.js": "ce7757f247f2ac60bdc64b68d329f0e36afe1d7dd26d8fa3255c7be1c5c814c6",
+  "idiomas/fr.js": "368b2392a5d0b98cdb6072ee07410d971c848d177a0dbe7c3d1684a882ec407c",
+  "idiomas/it.js": "f47fde4fd667d298557009039a80b89100c99c9ca333336e592619bbf181d788",
+  "idiomas/pt.js": "81231c6d2ed59a2bc8671958222b6529ee655d67d5e4a716bd1776fad79dbc5c",
   "img/cabra.png": "3290b6b12dc98fba1068ca779485bcf9015b2b13b06f344f9e2ad8daf16118fa",
   "img/icon-180.png": "efcbe1dc0d66a29bd5591f46d026790a496a34ad047d2e3131daff2ba4de3786",
   "img/icon-192.png": "b286128b475764d99a380a90da02edd5182215a191eaf55b46bb3e86864faf33",
@@ -155,10 +135,10 @@
   "img/mini/ya.png": "09834532391f9bd256e11791da1065d6f8bb36c4f5586ab1f8bcdd0c6057a931",
   "img/mini/zumos.png": "2d053c23b8a21b299d34adff6eaf651c74989301fe753e8b75460e3fbb0d1d6f",
   "img/moneda.png": "5f01df6be616cbe6604abd67032381beeebdd455c52cfa2e222cc42fafd5c28c",
-  "index.html": "5710844b040e67609dba48f01a6c56c2981e3e1e01572c40f151542ab4e6a526",
+  "index.html": "a79a6faf7abe6f1df7f472a720004f738c0720f9cc6856418a941c944938ab7c",
   "island.js": "a7143bb519d2ce79a8224011f143d8b826905574e7f0483c03c22a32f3518996",
   "kartsim.js": "12380420c4ddf00ae1223383ae194a932964de71fc31a182f0c986950a53d35e",
-  "legal.js": "6aa92749228d2dd79e89ff5e9eda74d85ca059e4641cd83f855f6ac2bc3c483b",
+  "legal.js": "4ccd18fa000b407c2668a33770ce3f0c6f4c0d43eeed1d2019b98c1ab6989e21",
   "ligero.js": "79a7e6ac771e966a33c5f5210644091e540c2cd841a51339fce5855fd75a9e1c",
   "logros.js": "584d870c85028e178652714bab1f3053882673428953d88faac6de0c1658fac0",
   "loro.js": "78ce6ac25aed7c1128145df23082001b2c7d2545ac3310bad3642b3adb4d5641",
@@ -236,7 +216,7 @@
   "monedero.js": "ade8a238afbbd3d5ad23a2c857a747839b0e5348cd754d1859237642d7cce0a7",
   "motion.js": "e133dc22c38d1823e50b1849ce71615ae4d9f5cbd3e48a2eeb8ed33c01504c96",
   "movil.js": "6fe4d95ac2e004227a69308303f1aed8a9e10c5dc98ded1b0e609d17557c764a",
-  "mudanza.js": "ff65228bb9f61934fbe16313cd7130b1d7d4022caeb38f6a04d71fb1c0cc8acc",
+  "mudanza.js": "256374338b4e32a4e100649cb9d7dee87e1b7b6e560f32255ea1643b9fe7cfdd",
   "net.js": "40db5aedd25e0b6186203d89138d400abdf85faa0bc9ba3e81f689b0313115ad",
   "nombres.js": "f6365b8247bb5b034982802fee45d5f8ab14f497f2e3342aa2f4f82c0e20f914",
   "nuevo.js": "d0905514d2431226882672b18a70139678a612ecd3853a0dc6679c014e875cfe",
@@ -262,7 +242,7 @@
   "sfx.js": "36be87ec2f037ec260cc16742f44e3ff857d0751b7144d2112413758d11bf623",
   "simbolos.js": "b21be8d908a9916fca8d73d735b93f5e06aca8290c87cb72fc1063a4c8cb1080",
   "sin3d.js": "56937a872435266c12bd3b6568ccc99dff63744dcd5d1e7c11134251dc4d3107",
-  "sitio.js": "2a251cb788bed9ec99569b987bebf44dc45310fb40a93bab0ce9170560a74407",
+  "sitio.js": "0968b57115d82297382e727a192806c74edfd87624703b795f2e274758e37fa1",
   "tablet.js": "4245b58f7b1b5f77c071522b336d9893ec211adb862ab4c1b639452d785f1d6e",
   "teclas.js": "2d248bbb7482d2c0d38a2671da72af09b8d962ed33f40b4636235e44884809b9",
   "tele.js": "19510bd9fe8eed2757df464ee76cba6a57738c499f29f42ef0d510b3288e3062",

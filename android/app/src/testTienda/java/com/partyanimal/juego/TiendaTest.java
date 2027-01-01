@@ -18,7 +18,7 @@ public class TiendaTest {
 
     @Test public void salas() {
         assertEquals("C2D3F", sala("cocoparty://sala/C2D3F"));
-        assertEquals("C2D3F", sala("https://cocoparty.app/?sala=C2D3F"));
+        assertEquals("C2D3F", sala("https://cocopartygame.com/?sala=C2D3F"));
         assertEquals("", sala("cocoparty://google/C2D3F"));
         assertEquals("", sala("cocoparty://sala/C2D3F');alert(1"));
         assertEquals("", sala("cocoparty://sala/c2d3f"));

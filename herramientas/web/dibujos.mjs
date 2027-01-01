@@ -100,3 +100,31 @@ ola('orilla', 460, 130, 34, '#ffe2a0', '#f1c878', 13); ola('orilla-mar', 400, 13
   x += coral(300, 300, 1.05, '#ff5f8f', '#ffb3c8') + coral(780, 306, 0.85, '#ffb020', '#ffe08a') + coral(1300, 300, 1.1, '#9b5cff', '#cdb0ff') + roca(190, 272, 66) + roca(620, 276, 92) + roca(1150, 274, 78) + roca(1400, 274, 62);
   x += p('M0 268C140 238 250 262 380 250C560 232 700 274 880 254C1060 236 1200 272 1360 250C1460 238 1540 246 1600 256V330H0z', '#1d1b3a', raya(6)); guarda('fondo', 1600, 320, x);
 }
+// ---------- El barco del preregistro: lo de detrás (caseta, chimenea, mástil y banderines) y lo de delante (casco y barandilla). En medio van los personajes ----------
+{
+  const W = 1000, H = 760, sombra = (d, c) => p(d, c), post = (x, y0, y1, w = 9) => p(`M${x} ${y0}V${y1}`, 'none', raya(w + 9)) + p(`M${x} ${y0}V${y1}`, 'none', raya(w, '#ffffff'));
+  // Chimenea y caseta
+  let a = p('M330 176h86l10 160H320z', '#ffb020', raya(12)) + p('M330 176h86l10 160H320z', '#ffd23f') + sombra('M384 176h32l10 160h-36z', '#f2a71b') + p('M322 150h102v44H322z', INK, raya(12)) + p('M334 160h40v12h-40z', '#4a4780');
+  a += `<circle cx="368" cy="258" r="27" fill="#7d4527" ${raya(6)}/><path d="M368 233a25 25 0 0 0-25 25c0 9 5 17 12 21 15-2 28-14 31-30A25 25 0 0 0 368 233z" fill="#9c5c36"/><circle cx="359" cy="255" r="4.500" fill="${INK}"/><circle cx="377" cy="255" r="4.500" fill="${INK}"/><path d="M361 267q7 7 14 0" fill="none" ${raya(4)}/>`;
+  a += p('M104 322h292v230H104z', '#ffffff', raya(12)) + sombra('M330 322h66v230h-66z', '#d5e6fb') + p('M104 496h292v56H104z', '#3f8cff') + p('M104 496h292', 'none', raya(6));
+  for (const x of [136, 224]) a += p(`M${x} 372q0-16 16-16h36q16 0 16 16v66h-68z`, '#8be0fb', raya(8)) + p(`M${x + 12} 426l34-58h14l-34 58z`, '#ffffff', 'opacity=".8"');
+  a += p('M318 366q0-14 14-14h26q14 0 14 14v186h-54z', '#ff9d3f', raya(8)) + `<circle cx="345" cy="396" r="13" fill="#8be0fb" ${raya(6)}/><circle cx="330" cy="470" r="5" fill="${INK}"/>`;
+  // Mástil y banderines: la cuerda cae con su peso desde el mástil hasta la caseta
+  a += p('M858 500V92', 'none', raya(24)) + p('M858 500V92', 'none', raya(13, '#b97a45')) + `<circle cx="858" cy="84" r="13" fill="#ffd23f" ${raya(6)}/>` + p('M866 108c26-16 44 12 74-4v62c-30 16-48-12-74 4z', '#2fcf76', raya(8)) + p('M868 150c24-12 42 10 70-2v18c-30 16-48-12-70 2z', '#1fae5e');
+  const C = (t) => [410 + 440 * t, 158 - 50 * t + 34 * 4 * t * (1 - t)], col = ['#ff3d7f', '#ffd23f', '#3f8cff', '#2fcf76', '#ff9d3f', '#9b5cff'], cu = []; for (let i = 0; i <= 24; i++) cu.push(C(i / 24));
+  for (let i = 0; i < 8; i++) { const [x, y] = C((i + 0.32) / 8), [q, r] = C((i + 0.84) / 8); a += p(P([[x, y], [q, r], [(x + q) / 2 + 4, (y + r) / 2 + 44]]), col[i % 6], raya(6)); }
+  a += p(P(cu, ''), 'none', raya(6));
+  // El suelo de la cubierta y el techo, donde pisan
+  a += p('M84 318q0-20 20-20h292q20 0 20 20v10H84z', '#ff5a92', raya(11)) + p('M100 306h240', 'none', raya(7, '#ffb3cd'));
+  guarda('barco-a', W, H, a);
+  // Casco: más alto por la proa, con su franja blanca, los ojos de buey y el salvavidas
+  const casco = 'M44 520C210 560 620 566 964 478C958 604 900 704 842 760H142C88 700 52 612 44 520z', id = 'casco';
+  let b = p(casco, '#ff3d7f', raya(13)) + `<clipPath id="${id}"><path d="${casco}"/></clipPath><g clip-path="url(#${id})">` + p(casco, '#ff3d7f') + p('M30 610C240 660 640 664 990 560V780H30z', '#e0296a') + p('M36 516C210 556 620 562 980 470V514C620 608 210 604 36 562z', '#ffffff') + p('M36 562C210 604 620 608 980 514', 'none', raya(7)) + p('M30 690C240 726 660 724 990 640V800H30z', INK, 'opacity=".28"') + '</g>';
+  for (const [x, y] of [[500, 636], [606, 628], [712, 614]]) b += `<circle cx="${x}" cy="${y}" r="25" fill="#fff" ${raya(7)}/><circle cx="${x}" cy="${y}" r="15" fill="#8be0fb" ${raya(5)}/><path d="M${x - 8} ${y + 1}a8 8 0 0 1 8-8" fill="none" ${raya(4, '#ffffff')}/>`;
+  b += `<g transform="rotate(-8 250 632)"><circle cx="250" cy="632" r="40" fill="none" stroke="${INK}" stroke-width="32"/><circle cx="250" cy="632" r="40" fill="none" stroke="#fff" stroke-width="19"/><circle cx="250" cy="632" r="40" fill="none" stroke="#ffd23f" stroke-width="19" stroke-dasharray="31.400 31.400" stroke-dashoffset="15.700"/></g>`;
+  // Barandillas: la de cubierta y la del techo
+  const cub = (x) => 548 - 0.0000011 * Math.pow(Math.max(0, x - 430), 3) * 0.55 - Math.max(0, x - 430) * 0.045, ba = []; for (let x = 424; x <= 930; x += 84) ba.push([x, cub(x)]);
+  b = ba.map(([x, y]) => post(x, y - 70, y)).join('') + ((l) => p(P(l, ''), 'none', raya(20)) + p(P(l, ''), 'none', raya(10, '#ffffff')))(ba.map(([x, y]) => [x, y - 72])) + b;
+  b += [122, 180, 238, 296].map((x) => post(x, 250, 300, 7)).join('') + p('M116 250H302', 'none', raya(18)) + p('M116 250H302', 'none', raya(9, '#ffffff'));
+  guarda('barco-b', W, H, b);
+}
