@@ -1,6 +1,306 @@
 {
  "reels": [
   {
+   "id": "farol",
+   "nm": "¿Te lo crees?",
+   "sub": "Corto con voz · La segunda vez",
+   "fmt": "¿Qué pasa después?",
+   "pj": "Paco",
+   "gan": "Dice que tiene 3",
+   "mj": "farol",
+   "voz": 1,
+   "es": {
+    "v": 1,
+    "texto": "Paco dice que tiene tres cocos. ¿Te lo crees? 🥥🃏 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #farol #mentiroso #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Paco dice que tiene 3 cocos. ¿Te lo crees? 🥥🃏",
+     "descripcion": "Ya ha mentido una vez. Ahora dice lo mismo. Decide antes de que dé la vuelta a la carta.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #farol",
+     "etiquetas": [
+      "coco party",
+      "farol",
+      "mentiroso",
+      "juego de cartas",
+      "quién miente",
+      "capibara",
+      "engañar",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Le creíste la segunda vez? Sé sincero"
+    },
+    "peso": 4281937
+   },
+   "en": {
+    "v": 1,
+    "texto": "Paco says he has three coconuts. Do you believe him? 🥥🃏 Out mid-January. Follow us to play it first 🥥 #cocoparty #bluff #liar #partygame #funny",
+    "yt": {
+     "titulo": "Paco says he has 3 coconuts. Believe him? 🥥🃏",
+     "descripcion": "He already lied once. Now he says the same thing. Decide before the card flips.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #bluff",
+     "etiquetas": [
+      "coco party",
+      "bluffing game",
+      "liar",
+      "card game",
+      "who is lying",
+      "capybara",
+      "bluff",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Did you believe him the second time? Be honest"
+    },
+    "peso": 4434494
+   }
+  },
+  {
+   "id": "desfile",
+   "nm": "Cuenta los cangrejos",
+   "sub": "Corto · Nadie acertó",
+   "fmt": "Reto para quien mira",
+   "pj": "Paco",
+   "gan": "¿Cuántos?",
+   "mj": "contar",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Cuenta solo los cangrejos. Ninguno de los cuatro acertó 🦀👀 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #reto #cuenta #juegosconamigos #agudezavisual",
+    "yt": {
+     "titulo": "¿Cuántos cangrejos hay? Nadie acierta 🦀👀",
+     "descripcion": "Pasan en cinco segundos, mezclados con loros, cerdos y pulpos. Cuenta solo los cangrejos.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #reto",
+     "etiquetas": [
+      "coco party",
+      "reto visual",
+      "cuántos hay",
+      "cuenta los cangrejos",
+      "agudeza visual",
+      "atención",
+      "cangrejos",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuántos contaste a la primera? Sin volver atrás"
+    },
+    "peso": 5752791
+   },
+   "en": {
+    "v": 1,
+    "texto": "Count only the crabs. All four of them got it wrong 🦀👀 Out mid-January. Follow us to play it first 🥥 #cocoparty #challenge #countthem #partygame #visualtest",
+    "yt": {
+     "titulo": "How many crabs? Nobody gets it right 🦀👀",
+     "descripcion": "They cross in five seconds, mixed with parrots, pigs and octopuses. Count only the crabs.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #challenge",
+     "etiquetas": [
+      "coco party",
+      "visual challenge",
+      "how many",
+      "count the crabs",
+      "attention test",
+      "focus",
+      "crabs",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How many did you count first try? No rewinding"
+    },
+    "peso": 5722017
+   }
+  },
+  {
+   "id": "defensa",
+   "nm": "Tranquilos, defiendo yo",
+   "sub": "Corto · 1 a 5",
+   "fmt": "Conversación en pantalla",
+   "pj": "Paco",
+   "gan": "Defiende él",
+   "mj": "futbolin",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "«Tranquilos, defiendo yo» ⚽🥥 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #futbolin #futbol #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Cuando Paco dice «tranquilos, defiendo yo» ⚽",
+     "descripcion": "Cinco goles, tres excusas y el último lo mete él.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #futbolin",
+     "etiquetas": [
+      "coco party",
+      "futbolín",
+      "en propia puerta",
+      "fútbol",
+      "excusas",
+      "portero",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuál es la peor excusa que te han puesto?"
+    },
+    "peso": 6191509
+   },
+   "en": {
+    "v": 1,
+    "texto": "\"Relax, I'll defend\" ⚽🥥 Out mid-January. Follow us to play it first 🥥 #cocoparty #foosball #soccer #partygame #funny",
+    "yt": {
+     "titulo": "When Paco says \"relax, I'll defend\" ⚽",
+     "descripcion": "Five goals, three excuses, and the last one is his own.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #foosball",
+     "etiquetas": [
+      "coco party",
+      "foosball",
+      "own goal",
+      "soccer",
+      "excuses",
+      "goalkeeper",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "What's the worst excuse you've ever heard?"
+    },
+    "peso": 6180922
+   }
+  },
+  {
+   "id": "aguanto",
+   "nm": "Yo aguanto más que nadie",
+   "sub": "Corto · Toro mecánico",
+   "fmt": "Etiqueta a un amigo",
+   "pj": "Nugget",
+   "gan": "Dura 15 segundos",
+   "mj": "toro",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "«Yo aguanto más que nadie» 🐂🦆 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #toromecanico #feria #juegosconamigos #humor",
+    "yt": {
+     "titulo": "«Yo aguanto más que nadie» 🐂🦆",
+     "descripcion": "Nugget en el toro mecánico. Karen a los mandos. Dura lo que dura.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #feria",
+     "etiquetas": [
+      "coco party",
+      "toro mecánico",
+      "feria",
+      "verbena",
+      "pato",
+      "cabra",
+      "aguantar",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "Etiqueta al que siempre dice «yo aguanto más»"
+    },
+    "peso": 7541609
+   },
+   "en": {
+    "v": 1,
+    "texto": "\"I can outlast anyone\" 🐂🦆 Out mid-January. Follow us to play it first 🥥 #cocoparty #mechanicalbull #fair #partygame #funny",
+    "yt": {
+     "titulo": "\"I can outlast anyone\" 🐂🦆",
+     "descripcion": "Nugget on the mechanical bull. Karen at the controls. It goes as you'd expect.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #mechanicalbull",
+     "etiquetas": [
+      "coco party",
+      "mechanical bull",
+      "rodeo",
+      "fair",
+      "duck",
+      "goat",
+      "last one standing",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Tag the one who always says \"I'll outlast you\""
+    },
+    "peso": 7466992
+   }
+  },
+  {
+   "id": "muro",
+   "nm": "El concurso del muro",
+   "sub": "Corto · Cuatro concursantes",
+   "fmt": "Parodia de algo famoso",
+   "pj": "Kevin",
+   "gan": "Queda uno",
+   "mj": "muro",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Cuatro concursantes, un muro detrás de otro y una piscina 🧱💦 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #concurso #tele #juegosconamigos #humor",
+    "yt": {
+     "titulo": "El concurso de la tele, pero con estos cuatro 🧱💦",
+     "descripcion": "Busca el hueco o al agua. Solo uno aguanta hasta el final.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #concurso",
+     "etiquetas": [
+      "coco party",
+      "concurso de la tele",
+      "muro",
+      "hueco en la pared",
+      "piscina",
+      "caídas",
+      "mapache",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuántos muros aguantarías tú?"
+    },
+    "peso": 11492496
+   },
+   "en": {
+    "v": 1,
+    "texto": "Four contestants, wall after wall, and a pool 🧱💦 Out mid-January. Follow us to play it first 🥥 #cocoparty #gameshow #tvshow #partygame #funny",
+    "yt": {
+     "titulo": "The wall game show, but with these four 🧱💦",
+     "descripcion": "Find the gap or hit the water. Only one makes it to the end.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #gameshow",
+     "etiquetas": [
+      "coco party",
+      "tv game show",
+      "wall game",
+      "hole in the wall",
+      "pool",
+      "fails",
+      "raccoon",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How many walls would you survive?"
+    },
+    "peso": 11335432
+   }
+  },
+  {
    "id": "uvas",
    "nm": "Las 12 uvas… pero con cocos",
    "sub": "Felicita el 2027 · sale a medianoche",
