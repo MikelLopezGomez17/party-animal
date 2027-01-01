@@ -654,8 +654,8 @@ export async function nombres(stage, l, ms = 2700) {
   const els = l.map(({ r: [x, y, w, h], pl, c }) => {
     const e = document.createElement('div'), n = pl.length, lar = Math.max(...pl.map((p) => [...p.nm].length), 3), uno = n === 1 && h > w * 0.42;
     // Lo más grande que quepa: a lo ancho, el nombre (y el retrato, si va al lado) y a lo alto, todas las filas
-    const f = Math.min((w * 0.86) / (lar * 0.62 + (uno ? 0 : 1.8)), (h * 0.74) / (uno ? 3.2 : 1.75 * n), 170);
-    e.className = uno ? 'nmz uno' : 'nmz'; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${f.toFixed(1)}px;--c:${c};--b:${clamp(Math.min(w, h) * 0.022, 5, 14).toFixed(1)}px;--t:${ms}ms`;
+    const f = Math.min((w * 0.86) / (lar * 0.62 + (uno ? 0 : 1.8)), (h * 0.74) / (uno ? 3.2 : 1.75 * n), 170 * (self.PAz?.gz || 1));
+    e.className = uno ? 'nmz uno' : 'nmz'; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${f.toFixed(1)}px;--c:${c};--b:${clamp(Math.min(w, h) * 0.022, 5, 14 * (self.PAz?.gz || 1)).toFixed(1)}px;--t:${ms}ms`;
     e.innerHTML = pl.map((p) => { const u = portrait(p); return `<span>${u ? `<img src="${u}" alt="" style="background:${esc(p.co)}">` : ''}<b>${esc(p.nm)}</b></span>`; }).join('');
     stage.el.append(e); return e;
   });

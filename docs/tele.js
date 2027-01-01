@@ -43,7 +43,7 @@ function primero(c, l) {
 }
 function pinta() {
   if (!marca) return; const on = visto && cur && seVe(cur); marca.classList.toggle('on', !!on); marca.classList.toggle('ed', edita); if (!on) return;
-  const r = rect = cur.getBoundingClientRect(), m = 7, R = (parseFloat(getComputedStyle(cur).borderTopLeftRadius) || 10) + m; Object.assign(marca.style, { left: `${r.left - m}px`, top: `${r.top - m}px`, width: `${r.width + 2 * m}px`, height: `${r.height + 2 * m}px`, borderRadius: `${Math.min(R, r.height / 2 + m)}px` });
+  const r = rect = cur.getBoundingClientRect(), m = 7 * (self.PAz?.g || 1), R = (parseFloat(getComputedStyle(cur).borderTopLeftRadius) || 10) + m; Object.assign(marca.style, { left: `${r.left - m}px`, top: `${r.top - m}px`, width: `${r.width + 2 * m}px`, height: `${r.height + 2 * m}px`, borderRadius: `${Math.min(R, r.height / 2 + m)}px` });
 }
 function pon(e, c = capa, solo = false) {   // solo = lo he elegido yo, no el jugador
   auto = solo;

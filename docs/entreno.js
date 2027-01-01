@@ -68,7 +68,7 @@ body.aqui #trsal{top:calc(100% - var(--mdo) + 7px);left:8px;min-height:30px;font
 }
 /* Durante la explicación, «Pausa» tiene su hueco: a la izquierda del nombre o, con el móvil de pie, de la barra del tiempo */
 body.expl #trsal{left:calc(max(8px,env(safe-area-inset-left)) + 12px);top:calc(max(8px,env(safe-area-inset-top)) + 12px)}
-@media (orientation:landscape){body.expl #mgi .wrap #mgname{padding-left:102px}}
+@media (orientation:landscape){body.expl #mgi .wrap #mgname{padding-left:102px}[data-pc] body.expl #mgi .wrap #mgname{padding-left:calc(100*var(--um))}}   /* (en un ordenador, a la medida del botón) */
 @media (max-height:480px){body.expl #trsal{top:calc(max(4px,env(safe-area-inset-top)) + 6px);left:calc(max(4px,env(safe-area-inset-left)) + 8px);min-height:30px;font-size:12px}body.expl #mgi .wrap #mgname{padding-left:88px}}
 @media (max-width:760px) and (orientation:portrait){body.expl #trsal{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 13px)}body.expl #mgi .gmb{padding-left:94px}}
 body.aqui .mgx .cnsg .cnbd{font-size:clamp(11px,1.6vw - 2px,18px)}

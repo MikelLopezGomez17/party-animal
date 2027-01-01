@@ -70,7 +70,7 @@
 <section id="inicio" class="hero" data-tramo>
   <div class="decor" aria-hidden="true">
     <img class="rayos" src="img/rayos.webp" alt="">
-    <img class="nube" src="img/nube.svg" alt="" style="--y:11%;--w:230px;--t:95s;--d:-12s"><img class="nube" src="img/nube2.svg" alt="" style="--y:30%;--w:150px;--t:70s;--d:-40s"><img class="nube" src="img/nube.svg" alt="" style="--y:5%;--w:160px;--t:82s;--d:-62s"><img class="nube" src="img/nube2.svg" alt="" style="--y:21%;--w:190px;--t:110s;--d:-84s">
+    <img class="nube" src="img/nube.svg" alt="" style="--y:11%;--w:calc(230*var(--u));--t:95s;--d:-12s"><img class="nube" src="img/nube2.svg" alt="" style="--y:30%;--w:calc(150*var(--u));--t:70s;--d:-40s"><img class="nube" src="img/nube.svg" alt="" style="--y:5%;--w:calc(160*var(--u));--t:82s;--d:-62s"><img class="nube" src="img/nube2.svg" alt="" style="--y:21%;--w:calc(190*var(--u));--t:110s;--d:-84s">
     <div class="mar-lejos"></div>
     <div class="monte" data-par="-.12"><i class="humo"></i><i class="humo"></i><i class="humo"></i><img src="img/volcan.svg" alt="" width="900" height="600"></div>
     <img class="bosque" src="img/selva.svg" alt="" width="1600" height="320" data-par="-.06">
@@ -94,7 +94,7 @@
   </div>
   <div class="palmera p1"><img src="img/palmera.svg" alt="" width="560" height="800"><button class="cocoteo" type="button" style="left:41%;top:31%" aria-label="Tirar un coco"><svg viewBox="0 0 100 100"><use href="#coco"/></svg></button><button class="cocoteo" type="button" style="left:50.500%;top:32.500%" aria-label="Tirar un coco"><svg viewBox="0 0 100 100"><use href="#coco"/></svg></button><button class="cocoteo" type="button" style="left:46%;top:27.500%" aria-label="Tirar un coco"><svg viewBox="0 0 100 100"><use href="#coco"/></svg></button></div>
   <p class="pista">Toca los cocos, el volcán y a los animales</p>
-  <div class="olas" aria-hidden="true"><i style="--img:url(img/ola-c.svg);--an:420px;--al:170px;--t:26s;--b:18px"></i><i style="--img:url(img/ola-b.svg);--an:360px;--al:150px;--t:19s;--b:-8px;--s:-1"></i><i style="--img:url(img/ola-a.svg);--an:300px;--al:130px;--t:13s;--b:-34px"></i></div>
+  <div class="olas" aria-hidden="true"><i style="--img:url(img/ola-c.svg);--an:calc(420*var(--u));--al:calc(170*var(--u));--t:26s;--b:calc(18*var(--u))"></i><i style="--img:url(img/ola-b.svg);--an:calc(360*var(--u));--al:calc(150*var(--u));--t:19s;--b:calc(-8*var(--u));--s:-1"></i><i style="--img:url(img/ola-a.svg);--an:calc(300*var(--u));--al:calc(130*var(--u));--t:13s;--b:calc(-34*var(--u))"></i></div>
 </section>
 
 <!-- ==================== Cómo se juega: la playa ==================== -->
@@ -140,7 +140,7 @@
 
 <!-- ==================== Personajes: el volcán ==================== -->
 <section id="personajes" class="tramo personajes" data-tramo>
-  <div class="decor" aria-hidden="true"><i class="brillo"></i><div class="olas lava"><i style="--img:url(img/ola-lava.svg);--an:340px;--al:130px;--t:24s;--b:22px;--s:-1;opacity:.75"></i><i style="--img:url(img/ola-lava.svg);--an:300px;--al:115px;--t:17s;--b:-16px"></i></div></div>
+  <div class="decor" aria-hidden="true"><i class="brillo"></i><div class="olas lava"><i style="--img:url(img/ola-lava.svg);--an:calc(340*var(--u));--al:calc(130*var(--u));--t:24s;--b:calc(22*var(--u));--s:-1;opacity:.75"></i><i style="--img:url(img/ola-lava.svg);--an:calc(300*var(--u));--al:calc(115*var(--u));--t:17s;--b:calc(-16*var(--u))"></i></div></div>
   <div class="caja cabeza sale"><h2>Viste a tu animal</h2><p class="intro claro">Elige animal y pruébale todo el armario. En el juego, buena parte se consigue con Cocotazos, que se ganan haciendo misiones. Cada semana la tienda trae un tema y cada mes llegan seis cosas nuevas.</p></div>
   <div class="caja probador" id="probador">
     <div class="escenario"><div class="foco"></div><div class="tarima"></div><img class="quieto" id="quieto" src="img/a/cabra-y.webp" alt="" loading="lazy" width="370" height="481"><canvas id="lienzo" hidden></canvas><p class="ojal" id="ojal" hidden>Arrástrame para girarme</p>

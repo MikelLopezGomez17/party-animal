@@ -111,7 +111,7 @@ export async function play(stage, info) {
 export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c; css();
   if (c.first) {
-    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div><div class="pqw"><div class="pqb" id="cqb" style="width:min(92%,460px)"><i></i><b>0 m</b></div><button class="pqbig" id="cqbt" style="--a:#7ff0a0;--b:#138a48"><span id="cqtx">CORRE</span><small id="cqsm">1 metro por segundo pulsado</small></button></div>`; g.h = 0;
+    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div><div class="pqw"><div class="pqb" id="cqb" style="width:min(92%,calc(460*var(--bm,1px)))"><i></i><b>0 m</b></div><button class="pqbig" id="cqbt" style="--a:#7ff0a0;--b:#138a48"><span id="cqtx">CORRE</span><small id="cqsm">1 metro por segundo pulsado</small></button></div>`; g.h = 0;
     const out = () => send({ g: mg.n, k: 'cq', h: g.h }, true); holdBtn(el.querySelector('#cqbt'), () => { g.h = 1; out(); vibrate(10); }, () => { g.h = 0; out(); }); g.rep = setInterval(() => { if (g.h) out(); }, 350); c.onLeave(() => clearInterval(g.rep));
   }
   if (!lv) return; const y = (lv.cq || []).find((x) => x[0] === mine.id); if (!y) return; const [, pc, st, fin] = y, jug = lv.ph === 'go' || lv.ph === 'prac', b = el.querySelector('#cqbt'), tx = el.querySelector('#cqtx'), q = el.querySelector('#cqb');

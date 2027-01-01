@@ -87,7 +87,7 @@ export function monta(g) {
   let lo = false;   // en el móvil los logros van en su propia pantalla, dentro del Perfil
   const TIPO = (x) => `${RAREZA[x.r].nm} · ${HUECO[x.k]}`;
   const vestido = (x) => { const p = g.perfil(); return POD.includes(x.k) ? { ...p, po: juntaPo({ ...partesPo(p.po), [x.k]: x.id }) } : { ...p, [x.k]: x.id }; };
-  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, POD.includes(x.k) && x.k !== 'da' ? 'po' : x.k)}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : MANO && x.k === 'au' ? 'au' : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:9.5px" src="${g.retrato(p)}" alt="">`; };
+  const foto = (x) => { const p = vestido(x); if (x.k === 'ba' || POD.includes(x.k)) return `<img src="${g.retrato(p, POD.includes(x.k) && x.k !== 'da' ? 'po' : x.k)}" alt="">`; if (x.k !== 'ma') return `<img src="${g.retrato(p, 'he'.includes(x.k) ? true : MANO && x.k === 'au' ? 'au' : 2)}" alt="">`; const m = marco(p); return `<img class="${m.c}" style="${g.esc(m.s)}--mg:calc(9.5*var(--bm,1px))" src="${g.retrato(p)}" alt="">`; };
   const puesto = (x) => (POD.includes(x.k) ? partesPo(g.perfil().po)[x.k] : g.perfil()[x.k]) === x.id;
   const tiendaHtml = (q) => `${CC.pestanas(pes, q)}
       ${pes === 'cocos' ? CC.html() : `${CC.banda(pes)}${rejilla(pes === 'nov' ? delMes().l : tienda(), pes)}
@@ -124,7 +124,7 @@ export function monta(g) {
       catch (e) { console.warn(e); caja.querySelector('.mvpv').innerHTML = foto(x); }
       pie(); return;
     }
-    caja.innerHTML = `<div class="pfpv" style="--r:${RAREZA[x.r].co}">${x.k === 'ma' ? foto(x).replace('--mg:9.5px', '') : `<canvas aria-label="${g.esc(`Tu animal con ${x.nm}`)}"></canvas>`}</div><div class="pfpi" style="--r:${RAREZA[x.r].co}"></div>`;
+    caja.innerHTML = `<div class="pfpv" style="--r:${RAREZA[x.r].co}">${x.k === 'ma' ? foto(x).replace('--mg:calc(9.5*var(--bm,1px))', '') : `<canvas aria-label="${g.esc(`Tu animal con ${x.nm}`)}"></canvas>`}</div><div class="pfpi" style="--r:${RAREZA[x.r].co}"></div>`;
     ov.firstElementChild.scrollTop = 0;
     sueltaPrevia();
     if (x.k !== 'ma') { try { previa = g.previa(caja.querySelector('canvas')); prueba(x); } catch (e) { console.warn(e); caja.querySelector('.pfpv').innerHTML = foto(x); } }

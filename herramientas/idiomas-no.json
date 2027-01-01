@@ -173,6 +173,9 @@
 "{0}accounts:signUp{1}",
 "{0}api/",
 "{0}calc({1} + var(--mas,0px)){2}",
+"{0}calc({1}*var(--bz))",
+"{0}calc({1}{2}*var(--vm))",
 "{0}canciones/{1}",
+"{0}max(var(--lm),{1})",
 "{0}px \"Lilita One\", sans-serif",
 "|ropa|{0}"]

@@ -22,7 +22,7 @@ const CSS = `
 #bCta i{display:block;width:22px;height:22px;flex:none}#bCta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bCta svg,.cfv svg{display:block;width:100%;height:100%}
 #bCta.si{background:var(--yellow)}
 @media (max-width:620px) and (orientation:portrait){#home{padding-top:72px}}
-@media (max-height:560px) and (min-aspect-ratio:1/1){#hTop{right:auto;left:max(12px,env(safe-area-inset-left))}}
+@media (max-height:560px) and (min-aspect-ratio:1/1){html:not([data-pc]) #hTop{right:auto;left:max(12px,env(safe-area-inset-left))}}
 .ctab{width:min(480px,100%);max-height:100%;overflow:auto;text-align:left;scroll-padding:70px 0 20px}
 .ctab form,.ctab .cdent{display:grid;gap:13px}
 .ctab .hhead{position:sticky;top:calc(var(--op)*-1);z-index:2;background:var(--paper);margin:-12px 0 -6px;padding:12px 0 6px}

@@ -1,12 +1,12 @@
 {
- "v": 51,
- "dir": "v51",
- "juego": "5.7",
- "fecha": "2026-12-31",
+ "v": 52,
+ "dir": "v52",
+ "juego": "5.7.1",
+ "fecha": "2027-01-01",
  "app": 1,
  "notas": [
-  "Con lo de la 5.7: el carrusel que elige el minijuego y los cambios del vóley, del galeón y del perro.",
-  "La manguera ya no está en la lista de minijuegos."
+  "La página del juego se ve igual de grande en monitores de 1080, 2K y 4K",
+  "En el ordenador, el logo del juego va siempre arriba y los botones debajo"
  ],
  "cambian": []
 }

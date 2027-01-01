@@ -51,7 +51,7 @@ export function monedas(k, x, y) {
   if (calma || x === undefined || !document.body.animate) { apunta(k); return; }
   const [bx, by] = centro(bolsa), f = Math.min(k, 8), de = Math.floor(k / f); chispas(x, y, { n: 7, col: ['#ffd23f', '#fff'], v: 4 });
   for (let i = 0; i < f; i++) {
-    const m = new Image(); m.src = '../img/moneda.png'; m.alt = ''; m.style.cssText = 'position:fixed;z-index:80;left:-17px;top:-17px;width:34px;height:34px;pointer-events:none;will-change:transform'; document.body.append(m);
+    const m = new Image(); m.src = '../img/moneda.png'; m.alt = ''; m.style.cssText = 'position:fixed;z-index:80;left:calc(-17*var(--u));top:calc(-17*var(--u));width:calc(34*var(--u));height:calc(34*var(--u));pointer-events:none;will-change:transform'; document.body.append(m);
     const ax = x + azar(-50, 50), ay = y - azar(30, 90), an = m.animate([{ transform: `translate(${x}px,${y}px) scale(.3)` }, { transform: `translate(${ax}px,${ay}px) scale(1.15) rotate(180deg)`, offset: 0.32, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: `translate(${bx}px,${by}px) scale(.8) rotate(540deg)` }], { duration: 720 + i * 60, delay: i * 45, easing: 'cubic-bezier(.2,.8,.4,1)', fill: 'backwards' });
     const fin = () => { m.remove(); apunta(i === f - 1 ? k - de * (f - 1) : de); bolsa.classList.remove('sube'); void bolsa.offsetWidth; bolsa.classList.add('sube'); };
     an.onfinish = fin; an.oncancel = fin;

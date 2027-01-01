@@ -454,7 +454,7 @@ export async function play(stage, info) {
     const cam = stage.camera;
     cam.updateMatrixWorld();
     const sx = (x) => v3.set(x, 0, AZ).project(cam).x;
-    ov.style.setProperty('--k', clamp((sx(1) - sx(0)) * (stage.w || innerWidth) / 2 / 76, 0.55, 1.3).toFixed(3));
+    ov.style.setProperty('--k', clamp((sx(1) - sx(0)) * (stage.w || innerWidth) / 2 / (76 * (self.PAz?.gz || 1)), 0.55, 1.3).toFixed(3));
     for (const r of rig) {
       v3.set(r.x, -0.05, AZ).project(cam);
       r.card.style.left = `${((v3.x * 0.5 + 0.5) * 100).toFixed(2)}%`;

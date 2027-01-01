@@ -928,6 +928,14 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
   #home .btn.mjb{min-height:62px!important}.mjvol{margin-top:8px}
   #home .card .btn{min-height:46px;padding-top:6px;padding-bottom:6px}
 }
+/* En un ordenador, siempre en columna: el logo arriba y los botones debajo. Todo va en proporción a la ventana (--uh, escala.js), así que ocupa lo mismo en 720, 1080, 2K y 4K */
+[data-pc] #home{--um:var(--uh);--lm:11px;flex-direction:column;gap:14px;padding:18px}
+[data-pc] #home .brand{flex:none;flex-direction:row;gap:4px}
+[data-pc] #home .brand img{width:226px;margin:-8px 0 -8px}
+[data-pc] #home .logo{font-size:88px;-webkit-text-stroke-width:4px;text-shadow:0 6px 0 var(--ink)}
+[data-pc] #home .card{width:min(500px,100%);max-height:none;overflow:visible}
+/* El mando que se dibuja en la explicación lleva las medidas de un móvil, sea como sea la ventana */
+[data-pc] .dmf{--um:.86px;--uz:.9px;--bm:1px;--bz:1px;--vm:.86;--lm:11px}
 /* Móvil en horizontal: datos y opciones a la izquierda, el dado a la derecha y las pestañas más bajas */
 @media (max-height:480px) and (orientation:landscape){
   #ctrl.cgame .inner{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:repeat(5,auto) 1fr;gap:8px;padding:8px 10px 70px;width:min(900px,100%)}
@@ -1057,13 +1065,13 @@ a.btn{color:var(--ink);text-decoration:none;text-align:center}#donde .btn{width:
 
 <div class="over" id="duelo"><div class="wrap panel"><h2>Duelo de dados</h2><div class="duv" id="duv"></div></div></div>
 <div class="over" id="carr"></div>
-<div class="over" id="roul"><div class="wrap panel"><h2 id="roultitle">Ruleta de la apuesta</h2><div class="pin"></div><svg id="wheel" viewBox="-110 -110 220 220"></svg><div class="disp" id="roulv" style="font-size:21px">&nbsp;</div></div></div>
+<div class="over" id="roul"><div class="wrap panel"><h2 id="roultitle">Ruleta de la apuesta</h2><div class="pin"></div><svg id="wheel" viewBox="-110 -110 220 220"></svg><div class="disp" id="roulv" style="font-size:calc(21*var(--bz,1px))">&nbsp;</div></div></div>
 <div class="over" id="awd"><div class="wrap panel"><div class="awk" id="awk"></div><div class="awic" id="awic"></div><h2 id="awnm"></h2><p class="muted" id="awtx" style="margin:0"></p><div class="vs" id="awwho"></div><div class="awv" id="awv"></div></div></div>
-<div class="over" id="rnd"><div class="wrap panel"><h2 id="rtitle" style="font-size:28px"></h2><div id="rrank"></div><p class="muted" id="rnote" style="margin:0"></p></div></div>
+<div class="over" id="rnd"><div class="wrap panel"><h2 id="rtitle" style="font-size:calc(28*var(--bz,1px))"></h2><div id="rrank"></div><p class="muted" id="rnote" style="margin:0"></p></div></div>
 <div class="over" id="mgi"><div class="rays"></div><div class="wrap panel"><div class="vs" id="mgvs"></div><p class="mgapu" id="mgapu" hidden><b>¿Quién va a ganar?</b> Quien no juega lo dice en su móvil: acertar da 2 monedas.</p><h2 id="mgname"></h2><div class="vrb" id="mgvr" hidden></div><div id="mggu" hidden></div><p id="mgtxt" style="margin:0"></p><p class="muted" id="mghow" style="margin:0"></p></div></div>
 <div class="over" id="overs"><div class="wrap panel"><div class="whead"><h2 id="wtitle"></h2><p id="wsub"></p></div><div class="wrank" id="wrank"></div><div class="wbtn"><button class="btn pink" id="bAgain">Revancha</button><button class="btn blue" id="bLobby">Volver a la sala</button><button class="btn" id="bHome">Menú</button></div></div></div>
-<div class="over" id="quit"><div class="wrap panel" style="padding:19px;display:grid;gap:10px;text-align:center"><h2>¿Salir al menú?</h2><p class="muted" style="margin:0">La partida queda guardada en este dispositivo.</p><div style="display:flex;gap:10px;justify-content:center"><button class="btn pink" id="bQuitYes">Salir</button><button class="btn" id="bQuitNo">Seguir jugando</button></div></div></div>
-<div class="over" id="echar"><div class="wrap panel" style="padding:19px;display:grid;gap:10px;text-align:center"><h2 id="echt"></h2><p class="muted" id="echx" style="margin:0;text-wrap:balance"></p><div style="display:flex;gap:10px;justify-content:center"><button class="btn pink" id="echSi">Echar</button><button class="btn" id="echNo">Cancelar</button></div></div></div>
+<div class="over" id="quit"><div class="wrap panel" style="padding:calc(19*var(--bm,1px));display:grid;gap:calc(10*var(--bm,1px));text-align:center"><h2>¿Salir al menú?</h2><p class="muted" style="margin:0">La partida queda guardada en este dispositivo.</p><div style="display:flex;gap:calc(10*var(--bm,1px));justify-content:center"><button class="btn pink" id="bQuitYes">Salir</button><button class="btn" id="bQuitNo">Seguir jugando</button></div></div></div>
+<div class="over" id="echar"><div class="wrap panel" style="padding:calc(19*var(--bm,1px));display:grid;gap:calc(10*var(--bm,1px));text-align:center"><h2 id="echt"></h2><p class="muted" id="echx" style="margin:0;text-wrap:balance"></p><div style="display:flex;gap:calc(10*var(--bm,1px));justify-content:center"><button class="btn pink" id="echSi">Echar</button><button class="btn" id="echNo">Cancelar</button></div></div></div>
 
 <button id="mpau" type="button" aria-label="Pausa" hidden><i></i></button>
 <div class="over" id="pausa"><div class="wrap panel pbox" id="pausm"><span class="ic" data-ic="pausa"></span><h2 id="paut">Partida en pausa</h2><p class="muted" id="paux">Todo se queda quieto. Al reanudar hay 3 segundos para prepararse.</p><button class="btn pink" id="bResume">Reanudar</button><button class="btn" id="pauOp">Opciones</button><button class="btn" id="pauSal">Salir de la partida</button></div><b class="pnum" id="pausn" hidden></b></div>

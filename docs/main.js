@@ -1500,14 +1500,14 @@ function toast(txt, ms = 2600) {
 }
 
 // Clasificación de final de ronda: cada fila sale en su puesto anterior y se recoloca en el nuevo.
-const RH = Math.round(58 * (self.PAz?.k || 1));   // alto de cada fila (50 px de tarjeta y 8 de hueco), al tamaño de la interfaz
+const RH = () => Math.round(58 * (self.PAz?.k || 1));   // alto de cada fila (50 px de tarjeta y 8 de hueco), al tamaño de la interfaz
 function rankHtml(st, meId) {
   const rows = (st.rk?.rows || []).filter((r) => r && byId(st, r.id)).slice(0, 4);
   const num = (x) => Math.round(Number(x)) || 0;
   const vu = st.goal?.k === 'vu', old = [...rows].sort((a, b) => (vu ? num(a.a) - num(b.a) : (num(b.mo) - num(b.d)) - (num(a.mo) - num(a.d))));
-  return `<div class="rk" style="height:${rows.length * RH - 8}px">${rows.map((r, i) => {
+  return `<div class="rk" style="height:${rows.length * RH() - 8}px">${rows.map((r, i) => {
     const p = byId(st, r.id), d = num(r.d), mo = num(r.mo), was = old.indexOf(r), q = byId(st, pareja(st, r.id));
-    return `<div class="rrow prow${meId && [r.id, q?.id].includes(meId) ? ' me' : ''}" data-to="${i}" data-mo="${mo}" style="top:${was * RH}px">
+    return `<div class="rrow prow${meId && [r.id, q?.id].includes(meId) ? ' me' : ''}" data-to="${i}" data-mo="${mo}" style="top:${was * RH()}px">
       <span class="pos disp">${was + 1}</span>${q ? forma(EQUIPO[equipoDe(st, r.id)], EQC[equipoDe(st, r.id)]) || `<span class="dot" style="background:${EQC[equipoDe(st, r.id)]}"></span>` : `<span class="dot" style="background:${esc(p.co)}"></span>`}<span class="nm">${esc(nmEq(st, p))}</span>${vu ? `<span class="vlt"><span class="ic">${ICONS.bandera}</span>${vueltas(st.goal, r)}</span>` : ''}
       <span class="dl ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</span>
       <span class="disp tot"><span class="num">${mo - d}</span> ${MON(st)}</span></div>`;
@@ -1516,7 +1516,7 @@ function rankHtml(st, meId) {
 function animateRank(root) {
   setTimeout(() => {
     root.querySelectorAll('.rrow').forEach((el) => {
-      el.style.top = el.dataset.to * RH + 'px';
+      el.style.top = el.dataset.to * RH() + 'px';
       el.querySelector('.pos').textContent = +el.dataset.to + 1;
       el.querySelector('.num').textContent = el.dataset.mo;
     });
