@@ -742,9 +742,9 @@ export async function play(stage, info) {
   phase = 'end';
   if (dirty) drawHud();
   const vals = teamVal();
-  const rank = rankBy(vals, teamAvg(teams, (id) => -byPid.get(id).cnt[2]));
-  stage.big('¡Fin del baile!', 'pop go'); stage.sub(`${teams[rank[0]].nm}: ${fmtV(Math.round(vals[rank[0]] * 10) / 10)} puntos`);
-  for (const id of teams[rank[0]].ids) { const r = byPid.get(id); confetti(stage, new THREE.Vector3(r.x, PLAT_Y + 1.2, 0.4), 36, 0.8); r.streak = 9; }
+  const rank = rankBy(vals), W = rank.filter((_, i) => !i || rank.pos?.[i] === 1), mx = fmtV(Math.round(vals[rank[0]] * 10) / 10);
+  stage.big(W.length > 1 ? '¡Empate!' : '¡Fin del baile!', 'pop go'); stage.sub(W.length > 1 ? `${mx} puntos` : `${teams[rank[0]].nm}: ${mx} puntos`);
+  for (const id of W.flatMap((i) => teams[i].ids)) { const r = byPid.get(id); confetti(stage, new THREE.Vector3(r.x, PLAT_Y + 1.2, 0.4), 36, 0.8); r.streak = 9; }
   sfx.good();
   sendLive(true);
   await wait(2600);

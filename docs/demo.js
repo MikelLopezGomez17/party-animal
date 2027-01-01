@@ -67,7 +67,7 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
   const P = (id) => pl.find((p) => p.id === id) || pl[0], humano = (ids) => ids.find((id) => !P(id).bot) || ids[0], uno = mg.mode === '1vN' && !!g.ro;
   const deJuego = (id) => { const f = MG?.figura(id); return !f || f.alive !== false; };
   const partes = (uno ? [[mg.tm[0][0], 0], [humano(mg.tm[1]), 1]] : [[humano(mg.tm.flat())]]).map(([yo, rol]) => ({ yo, rol, otros: rol === 0 ? [yo] : rol ? mg.tm[1] : mg.tm.flat(), pasos: guiaPasos(g, rol, mg.vr) }));
-  const S = { ph: 'mg', pl: pl.map((p) => ({ ...p, bot: true })), mg: { ...mg, prac: false, gu: 0 } };
+  const S = { ph: 'mg', pl: pl.map((p) => ({ ...p, bot: true, hum: !p.bot })), mg: { ...mg, prac: false, gu: 0 } };
   let muerto = false, MG = null, lv = null, V0 = 0, R = 1, parte = -1, paso = -1, K = 1, yo = '', ojo = 0, caido = 0, off0 = null, pz = 0;
   caja.innerHTML = `<div class="dm" data-j="${esc(g.id)}"><div class="dmv"><div class="dmx"></div><img class="dmi" src="./img/mini/${esc(g.id)}.png" alt=""><span class="dme">Así se juega</span></div><div class="dmm"><div class="dmn"></div><div class="dmc"><div class="dmf"><div class="dmg"></div><div class="dmd iz">${DEDO}</div><div class="dmd">${DEDO}</div></div></div></div></div><div class="dmb"><p class="dmt"></p>${barra}</div>`;
   const q = (s) => caja.querySelector(s), dm = q('.dm'), dmv = q('.dmv'), dmx = q('.dmx'), dmm = q('.dmm'), dmb = q('.dmb'), dmc = q('.dmc'), dmf = q('.dmf'), dmg = q('.dmg'), nom = q('.dmn'), txt = q('.dmt');

@@ -1,12 +1,13 @@
 {
- "v": 52,
- "dir": "v52",
- "juego": "5.7.1",
+ "v": 53,
+ "dir": "v53",
+ "juego": "5.8",
  "fecha": "2027-01-01",
  "app": 1,
  "notas": [
-  "La página del juego se ve igual de grande en monitores de 1080, 2K y 4K",
-  "En el ordenador, el logo del juego va siempre arriba y los botones debajo"
+  "Paso de vacas nuevo: sin fin, con tres vidas y la pantalla partida",
+  "Los trileros van más deprisa y los empates reparten el premio",
+  "Ya no está el futbolín"
  ],
  "cambian": []
 }

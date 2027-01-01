@@ -1,6 +1,6 @@
 // Los trileros (todos contra todos o 1 contra 1): un zorro con mucho cuento esconde un coco dorado debajo de uno de sus tres vasos y los baraja. Al parar,
 // cada uno elige vaso en su móvil. Son 8 rondas: cada una va un poco más deprisa que la anterior y desde la tercera el coco salta de un vaso a otro mientras barajan.
-// Si hay empate, gana quien haya elegido antes. Versión sorpresa «Doble coco» (mg.vr = 1): hay dos cocos, el dorado vale 2 y el otro 1.
+// Dentro de cada ronda también arranca más suave y acaba más deprisa. Si hay empate, se reparte el premio. Versión sorpresa «Doble coco» (mg.vr = 1): hay dos cocos, el dorado vale 2 y el otro 1.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, turned, motes, paint, skin, D } from './mg-mates.js';
 import { animateAnimal, buildAnimal } from './scene.js';
@@ -12,9 +12,9 @@ import { decorado, cieloCoco, LUZ } from './decor.js';
 
 const RON = 8, SX = [-2.15, 0, 2.15], MY = 1.1, ENSENA = 1.3, ELIGE = 4.4, LEVANTA = 1.95;   // rondas, sitios de los vasos, alto de la mesa y segundos de cada parte
 // Una casilla por ronda: cambios de sitio, lo que tarda cada uno, saltos del coco y lo que duran
-const NIV = [[4, 0.62], [5, 0.55], [6, 0.49], [6, 0.43], [7, 0.38], [8, 0.335], [9, 0.295], [10, 0.262]], SALTO = [0, 0, 1, 1, 2, 2, 3, 3], TS = [0, 0, 0.68, 0.62, 0.56, 0.51, 0.46, 0.42];
+const NIV = [[5, 0.5], [5, 0.455], [6, 0.413], [7, 0.375], [7, 0.34], [8, 0.309], [9, 0.28], [10, 0.255]], SALTO = [0, 0, 1, 1, 2, 2, 3, 3], TS = [0, 0, 0.6, 0.55, 0.51, 0.47, 0.43, 0.4], PROG = 0.12;   // PROG: lo que va de más el primer cambio de la ronda y de menos el último
 // Lo que acierta cada bot (fácil, normal, difícil) en la primera ronda y en la última
-const BOT = [[0.86, 0.34], [0.96, 0.5], [1, 0.68]];
+const BOT = [[0.82, 0.33], [0.94, 0.49], [1, 0.67]];
 const suave = (u) => u * u * (3 - 2 * u);
 
 export async function play(stage, info) {
@@ -47,9 +47,9 @@ export async function play(stage, info) {
   // ---------- Estado ----------
   const E = { f: '', t: 0, rd: 0, ev: [], k: 0, u: 0, fin: 0, ale: 0 }; const ron = () => clamp(E.rd, 1, RON) - 1, TE = () => ELIGE - ron() * 0.14, en = (s) => vasos.find((v) => v.s === s);
   const J = {
-    id: 'trileros', world, rig, E2: E, vasos, cocos, T: 999, sinT: true, clock, ms: 90, titulo: DOBLE ? '¡Doble coco!' : 'Los trileros', sub: DOBLE ? 'El dorado vale 2 y el otro, 1' : 'Sigue el vaso que esconde el coco', ayuda: 'Cada ronda van más deprisa · Desde la tercera, el coco salta de un vaso a otro · En empate, gana quien elija antes', ya: '¡Atentos!',
-    prepara() { Object.assign(E, { f: '', t: 0, rd: 0, fin: 0 }); vasos.forEach((v, i) => Object.assign(v, { s: i, up: 0, y: 0 })); cocos.forEach((c, i) => Object.assign(c, { c: i ? 0 : 1, vu: null })); warn(''); rig.forEach((r) => Object.assign(r, { pt: 0, ac: 0, tie: 0, el: null, te: 0, sn: null, fe: 0, tri: 0 })); },
-    marca: () => rig.map((r) => `${r.pt}`), lider: () => { const m = Math.max(...rig.map((r) => r.pt)); return m ? rig.map((r, i) => (r.pt === m ? i : -1)).filter((i) => i >= 0) : []; }, reloj: () => (E.f === 'elige' ? `${Math.max(0, Math.ceil(TE() - E.t))} s` : `${Math.max(1, E.rd)}/${RON}`), acaba: () => E.fin > 0, rec: (r) => r.pt, valor: (id) => byPid.get(id).pt, desempate: (id) => -byPid.get(id).tie,
+    id: 'trileros', world, rig, E2: E, vasos, cocos, T: 999, sinT: true, clock, ms: 90, titulo: DOBLE ? '¡Doble coco!' : 'Los trileros', sub: DOBLE ? 'El dorado vale 2 y el otro, 1' : 'Sigue el vaso que esconde el coco', ayuda: 'Cada ronda van más deprisa · Desde la tercera, el coco salta de un vaso a otro · Si hay empate, se reparte el premio', ya: '¡Atentos!',
+    prepara() { Object.assign(E, { f: '', t: 0, rd: 0, fin: 0 }); vasos.forEach((v, i) => Object.assign(v, { s: i, up: 0, y: 0 })); cocos.forEach((c, i) => Object.assign(c, { c: i ? 0 : 1, vu: null })); warn(''); rig.forEach((r) => Object.assign(r, { pt: 0, ac: 0, el: null, te: 0, sn: null, fe: 0, tri: 0 })); },
+    marca: () => rig.map((r) => `${r.pt}`), lider: () => { const m = Math.max(...rig.map((r) => r.pt)); return m ? rig.map((r, i) => (r.pt === m ? i : -1)).filter((i) => i >= 0) : []; }, reloj: () => (E.f === 'elige' ? `${Math.max(0, Math.ceil(TE() - E.t))} s` : `${Math.max(1, E.rd)}/${RON}`), acaba: () => E.fin > 0, rec: (r) => r.pt, valor: (id) => byPid.get(id).pt,
     vivo: () => ({ rd: E.rd, fa: E.f, te: E.f === 'elige' ? Math.round((1 - E.t / TE()) * 100) : 0, el: rig.map((r) => [r.p.id, r.el ?? -1, r.pt, r.ga || 0]), ok: E.f === 'levanta' ? cocos.map((c) => vasos[c.c].s) : [] }),
     final: (rank) => { const t = info.teams[rank[0]], r = byPid.get(t.ids[0]), em = rank.pos && rank.pos.filter((x) => x === 1).length > 1; return em ? { big: '¡Empate!', sub: 'Ni el zorro os distingue' } : { big: `¡Gana ${r.p.nm}!`, sub: `Ha acertado ${r.ac} de ${RON}` }; }, sim, pinta,
   };
@@ -58,7 +58,7 @@ export async function play(stage, info) {
   function elige(r, s) { if (E.f !== 'elige' || r.el !== null) return; r.el = s; r.te = E.t; let3.pon('¡Listo!', r.x, r.b + 3, r.z, r.p.co, 0.8); tone(520 + r.i * 70, 0.09, 'triangle', 0.12, 0, 760); J.envia?.(true); }
   // ---------- Barajar: cambios de sitio de dos en dos y, desde la tercera ronda, saltos del coco ----------
   function baraja() {
-    const [qn, qs] = NIV[ron()], h = SALTO[ron()], l = []; let ant = -1; for (let i = 0; i < qn; i++) { let f; do f = Math.floor(Math.random() * 3); while (f === ant && Math.random() < 0.75); ant = f; const [a, b] = [[0, 1], [1, 2], [0, 2]][f]; l.push({ k: 'c', a, b, d: qs * (f === 2 ? 1.18 : 1), s: Math.random() < 0.5 ? 1 : -1 }); }
+    const [qn, qs] = NIV[ron()], h = SALTO[ron()], l = []; let ant = -1; for (let i = 0; i < qn; i++) { let f; do f = Math.floor(Math.random() * 3); while (f === ant && Math.random() < 0.75); ant = f; const [a, b] = [[0, 1], [1, 2], [0, 2]][f]; l.push({ k: 'c', a, b, d: qs * lerp(1 + PROG, 1 - PROG, i / (qn - 1)) * (f === 2 ? 1.18 : 1), s: Math.random() < 0.5 ? 1 : -1 }); }
     for (let i = 0; i < h; i++) { const p = 1 + Math.floor(((i + rand(0.25, 0.9)) / h) * (l.length - 1)); l.splice(p, 0, { k: 's', q: DOBLE && i % 2 ? 1 : 0, d: TS[ron()] }); } return l;
   }
   function arranca(e) { e.o = 1; if (e.k === 'c') { e.va = en(e.a); e.vb = en(e.b); sfx.hop(); } else { const c = cocos[e.q], de = vasos[c.c], li = vasos.filter((v) => v !== de && !cocos.some((o) => o.c === v.i)), a = li[Math.floor(Math.random() * li.length)]; e.de = de; e.a2 = a; e.co = c; c.vu = e; tone(620, e.d * 0.8, 'triangle', 0.13, 0, 1150); } }
@@ -73,7 +73,7 @@ export async function play(stage, info) {
     else if (L === 'levanta' && E.t > LEVANTA) { if (E.rd >= RON && !J.E.prac) { E.fin = 1; return; } if (E.rd >= RON) E.rd = 0; nueva(); }
   }
   function nueva() { E.rd++; rig.forEach((r) => { r.el = null; r.fe = 0; r.ga = 0; }); const l = [0, 1, 2].sort(() => Math.random() - 0.5); cocos.forEach((c, i) => { c.c = l[i]; c.vu = null; }); E.ale = 0; if (E.rd === SALTO.findIndex((n) => n) + 1) { E.ale = 1.3; warn('¡Ojo! Ahora el coco salta de un vaso a otro'); sfx.alert(); } else if (E.rd > 1) { E.ale = 0.35; let3.pon('¡Más rápido!', 0, 3.5, 0.6, '#ffd23f', 1.35); sfx.alert(); } pasa('ensena'); }
-  function resuelve() { const ok = cocos.map((c) => [vasos[c.c].s, c.v]); let al = 0; for (const r of rig) { const g = ok.find((o) => o[0] === r.el); r.ga = g ? g[1] : 0; if (g) { r.pt += g[1]; r.ac++; r.tie += r.te; al = 1; } r.tri = g ? 1.6 : 0; } setTimeout(() => { if (!stage.alive) return; if (al) sfx.good(); else sfx.bad(); for (const r of rig) if (r.ga) { let3.pon(`+${r.ga}`, r.x, r.b + 3, r.z, '#58e08c', 1.2); splat(r.x, r.b + 1.4, r.z, '#ffd23f', 12, 1); } for (const c of cocos) splat(SX[vasos[c.c].s], MY + 0.7, 0.2, c.v > 1 || !DOBLE ? '#ffd23f' : '#c98a4e', 16, 1.1); }, 420); sfx.whoosh(); pasa('levanta'); }
+  function resuelve() { const ok = cocos.map((c) => [vasos[c.c].s, c.v]); let al = 0; for (const r of rig) { const g = ok.find((o) => o[0] === r.el); r.ga = g ? g[1] : 0; if (g) { r.pt += g[1]; r.ac++; al = 1; } r.tri = g ? 1.6 : 0; } setTimeout(() => { if (!stage.alive) return; if (al) sfx.good(); else sfx.bad(); for (const r of rig) if (r.ga) { let3.pon(`+${r.ga}`, r.x, r.b + 3, r.z, '#58e08c', 1.2); splat(r.x, r.b + 1.4, r.z, '#ffd23f', 12, 1); } for (const c of cocos) splat(SX[vasos[c.c].s], MY + 0.7, 0.2, c.v > 1 || !DOBLE ? '#ffd23f' : '#c98a4e', 16, 1.1); }, 420); sfx.whoosh(); pasa('levanta'); }
   // ---------- Dibujo ----------
   function pinta(dt, t) {
     let3.pinta(dt); const L = E.f, e = L === 'baraja' ? E.ev[E.k] : null, u = e ? E.u / e.d : 0, k = suave(clamp(u, 0, 1)); let fo = 0, sube = L === 'ensena' ? (E.t < E.ale + ENSENA - 0.42 ? 1 : 0) : L === 'levanta' ? 1 : L === '' ? 0 : 0; if (J.E.ph === 'end') sube = 1;

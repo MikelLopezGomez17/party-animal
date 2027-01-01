@@ -212,10 +212,10 @@ export async function play(stage, info) {
   if (mg.prac && pl.some((p) => !p.bot) && !MGDBG.noprac) { stage.big(''); stage.sub(''); prac = true; start(); phase = 'prac'; sendLive(true); await practice(stage, info, () => sendLive()); prac = go = false; }
   limpia(); phase = 'count'; hudK = ''; stage.sub(''); sendLive(true); await cuenta(stage, '¡A serrar!'); start(); phase = 'go'; sendLive(true); setTimeout(() => { if (stage.alive && phase === 'go') stage.big(''); }, 800);
   const tl = setInterval(() => sendLive(), 100); while (stage.alive && tNow() < TIME) await wait(50); clearInterval(tl); if (!stage.alive) return null;
-  // Cuentan los trozos; si hay empate, lo que lleven cortado del siguiente
+  // Cuentan los trozos: con los mismos, empate
   for (const T of saws) if (T.caer > 0) { T.caer = 0; trozo(T); }
-  const rank = rankBy(saws.map((T) => T.done), saws.map((T) => -rd(T.p * 100))), w = saws[rank[0]], tie = saws[0].done === saws[1].done && saws[0].p === saws[1].p; go = false; phase = 'end'; w.win = true; if (tie) saws.forEach((T) => { T.win = true; }); saws.forEach((T) => { T.bar.className = 'srb'; }); endL = 0; hudK = ''; drawHud(); sendLive(true);
-  stage.big(tie ? '¡Empate!' : `¡Gana el ${teams[rank[0]].nm.toLowerCase()}!`, 'pop go'); stage.sub(saws[0].done === saws[1].done && !tie ? '¡Por un pelo: llevaba más cortado del siguiente!' : `${uni(w.done)} · ${w.gen} ${w.gen === 1 ? 'corte genial' : 'cortes geniales'}`); for (const T of saws) if (T.win) confetti(stage, new THREE.Vector3(T.cx, 2.4, 0.5), 40, 0.8); sfx.good(); await wait(2800);
+  const rank = rankBy(saws.map((T) => T.done)), w = saws[rank[0]], tie = saws[0].done === saws[1].done; go = false; phase = 'end'; w.win = true; if (tie) saws.forEach((T) => { T.win = true; }); saws.forEach((T) => { T.bar.className = 'srb'; }); endL = 0; hudK = ''; drawHud(); sendLive(true);
+  stage.big(tie ? '¡Empate!' : `¡Gana el ${teams[rank[0]].nm.toLowerCase()}!`, 'pop go'); stage.sub(tie ? uni(w.done) : `${uni(w.done)} · ${w.gen} ${w.gen === 1 ? 'corte genial' : 'cortes geniales'}`); for (const T of saws) if (T.win) confetti(stage, new THREE.Vector3(T.cx, 2.4, 0.5), 40, 0.8); sfx.good(); await wait(2800);
   stage.big(''); stage.sub(''); saws.forEach((T) => { T.bar.remove(); T.tira.remove(); }); world.visible = false; stage.onResize = null; stage.frame = (dt) => stepFx(stage, dt); saws.forEach((T, ti) => { for (const id of teams[ti].ids) info.rec[id] = T.done; }); await podium(stage, info, rank, new Map(pl.map((p) => [p.id, buildAnimal(p)]))); return rank;
 }
 

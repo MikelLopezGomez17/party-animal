@@ -7,9 +7,9 @@ const R = await import('../docs/rules.js');
 
 // Segundos de cada minijuego, de la cortina de entrada a la de salida, medidos con bots. Minijuego nuevo: medirlo y apuntarlo aquí.
 const SEG = {
-  todos: { ya: 90, lava: 172, comba: 90, saco: 49, equilibrio: 49, canoas: 61, karts: 139, parkour: 65, flechas: 97, baile: 61, bomba: 121, cocotero: 91, pesca: 68, balsa: 58, cangrejo: 48, coquito: 80, mecha: 82, trileros: 97, laberinto: 106, tesoro: 78, vacas: 63, loros: 101, muro: 73, contar: 88, farol: 82 },
-  '1v1': { ya: 77, mates: 92, lava: 151, comba: 72, saco: 48, equilibrio: 37, canoas: 28, karts: 131, parkour: 65, flechas: 92, baile: 60, pesca: 67, balsa: 57, cangrejo: 40, coquito: 76, voley: 106, globos: 58, mecha: 57, trileros: 93, laberinto: 70, tesoro: 77, vacas: 67, loros: 85, muro: 70, contar: 85, farol: 71 },
-  '2v2': { mates: 93, saco: 48, karts: 135, remo: 84, sierra: 77, tarta: 56, voley: 110, mecha: 67, futbolin: 98, caja: 85, carro: 81, munecos: 50, zumos: 77, submarino: 77, vuelo: 77 },
+  todos: { ya: 90, lava: 172, comba: 90, saco: 49, equilibrio: 49, canoas: 61, karts: 139, parkour: 65, flechas: 97, baile: 61, bomba: 121, cocotero: 91, pesca: 68, balsa: 58, cangrejo: 48, coquito: 80, mecha: 82, trileros: 93, laberinto: 106, tesoro: 78, vacas: 97, loros: 101, muro: 73, contar: 88, farol: 82 },
+  '1v1': { ya: 77, mates: 92, lava: 151, comba: 72, saco: 48, equilibrio: 37, canoas: 28, karts: 131, parkour: 65, flechas: 92, baile: 60, pesca: 67, balsa: 57, cangrejo: 40, coquito: 76, voley: 106, globos: 58, mecha: 57, trileros: 92, laberinto: 70, tesoro: 77, vacas: 75, loros: 85, muro: 70, contar: 85 },
+  '2v2': { mates: 93, saco: 48, karts: 135, remo: 84, sierra: 77, tarta: 56, voley: 110, mecha: 67, caja: 85, carro: 81, munecos: 50, zumos: 77, submarino: 77, vuelo: 77 },
   jefe: { boca: 71, cuerda: 72, caparazon: 75 },
   '1vN': { chef: 62, museo: 64, pulpo: 50, camuflados: 71, apisona: 69, galeon: 72, ovejas: 62, gancho: 70, topo: 71, toro: 75, via: 70, cambio: 86, orquesta: 71 },
 };

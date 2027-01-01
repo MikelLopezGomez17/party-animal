@@ -1,7 +1,7 @@
 // El desfile (todos contra todos o 1 contra 1): por el paseo pasa un desfile de bichos y, al acabar, cada persona dice en secreto en su móvil cuántos cangrejos
 // había. Luego salen los cangrejos y se cuentan en voz alta. Clavarlo vale 3 puntos y fallar por uno, 1. Son 4 rondas: cada vez pasan más bichos y más deprisa;
 // desde la segunda van en dos filas y hay cangrejos pequeños o subidos encima de otros, en la tercera se cuelan langostas y en la cuarta las filas se cruzan.
-// Si hay empate, gana quien menos se haya equivocado. Versión sorpresa «Pregunta sorpresa» (mg.vr = 1): no se sabe qué bicho hay que contar hasta que acaba el desfile.
+// Si hay empate, se reparte el premio. Versión sorpresa «Pregunta sorpresa» (mg.vr = 1): no se sabe qué bicho hay que contar hasta que acaba el desfile.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, tube, cbox, motes, paint, skin, D, LD } from './mg-mates.js';
 import { animateAnimal } from './scene.js';
@@ -63,8 +63,8 @@ export async function play(stage, info) {
   const E = { f: '', t: 0, rd: 0, q: 0, n: 0, k: 0, fin: 0, L: [], ale: 0, dur: 1 }, ron = () => clamp(E.rd, 1, RON) - 1; let usa = [];
   const J = {
     id: 'contar', world, rig, E2: E, T: 999, sinT: true, clock, ms: 90, titulo: SOR ? '¡Pregunta sorpresa!' : 'El desfile', sub: SOR ? 'Fíjate en todos los bichos: no sabes cuál tendrás que contar' : 'Cuenta los cangrejos que pasan', ayuda: SOR ? 'Al acabar, di en tu móvil cuántos había · Clavarlo vale 3 puntos; fallar por uno, 1' : 'También cuentan los pequeños y los que van subidos en otros · Clavarlo vale 3 puntos; fallar por uno, 1', ya: '¡Que empiece!',
-    prepara() { Object.assign(E, { f: '', t: 0, rd: 0, fin: 0, L: [], k: 0, n: 0 }); recoge(); warn(''); rig.forEach((r) => Object.assign(r, { pt: 0, err: 0, cla: 0, v: 5, ok: false, ga: 0, bt: 0, bv: 0, sube: 0 })); },
-    marca: () => rig.map((r) => `${r.pt}`), lider: () => { const m = Math.max(...rig.map((r) => r.pt)); return m ? rig.map((r, i) => (r.pt === m ? i : -1)).filter((i) => i >= 0) : []; }, reloj: () => (E.f === 'di' ? `${Math.max(0, Math.ceil(DI - E.t))} s` : `${Math.max(1, E.rd)}/${RON}`), acaba: () => E.fin > 0, rec: (r) => r.pt, valor: (id) => byPid.get(id).pt, desempate: (id) => -byPid.get(id).err,
+    prepara() { Object.assign(E, { f: '', t: 0, rd: 0, fin: 0, L: [], k: 0, n: 0 }); recoge(); warn(''); rig.forEach((r) => Object.assign(r, { pt: 0, cla: 0, v: 5, ok: false, ga: 0, bt: 0, bv: 0, sube: 0 })); },
+    marca: () => rig.map((r) => `${r.pt}`), lider: () => { const m = Math.max(...rig.map((r) => r.pt)); return m ? rig.map((r, i) => (r.pt === m ? i : -1)).filter((i) => i >= 0) : []; }, reloj: () => (E.f === 'di' ? `${Math.max(0, Math.ceil(DI - E.t))} s` : `${Math.max(1, E.rd)}/${RON}`), acaba: () => E.fin > 0, rec: (r) => r.pt, valor: (id) => byPid.get(id).pt,
     vivo: () => ({ rd: E.rd, fa: E.f, q: E.f === 'di' || E.f === 'cuenta' || E.f === 'ver' ? E.q : -1, te: E.f === 'di' ? Math.round((1 - E.t / DI) * 100) : 0, ju: rig.map((r) => [r.p.id, r.ok ? 1 : 0, r.pt, E.f === 'ver' ? r.ga : -1]), cu: E.f === 'ver' ? E.n : -1 }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]), em = rank.pos && rank.pos.filter((x) => x === 1).length > 1; return em ? { big: '¡Empate!', sub: 'Con la misma vista' } : { big: `¡Gana ${r.p.nm}!`, sub: r.cla ? `Lo ha clavado ${r.cla} de ${RON} veces` : 'Por muy poco' }; }, sim, pinta,
   };
@@ -104,7 +104,7 @@ export async function play(stage, info) {
     } else if (L === 'ver' && E.t > 2.9) { stage.big(''); recoge(); E.L = []; if (E.rd >= RON && !J.E.prac && !info.dedo) { E.fin = 1; return; } if (E.rd >= RON) E.rd = 0; nueva(); }
   }
   function resuelve() {
-    let al = 0; for (const r of rig) { const e = Math.abs(r.v - E.n); r.ga = e ? (e === 1 ? 1 : 0) : 3; r.pt += r.ga; r.err += e; if (!e) r.cla++; if (r.ga) al = 1; escribe(r, String(r.v), '#ffffff', r.ga === 3 ? '#1f9e58' : r.ga ? '#e08a12' : '#c9304f'); if (r.ga) { let3.pon(r.ga === 3 ? '¡Clavado! +3' : '¡Casi! +1', r.x, 2.55, r.z, r.ga === 3 ? '#58e08c' : '#ffd23f', 1); splat(r.x, 1.6, r.z, r.ga === 3 ? '#ffd23f' : '#ffffff', r.ga * 6, 1); } }
+    let al = 0; for (const r of rig) { const e = Math.abs(r.v - E.n); r.ga = e ? (e === 1 ? 1 : 0) : 3; r.pt += r.ga; if (!e) r.cla++; if (r.ga) al = 1; escribe(r, String(r.v), '#ffffff', r.ga === 3 ? '#1f9e58' : r.ga ? '#e08a12' : '#c9304f'); if (r.ga) { let3.pon(r.ga === 3 ? '¡Clavado! +3' : '¡Casi! +1', r.x, 2.55, r.z, r.ga === 3 ? '#58e08c' : '#ffd23f', 1); splat(r.x, 1.6, r.z, r.ga === 3 ? '#ffd23f' : '#ffffff', r.ga * 6, 1); } }
     if (al) sfx.good(); else sfx.bad(); pasa('ver');
   }
   // ---------- Dibujo ----------

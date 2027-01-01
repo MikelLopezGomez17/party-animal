@@ -1,4 +1,4 @@
-// Farol (todos contra todos o 1 contra 1): cada persona ve en su móvil una carta con 1, 2 o 3 cocos y dice cuántos tiene… o miente. Luego se juzga a cada una por
+// Farol (todos contra todos): cada persona ve en su móvil una carta con 1, 2 o 3 cocos y dice cuántos tiene… o miente. Luego se juzga a cada una por
 // turnos: el resto decide si se lo cree. Si te creen, te llevas los cocos que has dicho por cada persona que te crea; si te pillan, se los lleva quien te pilla, y
 // la verdad se cobra siempre. Creer una verdad vale 1. Versión sorpresa «Coco podrido» (mg.vr = 1): hay cartas sin ningún coco, y con ellas toca mentir a la fuerza.
 import * as THREE from './vendor/three.module.min.js';
@@ -59,8 +59,8 @@ export async function play(stage, info) {
   const E = { f: '', t: 0, rd: 0, i: -1, tu: null, o: [], fin: 0, ya: false, sb: 0 };
   const J = {
     id: 'farol', world, rig, E2: E, T: 999, sinT: true, clock, ms: 100, titulo: POD ? '¡Coco podrido!' : 'Farol', sub: POD ? 'Hay cartas sin ningún coco: con ellas toca mentir' : 'Mira tu carta, di la verdad o miente', ayuda: 'Si te creen, te llevas los cocos que digas · Si pillas un farol, te los llevas tú · Creer una verdad vale 1', ya: '¡A jugar!',
-    prepara() { Object.assign(E, { f: '', t: 0, rd: 0, i: -1, tu: null, fin: 0 }); warn(''); gran.visible = boc.visible = foco.visible = false; rig.forEach((r) => Object.assign(r, { pt: 0, ac: 0, su: 0, nu: 0, v: 0, c: 0, vo: 0, ga: 0, col: 0, men: 0, pil: 0, sube: 0, sub: 0 })); },
-    marca: () => rig.map((r) => `${r.pt}`), lider: () => { const m = Math.max(...rig.map((r) => r.pt)); return m ? rig.map((r, i) => (r.pt === m ? i : -1)).filter((i) => i >= 0) : []; }, reloj: () => (E.f === 'dice' ? `${Math.max(0, Math.ceil(DICE - E.t))} s` : E.f === 'juzga' ? `${Math.max(0, Math.ceil(JUZGA - E.t))} s` : `${Math.max(1, E.rd)}/${RON}`), acaba: () => E.fin > 0, rec: (r) => r.pt, valor: (id) => byPid.get(id).pt, desempate: (id) => byPid.get(id).ac,
+    prepara() { Object.assign(E, { f: '', t: 0, rd: 0, i: -1, tu: null, fin: 0 }); warn(''); gran.visible = boc.visible = foco.visible = false; rig.forEach((r) => Object.assign(r, { pt: 0, su: 0, nu: 0, v: 0, c: 0, vo: 0, ga: 0, col: 0, men: 0, pil: 0, sube: 0, sub: 0 })); },
+    marca: () => rig.map((r) => `${r.pt}`), lider: () => { const m = Math.max(...rig.map((r) => r.pt)); return m ? rig.map((r, i) => (r.pt === m ? i : -1)).filter((i) => i >= 0) : []; }, reloj: () => (E.f === 'dice' ? `${Math.max(0, Math.ceil(DICE - E.t))} s` : E.f === 'juzga' ? `${Math.max(0, Math.ceil(JUZGA - E.t))} s` : `${Math.max(1, E.rd)}/${RON}`), acaba: () => E.fin > 0, rec: (r) => r.pt, valor: (id) => byPid.get(id).pt,
     vivo: () => ({ rd: E.rd * 10 + Math.max(0, E.i), fa: E.f, tu: E.tu ? E.tu.p.id : '', di: E.tu ? E.tu.c : 0, nm: E.tu ? E.tu.p.nm : '', te: E.f === 'dice' ? Math.round((1 - E.t / DICE) * 100) : E.f === 'juzga' ? Math.round((1 - E.t / JUZGA) * 100) : 0, ju: rig.map((r) => [r.p.id, r.v, r.c, r.vo, r.pt, E.f === 'ver' && E.ya ? r.ga : -1]), ve: E.f === 'ver' && E.ya ? (E.tu.v === E.tu.c ? 1 : 2) : 0 }),
     final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]), em = rank.pos && rank.pos.filter((x) => x === 1).length > 1; return em ? { big: '¡Empate!', sub: 'Con la misma cara de póquer' } : { big: `¡Gana ${r.p.nm}!`, sub: r.col > 1 ? `Ha colado ${r.col} faroles` : r.col ? 'Ha colado un farol' : r.men ? 'Con mucha cara' : 'Con la verdad por delante' }; }, sim, pinta,
   };
@@ -84,7 +84,7 @@ export async function play(stage, info) {
   function destapa() { for (const r of rig) if (r !== E.tu && !r.vo) r.vo = 1; warn(''); sfx.whoosh(); for (let i = 0; i < 9; i++) tone(180 + i * 12, 0.05, 'square', 0.05, i * 0.07); pasa('ver'); }
   function reparto() {
     const o = E.tu, ver = o.v === o.c; E.ya = true; let cr = 0; if (!ver) o.men++;
-    for (const r of rig) if (r !== o) { if (ver) { r.ga = r.vo > 0 ? 1 : 0; o.ga += o.c; } else if (r.vo < 0) r.ga = o.c; else { r.ga = 0; o.ga += o.c; cr++; } if (r.ga) r.ac++; }
+    for (const r of rig) if (r !== o) { if (ver) { r.ga = r.vo > 0 ? 1 : 0; o.ga += o.c; } else if (r.vo < 0) r.ga = o.c; else { r.ga = 0; o.ga += o.c; cr++; } }
     if (!ver) { if (cr) o.col++; if (cr < N - 1) o.pil = 1; } stage.big(ver ? '¡Era verdad!' : '¡Era un farol!', 'pop'); for (const r of rig) { r.pt += r.ga; if (r.ga) { let3.pon(`+${r.ga}`, r.x, 3.5 + (r === o ? 0.5 : 0), r.z + 0.3, '#ffd23f', 1.25); splat(r.x, 2.2, r.z + 0.4, '#ffd23f', 5 + r.ga * 2, 1); } }
     if (o.ga) sfx.good(); else { sfx.bad(); hiss(0.2, 0.1, 'bandpass', 700, 0, 300); } J.envia?.(true);
   }

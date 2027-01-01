@@ -26,7 +26,7 @@ export const GOALS = [
 export const META_EQ = { tg100: 160, tg150: 230, tg200: 300, vu2: 3, vu3: 5, vu4: 7 };
 export const metaEq = (g) => { const v = !g.b && META_EQ[g.k + g.v]; return v ? { k: g.k, v, b: g.v } : g; };
 // Cuánto dura una partida de verdad, en minutos, con 2, 3 y 4 jugadores: sale de jugar cientos de partidas a cámara rápida (herramientas/duracion.mjs)
-export const DURA = { tg100: [25, 35, 40], tg150: [35, 50, 55], tg200: [55, 75, 100], rd20: [40, 50, 60], rd30: [60, 75, 90], rd40: [75, 95, 120], vu2: [45, 55, 65], vu3: [70, 85, 105], vu4: [90, 115, 130], to5: [10, 10, 10], to10: [15, 20, 20], to15: [25, 25, 25] };
+export const DURA = { tg100: [25, 30, 35], tg150: [35, 50, 65], tg200: [55, 75, 95], rd20: [40, 50, 60], rd30: [60, 75, 90], rd40: [75, 95, 115], vu2: [45, 55, 65], vu3: [70, 80, 100], vu4: [95, 120, 135], to5: [10, 10, 10], to10: [15, 20, 20], to15: [25, 25, 30] };
 // Opciones de la partida: dificultad de los bots (0 fácil, 1 normal, 2 difícil), bots rápidos, guía de los minijuegos (pr), sorpresas y minijuegos apagados.
 // eq: por equipos, dos contra dos toda la partida. pj: cómo se hacen las parejas en los 2 contra 2 (0 al azar, 1 rotando, 2 siempre las mismas). pa: con quién va la primera persona de la sala (ver parejas).
 export const cleanOpts = (o) => {
@@ -149,7 +149,7 @@ export const MINIGAMES = [
     id: 'flechas', nm: 'Flechas Temporales', pose: 'any', md: ['todos', '1v1'],
     br: 'Memoriza las flechas y repítelas en orden.',
     vr: { nm: 'Al doble', txt: 'Las mismas 6 rondas, pero la pata señala las flechas el doble de rápido y tenéis 15 segundos para repetirlas en vez de 30.' },
-    txt: 'Juego de memoria. En la pantalla una pata de piedra señala hacia arriba, abajo, izquierda o derecha. Cuando termine, pulsa en tu móvil esas flechas en el mismo orden. Son 6 rondas: empieza con 2 flechas y cada ronda repite las de antes, en el mismo orden, y añade 2 nuevas al final. Tienes 30 segundos por ronda como mucho (si acabáis todos antes, se sigue). Cada flecha acertada es un punto; si fallas una, te quedas con los puntos que lleves y esperas a la ronda siguiente. Gana quien acierte más flechas entre todas las rondas; si hay empate, quien haya tardado menos.',
+    txt: 'Juego de memoria. En la pantalla una pata de piedra señala hacia arriba, abajo, izquierda o derecha. Cuando termine, pulsa en tu móvil esas flechas en el mismo orden. Son 6 rondas: empieza con 2 flechas y cada ronda repite las de antes, en el mismo orden, y añade 2 nuevas al final. Tienes 30 segundos por ronda como mucho (si acabáis todos antes, se sigue). Cada flecha acertada es un punto; si fallas una, te quedas con los puntos que lleves y esperas a la ronda siguiente. Gana quien acierte más flechas entre todas las rondas; si hay empate, se reparte el premio.',
     ph: 'Memoriza las flechas y púlsalas en orden. Cada acierto es un punto; si fallas, esperas a la siguiente ronda.',
   },
   {
@@ -198,7 +198,7 @@ export const MINIGAMES = [
     id: 'tarta', nm: 'La tarta gigante', pose: 'h', md: ['2v2'],
     br: 'Llevad una tarta enorme entre los dos sin que se caiga.',
     vr: { nm: 'Tarta de gelatina', txt: 'La tarta es de gelatina y se tambalea mucho más.' },
-    txt: 'Cada pareja lleva una tarta de cinco pisos, uno a cada lado. Hay que ir al mismo paso: si uno corre más que el otro, la tarta se inclina y se cae un piso. Los charcos de chocolate frenan solo a quien los pisa, los regalos y las pelotas se rodean, y los bastones de caramelo se pasan despacio. Gana la pareja que llegue con más pisos; si hay empate, la que llegue antes.',
+    txt: 'Cada pareja lleva una tarta de cinco pisos, uno a cada lado. Hay que ir al mismo paso: si uno corre más que el otro, la tarta se inclina y se cae un piso. Los charcos de chocolate frenan solo a quien los pisa, los regalos y las pelotas se rodean, y los bastones de caramelo se pasan despacio. Gana la pareja que llegue con más pisos; con los mismos pisos, la que llegue antes.',
     ph: 'Mueve el joystick: arriba para avanzar y a los lados para esquivar entre los dos. Mira la barra de nivel: si la bola se va del centro, uno va demasiado rápido.',
   },
   {
@@ -268,7 +268,7 @@ export const MINIGAMES = [
     id: 'trileros', nm: 'Los trileros', pose: 'any', md: ['todos', '1v1'],
     br: 'No pierdas de vista el vaso del coco.',
     vr: { nm: 'Doble coco', txt: 'Hay dos cocos: el dorado vale 2 puntos y el otro, 1.' },
-    txt: 'Un zorro esconde un coco debajo de uno de sus tres vasos y los baraja. Cuando para, cada uno elige un vaso en su móvil: acertar vale 1 punto. Son 8 rondas, y en cada una baraja un poco más deprisa. Desde la tercera, además, el coco salta de un vaso a otro mientras baraja. Gana quien más acierte; si hay empate, quien haya elegido antes.',
+    txt: 'Un zorro esconde un coco debajo de uno de sus tres vasos y los baraja. Cuando para, cada uno elige un vaso en su móvil: acertar vale 1 punto. Son 8 rondas, y en cada una baraja un poco más deprisa. Desde la tercera, además, el coco salta de un vaso a otro mientras baraja. Gana quien más acierte; si hay empate, se reparte el premio.',
     ph: 'Mira la pantalla grande mientras baraja. Cuando pare, toca en tu móvil el vaso de la izquierda, el del centro o el de la derecha: solo puedes elegir una vez.',
   },
   {
@@ -303,14 +303,14 @@ export const MINIGAMES = [
     id: 'vacas', nm: 'Paso de vacas', pose: 'any', md: ['todos', '1v1'],
     br: 'Cruza los caminos sin que te lleve por delante una vaca.',
     vr: { nm: 'Estampida', txt: 'Cada poco se asustan los animales de un camino: patean el suelo, levantan polvo y salen corriendo mucho más deprisa.' },
-    txt: 'Hay que cruzar toda la cañada, de hierba en hierba, hasta el arco. Por los caminos pasan vacas, que van despacio, toros, que van deprisa, y avestruces, que pasan como un rayo: antes de que llegue uno se enciende una luz roja en el borde de su camino. Si un animal te da, vuelves a la última hierba que pisaste. En la hierba no hay peligro, pero los setos, las pacas de paja y las piedras cortan el paso. La cámara va con los primeros: si te quedas muy atrás, un globo te recoge y te deja más adelante. Gana quien llegue antes, y cuando llega alguien los demás tienen 15 segundos.',
+    txt: 'La cañada no se acaba nunca: avanza todo lo que puedas, de hierba en hierba. Cada persona juega en su trozo de pantalla, con los mismos caminos y los mismos animales. Por los caminos pasan vacas, que van despacio, toros, que van deprisa, y avestruces, que pasan como un rayo: antes de que llegue uno se enciende una luz roja en el borde de su camino. Cuanto más lejos, más caminos seguidos hay y más corren. Tienes tres vidas: si un animal te da, pierdes una y sigues desde la última hierba que pisaste. En la hierba no hay peligro, pero los setos, las pacas de paja y las piedras cortan el paso. Gana quien llegue más lejos; si hay empate, se reparte el premio.',
     ph: 'Cuatro flechas grandes: un toque, un salto. Si dejas una pulsada, sigues saltando.',
   },
   {
     id: 'loros', nm: 'El coro de los loros', pose: 'any', md: ['todos', '1v1'],
     br: 'Repite la canción de colores que cantan los loros.',
     vr: { nm: 'Loros inquietos', txt: 'Al acabar de cantar, los loros cambian de sitio y los colores de tu móvil también: fíjate en el color y no en dónde estaba.' },
-    txt: 'Cuatro loros, uno de cada color, cantan una canción. Cuando se callan, hay que repetirla en el móvil con los cuatro colores y en el mismo orden. Cada ronda es la canción de antes con una nota más, y cada vez la cantan más deprisa. Si te equivocas o no terminas a tiempo, te cae un coco en la cabeza y pierdes una vida. Tienes dos vidas: gana quien quede en pie. Si os elimináis a la vez, gana quien haya acertado más notas.',
+    txt: 'Cuatro loros, uno de cada color, cantan una canción. Cuando se callan, hay que repetirla en el móvil con los cuatro colores y en el mismo orden. Cada ronda es la canción de antes con una nota más, y cada vez la cantan más deprisa. Si te equivocas o no terminas a tiempo, te cae un coco en la cabeza y pierdes una vida. Tienes dos vidas: gana quien quede en pie. Si os elimináis a la vez, se reparte el premio.',
     ph: 'Cuatro botones grandes: rojo, azul, amarillo y verde. Cada color lleva también su dibujo y su nota.',
   },
   {
@@ -382,22 +382,15 @@ export const MINIGAMES = [
     id: 'contar', nm: 'El desfile', pose: 'any', md: ['todos', '1v1'],
     br: 'Pasa un desfile de bichos: ¿cuántos cangrejos había?',
     vr: { nm: 'Pregunta sorpresa', txt: 'No sabes qué bicho tendrás que contar hasta que acaba el desfile: fíjate en todos.' },
-    txt: 'Por el paseo pasa un desfile de bichos y hay que contar los cangrejos, también los pequeños y los que van subidos en otros. Cuando acaba, cada persona dice en secreto en su móvil cuántos había, y luego salen los cangrejos y se cuentan de uno en uno. Clavarlo vale 3 puntos y fallar por uno, 1 punto. Son 4 rondas: cada vez pasan más bichos y más deprisa, en la tercera se cuelan langostas, que no cuentan, y en la cuarta el desfile va en los dos sentidos. Si hay empate, gana quien menos se haya equivocado en total.',
+    txt: 'Por el paseo pasa un desfile de bichos y hay que contar los cangrejos, también los pequeños y los que van subidos en otros. Cuando acaba, cada persona dice en secreto en su móvil cuántos había, y luego salen los cangrejos y se cuentan de uno en uno. Clavarlo vale 3 puntos y fallar por uno, 1 punto. Son 4 rondas: cada vez pasan más bichos y más deprisa, en la tercera se cuelan langostas, que no cuentan, y en la cuarta el desfile va en los dos sentidos. Si hay empate, se reparte el premio.',
     ph: 'Mira la pantalla grande mientras pasa el desfile. Luego sube o baja el número en tu móvil y pulsa LISTO. Si se acaba el tiempo, vale el número que tengas puesto.',
   },
   {
-    id: 'farol', nm: 'Farol', pose: 'any', md: ['todos', '1v1'],
+    id: 'farol', nm: 'Farol', pose: 'any', md: ['todos'],
     br: 'Di cuántos cocos tienes… o miente sin que te pillen.',
     vr: { nm: 'Coco podrido', txt: 'Hay cartas sin ningún coco, y con ellas toca mentir a la fuerza.' },
     txt: 'Cada persona ve en su móvil una carta secreta con 1, 2 o 3 cocos y dice cuántos tiene: puede decir la verdad o echarse un farol. Luego se juzga a cada una por turnos y el resto decide si se lo cree. Por cada persona que te crea te llevas los cocos que has dicho. Si es un farol, quien te pille se lleva esos cocos. Si era verdad, los cobras igual y quien te haya creído gana 1. Gana quien más cocos tenga al final.',
     ph: 'Mira tu carta en el móvil sin que la vea nadie y toca cuántos cocos dices que tienes. Cuando hable otra persona, pulsa ME LO CREO o ¡ES UN FAROL!',
-  },
-  {
-    id: 'futbolin', nm: 'El futbolín', pose: 'h', md: ['2v2'],
-    br: 'Una persona lleva la defensa y la otra el ataque.',
-    vr: { nm: 'Dos cocos', txt: 'Hay dos cocos en la mesa a la vez y gana quien llegue antes a 7 goles.' },
-    txt: 'Un futbolín por parejas con un coco de pelota. Una persona lleva la defensa, con el portero y los dos defensas, y la otra el ataque, con los medios y los delanteros. Las barras se deslizan arriba y abajo, y al chutar los muñecos dan la vuelta. Si le das con el centro del pie el coco sale recto, y si le das con el borde sale en diagonal. Gana la pareja que llegue antes a 5 goles. Si se acaba el tiempo con empate, hay gol de oro.',
-    ph: 'Desliza el dedo arriba y abajo para mover tus dos barras y pulsa CHUTA cuando el coco esté a tus pies.',
   },
   {
     id: 'caja', nm: 'La caja fuerte', pose: 'any', md: ['2v2'],

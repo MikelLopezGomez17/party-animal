@@ -72,11 +72,11 @@ export const aviso = (stage) => { const w = document.createElement('div'); w.cla
 export const fuera = (r, x, z, d) => { const dx = r.x - x, dz = r.z - z, l = Math.hypot(dx, dz) || 0.01; if (l < d) { r.x = x + (dx / l) * d; r.z = z + (dz / l) * d; return true; } return false; };
 export function separa(rig, rad = 0.42) { for (let i = 0; i < rig.length; i++) for (let j = i + 1; j < rig.length; j++) { const a = rig[i], b = rig[j]; if (a.alive === false || b.alive === false) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, o = rad * 2 - d; if (o > 0 && Math.abs((a.y || 0) - (b.y || 0)) < 0.9) { a.x -= (dx / d) * o * 0.5; b.x += (dx / d) * o * 0.5; a.z -= (dz / d) * o * 0.5; b.z += (dz / d) * o * 0.5; } } }
 
-// Pantalla partida: una vista por equipo (boats: objetos con cam). Devuelve cómo dejarlo todo como estaba
-export function partida(stage, S, vs, before) {
+// Pantalla partida: una vista por equipo (boats: objetos con cam). Devuelve cómo dejarlo todo como estaba. reparto(n, ancho, alto): en cuántas columnas, para el juego que prefiera otras (y entonces el objetivo de la cámara lo pone él)
+export function partida(stage, S, vs, before, reparto = null) {
   const layout = () => {
-    const n = vs.length, co = n > 3 ? 2 : stage.h > stage.w ? 1 : n, w = stage.w / co, h = stage.h / Math.ceil(n / co);   // dos o tres, en columnas (con la pantalla de pie, en filas); cuatro, en cuadro
-    vs.forEach((b, i) => { b.rect = [(i % co) * w, Math.floor(i / co) * h, w, h]; Object.assign(b.el.style, { left: `${b.rect[0]}px`, top: `${b.rect[1]}px`, width: `${w}px`, height: `${h}px` }); b.cam.aspect = w / h; b.cam.fov = clamp(46 / Math.sqrt(w / h), 44, 66); b.cam.updateProjectionMatrix(); });
+    const n = vs.length, co = reparto ? reparto(n, stage.w, stage.h) : n > 3 ? 2 : stage.h > stage.w ? 1 : n, w = stage.w / co, h = stage.h / Math.ceil(n / co);   // dos o tres, en columnas (con la pantalla de pie, en filas); cuatro, en cuadro
+    vs.forEach((b, i) => { b.rect = [(i % co) * w, Math.floor(i / co) * h, w, h]; Object.assign(b.el.style, { left: `${b.rect[0]}px`, top: `${b.rect[1]}px`, width: `${w}px`, height: `${h}px` }); b.cam.aspect = w / h; if (!reparto) b.cam.fov = clamp(46 / Math.sqrt(w / h), 44, 66); b.cam.updateProjectionMatrix(); });
   };
   stage.onResize = layout; if (stage.w) layout();
   stage.draw = () => {

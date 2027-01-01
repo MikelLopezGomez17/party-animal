@@ -477,7 +477,7 @@ export class Stage {
 function freeTree(root) {
   const seen = new Set();
   root.traverse((o) => {
-    const g = o.geometry;
+    const g = o.geometry; if (o.isInstancedMesh) o.dispose();
     if (g && !o.isSprite && !g.userData.keep && !seen.has(g)) { seen.add(g); g.dispose(); }
     for (const m of [].concat(o.material || [])) {
       if (!m || m.userData.keep || seen.has(m)) continue;
