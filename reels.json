@@ -1,6 +1,306 @@
 {
  "reels": [
   {
+   "id": "explica",
+   "nm": "¿Qué es CoCo Party?",
+   "sub": "Corto con voz · En veinte segundos",
+   "fmt": "Explicar el juego",
+   "pj": "Todos",
+   "gan": "En 20 segundos",
+   "mj": "varios",
+   "voz": 1,
+   "es": {
+    "v": 1,
+    "texto": "Qué es CoCo Party, en veinte segundos 🥥🎉 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #juegosconamigos #partygame #juegosparamovil #minijuegos",
+    "yt": {
+     "titulo": "¿Qué es CoCo Party? En 20 segundos 🥥",
+     "descripcion": "Lo pones en la tele o en el portátil, tu móvil es el mando y hay 53 minijuegos para hasta 4 jugadores.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #partygame",
+     "etiquetas": [
+      "coco party",
+      "qué es coco party",
+      "móvil como mando",
+      "53 minijuegos",
+      "hasta 4 jugadores",
+      "jugar en la tele",
+      "fiesta en casa",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿A quién ibas a retar primero?"
+    },
+    "peso": 10892521
+   },
+   "en": {
+    "v": 1,
+    "texto": "What CoCo Party is, in twenty seconds 🥥🎉 Out mid-January. Follow us to play it first 🥥 #cocoparty #gameswithfriends #partygame #mobilegames #minigames",
+    "yt": {
+     "titulo": "What is CoCo Party? In 20 seconds 🥥",
+     "descripcion": "Open it on your TV or laptop, use your phone as the controller, and pick from 53 minigames for up to 4 players.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #partygame",
+     "etiquetas": [
+      "coco party",
+      "what is coco party",
+      "phone controller",
+      "53 minigames",
+      "up to 4 players",
+      "play on tv",
+      "game night",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Who would you challenge first?"
+    },
+    "peso": 10998995
+   }
+  },
+  {
+   "id": "formas",
+   "nm": "4 formas de pelearte",
+   "sub": "Corto · Cuatro maneras de jugar",
+   "fmt": "Explicar el juego",
+   "pj": "Karen",
+   "gan": "Ella es el pulpo",
+   "mj": "varios",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "4 formas de pelearte con tus amigos sin salir del sofá 🥥🥊 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #juegosconamigos #cooperativo #minijuegos #humor",
+    "yt": {
+     "titulo": "4 formas de pelearte con tus amigos 🥥🥊",
+     "descripcion": "Todos contra todos, dos contra dos, uno contra todos y todos contra un cangrejo gigante.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #minijuegos",
+     "etiquetas": [
+      "coco party",
+      "todos contra todos",
+      "dos contra dos",
+      "cooperativo",
+      "cangrejo gigante",
+      "pulpo",
+      "equipos",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "1, 2, 3 o 4: ¿por cuál empezáis?"
+    },
+    "peso": 11647930
+   },
+   "en": {
+    "v": 1,
+    "texto": "4 ways to fight your friends without leaving the couch 🥥🥊 Out mid-January. Follow us to play it first 🥥 #cocoparty #gameswithfriends #coop #minigames #funny",
+    "yt": {
+     "titulo": "4 ways to fight your friends 🥥🥊",
+     "descripcion": "Free for all, two vs two, one vs everyone, and everyone vs a giant crab.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #minigames",
+     "etiquetas": [
+      "coco party",
+      "free for all",
+      "two vs two",
+      "co-op",
+      "giant crab",
+      "octopus",
+      "teams",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "1, 2, 3 or 4: which one goes first?"
+    },
+    "peso": 11525000
+   }
+  },
+  {
+   "id": "copiloto",
+   "nm": "El copiloto",
+   "sub": "Corto · Avisa tarde",
+   "fmt": "Situación de la vida real",
+   "pj": "Paco",
+   "gan": "Conduce él",
+   "mj": "submarino",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Cuando el copiloto te avisa tarde 🧭🥥 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #copiloto #viaje #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Cuando el copiloto te avisa tarde 🧭🥥",
+     "descripcion": "Uno conduce a ciegas y la otra da las órdenes. Y luego se cambian.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #copiloto",
+     "etiquetas": [
+      "coco party",
+      "copiloto",
+      "dar indicaciones",
+      "izquierda y derecha",
+      "submarino",
+      "viaje en coche",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Tú conduces o das órdenes?"
+    },
+    "peso": 12701770
+   },
+   "en": {
+    "v": 1,
+    "texto": "When your co-pilot warns you too late 🧭🥥 Out mid-January. Follow us to play it first 🥥 #cocoparty #copilot #roadtrip #partygame #funny",
+    "yt": {
+     "titulo": "When your co-pilot warns you too late 🧭🥥",
+     "descripcion": "One drives blind, the other gives the orders. Then they swap.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #roadtrip",
+     "etiquetas": [
+      "coco party",
+      "co-pilot",
+      "giving directions",
+      "left and right",
+      "submarine",
+      "road trip",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Do you drive or give orders?"
+    },
+    "peso": 12654447
+   }
+  },
+  {
+   "id": "receta",
+   "nm": "Paco en la cocina",
+   "sub": "Corto · Cuatro zumos tirados",
+   "fmt": "Etiqueta a un amigo",
+   "pj": "Paco",
+   "gan": "Cocina de oído",
+   "mj": "zumos",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Cuatro recetas. Cuatro desastres. Un culpable 🍍🥥 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #cocina #receta #juegosconamigos #humor",
+    "yt": {
+     "titulo": "Nunca dejes a Paco en la cocina 🍍🥥",
+     "descripcion": "Solo hay que echar la fruta en orden. En orden, Paco.\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #cocina",
+     "etiquetas": [
+      "coco party",
+      "cocina",
+      "receta",
+      "zumo",
+      "cocinar con amigos",
+      "batidora",
+      "capibara",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "Etiqueta a quien no dejarías entrar en tu cocina"
+    },
+    "peso": 5782578
+   },
+   "en": {
+    "v": 1,
+    "texto": "Four recipes. Four disasters. One culprit 🍍🥥 Out mid-January. Follow us to play it first 🥥 #cocoparty #cooking #recipe #partygame #funny",
+    "yt": {
+     "titulo": "Never let Paco in the kitchen 🍍🥥",
+     "descripcion": "All you have to do is add the fruit in order. In order, Paco.\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #cooking",
+     "etiquetas": [
+      "coco party",
+      "cooking",
+      "recipe",
+      "juice",
+      "cooking with friends",
+      "blender",
+      "capybara",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "Tag someone who's banned from your kitchen"
+    },
+    "peso": 5749618
+   }
+  },
+  {
+   "id": "salon",
+   "nm": "¿Qué ha cambiado?",
+   "sub": "Corto · Encuentra las 3 diferencias",
+   "fmt": "Encuentra las diferencias",
+   "pj": "Kevin",
+   "gan": "Apaga la luz",
+   "mj": "cambio",
+   "voz": 0,
+   "es": {
+    "v": 1,
+    "texto": "Kevin ha cambiado 3 cosas a oscuras. Nadie acertó ninguna 💡👀 Sale a mediados de enero. Síguenos para jugar el primero 🥥 #cocoparty #reto #diferencias #juegosconamigos #agudezavisual",
+    "yt": {
+     "titulo": "Encuentra las 3 diferencias. Nadie acertó 💡👀",
+     "descripcion": "Memoriza el salón, se va la luz y cambian tres cosas. ¿Cuáles son?\n\n🥥 CoCo Party: el juego de fiesta donde tu móvil es el mando.\n🚀 Llega a mediados de enero. Suscríbete para no perdértelo.\n\n#cocoparty #reto",
+     "etiquetas": [
+      "coco party",
+      "encuentra las diferencias",
+      "reto visual",
+      "memoria",
+      "qué ha cambiado",
+      "agudeza visual",
+      "mapache",
+      "juego de fiesta",
+      "juegos con amigos",
+      "minijuegos",
+      "party game",
+      "juegos para móvil",
+      "humor"
+     ],
+     "comentario": "¿Cuántas viste? Sin volver atrás"
+    },
+    "peso": 3220335
+   },
+   "en": {
+    "v": 1,
+    "texto": "Kevin changed 3 things in the dark. Nobody got a single one 💡👀 Out mid-January. Follow us to play it first 🥥 #cocoparty #challenge #spotthedifference #partygame #visualtest",
+    "yt": {
+     "titulo": "Spot the 3 differences. Nobody did 💡👀",
+     "descripcion": "Memorize the room, the lights go out, and three things change. Which ones?\n\n🥥 CoCo Party: the party game where your phone is the controller.\n🚀 Coming mid-January. Subscribe so you don't miss it.\n\n#cocoparty #challenge",
+     "etiquetas": [
+      "coco party",
+      "spot the difference",
+      "visual challenge",
+      "memory test",
+      "what changed",
+      "attention test",
+      "raccoon",
+      "party game",
+      "games with friends",
+      "minigames",
+      "mobile game",
+      "phone as controller",
+      "funny"
+     ],
+     "comentario": "How many did you spot? No rewinding"
+    },
+    "peso": 3370677
+   }
+  },
+  {
    "id": "farol",
    "nm": "¿Te lo crees?",
    "sub": "Corto con voz · La segunda vez",
