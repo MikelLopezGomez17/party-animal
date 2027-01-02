@@ -21,7 +21,7 @@ export function css() {
 .mgx .pqc{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);white-space:nowrap;font:400 clamp(18px,3.6vw - 2px,44px)/1.05 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:5px #1d1b3a;paint-order:stroke fill;text-align:center;opacity:0}
 .mgx .pqc.on{opacity:1}.mgx .pqc.pop{animation:pqp .28s cubic-bezier(.3,1.7,.5,1)}@keyframes pqp{0%{scale:.6}60%{scale:1.15}}.mgx .pqc.s{color:#ffd23f}
 .mgx .pqbar{position:absolute;left:8%;right:8%;top:max(60px,11%);height:12px;border:3px solid #1d1b3a;border-radius:9px;background:rgba(255,255,255,.75)}.mgx .pqbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
-#cmg .pqst{font:400 clamp(15px,5cqmin - 2px,24px) "Lilita One",sans-serif;text-align:center;min-height:1.3em}#cmg .pqst.mal{color:#ff8fa8}#cmg .pqst.s{color:#ffd23f}
+#cmg .pqlr{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,3cqmin,20px)}#cmg .pqlr button{display:grid;place-items:center;min-width:0;min-height:0;border:5px solid #fff;border-radius:clamp(20px,6cqmin,34px);background:radial-gradient(circle at 50% 30%,#6cb0ff,#2f6fe0 74%);box-shadow:0 8px 0 #0e0c24;touch-action:none;transition:transform .04s,box-shadow .04s}#cmg .pqlr button.dn{transform:translateY(6px);box-shadow:0 2px 0 #0e0c24;filter:brightness(1.18)}#cmg .pqlr svg{width:min(56%,34cqmin,180px);height:auto;pointer-events:none}#cmg .pqlr button+button svg{transform:scaleX(-1)}#cmg .pqla{flex:none;text-align:center;font:800 clamp(13px,3.6cqmin,19px)/1.25 Nunito,sans-serif;color:#cfd0ff}#cmg .pqst{font:400 clamp(15px,5cqmin - 2px,24px) "Lilita One",sans-serif;text-align:center;min-height:1.3em}#cmg .pqst.mal{color:#ff8fa8}#cmg .pqst.s{color:#ffd23f}
 #cmg .pqrow{flex:1;min-height:0;width:100%;display:flex;gap:3cqw;align-items:stretch}#cmg .pqrow .dpz{flex:1.5;min-width:0}
 #cmg .pqj{position:relative;align-self:center;width:min(34cqw,62cqh,200px);background:var(--g,radial-gradient(circle at 35% 30%,#9affc0,#2fcf76 58%,#13804a))}
 #cmg .pqj.vac{filter:grayscale(.8) brightness(.7)}
@@ -88,17 +88,24 @@ export function partida(stage, S, vs, before, reparto = null) {
 }
 
 // ---------- Mandos ----------
-// Joystick (o cruceta de cuatro flechas, con cruz) y, si hace falta, un botón. Manda {k, x, y, j: pulsaciones, h: pulsado, i: pulsaciones del segundo botón}
+// Joystick (o cruceta de cuatro flechas, con cruz; con cruz = 'h', solo izquierda y derecha) y, si hace falta, un botón. Manda {k, x, y, j: pulsaciones, h: pulsado, i: pulsaciones del segundo botón}
 export function mandoCorre(c, k, btn, lab, extra = '', cruz = false, btn2 = '') {
   const { el, g, mg, send } = c;
   el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div>${extra}<div class="swaprow pqrow"><div id="pqjoy"></div>${btn2 ? `<div class="pq2"><button class="rnd pqj" id="pqbt">${btn}</button><button class="rnd pqj" id="pqb2" data-tecla="Enter KeyE ShiftLeft ShiftRight">${btn2}</button></div>` : btn ? `<button class="rnd pqj" id="pqbt">${btn}</button>` : ''}</div>`;
   Object.assign(g, { x: 0, y: 0, j: 1, i: 1, h: 0, sent: 0, tm: 0, sx: 0, sy: 0 });
   const out = (fast) => { g.sent = performance.now(); g.sx = g.x; g.sy = g.y; send({ g: mg.n, k, x: Math.round(g.x * 100) / 100, y: Math.round(g.y * 100) / 100, j: g.j, h: g.h, ...(btn2 ? { i: g.i } : {}) }, fast); };
   const push = (now) => { clearTimeout(g.tm); const w = 33 - (performance.now() - g.sent); if (now) out(true); else if (w <= 0) out(false); else g.tm = setTimeout(() => out(false), w); };
-  (cruz ? cruceta : dpad)(el.querySelector('#pqjoy'), (x, y) => { const sharp = (x === 0 && y === 0) || (g.sx === 0 && g.sy === 0) || Math.hypot(x - g.sx, y - g.sy) > 0.7; g.x = x; g.y = y; push(sharp); }, lab);
+  const pon = (x, y) => { const sharp = (x === 0 && y === 0) || (g.sx === 0 && g.sy === 0) || Math.hypot(x - g.sx, y - g.sy) > 0.7; g.x = x; g.y = y; push(sharp); }; if (cruz) cruceta(el.querySelector('#pqjoy'), pon, cruz === 'h', lab); else dpad(el.querySelector('#pqjoy'), pon, lab);
   if (btn) holdBtn(el.querySelector('#pqbt'), () => { g.j++; g.h = 1; push(true); vibrate(12); }, () => { g.h = 0; push(true); });
   if (btn2) holdBtn(el.querySelector('#pqb2'), () => { g.i++; push(true); vibrate(12); }, () => {});
   c.onLeave(() => clearTimeout(g.tm)); out(false);
+}
+/** Dos flechas gigantes que ocupan todo el mando, para cuando no hay que hacer otra cosa que ir a izquierda y derecha. Manda lo mismo que mandoCorre (x: -1, 0 o 1). Con las dos pulsadas, gana la última. */
+export function mandoLados(c, k, lab = '', extra = '') {
+  const { el, g, mg, send } = c, q = [], FL = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27.500 4.500q4-1.600 4 2.300v26.400q0 3.900-4 2.300L5.800 21.600q-2.300-1.600 0-3.200z" fill="#fff" stroke="#1d1b3a" stroke-width="3.500" stroke-linejoin="round"/></svg>';
+  el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div>${extra}<div class="pqlr">${[-1, 1].map((d) => `<button type="button" data-d="${d}" data-tecla="${d < 0 ? 'ArrowLeft KeyA' : 'ArrowRight KeyD'}" aria-label="${d < 0 ? 'Izquierda' : 'Derecha'}">${FL}</button>`).join('')}</div>${lab ? `<div class="pqla">${lab}</div>` : ''}`;
+  const di = () => send({ g: mg.n, k, x: q.length ? q[q.length - 1] : 0, y: 0, j: 1, h: 0 }, true);
+  el.querySelectorAll('.pqlr button').forEach((b) => { const d = +b.dataset.d, fuera = () => { const i = q.indexOf(d); if (i >= 0) q.splice(i, 1); }; holdBtn(b, () => { fuera(); q.push(d); vibrate(10); di(); }, () => { fuera(); di(); }); }); di();
 }
 export const estado = (el, txt, cls = '') => { const st = el.querySelector('#pqst'); if (st.textContent !== txt) st.textContent = txt; st.className = `pqst ${cls}`; };
 // Barrita de recarga dentro del botón: conBarra() la pone debajo de la palabra y carga() la va llenando; al llenarse, el botón avisa con un destello y un toque

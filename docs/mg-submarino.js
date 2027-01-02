@@ -8,7 +8,7 @@ import { animateAnimal } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { performance } from './reloj.js';
 import { rand, clamp, lerp, vibrate, holdBtn } from './mgkit.js';
-import { css, mandoCorre, splats, estado, aviso } from './mgequipo.js';
+import { css, mandoLados, splats, estado, aviso } from './mgequipo.js';
 import { SOL, lisa, figuras, leeMando, nivel, partido, camara, letreros } from './mgisla.js';
 import { aro } from './mguno.js';
 
@@ -123,7 +123,7 @@ export function ctrl(c) {
   if (!lv) return; const y = (lv.ju || []).find((x) => x[0] === mine.id); if (!y) return; const [, ti, rol] = y, co = lv.ju.find((x) => x[1] === ti && x[0] !== mine.id), bot = !!co?.[3], jug = lv.ph === 'go' || lv.ph === 'prac', k = `${rol}|${bot ? 1 : 0}`; g.lv = lv; { const n = performance.now(), te = lv.te / 100, es = g.at ? g.te + (n - g.at) / 1000 : te; g.te = Math.abs(es - te) > 0.35 ? te : es + (te - es) * 0.12; g.at = n; }
   if (k !== g.k) {
     const nue = g.k !== null; g.k = k; g.od = null; if (nue) vibrate([60, 50, 60]);
-    if (rol) mandoCorre(c, 'sm', '', 'Mueve el timón', bot ? '<div class="sudi" id="sudi"></div>' : '');
+    if (rol) mandoLados(c, 'sm', '', bot ? '<div class="sudi" id="sudi"></div>' : '');
     else { el.innerHTML = `<div class="pqst" id="pqst"></div><div class="suw${bot ? ' bo' : ''}">${bot ? `<button type="button" data-d="-1" data-tecla="ArrowLeft KeyA">${flecha(-1)}<span>IZQUIERDA</span></button>` : ''}<div class="suv"><canvas id="suca"></canvas></div>${bot ? `<button type="button" data-d="1" data-tecla="ArrowRight KeyD">${flecha(1)}<span>DERECHA</span></button>` : ''}</div>`; const di = (d) => send({ g: mg.n, k: 'so', d }, true); el.querySelectorAll('.suw button').forEach((b) => holdBtn(b, () => { b.classList.add('pu'); vibrate(12); di(+b.dataset.d); }, () => { b.classList.remove('pu'); di(0); })); sonar(c, g); }
   }
   const [, st, or] = lv.su?.[ti] || [0, 0, 0]; if (st && !g.st) vibrate(200); g.st = st; if (rol && bot) { const e = el.querySelector('#sudi'); if (e && g.od !== or) { g.od = or; e.innerHTML = `${flecha(or)}<span>${DICE[or + 1]}</span>`; } }

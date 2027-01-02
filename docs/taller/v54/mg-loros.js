@@ -1,6 +1,6 @@
 // El coro de los loros (todos contra todos o 1 contra 1): cuatro loros, uno de cada color, cantan una canción y hay que repetirla en el móvil con cuatro
-// botones de esos mismos colores. Cada ronda es la canción de antes con una nota más, y la cantan más deprisa. Quien se equivoca o no termina a tiempo
-// pierde una vida (y le cae un coco en la cabeza); al perder las dos, se va al palco. Gana quien quede en pie.
+// botones de esos mismos colores. Son seis rondas: la primera tiene cinco notas y cada una de las siguientes es la canción de antes con una más, cantada más
+// deprisa. Cada color bien puesto es un punto; quien se equivoca se queda con los que llevaba en esa ronda (y le cae un coco en la cabeza). Gana quien suma más.
 // Versión sorpresa «Loros inquietos» (mg.vr = 1): cuando acaban de cantar, los loros cambian de sitio y los colores del móvil también.
 // El móvil comprueba cada toque al momento y manda siempre la ronda y todo lo que lleva pulsado, así que da igual que un aviso se pierda o llegue dos veces.
 import * as THREE from './vendor/three.module.min.js';
@@ -9,13 +9,13 @@ import { animateAnimal } from './scene.js';
 import { sfx, tone } from './sfx.js';
 import { rand, clamp, lerp, ease, vibrate, holdBtn } from './mgkit.js';
 import { SIM as PUESTOS } from './simbolos.js';
-import { css, splats, pips, estado, giro } from './mgequipo.js';
+import { css, splats, estado, giro } from './mgequipo.js';
 import { lisa, disco, isla, figuras, nivel, partido, letreros, suelta } from './mgisla.js';
 import { decorado, cieloCoco, mezcla, LUZ, PAL } from './decor.js';
 import { performance } from './reloj.js';
 
 const COL = ['#ff4d5e', '#3f9bff', '#ffd23f', '#2fcf76'], OSC = ['#c0203a', '#1f5fd0', '#d99400', '#128a4c'], CLA = ['#ff9aa6', '#9cc9ff', '#ffe88f', '#8af0ae'], NOTA = [392, 523.25, 659.25, 783.99], NM = ['Rojo', 'Azul', 'Amarillo', 'Verde'];
-const INI = 3, MAX = 12, VID = 2, GRACIA = 0.35;   // notas de la primera ronda y de la última, vidas y margen para los toques que vienen de camino
+const INI = 5, RON = 6, GRACIA = 0.35;   // notas de la primera ronda, cuántas rondas hay y margen para los toques que vienen de camino
 const pasoDe = (n) => Math.max(0.32, 0.62 - 0.034 * (n - 1)), limite = (L) => 2.6 + L * 0.85;   // segundos por nota al cantar y tiempo para repetirla
 // El dibujo de cada color (en un cuadro de 40 por 40), para quien no los distinga bien: corazón, gota, estrella y hoja
 const SIM = ['M20 34.500C3 23.500 5.500 8 13.500 8q5 0 6.500 5 1.500-5 6.500-5c8 0 10.500 15.500-6.500 26.500z', 'M20 4.500q11.500 13.500 11.500 20a11.500 11.500 0 0 1-23 0q0-6.500 11.500-20z', 'M20 4l4.700 10.600 11.500 1.200-8.600 7.700 2.500 11.300L20 29l-10.100 5.800 2.500-11.300-8.600-7.700 11.500-1.200z', 'M7.500 33C4.500 14 16 6.500 33.500 6.500 34.500 25 25 35.500 7.500 33z'], VENA = 'M8 32.500L23 17.500';
@@ -74,12 +74,12 @@ export async function play(stage, info) {
   const sitios = (ya) => { const v = vivos(), l = (v.length === N ? P0 : P1)[v.length] || [0]; v.forEach((r, k) => { r.tx = l[k] * (cuadro ? 0.635 : 1); if (ya) r.X = r.tx; }); }, coloca = () => { fila.visible = !cuadro; cuad.visible = cuadro; orden.forEach((c, p) => { const l = L4[c]; [l.x, l.y] = casa(p); }); };
   stage.onResize = (asp) => { const q = asp < 0.92; if (q !== cuadro) { cuadro = q; } coloca(); sitios(true); const d = Math.max((cuadro ? 3.95 : 7) / (0.364 * asp), (cuadro ? (asp > 0.7 ? 7.7 : 7.2) : 5) / 0.364), cy = cuadro ? (asp > 0.7 ? 6.15 : 5.65) : 3.45; stage.setCam(new THREE.Vector3(0, cy + d * 0.13, d), new THREE.Vector3(0, cy, 0)); barra.scale.setScalar(cuadro ? 0.9 : 1.1); barra.position.set(0, cuadro ? 1.95 : 7.85, cuadro ? -0.4 : RZ - 0.5); };
   const J = {
-    id: 'loros', world, rig, T: 600, sinT: true, clock, ms: 90, titulo: SOR ? '¡Loros inquietos!' : 'El coro de los loros', sub: SOR ? 'Después de cantar, los colores cambian de sitio' : 'Escucha la canción y repítela en tu móvil', ayuda: 'Cada ronda, una nota más y más deprisa · Dos fallos y estás fuera', ya: '¡Silencio!',
-    prepara() { n = 0; gen++; fase = 'pre'; ft = 0; seq = []; orden = [0, 1, 2, 3]; can = -1; finT = susto = 0; ult = -1; rig.forEach((r) => Object.assign(r, { vid: VID, alive: true, v: [], ok: 0, outR: 0, bien: 0, mal: 0, pul: 0, co: 0, va: 0, k: '', hx: 0 })); rig.forEach((r) => { r.pue.visible = r.a.visible = r.sh.visible = true; r.coc.visible = false; r.a.rotation.set(0, 0, 0); }); stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight)); },
-    marca: () => info.teams.map((t) => pips(byPid.get(t.ids[0]).vid, VID)), reloj: () => (n ? `Ronda ${n}` : '¡Silencio!'), lider: () => [],
-    acaba: () => finT > 0 && J.E.t() > finT, rec: (r) => (r.alive ? n : r.outR - 1), valor: (id) => { const r = byPid.get(id); return r.alive ? 1e5 + r.vid * 1000 : r.outR; }, sum: () => `r${n} ` + rig.map((r) => `${r.vid}/${r.outR}`).join(' ') + ' |',
-    vivo: () => ({ f: fase === 'canta' || fase === 'pre' ? 0 : fase === 'repite' ? 1 : fase === 'juzga' ? 2 : fase === 'cierra' ? 4 : 3, r: gen * 100 + n, L: seq.length, ...(SOR ? { o: orden.join('') } : {}), ...(fase === 'repite' ? { s: seq.join(''), w: Math.max(0, Math.round((1 - ft / lim) * 100)) } : {}), ca: rig.map((r) => [r.p.id, r.vid, r.ok, r.v.length]) }),
-    final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return rank.pos?.[1] === 1 ? { big: '¡Empate!', sub: 'Tenéis el mismo oído' } : { big: `¡${r.p.nm} gana!`, sub: r.alive ? 'Se sabe la canción entera' : 'Ha aguantado más notas que nadie' }; }, sim, pinta,
+    id: 'loros', world, rig, T: 600, sinT: true, clock, ms: 90, titulo: SOR ? '¡Loros inquietos!' : 'El coro de los loros', sub: SOR ? 'Después de cantar, los colores cambian de sitio' : 'Escucha la canción y repítela en tu móvil', ayuda: 'Seis rondas · Cada ronda, una nota más · Cada color bien puesto es un punto', ya: '¡Silencio!',
+    prepara() { n = 0; gen++; fase = 'pre'; ft = 0; seq = []; orden = [0, 1, 2, 3]; can = -1; finT = susto = 0; ult = -1; rig.forEach((r) => Object.assign(r, { pts: 0, alive: true, v: [], ok: 0, bien: 0, mal: 0, pul: 0, co: 0, k: '', hx: 0 })); rig.forEach((r) => { r.pue.visible = r.a.visible = r.sh.visible = true; r.coc.visible = false; r.a.rotation.set(0, 0, 0); }); stage.onResize((stage.w || innerWidth) / (stage.h || innerHeight)); },
+    marca: () => info.teams.map((t) => byPid.get(t.ids[0]).pts), reloj: () => (n ? `Ronda ${n}/${RON}` : '¡Silencio!'), lider: () => { const m = Math.max(...rig.map((r) => r.pts)); return m > 0 ? info.teams.map((t, i) => (byPid.get(t.ids[0]).pts === m ? i : -1)).filter((i) => i >= 0) : []; },
+    acaba: () => finT > 0 && J.E.t() > finT, rec: (r) => r.pts, valor: (id) => byPid.get(id).pts, sum: () => `r${n} ` + rig.map((r) => r.pts).join(' ') + ' |',
+    vivo: () => ({ f: fase === 'canta' || fase === 'pre' ? 0 : fase === 'repite' ? 1 : fase === 'juzga' ? 2 : fase === 'cierra' ? 4 : 3, r: gen * 100 + n, L: seq.length, ...(SOR ? { o: orden.join('') } : {}), ...(fase === 'repite' ? { s: seq.join(''), w: Math.max(0, Math.round((1 - ft / lim) * 100)) } : {}), ca: rig.map((r) => [r.p.id, r.pts, r.ok, r.v.length]) }),
+    final: (rank) => { const r = byPid.get(info.teams[rank[0]].ids[0]); return rank.pos?.[1] === 1 ? { big: '¡Empate!', sub: 'Tenéis el mismo oído' } : { big: `¡${r.p.nm} gana!`, sub: `Ha puesto bien ${r.pts} colores` }; }, sim, pinta,
   };
   info.input = (pid, mi) => { const r = byPid.get(pid); if (!r || r.p.bot || mi?.k !== 'lo' || !r.alive || r.ok || (Number(mi.r) || 0) !== gen * 100 + n || !(fase === 'repite' || (fase === 'cierra' && ft < GRACIA))) return; const v = String(mi.v || ''); for (let k = r.v.length; k < v.length && !r.ok; k++) pulsa(r, clamp(Number(v[k]) || 0, 0, 3)); J.envia?.(true); };
   /** Una nota más en la pizarra de r. */
@@ -96,7 +96,7 @@ export async function play(stage, info) {
   }
   function sim(dt, t) {
     ft += dt; susto = Math.max(0, susto - dt); for (const r of rig) { r.bien = Math.max(0, r.bien - dt); r.mal = Math.max(0, r.mal - dt); r.pul = Math.max(0, r.pul - dt); }
-    if (fase === 'pre') { if (ft > (n ? 0.25 : 0.6) && (vivos().length > 1 || J.E.prac)) nueva(); return; }
+    if (fase === 'pre') { if (ft > (n ? 0.25 : 0.6)) nueva(); return; }
     if (fase === 'canta') { if (ft < 0) return; const pa = pasoDe(n), k = Math.floor(ft / pa); if (k > can && k < seq.length) { can = k; canta(seq[k], pa * 0.72); } if (ft > pa * seq.length + 0.12) { if (SOR) cambia(); else abre(); } return; }
     if (fase === 'cambia') { if (ft > 0.95) abre(); return; }
     if (fase === 'repite') {
@@ -104,14 +104,13 @@ export async function play(stage, info) {
       if (ft >= lim || vivos().every((r) => r.ok)) { fase = 'cierra'; ft = vivos().every((r) => r.ok) ? GRACIA - 0.12 : 0; } return;
     }
     if (fase === 'cierra') { if (ft >= GRACIA) juzga(); return; }
-    // Los cocos ya han caído: quien se ha quedado sin vidas se va, y si queda más de uno, otra ronda
-    if (cierre === 1 && ft > 1.15) { cierre = 2; for (const r of vivos()) if (r.vid <= 0) { r.alive = false; r.outR = n; r.va = 0.001; r.x0 = r.X; } if (rig.some((r) => r.va > 0 && r.va < 0.01)) { sfx.fall(); sitios(); J.envia?.(true); } }
-    if (ft > (cierre ? 1.9 : 1.05)) { if (!J.E.prac && (vivos().length <= 1 || seq.length >= MAX)) { if (!finT) finT = t + 0.2; return; } fase = 'pre'; ft = 0; }
+    // Cuando ya han caído los cocos, otra ronda
+    if (ft > (cierre ? 1.9 : 1.15)) { if (!J.E.prac && n >= RON) { if (!finT) finT = t + 0.2; return; } fase = 'pre'; ft = 0; }
   }
   function cambia() { fase = 'cambia'; ft = 0; const o = orden.slice(); do { for (let k = 3; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [orden[k], orden[j]] = [orden[j], orden[k]]; } } while (orden.filter((c, k) => c === o[k]).length > 1); for (const l of L4) { l.x0 = l.x; l.y0 = l.y; } sfx.whoosh(); if (n < 4) stage.sub('¡Cambian de sitio!'); J.envia?.(true); }
   function juzga() {
     fase = 'juzga'; ft = 0; cierre = 0; stage.sub(''); const l = vivos(), bien = l.filter((r) => r.ok === 1);
-    for (const r of l) { if (r.ok === 1) { r.bien = 0.9; let3.pon(r === primero && bien.length > 1 ? '¡Qué rapidez!' : '¡Bien!', r.X, 3.05, 2.1, r === primero && bien.length > 1 ? '#ffd23f' : '#8af0ae', cuadro ? 0.42 : 0.6); continue; } r.co = 0.001; r.hx = rand(-1, 1) < 0 ? -1 : 1; if (!r.ok) r.ok = -2; if (!J.E.prac) r.vid--; cierre = 1; }
+    for (const r of l) { const p = r.ok < 0 ? r.v.length - 1 : r.v.length; if (!J.E.prac) r.pts += p; if (p) let3.pon(`+${p}`, r.X, 3.05, 2.1, r.ok === 1 ? '#8af0ae' : '#ffffff', cuadro ? 0.5 : 0.72); if (r.ok === 1) { r.bien = 0.9; continue; } r.co = 0.001; r.hx = rand(-1, 1) < 0 ? -1 : 1; if (!r.ok) r.ok = -2; cierre = 1; }
     if (cierre) susto = 1; if (bien.length) sfx.good(); if (cierre) { for (let k = 0; k < 6; k++) tone(rand(500, 900), 0.09, 'sawtooth', 0.045, k * 0.09, rand(300, 500)); sfx.error(); } J.envia?.(true);
   }
   // ---------- La pizarra: un redondel por nota. Mientras se repite solo se ve cuántas lleva; al acabar, qué colores ha puesto ----------
@@ -134,14 +133,13 @@ export async function play(stage, info) {
     for (const m of notas) { m.t += dt; const v = m.t > 0 && m.t < 1.1; m.m.visible = v; if (v) { m.m.position.set(m.x + m.vx * m.t + Math.sin(m.t * 7) * 0.12, m.y + m.t * 1.5, RZ + 0.9); m.m.scale.setScalar(Math.min(1, m.t * 9) * (1 - Math.max(0, m.t - 0.8) / 0.3) * 1.25); m.m.rotation.z = Math.sin(m.t * 6) * 0.25; } }
     barra.visible = fase === 'repite'; if (barra.visible) { const q = clamp(1 - ft / lim, 0.001, 1); llena.scale.x = q; llena.position.x = -2.13 * (1 - q); llena.material.color.set(q < 0.3 ? '#ff3d5a' : '#ffd23f'); }
     for (const r of rig) {
-      const a = r.a, u = r.u; r.X = lerp(r.X, r.alive ? r.tx : r.X, Math.min(1, dt * 5)); pizarra(r); r.pue.scale.setScalar(es * (cuadro ? 1.06 : 1)); r.pue.position.set(r.X, r.alive ? 0.38 : lerp(r.pue.position.y, -3, dt * 5), 2); if (!r.alive && r.pue.position.y < -2.5) r.pue.visible = false; const y0 = 0.38 + 0.57 * es;
-      if (r.va > 0) { r.va += dt / 0.95; const k = r.va; r.star.visible = r.sh.visible = r.coc.visible = false; if (k >= 1) { a.visible = false; continue; } a.position.set(lerp(r.x0, cuadro ? -4.6 : -8, k), y0 + Math.sin(k * Math.PI) * 2.6 - k * 2.2, 2 + k * 2); a.rotation.set(k * 11, 0, k * 5); u.arms[0].rotation.set(0, 0, -2.5); u.arms[1].rotation.set(0, 0, 2.5); continue; }
+      const a = r.a, u = r.u; r.X = lerp(r.X, r.tx, Math.min(1, dt * 5)); pizarra(r); r.pue.scale.setScalar(es * (cuadro ? 1.06 : 1)); r.pue.position.set(r.X, 0.38, 2); const y0 = 0.38 + 0.57 * es;
       let sq = 1; if (r.co > 0) { r.co += dt; const k = r.co / 0.4, al = y0 + 1.78 * es; r.coc.visible = r.co < 1.15; r.coc.scale.setScalar(es * 1.05); if (k < 1) r.coc.position.set(r.X, lerp(al + 6, al + 0.25, k * k), 2.05); else { if (!r.gol) { r.gol = true; r.mal = 1.5; sfx.kbonk?.(); splat(r.X, al, 2.2, '#fff3dc', 9, 0.8); } const q = (r.co - 0.4) / 0.75; r.coc.position.set(r.X + r.hx * q * 1.5 * es, al + 0.2 + Math.sin(Math.min(1, q) * 2.7) * 0.8 - q * q * 2.1, 2.05 + q * 0.6); r.coc.rotation.z = -r.hx * q * 7; sq = q < 0.5 ? lerp(0.62, 1, q * 2) : 1; } if (r.co > 1.2) { r.co = 0; r.gol = false; } }
       const espera = E.ph !== 'go' || fase === 'repite' || fase === 'juzga' || fase === 'cierra'; animateAnimal(a, t, r.bien > 0 ? r.bien / 0.9 : r.pul > 0 ? r.pul * 2 : 0, r.gana ? 2 : 0, 0.45); a.position.set(r.X + (r.mal > 0.6 ? Math.sin(t * 42) * 0.04 : 0), y0 + (r.bien > 0 ? Math.abs(Math.sin((0.9 - r.bien) * 7)) * 0.45 * es : 0) + (r.pul > 0 ? Math.sin((r.pul / 0.16) * Math.PI) * 0.12 : 0), 2); a.rotation.set(0, giro(a.rotation.y, espera ? 0 : Math.PI * (r.X > 0 ? -0.86 : 0.86), dt * 9), 0); a.scale.set(es * (2 - sq > 1 ? 1 + (1 - sq) * 0.6 : 1), es * sq, es);
       r.sh.position.set(r.X, y0 + 0.012, 2); r.sh.scale.setScalar(es); r.star.visible = r.mal > 0.1 && r.co > 0.4 || (r.mal > 0.1 && !r.co); r.star.rotation.y = t * 8; if (r.ok === 1 && fase === 'repite') { u.arms[0].rotation.set(0, 0, -2.6 + Math.sin(t * 8) * 0.12); u.arms[1].rotation.set(0, 0, 2.6 - Math.sin(t * 8) * 0.12); }
     }
   }
-  void disco; return partido(stage, info, J);   // el palco, abajo a la izquierda
+  void disco; return partido(stage, info, J);
 }
 
 // ---------- Mando: cuatro botones grandes, uno por color. Suenan igual que los loros ----------
@@ -155,17 +153,17 @@ function estilo() {
 export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c; css(); estilo();
   if (c.first) {
-    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div><div class="lrh"><span id="lrv"></span><span class="lrd" id="lrd"></span></div><div class="lrt"><i></i></div><div class="lrp no">${COL.map((q, i) => `<button data-c="${i}" style="--a:${CLA[i]};--b:${mezcla(COL[i], OSC[i], 0.45)};order:${i}" aria-label="${NM[i]}">${DIB(i)}</button>`).join('')}</div>`; Object.assign(g, { v: '', ok: 0, j: Date.now() % 1e9, r: -1, o: '0123', at: 0 });
+    el.innerHTML = `<div class="pqst" id="pqst">¡Mira la pantalla!</div><div class="lrh"><span id="lrv" style="font:400 clamp(18px,6cqmin,30px)/1 'Lilita One',sans-serif;color:#ffd23f;min-width:1.4em;text-align:center">0</span><span class="lrd" id="lrd"></span></div><div class="lrt"><i></i></div><div class="lrp no">${COL.map((q, i) => `<button data-c="${i}" style="--a:${CLA[i]};--b:${mezcla(COL[i], OSC[i], 0.45)};order:${i}" aria-label="${NM[i]}">${DIB(i)}</button>`).join('')}</div>`; Object.assign(g, { v: '', ok: 0, j: Date.now() % 1e9, r: -1, o: '0123', at: 0 });
     el.querySelectorAll('.lrp button').forEach((b) => { const d = +b.dataset.c; holdBtn(b, () => { if (g.f !== 1 || g.ok || g.v.length >= g.L) return; const k = g.v.length; g.v += d; tone(NOTA[d], 0.24, 'triangle', 0.22); if (g.s && g.s[k] !== String(d)) { g.ok = -1; vibrate([120, 50, 160]); } else if (g.v.length >= g.L) { g.ok = 1; vibrate([30, 40, 60]); } else vibrate(14); manda(); ver(); }, () => {}); });
   }
   function manda() { g.at = performance.now(); send({ g: mg.n, k: 'lo', r: g.r, v: g.v, j: ++g.j }, true); }
   function ver(h = 0) { const L = g.L || INI, k = `${L}|${g.v}|${h}|${g.ok}`; if (k !== g.dk) { g.dk = k; el.querySelector('#lrd').innerHTML = Array.from({ length: L }, (_, i) => { const d = g.v[i]; return `<i class="${d !== undefined || i < h ? 'x' : ''}${g.ok < 0 && i === g.v.length - 1 ? ' n' : ''}"${d !== undefined ? ` style="--q:${COL[d]}"` : ''}></i>`; }).join(''); } el.querySelector('.lrp').classList.toggle('no', g.f !== 1 || !!g.ok); }
-  if (!lv) return; const y = (lv.ca || []).find((x) => x[0] === mine.id); if (!y) return; const [, vid, ok, hay] = y;
+  if (!lv) return; const y = (lv.ca || []).find((x) => x[0] === mine.id); if (!y) return; const [, pts, ok, hay] = y;
   if (g.r !== lv.r) { g.r = lv.r; g.v = ''; g.ok = 0; } g.L = lv.L || INI; g.s = lv.s || ''; const antes = g.f; g.f = lv.f;
   if (lv.o && lv.o !== g.o) { g.o = lv.o; el.querySelectorAll('.lrp button').forEach((b) => { b.style.order = lv.o.indexOf(b.dataset.c); }); const p = el.querySelector('.lrp'); p.classList.remove('mu'); void p.offsetWidth; p.classList.add('mu'); vibrate([30, 40, 30]); }
   if (lv.f === 1) { if (antes !== 1) vibrate(30); if (!g.ok && ok) g.ok = ok > 0 ? 1 : -1; if (g.v.length > hay && performance.now() - g.at > 350) manda(); } else if (lv.f === 2 && antes !== 2) g.ok = ok > 0 ? 1 : -1;
-  if (g.vid !== vid) { if (g.vid !== undefined && vid < g.vid) vibrate([160, 60, 160]); g.vid = vid; el.querySelector('#lrv').innerHTML = pips(vid, VID); }
+  if (g.pts !== pts) { g.pts = pts; el.querySelector('#lrv').textContent = pts; }
   el.querySelector('.lrt i').style.width = `${lv.f === 1 ? lv.w : 0}%`; ver(hay);
   const jug = lv.ph === 'go' || lv.ph === 'prac';
-  estado(el, lv.ph === 'end' ? 'Mira la pantalla' : vid <= 0 && lv.ph === 'go' && lv.f !== 2 ? 'Al palco. ¡Anima a los demás!' : !jug ? 'Repite la canción de los loros' : lv.f === 1 || lv.f === 4 ? (g.ok > 0 ? '¡Bien! Espera a los demás' : g.ok < 0 ? '¡Te has equivocado!' : '¡Repite la canción!') : lv.f === 3 ? '¡Ojo! Cambian de sitio' : lv.f === 2 ? (ok === 1 ? '¡Bien!' : ok === -2 ? '¡Se acabó el tiempo!' : '¡Cuidado con el coco!') : 'Escucha y mira la pantalla', ((lv.f === 1 || lv.f === 4) && g.ok < 0) || (lv.f === 2 && ok !== 1 && jug) ? 'mal' : jug && lv.f && lv.f !== 3 ? 's' : '');
+  estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? 'Repite la canción de los loros' : lv.f === 1 || lv.f === 4 ? (g.ok > 0 ? '¡Bien! Espera a los demás' : g.ok < 0 ? '¡Te has equivocado!' : '¡Repite la canción!') : lv.f === 3 ? '¡Ojo! Cambian de sitio' : lv.f === 2 ? (ok === 1 ? '¡Bien!' : ok === -2 ? '¡Se acabó el tiempo!' : '¡Cuidado con el coco!') : 'Escucha y mira la pantalla', ((lv.f === 1 || lv.f === 4) && g.ok < 0) || (lv.f === 2 && ok !== 1 && jug) ? 'mal' : jug && lv.f && lv.f !== 3 ? 's' : '');
 }

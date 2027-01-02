@@ -1,14 +1,15 @@
 // El perro y las ovejas (1 contra todos): quien va solo hace de perro y tiene que meter a las ovejas en el corral antes de que se acabe el tiempo. A la oveja
 // que toca, al corral (con dos ovejas hay que pillar a cada una dos veces y, si es una sola, tres: antes de eso solo pierden lana). LADRA suelta una onda que
 // deja de piedra a quien pilla en el suelo y saca a quien esté en una mata. Las ovejas corren, saltan (la onda, al perro y las pacas de paja, que el perro
-// tiene que rodear) y se esconden en las matas unos segundos. Versión sorpresa «Barrizal» (mg.vr = 1): hay charcos de barro que frenan a quien los pisa.
+// tiene que rodear) y se esconden en las matas unos segundos; al salir, una barrita encima
+// de cada una enseña lo que falta para poder volver a esconderse. Versión sorpresa «Barrizal» (mg.vr = 1): hay charcos de barro que frenan a quien los pisa.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, turned, tube, cbox, motes, paint, skin, D } from './mg-mates.js';
 import { animateAnimal } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, vibrate } from './mgkit.js';
 import { css, splats, trot, giro, fuera, separa, mandoCorre, estado, pips } from './mgequipo.js';
-import { SOL, lisa, isla, cosas, figuras, nivel, suelta, leeMando, partido, camara, letreros, parpadea } from './mgisla.js';
+import { SOL, lisa, isla, cosas, figuras, nivel, suelta, leeMando, partido, camara, letreros, barritas, parpadea } from './mgisla.js';
 import { decorado, cieloCoco, LUZ, PAL } from './decor.js';
 import { hacia, sigue } from './mgmalo.js';
 import { mandoVista, recarga, vistaFija, CON_MANDO, aro, r2, lee } from './mguno.js';
@@ -61,7 +62,7 @@ export async function play(stage, info) {
   camara(stage, 1.62, 13.4, 13.2, [0, 0, -1.45], 1, 1.9); let finT = 0;
   // El palco de quien ya no juega es el propio corral
   { const a = new THREE.Vector3(); info.palco = () => { stage.camera.updateMatrixWorld(); a.set(-2.3, 0, Z0 - 0.75).project(stage.camera); const x = ((a.x + 1) / 2) * stage.w, y = ((1 - a.y) / 2) * stage.h; return [x, y - 60 + stage.h * 0.035, stage.w - x * 2, 60]; }; }
-  const libres = () => cor.filter((r) => r.alive).length, pill = () => TOT - cor.reduce((a, r) => a + r.vid, 0);
+  const bar = barritas(stage, world, NC), libres = () => cor.filter((r) => r.alive).length, pill = () => TOT - cor.reduce((a, r) => a + r.vid, 0);
   const J = {
     id: 'ovejas', world, rig, T: TOPE, clock, ms: 80, titulo: BR ? '¡Barrizal!' : 'El perro y las ovejas', sub: 'Que no os lleve a todas al corral', ayuda: 'Las ovejas corren, saltan las pacas y se esconden en las matas · El perro toca y LADRA', ya: '¡Guau!',
     prepara() {
@@ -69,7 +70,7 @@ export async function play(stage, info) {
       cor.forEach((r, i) => { Object.assign(r, { x: NC === 1 ? 0 : (i - (NC - 1) / 2) * 5.2, z: 3.2, y: 0, vx: 0, vz: 0, ix: 0, iz: 0, want: -1, alive: true, vid: VID, sal: 0, sc: 0, pie: 0, inv: 0, esc: -1, esT: 0, nm: 0, vu: 0, on: -1, wd: [0, 0], nt: rand(0, 0.2), mira: Math.PI, an: 0, sue: false, ves: null }); r.a.visible = true; parpadea(r, false); });
     },
     marca: () => [NC > 1 && VID < 2 ? `${NC - libres()}/${NC}` : `${pill()}/${TOT}`, VID < 2 ? `<span class="pips">${cor.map((r) => `<i class="${r.vid ? 'on' : ''}"></i>`).join('')}</span>` : `<span style="display:inline-flex;gap:.5em">${cor.map((r) => pips(r.vid, VID)).join(' ')}</span>`], lider: () => [], acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => ((id === SOLO) === !libres() ? 1 : 0),
-    vivo: () => ({ ov: cor.map((r) => [r.p.id, r.vid, r.alive ? 1 : 0, r.esc >= 0 ? Math.max(1, Math.ceil(ESC - r.esT)) : 0, r.pie > 0 ? 1 : 0, Math.round(r.sc * 10)]), li: libres(), cd: Math.round((G.cd / LADRA) * 100), ...(jefe.p.bot && !info.dedo ? {} : { oc: cor.map((r) => [r2(r.x), r2(r.z), Math.round(r.y * 20), r.vu > 0 ? 1 : 0, r.inv > 0 ? 1 : 0]), pe: [r2(jefe.x), r2(jefe.z)], on: [G.n, r2(G.x), r2(G.z)] }) }),
+    vivo: () => ({ ov: cor.map((r) => [r.p.id, r.vid, r.alive ? 1 : 0, r.esc >= 0 ? Math.max(1, Math.ceil(ESC - r.esT)) : 0, r.pie > 0 ? 1 : 0, Math.round(r.sc * 10)]), li: libres(), cd: Math.round((G.cd / LADRA) * 100), ...(jefe.p.bot && !info.dedo ? {} : { oc: cor.map((r) => [r2(r.x), r2(r.z), Math.round(r.y * 20), r.vu > 0 ? 1 : 0, r.inv > 0 ? 1 : 0, Math.round(r.nm * 10)]), pe: [r2(jefe.x), r2(jefe.z)], on: [G.n, r2(G.x), r2(G.z)] }) }),
     final: () => (!libres() ? { big: `¡${jefe.p.nm} gana!`, sub: 'Todas las ovejas, al corral' } : { big: '¡No hay quien las pille!', sub: libres() === 1 ? 'Queda una oveja suelta' : `Quedan ${libres()} ovejas sueltas` }), sim, pinta,
   };
   info.input = (pid, mi) => { const r = byPid.get(pid); if (r && !r.p.bot && mi?.k === 'ov') leeMando(r, mi); }; info.onSeat = (pid) => { const r = byPid.get(pid); if (r) { r.ix = r.iz = 0; r.jn = null; } };
@@ -111,10 +112,10 @@ export async function play(stage, info) {
   // ---------- En el móvil del perro ----------
   if (ESP) {
     const Z = 0.095; J.recibe = (l) => {
-      (l.ov || []).forEach(([, vid, al, es, pie], i) => { const r = cor[i], q = l.oc?.[i]; if (!r || !q) return; hacia(r, lee(q[0]), lee(q[1]), q[2] / 20, Z); if (vid < r.vid) { splat(r.x, 0.8, r.z, '#ffffff', 16, 1.1); vibrate([40, 30, 120]); if (!al) G.ab = 1; } r.vid = vid; r.alive = !!al; r.vu = q[3] ? 0.5 : 0; r.inv = q[4] ? 0.3 : 0; if ((es > 0) !== (r.esc >= 0)) { splat(r.x, 0.8, r.z, '#54bd5c', 8, 0.9); } r.esc = es ? 0 : -1; r.pie = pie ? 0.3 : 0; });
+      (l.ov || []).forEach(([, vid, al, es, pie], i) => { const r = cor[i], q = l.oc?.[i]; if (!r || !q) return; hacia(r, lee(q[0]), lee(q[1]), q[2] / 20, Z); if (vid < r.vid) { splat(r.x, 0.8, r.z, '#ffffff', 16, 1.1); vibrate([40, 30, 120]); if (!al) G.ab = 1; } r.vid = vid; r.alive = !!al; r.vu = q[3] ? 0.5 : 0; r.inv = q[4] ? 0.3 : 0; { const n = (q[5] || 0) / 10; if (!n || Math.abs(n - r.nm) > 0.25) r.nm = n; } if ((es > 0) !== (r.esc >= 0)) { splat(r.x, 0.8, r.z, '#54bd5c', 8, 0.9); } r.esc = es ? 0 : -1; r.pie = pie ? 0.3 : 0; });
       if (l.pe) hacia(jefe, lee(l.pe[0]), lee(l.pe[1]), 0, Z); if (l.on && l.on[0] !== G.n) { const v = G.n; G.n = l.on[0]; if (v || l.on[0] === 1) { suena(); G.x = lee(l.on[1]); G.z = lee(l.on[2]); } } G.cd = ((l.cd || 0) / 100) * LADRA;
     };
-    J.sigue = (dt) => { for (const r of rig) { sigue(r, dt); r.pie = Math.max(0, (r.pie || 0) - dt * 0.3); } if (G.on >= 0) { G.on += dt * VONDA; if (G.on > ONDA) G.on = -1; } G.ab = Math.max(0, G.ab - dt * 1.1); for (const m of matas) m.t += dt; };
+    J.sigue = (dt) => { for (const r of rig) { sigue(r, dt); r.pie = Math.max(0, (r.pie || 0) - dt * 0.3); r.nm = Math.max(0, (r.nm || 0) - dt); } if (G.on >= 0) { G.on += dt * VONDA; if (G.on > ONDA) G.on = -1; } G.ab = Math.max(0, G.ab - dt * 1.1); for (const m of matas) m.t += dt; };
     const pre = J.prepara; J.prepara = () => { pre(); G.n = 0; for (const r of rig) r.e1 = null; }; vistaFija(stage, [[-HX, 0, Z0], [HX, 0, Z0], [-HX + 0.3, 0, Z1], [HX - 0.3, 0, Z1], [0, 1, -5.6]], 50, CON_MANDO);
   }
   // ---------- Lo que pasa ----------
@@ -147,6 +148,7 @@ export async function play(stage, info) {
       const u = r.u, v = Math.hypot(r.vx, r.vz), dentro = !r.alive, esc = r.esc >= 0; r.a.visible = !esc; r.sh.visible = !esc && r.y < 2.4; r.star.visible = r.pie > 0; r.star.rotation.y = t * 7; animateAnimal(r.a, t, 0, r.gana ? 2 : dentro && r.vu <= 0 ? -1 : 0, 0); r.a.position.set(r.x, r.y, r.z); r.sh.position.set(r.x, 0.03, r.z); const l = VID < 2 ? 1 : [0, 0.62, 0.82, 1][Math.min(3, r.vid + 3 - VID)] || 0.62; r.lana.scale.setScalar(lerp(r.lana.scale.x, l, 1 - Math.exp(-dt * 6)));
       if (v > 0.35 && r.pie <= 0) r.mira = Math.atan2(r.vx, r.vz); r.a.rotation.y = giro(r.a.rotation.y, fin || dentro ? 0 : r.mira, dt * 12); r.a.rotation.x = r.vu > 0 ? r.vu * Math.PI * 4 : r.y > 0.05 ? 0.25 : 0; r.a.rotation.z = r.pie > 0 ? Math.sin(t * 46) * 0.05 : 0;
       if (r.y > 0.05 && r.vu <= 0) { u.arms[0].rotation.set(-1.2, 0, -1.1); u.arms[1].rotation.set(-1.2, 0, 1.1); } else if (r.pie > 0) { u.arms[0].rotation.set(0, 0, -1.7); u.arms[1].rotation.set(0, 0, 1.7); } else if (!dentro) trot(r, u, dt, v, false); parpadea(r, r.inv > 0 && r.alive && !fin, t);
+      bar.pon(i, r.x, r.y + 2.44, r.z, 1 - r.nm / NOMATA, r.alive && !esc && r.vu <= 0 && !fin && J.E.ph !== 'intro', dt);
     });
     // La mata donde hay alguien se mueve un poco al entrar y, cuando está a punto de echarlo, tiembla
     matas.forEach((m, i) => { const e = Math.exp(-m.t * 5), q = m.r && m.r.esT > ESC - 1 ? 0.05 : 0; m.g.rotation.z = Math.sin(t * 34) * (0.12 * e + q); const k = 1 + 0.13 * e * Math.sin(m.t * 22); m.g.scale.set(1 / k, k, 1 / k); });

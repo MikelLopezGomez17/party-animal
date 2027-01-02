@@ -6,7 +6,7 @@ import { bag, turned, cbox, glowTex, motes, noInk, AGUA, FIN_AGUA, HORA, D } fro
 import { animateAnimal } from './scene.js';
 import { sfx, tone, hiss } from './sfx.js';
 import { rand, clamp, lerp, gauss, vibrate, holdBtn } from './mgkit.js';
-import { css, mandoCorre, splats, giro, estado, aviso } from './mgequipo.js';
+import { css, mandoLados, splats, giro, estado, aviso } from './mgequipo.js';
 import { SOL, lisa, figuras, leeMando, nivel, partido, camara, letreros } from './mgisla.js';
 import { decorado, cieloCoco } from './decor.js';
 
@@ -115,14 +115,14 @@ ${AGUA}void main() { float e = 60.0, z = -vW.z; for (int i = 0; i < ${NI}; i++) 
   return partido(stage, info, J);
 }
 
-// ---------- Mando: el fuego (un botón gigante) o la hélice (joystick) ----------
+// ---------- Mando: el fuego (un botón gigante) o la hélice (dos flechas) ----------
 export function ctrl(c) {
   const { el, g, mg, mine, lv, send } = c; css();
   if (c.first) { g.k = null; el.innerHTML = '<div class="pqst" id="pqst">¡Mira la pantalla!</div>'; }
   if (!lv) return; const y = (lv.ju || []).find((x) => x[0] === mine.id); if (!y) return; const [, ti, rol] = y, jug = lv.ph === 'go' || lv.ph === 'prac', gi = lv.gi?.[ti];
   if (rol !== g.k) {
     const nue = g.k !== null; g.k = rol; if (nue) vibrate([60, 50, 60]);
-    if (rol) mandoCorre(c, 'vu', '', 'Mueve la hélice a los lados');
+    if (rol) mandoLados(c, 'vu');
     else { el.innerHTML = `<div class="pqst" id="pqst"></div><button type="button" class="pqbig" id="pqbt" style="--a:#ffb347;--b:#e2511f">${LLAMA}<span>FUEGO</span><small>Déjalo pulsado para subir</small></button>`; const b = el.querySelector('#pqbt'), di = (h) => send({ g: mg.n, k: 'vf', h }, true); holdBtn(b, () => { b.classList.add('dn'); vibrate(15); di(1); }, () => { b.classList.remove('dn'); di(0); }); }
   }
   if (gi && !g.gi) vibrate(260); g.gi = gi;

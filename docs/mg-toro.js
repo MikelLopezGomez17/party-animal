@@ -1,6 +1,6 @@
 // El toro mecánico (1 contra todos): feria en la playa. Quien va solo maneja el toro desde la cabina (gira a los lados, salta y frena) y los demás van montados.
-// El toro, al girar, te tira hacia fuera (b: lo que te inclinas, de −1 a 1; al llegar a un lado te caes), así que hay que inclinarse hacia donde gira; y si frena de
-// golpe, dejar de hacerlo. Antes de saltar se agacha un momento: quien no se agarre sale despedido. Agarrarse sujeta, pero cansa. Cada caída es una vida; sin vidas,
+// El toro, al girar, te tira hacia fuera (b: lo que te inclinas, de −1 a 1; al llegar a un lado te caes), así que hay que pulsar la flecha del lado al que gira; en
+// cuanto deja de girar, el cuerpo vuelve solo al centro. Antes de saltar se agacha un momento: quien no se agarre sale despedido. Agarrarse sujeta, pero cansa. Cada caída es una vida; sin vidas,
 // a mirar desde fuera. Si queda alguien montado al acabar el tiempo, ganan los jinetes. Versión sorpresa «Toro desbocado» (mg.vr = 1): cada poco se vuelve loco solo.
 import * as THREE from './vendor/three.module.min.js';
 import { bag, turned, tube, cbox, paint, skin, glowTex, D } from './mg-mates.js';
@@ -15,8 +15,8 @@ import { performance } from './reloj.js';
 
 const TOPE = 60, ES = 1.24, TY = 1.86, SY = 0.6, RB = 4.6, CAB = [5.9, -3.7];   // segundos, tamaño y altura del toro, altura del asiento sobre él, radio de la colchoneta y sitio de la cabina
 const VMAX = 4.5, ACE = 9.5, AVI = 0.5, BRI = 0.62, CSAL = 2.5, CFRE = 2.3;   // vueltas (radianes por segundo), lo deprisa que cambia, aviso y salto, y lo que tardan en volver a poderse usar
-const INE = 2.2, EMP = 3.5, CON = 5.6, ROZ = 1.7;   // lo que se va el cuerpo solo, lo que empuja el giro, lo que corrige la palanca y el roce
-const VID = { 1: 3, 2: 3, 3: 2 }, SIT = { 1: [0], 2: [0.62, -0.62], 3: [0.98, 0, -0.98] }, VUE = 0.85, CAIDO = 1.5, SUBE = 1.35;   // vidas y asientos según cuántos montan, y lo que dura cada parte de la caída
+const REC = 2.4, EMP = 2.6, CON = 2.9, ROZ = 2.4;   // lo que tira el cuerpo hacia el centro, lo que empuja el giro, lo que corrige la flecha y el roce
+const VID = { 1: 3, 2: 2, 3: 2 }, SIT = { 1: [0], 2: [0.62, -0.62], 3: [0.98, 0, -0.98] }, VUE = 0.85, CAIDO = 1.5, SUBE = 1.35;   // vidas y asientos según cuántos montan, y lo que dura cada parte de la caída
 
 export async function play(stage, info) {
   css();
@@ -62,9 +62,9 @@ export async function play(stage, info) {
   const vidas = () => cor.reduce((s, r) => s + r.v, 0), monta = (r) => { cue.add(r.a); r.a.scale.setScalar(0.8); r.a.position.set(0, SY, r.sz); r.a.rotation.set(0, 0, 0); Object.assign(r, { e: 0, te: 0, b: 0, vb: 0, alive: true }); r.sh.visible = false; };
   camara(stage, 1.62, 6.5, 11.2, [0, 1.72, 0], 1, 1.75);
   const J = {
-    id: 'toro', world, rig, T: TOPE, clock, ms: 80, titulo: VI ? '¡Toro desbocado!' : 'El toro mecánico', sub: 'Que quede alguien encima', ayuda: 'Inclinaos hacia el lado al que gira y agarraos cuando salte', ya: '¡Aguantad!',
+    id: 'toro', world, rig, T: TOPE, clock, ms: 80, titulo: VI ? '¡Toro desbocado!' : 'El toro mecánico', sub: 'Que quede alguien encima', ayuda: 'Pulsad la flecha del lado al que gira y agarraos cuando salte', ya: '¡Aguantad!',
     prepara() { Object.assign(T, { a: 0.5, w: 0, ix: 0, sal: -1, dado: 0, cs: 1, cf: 1, fre: 0, loco: 0, lt: rand(8, 11), lw: 0, nt: 0.6, dir: Math.random() < 0.5 ? 1 : -1, h: 0, pit: 0 }); finT = 0; cor.forEach((r, i) => { Object.assign(r, { v: VI0, inv: 1, ag: 1, can: 0, h: 0, ix: 0, iz: 0, we: 0, ru: 0, ta: 0, ap: 0, sz: (SIT[NC] || SIT[3])[i] }); parpadea(r, false); monta(r); }); jefe.ix = 0; },
-    marca: () => [`${TOT - vidas()}/${TOT}`, pips(vidas(), TOT)], lider: () => [], acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const v = vidas() > 0; return id === SOLO ? (v ? 0 : 1) : v ? 1 : 0; },
+    marca: () => [`${TOT - vidas()}/${TOT}`, pips(vidas(), TOT)], lider: () => [], acaba: () => finT > 0 && J.E.t() > finT, valor: (id) => { const v = vidas() > 0; return id === SOLO ? (v ? 0 : 1) : v ? 1 : 0; }, sum: () => `${TOT - vidas()}/${TOT}`,
     vivo: () => ({ tr: cor.map((r) => [r.p.id, Math.round(r.b * 100), r.v, r.e, Math.round(r.ag * 100), r.can, r.h && !r.can ? 1 : 0]), tb: [Math.round(((T.a % (Math.PI * 2)) + Math.PI * 2) * 100) % 628, Math.round(T.w * 50), T.sal >= 0 ? 1 : 0, T.loco > 0 ? 1 : 0, Math.round(clamp(T.cs / CSAL, 0, 1) * 100), Math.round(clamp(T.cf / CFRE, 0, 1) * 100)], nt: [TOT - vidas(), TOT] }),
     final: () => (vidas() > 0 ? { big: '¡Ahí siguen!', sub: 'El toro se rinde' } : { big: `¡${jefe.p.nm} gana!`, sub: 'No queda nadie encima del toro' }), sim, pinta,
     cierre: async () => { warn(''); const t0 = performance.now(); while (stage.alive && performance.now() - t0 < 500) await new Promise((q) => requestAnimationFrame(q)); },
@@ -78,7 +78,7 @@ export async function play(stage, info) {
   function salta(l) { if (!J.E.go || T.sal >= 0 || T.cs > 0 || (T.loco > 0 && !l)) return; T.sal = 0; T.dado = 0; T.cs = CSAL; hiss(0.4, 0.16, 'lowpass', 500, 0, 260); tone(92, 0.36, 'sawtooth', 0.12, 0, 60); bufa(); for (const r of cor) r.ap = 0; J.envia?.(true); }
   function frena() { if (!J.E.go || T.cf > 0 || T.fre > 0 || T.loco > 0) return; T.cf = CFRE; T.fre = 0.45; const k = Math.min(1, Math.abs(T.w) / VMAX); hiss(0.32, 0.2 * k + 0.05, 'bandpass', 1900, 0, 700); for (const r of cor) if (!r.e && r.inv <= 0) r.vb -= Math.sign(T.w) * k * 0.9 * (r.h && !r.can ? 0.4 : 1); J.envia?.(true); }
   function bufa() { cue.updateWorldMatrix(true, false); V.set(0, 0.2, 2.6).applyMatrix4(cue.matrixWorld); splat(V.x, V.y, V.z, '#ffffff', 7, 0.7); }
-  function brinca() { T.dado = 1; sfx.boing(); for (const r of cor) if (!r.e && r.inv <= 0) { const s = Math.random() < 0.5 ? -1 : 1; if (r.h && !r.can) r.vb += s * 0.35; else { r.vb += s * rand(1.7, 2.3); r.b += s * 0.26; r.uy = 0.5; } } }
+  function brinca() { T.dado = 1; sfx.boing(); for (const r of cor) if (!r.e && r.inv <= 0) { const s = Math.abs(T.w) > 1.2 ? Math.sign(T.w) : Math.random() < 0.5 ? -1 : 1; if (r.h && !r.can) r.vb += s * 0.35; else { r.vb += s * rand(2.8, 3.3); r.b += s * 0.3; r.uy = 0.5; } } }
   function cae(r) {
     r.a.getWorldPosition(V); const s = Math.sign(r.b) || 1, x = -Math.cos(T.a) * s, z = Math.sin(T.a) * s; r.v = Math.max(0, r.v - (ESP ? 0 : 1)); const fuera = r.v <= 0 && !info.dedo, q = FUE[cor.indexOf(r)] || FUE[0]; world.add(r.a); r.a.scale.setScalar(0.8 * ES); const y = V.y; r.p0 = [V.x, y, V.z]; r.p1 = fuera ? [q[0], 0.42, q[1]] : [clamp(V.x + x * 3.2, -3.4, 3.4), 0.42, clamp(V.z + z * 3.2, -3.2, 3.2)]; r.sal = s; Object.assign(r, { e: 1, te: 0, h: 0, fu: fuera ? 1 : 0, mira: Math.atan2(-r.p1[0], -r.p1[2]) });
     if (ESP) return; sfx.kbonk?.(); tone(620, 0.3, 'triangle', 0.14, 0, 180); let3.pon(fuera ? '¡Fuera!' : '¡Al suelo!', V.x, y + 1.5, V.z, '#ff8fa8', 1.05); if (info.dedo && r.v <= 0) r.v = VI0; if (fuera) { r.alive = false; if (!vidas() && J.E.ph === 'go') finT = J.E.t() + 1.5; if (J.E.prac && !vidas()) cor.forEach((o) => { o.v = VI0; }); } J.envia?.(true);
@@ -94,13 +94,13 @@ export async function play(stage, info) {
     const L = info.dedo ? 1 : lv(jefe.p); T.nt -= dt;
     if (T.nt <= 0) {
       const q = Math.random(), m = cor.filter((r) => !r.e), inc = m.reduce((s, r) => s + r.b, 0) / Math.max(1, m.length); T.nt = [1.5, 1.3, 1.2][L] * rand(0.75, 1.4);
-      if (q < [0.24, 0.36, 0.42][L] && T.cs <= 0) { info.dedo?.toca(SOLO, '#pqbt', 220); salta(); T.nt = Math.min(T.nt, 0.8); } else if (q < [0.4, 0.58, 0.66][L] && T.cf <= 0 && Math.abs(T.w) > 2.6) { info.dedo?.toca(SOLO, '#pqb2', 220); frena(); } else T.dir = Math.random() < [0.6, 0.78, 0.9][L] ? (L && Math.abs(inc) > 0.25 && Math.random() < 0.6 ? Math.sign(inc) : -Math.sign(T.dir)) : T.dir; T.fu = rand(0.72, 1);
+      if (q < [0.36, 0.5, 0.6][L] && T.cs <= 0) { info.dedo?.toca(SOLO, '#pqbt', 220); salta(); T.nt = Math.min(T.nt, 0.8); } else if (q < [0.48, 0.68, 0.8][L] && T.cf <= 0 && Math.abs(T.w) > 2.6) { info.dedo?.toca(SOLO, '#pqb2', 220); frena(); } else T.dir = Math.random() < [0.6, 0.78, 0.9][L] ? (L && Math.abs(inc) > 0.25 && Math.random() < 0.6 ? Math.sign(inc) : -Math.sign(T.dir)) : T.dir; T.fu = rand(0.72, 1);
     } T.ix = T.dir * T.fu; jefe.ix = T.ix;
   }
   function aguanta(r, dt) {
     const L = lv(r.p); r.we += (T.w - r.we) * (1 - Math.exp(-dt / [0.29, 0.26, 0.23][L])); r.be = (r.be || 0) + (r.b - (r.be || 0)) * (1 - Math.exp(-dt / [0.14, 0.13, 0.12][L])); if ((r.ta -= dt) <= 0) { r.ta = rand(0.25, 0.6); r.ru = rand(-1, 1) * [0.3, 0.26, 0.23][L]; }
-    r.ix = clamp(-(INE * r.be * 1.9 + (EMP * r.we) / VMAX + r.vb * [0.5, 0.8, 1.1][L]) / CON + r.ru, -1, 1);
-    if (T.sal >= 0 && !T.dado && !r.ap) r.ap = Math.random() < [0.66, 0.74, 0.8][L] ? 1 : 2; const h = T.sal >= AVI - [0.12, 0.22, 0.3][L] && T.sal < AVI + 0.14 && r.ap === 1 ? 1 : 0; if (h !== r.h) { r.h = h; info.dedo?.pon(r.p.id, '#pqbt', !!h); }
+    const u = -((EMP * r.we) / VMAX + CON * r.be * 1.5 + r.vb * [0.3, 0.5, 0.7][L]) / CON + r.ru, f = Math.abs(u) > (r.ix ? 0.3 : 0.48) ? Math.sign(u) : 0; if (f !== r.ix && (r.rt = (r.rt || 0) - dt) <= 0) { r.ix = f; r.rt = [0.16, 0.1, 0.06][L] * rand(0.6, 1.4); }
+    if (T.sal >= 0 && !T.dado && !r.ap) r.ap = Math.random() < [0.42, 0.45, 0.5][L] ? 1 : 2; const h = T.sal >= AVI - [0.12, 0.22, 0.3][L] && T.sal < AVI + 0.14 && r.ap === 1 ? 1 : 0; if (h !== r.h) { r.h = h; info.dedo?.pon(r.p.id, '#pqbt', !!h); }
   }
   // ---------- En el móvil de quien maneja el toro ----------
   if (ESP) {
@@ -119,8 +119,8 @@ export async function play(stage, info) {
     const o = T.loco > 0 ? T.lw : T.ix * VMAX * (0.86 + 0.14 * Math.min(1, t / 40)); if (T.fre > 0) { T.fre -= dt; T.w *= Math.exp(-dt * 16); } else T.w += clamp(o - T.w, -ACE * dt, ACE * dt); T.a += T.w * dt;
     if (T.sal >= 0) { T.sal += dt; if (!T.dado && T.sal >= AVI) brinca(); if (T.sal > AVI + BRI) T.sal = -1; }
     for (const r of cor) {
-      if (r.e) { if (r.e < 3) vuelta(r, dt); continue; } r.inv = Math.max(0, r.inv - dt); if (r.p.bot) aguanta(r, dt); const h = r.h && !r.can; r.ag = clamp(r.ag + (h ? -dt / 1.7 : dt / 2.4), 0, 1); if (r.ag <= 0) r.can = 1; else if (r.ag > 0.4) r.can = 0;
-      const q = (r.inv > 0 ? 0.15 : 1) * (0.95 + 0.45 * Math.min(1, t / TOPE)); r.vb += ((h ? 0.9 : INE) * r.b + (EMP * q * T.w) / VMAX * (h ? 0.55 : 1) + CON * r.ix * (h ? 0.45 : 1)) * dt; r.vb *= Math.exp(-(h ? 3.4 : ROZ) * dt); r.b += r.vb * dt; if (r.inv > 0) r.b = clamp(r.b, -0.8, 0.8); if (Math.abs(r.b) >= 1) cae(r);
+      if (r.e) { if (r.e < 3) vuelta(r, dt); continue; } r.inv = Math.max(0, r.inv - dt); if (r.p.bot) aguanta(r, dt); const h = r.h && !r.can; r.ag = clamp(r.ag + (h ? -dt / 2.1 : dt / 2.1), 0, 1); if (r.ag <= 0) r.can = 1; else if (r.ag > 0.4) r.can = 0;
+      const q = (r.inv > 0 ? 0.15 : 1) * (0.85 + 0.75 * Math.min(1, t / TOPE) ** 2); r.vb += (-REC * r.b + (EMP * q * T.w) / VMAX * (h ? 0.55 : 1) + CON * r.ix * (h ? 0.55 : 1)) * dt; r.vb *= Math.exp(-(h ? 3.4 : ROZ) * dt); r.b += r.vb * dt; if (r.inv > 0) r.b = clamp(r.b, -0.8, 0.8); if (Math.abs(r.b) >= 1) cae(r);
     }
   }
   // ---------- Dibujo ----------
@@ -145,10 +145,10 @@ export async function play(stage, info) {
 // ---------- Mando ----------
 export function ctrl(c) {
   const { el, g, mg, mine, lv } = c, solo = mg.tm[0][0] === mine.id; css(); estilo();
-  if (c.first) { if (solo) mandoVista(c, 'to', 'SALTA', 'Gira el toro', play, '#ff4d6d', '', 'FRENA', '#3f8cff'); else mandoCorre(c, 'to', 'AGARRA<i class="uncd"></i>', 'Inclínate a los lados', '<div class="pqlv" id="tolv"><i></i></div>'); }
+  if (c.first) { if (solo) mandoVista(c, 'to', 'SALTA', 'Gira el toro', play, '#ff4d6d', '', 'FRENA', '#3f8cff', 'h'); else mandoCorre(c, 'to', 'AGARRA<i class="uncd"></i>', 'Inclínate', '<div class="pqlv" id="tolv"><i></i></div>', 'h'); }
   if (!lv) return; const jug = lv.ph === 'go' || lv.ph === 'prac', [, , sal, loco, cs, cf] = lv.tb || [0, 0, 0, 0, 0, 0], [n, tot] = lv.nt || [0, 6]; g.v3?.pon(lv);
   if (solo) { recarga(el, loco ? 1 : cs / 100); recarga(el, loco ? 1 : cf / 100, '#pqb2'); estado(el, lv.ph === 'end' ? 'Mira la pantalla' : !jug ? '¡Que no quede nadie!' : loco ? '¡No hay quien lo maneje!' : tot - n === 1 ? '¡Solo queda una vida!' : `Caídas: ${n} de ${tot}`, jug && loco ? 'mal' : tot - n === 1 ? 's' : ''); return; }
   const y = (lv.tr || []).find((x) => x[0] === mine.id); if (!y) return; const [, b, v, e, ag, can] = y, bt = el.querySelector('#pqbt'), ma = el.querySelector('#tolv i'); ma.style.left = `${50 + b * 0.45}%`; if (e === 1 && g.e !== 1) vibrate([180, 40, 90]); if (sal && !g.sal && !e) vibrate([50, 30, 50]); g.e = e; g.sal = sal;
   bt.classList.toggle('vac', !!can || e > 0); bt.querySelector('.uncd').style.setProperty('--p', 100 - ag);
-  estado(el, lv.ph === 'end' || e === 3 ? 'Mira la pantalla' : !jug ? '¡Preparados!' : e ? (v === 1 ? '¡Al suelo! Te queda una vida' : '¡Al suelo! Vuelves a subir') : can ? 'Sin fuerza: suelta y descansa' : sal ? '¡AGARRA, que salta!' : loco ? '¡Toro desbocado!' : Math.abs(b) > 55 ? '¡Te caes! Inclínate al otro lado' : 'Inclínate hacia donde gira', jug && (e || can || sal || Math.abs(b) > 55) ? 'mal' : '');
+  estado(el, lv.ph === 'end' || e === 3 ? 'Mira la pantalla' : !jug ? '¡Preparados!' : e ? (v === 1 ? '¡Al suelo! Te queda una vida' : '¡Al suelo! Vuelves a subir') : can ? 'Sin fuerza: suelta y descansa' : sal ? '¡AGARRA, que salta!' : loco ? '¡Toro desbocado!' : Math.abs(b) > 55 ? '¡Te caes! Pulsa la otra flecha' : 'Pulsa la flecha del lado al que gira', jug && (e || can || sal || Math.abs(b) > 55) ? 'mal' : '');
 }

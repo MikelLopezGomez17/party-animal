@@ -1,13 +1,13 @@
 {
- "v": 53,
- "dir": "v53",
- "juego": "5.8",
- "fecha": "2027-01-01",
+ "v": 54,
+ "dir": "v54",
+ "juego": "5.9",
+ "fecha": "2027-01-02",
  "app": 1,
  "notas": [
-  "Paso de vacas nuevo: sin fin, con tres vidas y la pantalla partida",
-  "Los trileros van más deprisa y los empates reparten el premio",
-  "Ya no está el futbolín"
+  "Paso de vacas con meta, sin vidas y con sorpresa nueva: ¡Vacas al agua!",
+  "La máquina del gancho nueva: disfraces a oscuras y un intento por ronda",
+  "Toro más fácil, vía recta, loros a seis rondas y flechas en el submarino y el globo"
  ],
  "cambian": []
 }

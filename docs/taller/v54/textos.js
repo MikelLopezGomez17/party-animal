@@ -3,7 +3,7 @@ import { ACIERTO, AWARDS, AWARD_COINS, CARDS, DICE, FFA_PRIZES, ISLE, JEFE, MAX_
 import { ANIMALS, HATS, EYES, NECKS } from './scene.js';
 import { drawIcon } from './island.js';
 import { VALE } from './misiones.js';
-export const VER = {"v":53,"dir":"v53","juego":"5.8","fecha":"2027-01-01","app":1,"notas":["Paso de vacas nuevo: sin fin, con tres vidas y la pantalla partida","Los trileros van más deprisa y los empates reparten el premio","Ya no está el futbolín"],"cambian":[]};
+export const VER = {"v":54,"dir":"v54","juego":"5.9","fecha":"2027-01-02","app":1,"notas":["Paso de vacas con meta, sin vidas y con sorpresa nueva: ¡Vacas al agua!","La máquina del gancho nueva: disfraces a oscuras y un intento por ronda","Toro más fácil, vía recta, loros a seis rondas y flechas en el submarino y el globo"],"cambian":[]};
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hayCuentas = () => true, COCO = '<span class="coco" aria-hidden="true"></span>', MARCAS = { PREMIO: VALE.reto };
 const EMOTES = [{ k: 'baile', nm: 'Bailar' }, { k: 'saludo', nm: 'Saludar' }, { k: 'salto', nm: 'Saltar' }, { k: 'giro', nm: 'Girar' }];

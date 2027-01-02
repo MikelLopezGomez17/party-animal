@@ -17,7 +17,7 @@ const CSS = `
 #cmg .unv3 .unf{display:block;position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
 #cmg .unv3 .pqst,#cmg .unv3 .pqrow{position:relative;z-index:1}
 #cmg .unv3 .pqst{padding:.1em .8em;border-radius:99px;background:rgba(29,27,58,.72)}#cmg .unv3 .pqst:empty{visibility:hidden}
-#cmg .unv3 .dp{opacity:.86}#cmg .unv3 .lab{text-shadow:0 1px 4px #000,0 0 6px #000;opacity:1;color:#fff}
+#cmg .unv3 .dp{opacity:.86}#cmg .unv3 .cru{opacity:.8}#cmg .unv3 .lab{text-shadow:0 1px 4px #000,0 0 6px #000;opacity:1;color:#fff}
 #cmg .unv3 #pqbt{transition:opacity .15s}#cmg .unv3 #pqbt.fan{opacity:.16}
 #cmg .unv3 .pq2{justify-content:flex-end;gap:clamp(8px,2.4cqmin,18px)}#cmg .unv3 .pq2 .pqj{width:min(18cqw,43cqh,146px)}
 @container cmg (max-aspect-ratio:1/1){#cmg .unv3 .pq2{justify-content:center}#cmg .unv3 .pq2 .pqj{width:min(30cqw,20cqh,146px)}}
@@ -37,8 +37,8 @@ export function mandoDedo(c, k, play, { lim, frase, extra = '' }) {
 }
 
 /** Joystick y botón encima de la vista en 3D (quien va solo, o quien se esconde). */
-export function mandoVista(c, k, btn, lab, play, color = '', extra = '', btn2 = '', color2 = '') {
-  estilo(); const { el, g } = c, cd = '<i class="uncd"></i>'; mandoCorre(c, k, btn ? btn + cd : '', lab, `<div class="unf" id="unf"></div>${extra}`, false, btn2 ? btn2 + cd : '');
+export function mandoVista(c, k, btn, lab, play, color = '', extra = '', btn2 = '', color2 = '', cruz = false) {
+  estilo(); const { el, g } = c, cd = '<i class="uncd"></i>'; mandoCorre(c, k, btn ? btn + cd : '', lab, `<div class="unf" id="unf"></div>${extra}`, cruz, btn2 ? btn2 + cd : '');
   g.v3 = vista(c, el.querySelector('#unf'), play); if (g.v3) g.v3.E.mando = () => [g.x, g.y]; el.classList.toggle('unv3', !!g.v3); c.onLeave(() => el.classList.remove('unv3'));
   if (color && btn) el.querySelector('#pqbt').style.setProperty('--g', color); if (color2 && btn2) el.querySelector('#pqb2').style.setProperty('--g', color2);
 }
@@ -57,6 +57,7 @@ export function cinta(L, cierra = false) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
 }
 /** Un aro plano en el suelo. */
-export const aro = (r0, r1, n = 40) => { const g = new THREE.RingGeometry(r0, r1, n).rotateX(-Math.PI / 2); g.userData.keep = true; return g; };
+const AROS = new Map();   // cada aro se hace una sola vez y se comparte entre partidas
+export const aro = (r0, r1, n = 40) => { const k = `${r0}|${r1}|${n}`; let g = AROS.get(k); if (!g) { AROS.set(k, g = new THREE.RingGeometry(r0, r1, n).rotateX(-Math.PI / 2)); g.userData.keep = true; } return g; };
 export const r2 = (v) => Math.round(v * 50);
 export const lee = (v) => v / 50;

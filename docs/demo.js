@@ -116,6 +116,9 @@ export function explica({ caja, barra, g, mg, pl, dura, monta, roto }) {
     if (pad) {
       const area = pad.closest('.dpa') || pad.closest('.dpz') || pad, r = pad.getBoundingClientRect(), n = Math.max(1, m), x = r.left + r.width * (0.5 + (J.sx / n) * 0.31), y = r.top + r.height * (0.5 + (J.sy / n) * 0.31);
       if (m > 0.14) { J.q = now; if (!L.on) baja(L, area, r.left + r.width / 2, r.top + r.height / 2, 'joy'); mueve(L, x, y); } else if (L.on && now - J.q > 260) alza(L); else if (!L.on && !L.t) { lleva(L, r.left + r.width / 2, r.top + r.height / 2); }
+    } else {
+      const fl = dmg.querySelectorAll('.pqlr button'), b = J.sx > 0.3 ? fl[1] : J.sx < -0.3 ? fl[0] : null;   // dos flechas grandes: el dedo va de una a otra
+      if (b) { if (L.on?.el !== b) baja(L, b, ...sitio(b), 'lados'); } else if (L.on?.sel === 'lados') alza(L);
     }
     if (D.cola?.length && !D.on && now - (D.fin || 0) > 70) {
       const [q, a, b, c, d] = D.cola.shift();

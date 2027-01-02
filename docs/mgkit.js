@@ -226,6 +226,7 @@ body.ctl-r #cmg .lvrow,body.ctl-r #cmg .swaprow{flex-direction:row-reverse}
 #cmg .cru .l{left:0;top:32.25%}#cmg .cru .l svg{transform:rotate(-90deg)}
 #cmg .cru .r{right:0;top:32.25%}#cmg .cru .r svg{transform:rotate(90deg)}
 #cmg .cru i.on{background:linear-gradient(#fff3c0,#ffd23f 55%,#f0a800);transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.42)}
+#cmg .cru.cr2{height:calc(var(--s,200px)*.56);margin-top:calc(var(--s,200px)*-.28)}#cmg .cru.cr2 i{top:0;width:47.5%;height:100%;border-radius:22%}#cmg .cru.cr2 i svg{width:58%;height:58%}#cmg .cr2+.lab{position:absolute;left:0;right:0;bottom:auto;text-align:center}
 #cmg .dpz .lab{position:absolute;left:0;right:0;bottom:5px;font:800 11px Nunito,sans-serif;opacity:.75;pointer-events:none;text-align:center}
 @container cmg (min-aspect-ratio:1/1){#cmg .dpz .lab{display:none}}
 #cmg .rnd{border-radius:50%;aspect-ratio:1;border:5px solid #fff;box-shadow:0 9px 0 #0e0c24;font:400 clamp(14px,5cqmin - 2px,24px) "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:1.5px #1d1b3a;paint-order:stroke fill;touch-action:none;transition:transform .04s,box-shadow .04s;flex:none;display:grid;place-items:center;padding:0}
@@ -369,7 +370,7 @@ export class Stage {
       MGDBG.frames++;
       try { if (this.frame && !quieto) { if (en) callado(() => this.frame(dt, this.t)); else this.frame(dt, this.t); } } catch (e) { console.error(e); }
       if (!quieto) this.palco?.paso(dt);
-      if (MGDBG.norender || !this.w || nit.son) return;
+      if (MGDBG.norender || !this.w || nit.son || (!en && gl.uso !== this)) return;   // (si el minijuego siguiente ya ha cogido el lienzo, este no pinta nada más: dejaba puesta su pantalla partida)
       try { this.pinta(() => { if (this.draw) this.draw(dt, this.t); else if (Q.lvl >= 3) this.renderer.render(this.scene, this.camera); else this.effect.render(this.scene, this.camera); }); this.palco?.dibuja(); } catch (e) { console.error(e); }
     };
     window.requestAnimationFrame(loop);
@@ -800,11 +801,11 @@ export function dpad(zone, onMove, label = '') {
 }
 // Cruceta: cuatro flechas grandes para los juegos en cuadrícula. Se mantiene pulsada, se puede pasar de una flecha a otra sin
 // levantar el dedo y, con dos dedos, manda la última que se tocó. Tocar cerca también vale: cuenta la flecha más próxima.
-// onMove(x, y): (0, −1) arriba, (0, 1) abajo, (−1, 0) izquierda, (1, 0) derecha y (0, 0) al soltar.
+// onMove(x, y): (0, −1) arriba, (0, 1) abajo, (−1, 0) izquierda, (1, 0) derecha y (0, 0) al soltar. Con dos, solo hay izquierda y derecha, más grandes, y una frase debajo.
 const CRUZ = { u: [0, -1], r: [1, 0], d: [0, 1], l: [-1, 0] }, CRU_FL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 20.5 17h-17z" fill="#1d1b3a" stroke="#1d1b3a" stroke-width="2.6" stroke-linejoin="round"/></svg>';
-export function cruceta(zone, onMove) {
+export function cruceta(zone, onMove, dos = false, label = '') {
   zone.classList.add('dpz', 'crz');
-  zone.innerHTML = `<div class="cru"><s></s>${Object.keys(CRUZ).map((k) => `<i class="${k}">${CRU_FL}</i>`).join('')}</div>`;
+  zone.innerHTML = `<div class="cru${dos ? ' cr2' : ''}">${dos ? '' : '<s></s>'}${(dos ? ['l', 'r'] : Object.keys(CRUZ)).map((k) => `<i class="${k}">${CRU_FL}</i>`).join('')}</div>${dos && label ? `<span class="lab">${label}</span>` : ''}`;
   const row = zone.parentElement, area = row && row.matches('.lvrow,.swaprow') ? row : zone;
   area.classList.add('dpa');
   const pad = zone.firstElementChild, dedos = new Map();
@@ -813,10 +814,11 @@ export function cruceta(zone, onMove) {
     const W = zone.clientWidth, H = zone.clientHeight;
     if (!(Math.min(W, H) > 0)) return;
     const k = (zone.closest('.dmf') ? self.PAz?.mm : self.PAz?.m) || 1;
-    S = clamp(Math.min(W, H) * 0.98 * Math.min(1, k), 132, 320 * k);
-    const side = document.body.classList.contains('ctl-r') ? 1 : -1;
+    S = clamp(Math.min(W, dos ? H * 1.5 : H) * 0.98 * Math.min(1, k), 132, (dos ? 340 : 320) * k);
+    const side = document.body.classList.contains('ctl-r') ? 1 : -1, la = dos && zone.querySelector('.lab'), alto = dos ? S * 0.56 + (la ? la.offsetHeight + 12 : 0) : S;
     qx = side * Math.max(0, Math.min(W / 2 - S / 2 - 4, W * 0.16));
-    qy = Math.max(0, Math.min(H / 2 - S / 2 - 6, H > S * 1.5 ? H * 0.2 : H));
+    qy = Math.max(0, Math.min(H / 2 - alto / 2 - 6, H > S * 1.5 ? H * 0.2 : dos ? H * 0.12 : H));
+    if (la) { la.style.top = `calc(50% + ${(qy + S * 0.28 + 12).toFixed(1)}px)`; la.style.transform = `translateX(${qx.toFixed(1)}px)`; }
     pad.style.setProperty('--s', `${S.toFixed(1)}px`);
     pad.style.left = `calc(50% + ${qx.toFixed(1)}px)`; pad.style.top = `calc(50% + ${qy.toFixed(1)}px)`;
     area.style.setProperty('--jy', `${qy.toFixed(1)}px`);
@@ -824,7 +826,7 @@ export function cruceta(zone, onMove) {
   const cual = (e) => {
     const [u, v, W, H] = relXY(area, e), own = area === zone;
     const x = u * W - (own ? 0 : zone.offsetLeft) - zone.offsetWidth / 2 - qx, y = v * H - (own ? 0 : zone.offsetTop) - zone.offsetHeight / 2 - qy, d = Math.hypot(x, y);
-    if (d < S * 0.07) return dedos.get(e.pointerId) || '';
+    if (d < S * 0.07) return dedos.get(e.pointerId) || ''; if (dos) return Math.abs(x) < S * 0.02 ? dedos.get(e.pointerId) || '' : x > 0 ? 'r' : 'l';
     // Al deslizar, la flecha en la que ya está el dedo aguanta un poco: así no salta sola en las esquinas
     const a = Math.abs(x) * (/[lr]/.test(dedos.get(e.pointerId) || '-') ? 1.25 : 1), b = Math.abs(y) * (/[ud]/.test(dedos.get(e.pointerId) || '-') ? 1.25 : 1);
     return a > b ? (x > 0 ? 'r' : 'l') : y > 0 ? 'd' : 'u';
